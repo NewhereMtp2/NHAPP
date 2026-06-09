@@ -1,0 +1,297 @@
+"""Event definition lifecycle: create (with categories + generated occurrences),
+update, list and detail. City-scoped and partner-ownership aware (ADR-013/014/031).
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.authz import assert_same_city
+from app.core.problem import ProblemException
+from app.models.category import Category
+from app.models.event import Event, EventCategory, EventOccurrence, Image
+from app.models.organization import OrganizationMember, Partner
+from app.schemas.event import (
+    EventCategoryResponse,
+    EventCreate,
+    EventDetail,
+    EventSummary,
+    EventUpdate,
+    ImageResponse,
+    OccurrenceResponse,
+)
+from app.services.capacity import is_sold_out, seats_remaining
+from app.services.occurrences import (
+    RECURRENCE_TYPES,
+    generate_occurrence_starts,
+    new_checkin_code,
+)
+
+
+def _slugify(title: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return base or "event"
+
+
+def _unique_slug(db: Session, title: str) -> str:
+    base = _slugify(title)
+    slug = base
+    n = 1
+    while db.execute(select(Event.id).where(Event.slug == slug)).first() is not None:
+        n += 1
+        slug = f"{base}-{n}"
+    return slug
+
+
+def _resolve_categories(db: Session, slugs: list[str], primary: str | None) -> list[Category]:
+    wanted = list(dict.fromkeys(slugs))
+    if not wanted:
+        raise ProblemException(
+            422, "invalid_category", "Unprocessable Entity", "At least one category is required."
+        )
+    cats = {
+        c.slug: c for c in db.execute(select(Category).where(Category.slug.in_(wanted))).scalars()
+    }
+    unknown = [s for s in wanted if s not in cats]
+    if unknown:
+        raise ProblemException(
+            422,
+            "invalid_category",
+            "Unprocessable Entity",
+            f"Unknown category slugs: {', '.join(unknown)}",
+        )
+    if primary is not None and primary not in cats:
+        raise ProblemException(
+            422, "invalid_category", "Unprocessable Entity", "primary_category_slug not in list."
+        )
+    return [cats[s] for s in wanted]
+
+
+def _check_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UUID | None) -> None:
+    """A partner_admin may only create/edit events for a partner they belong to."""
+    if current_user.has_role("admin", "super_admin"):
+        return
+    if not current_user.has_role("partner_admin", "partner_member"):
+        raise ProblemException(403, "forbidden", "Forbidden")
+    if partner_id is None:
+        raise ProblemException(
+            422, "partner_required", "Unprocessable Entity", "partner_id is required."
+        )
+    partner = db.get(Partner, partner_id)
+    if partner is None:
+        raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+    member = db.execute(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == partner.organization_id,
+            OrganizationMember.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if member is None:
+        raise ProblemException(403, "forbidden", "Forbidden", "Not a member of this partner.")
+
+
+def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
+    assert_same_city(current_user, body.city_id)
+    _check_partner(db, current_user, body.partner_id)
+    if body.recurrence_type not in RECURRENCE_TYPES:
+        raise ProblemException(
+            422, "invalid_recurrence", "Unprocessable Entity", "Unknown recurrence_type."
+        )
+    cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
+    primary_slug = body.primary_category_slug or body.category_slugs[0]
+
+    event = Event(
+        city_id=body.city_id,
+        partner_id=body.partner_id,
+        title=body.title,
+        slug=_unique_slug(db, body.title),
+        description=body.description,
+        languages=body.languages,
+        venue_name=body.venue_name,
+        address=body.address,
+        latitude=body.latitude,
+        longitude=body.longitude,
+        is_free=body.is_free,
+        price_cents=body.price_cents,
+        member_discount_pct=body.member_discount_pct,
+        currency=body.currency,
+        recurrence_type=body.recurrence_type,
+        recurrence_until=body.recurrence_until,
+        status=body.status,
+        source_type="manual",
+        published_at=datetime.now(UTC) if body.status == "published" else None,
+    )
+    db.add(event)
+    db.flush()
+
+    for cat in cats:
+        db.add(
+            EventCategory(
+                event_id=event.id, category_id=cat.id, is_primary=(cat.slug == primary_slug)
+            )
+        )
+
+    for start in generate_occurrence_starts(
+        body.start_at, body.recurrence_type, body.recurrence_until
+    ):
+        db.add(
+            EventOccurrence(
+                event_id=event.id,
+                start_at=start,
+                end_at=body.end_at,
+                capacity=body.capacity,
+                checkin_code=new_checkin_code(),
+                status="scheduled",
+            )
+        )
+    db.flush()
+    return event
+
+
+def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, body: EventUpdate):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise ProblemException(404, "not_found", "Not Found", "Event not found.")
+    assert_same_city(current_user, event.city_id)
+    _check_partner(db, current_user, event.partner_id)
+
+    for field in (
+        "title",
+        "description",
+        "venue_name",
+        "address",
+        "is_free",
+        "price_cents",
+        "member_discount_pct",
+        "currency",
+        "languages",
+    ):
+        value = getattr(body, field)
+        if value is not None:
+            setattr(event, field, value)
+
+    if body.status is not None:
+        if body.status == "published" and event.published_at is None:
+            event.published_at = datetime.now(UTC)
+        event.status = body.status
+
+    if body.category_slugs is not None:
+        cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
+        primary_slug = body.primary_category_slug or body.category_slugs[0]
+        db.query(EventCategory).filter(EventCategory.event_id == event.id).delete(
+            synchronize_session=False
+        )
+        for cat in cats:
+            db.add(
+                EventCategory(
+                    event_id=event.id, category_id=cat.id, is_primary=(cat.slug == primary_slug)
+                )
+            )
+    db.flush()
+    return event
+
+
+# ---- read models -----------------------------------------------------------
+
+
+def _category_responses(db: Session, event_id: uuid.UUID) -> list[EventCategoryResponse]:
+    rows = db.execute(
+        select(Category.slug, Category.label, EventCategory.is_primary)
+        .join(EventCategory, EventCategory.category_id == Category.id)
+        .where(EventCategory.event_id == event_id)
+        .order_by(EventCategory.is_primary.desc(), Category.slug)
+    ).all()
+    return [EventCategoryResponse(slug=s, label=label, is_primary=p) for s, label, p in rows]
+
+
+def _primary_slug(db: Session, event_id: uuid.UUID) -> str | None:
+    row = db.execute(
+        select(Category.slug)
+        .join(EventCategory, EventCategory.category_id == Category.id)
+        .where(EventCategory.event_id == event_id, EventCategory.is_primary.is_(True))
+    ).first()
+    return row[0] if row else None
+
+
+def _occurrence_responses(
+    db: Session, event_id: uuid.UUID, *, upcoming_only: bool
+) -> list[OccurrenceResponse]:
+    stmt = select(EventOccurrence).where(EventOccurrence.event_id == event_id)
+    if upcoming_only:
+        stmt = stmt.where(EventOccurrence.start_at >= datetime.now(UTC))
+    stmt = stmt.order_by(EventOccurrence.start_at)
+    out = []
+    for occ in db.execute(stmt).scalars():
+        out.append(
+            OccurrenceResponse(
+                id=occ.id,
+                start_at=occ.start_at,
+                end_at=occ.end_at,
+                capacity=occ.capacity,
+                seats_remaining=seats_remaining(db, occ),
+                is_sold_out=is_sold_out(db, occ),
+                status=occ.status,
+            )
+        )
+    return out
+
+
+def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> EventDetail:
+    images = db.execute(
+        select(Image)
+        .where(Image.entity_type == "event", Image.entity_id == event.id)
+        .order_by(Image.sort_order)
+    ).scalars()
+    return EventDetail(
+        id=event.id,
+        slug=event.slug,
+        title=event.title,
+        description=event.description,
+        city_id=event.city_id,
+        partner_id=event.partner_id,
+        source_locale=event.source_locale,
+        languages=list(event.languages or []),
+        venue_name=event.venue_name,
+        address=event.address,
+        is_free=event.is_free,
+        price_cents=event.price_cents,
+        member_discount_pct=event.member_discount_pct,
+        currency=event.currency,
+        recurrence_type=event.recurrence_type,
+        status=event.status,
+        categories=_category_responses(db, event.id),
+        images=[
+            ImageResponse(url=i.url, is_cover=i.is_cover, sort_order=i.sort_order) for i in images
+        ],
+        occurrences=_occurrence_responses(db, event.id, upcoming_only=upcoming_only),
+    )
+
+
+def build_summary(db: Session, event: Event) -> EventSummary:
+    next_occ = db.execute(
+        select(EventOccurrence.start_at)
+        .where(
+            EventOccurrence.event_id == event.id,
+            EventOccurrence.start_at >= datetime.now(UTC),
+            EventOccurrence.status == "scheduled",
+        )
+        .order_by(EventOccurrence.start_at)
+        .limit(1)
+    ).scalar_one_or_none()
+    return EventSummary(
+        id=event.id,
+        slug=event.slug,
+        title=event.title,
+        city_id=event.city_id,
+        status=event.status,
+        is_free=event.is_free,
+        price_cents=event.price_cents,
+        primary_category_slug=_primary_slug(db, event.id),
+        next_occurrence_start=next_occ,
+    )

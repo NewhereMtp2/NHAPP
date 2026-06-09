@@ -1,0 +1,133 @@
+"""Registration, cancellation, and check-in — all keyed off an occurrence (ADR-031/023)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.problem import ProblemException
+from app.models.event import Event, EventOccurrence
+from app.models.registration import EventRegistration
+from app.services.capacity import is_sold_out
+
+
+def _load_occurrence(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
+    occ = db.get(EventOccurrence, occurrence_id)
+    if occ is None:
+        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+    event = db.get(Event, occ.event_id)
+    assert event is not None
+    return occ, event
+
+
+def _assert_visible(current_user: CurrentUser, event: Event) -> None:
+    if (
+        not current_user.can_access_all_cities
+        and event.city_id not in current_user.allowed_city_ids
+    ):
+        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+
+
+def register_account(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+) -> EventRegistration:
+    occ, event = _load_occurrence(db, occurrence_id)
+    _assert_visible(current_user, event)
+    if occ.status != "scheduled":
+        raise ProblemException(409, "occurrence_cancelled", "Conflict", "Occurrence is cancelled.")
+    if event.status != "published":
+        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+
+    existing = db.execute(
+        select(EventRegistration).where(
+            EventRegistration.occurrence_id == occurrence_id,
+            EventRegistration.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if existing is not None and existing.status == "registered":
+        return existing  # idempotent
+
+    if is_sold_out(db, occ):
+        raise ProblemException(409, "event_sold_out", "Conflict", "This date is sold out.")
+
+    if existing is not None:  # re-activate a cancelled registration
+        existing.status = "registered"
+        existing.attendance_status = "registered"
+        db.flush()
+        return existing
+
+    reg = EventRegistration(
+        occurrence_id=occurrence_id,
+        user_id=current_user.id,
+        email=current_user.email,
+        holder_name=current_user.display_name,
+        status="registered",
+        attendance_status="registered",
+    )
+    db.add(reg)
+    db.flush()
+    return reg
+
+
+def cancel_registration(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+) -> EventRegistration:
+    reg = db.execute(
+        select(EventRegistration).where(
+            EventRegistration.occurrence_id == occurrence_id,
+            EventRegistration.user_id == current_user.id,
+            EventRegistration.status == "registered",
+        )
+    ).scalar_one_or_none()
+    if reg is None:
+        raise ProblemException(404, "not_found", "Not Found", "No active registration.")
+    reg.status = "cancelled"
+    db.flush()
+    return reg
+
+
+def self_check_in(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID, code: str
+) -> EventRegistration:
+    occ, event = _load_occurrence(db, occurrence_id)
+    reg = db.execute(
+        select(EventRegistration).where(
+            EventRegistration.occurrence_id == occurrence_id,
+            EventRegistration.user_id == current_user.id,
+            EventRegistration.status == "registered",
+        )
+    ).scalar_one_or_none()
+    if reg is None:
+        raise ProblemException(409, "not_registered", "Conflict", "You are not registered.")
+    if not occ.checkin_code or code != occ.checkin_code:
+        raise ProblemException(409, "invalid_checkin_code", "Conflict", "Invalid check-in code.")
+    reg.attendance_status = "attended"
+    reg.checkin_method = "qr"
+    reg.checked_in_at = datetime.now(UTC)
+    db.flush()
+    return reg
+
+
+def admin_mark_attendance(
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    status: str,
+) -> EventRegistration:
+    if status not in ("attended", "no_show"):
+        raise ProblemException(422, "invalid_status", "Unprocessable Entity", "Bad status.")
+    occ, event = _load_occurrence(db, occurrence_id)
+    _assert_visible(current_user, event)
+    reg = db.get(EventRegistration, registration_id)
+    if reg is None or reg.occurrence_id != occurrence_id:
+        raise ProblemException(404, "not_found", "Not Found", "Registration not found.")
+    reg.attendance_status = status
+    reg.checkin_method = "manual"
+    reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
+    db.flush()
+    return reg

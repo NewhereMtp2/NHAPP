@@ -1,0 +1,94 @@
+"""Event endpoints: list (published, city-scoped), detail, create/update (admin/partner)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser, get_current_user
+from app.core.analytics import track
+from app.core.authz import filter_by_city, require_roles
+from app.core.problem import ProblemException
+from app.db.session import get_db
+from app.models.category import Category
+from app.models.event import Event, EventCategory, EventOccurrence
+from app.schemas.event import EventCreate, EventDetail, EventSummary, EventUpdate
+from app.services.events import build_detail, build_summary, create_event, update_event
+
+router = APIRouter(tags=["events"])
+
+_EDITOR_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
+
+
+@router.get("/events", response_model=list[EventSummary])
+def list_events(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    status: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+    start_after: datetime | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[EventSummary]:
+    stmt = filter_by_city(select(Event), Event, current_user)
+
+    is_staff = current_user.has_role(*_EDITOR_ROLES)
+    if is_staff and status:
+        stmt = stmt.where(Event.status == status)
+    elif not is_staff:
+        stmt = stmt.where(Event.status == "published")  # users only see published
+
+    if category:
+        stmt = (
+            stmt.join(EventCategory, EventCategory.event_id == Event.id)
+            .join(Category, Category.id == EventCategory.category_id)
+            .where(Category.slug == category)
+        )
+    if start_after:
+        stmt = stmt.join(EventOccurrence, EventOccurrence.event_id == Event.id).where(
+            EventOccurrence.start_at >= start_after
+        )
+
+    stmt = stmt.distinct().order_by(Event.created_at.desc()).limit(limit)
+    return [build_summary(db, e) for e in db.execute(stmt).scalars()]
+
+
+@router.get("/events/{slug}", response_model=EventDetail)
+def get_event(
+    slug: str,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    event = db.execute(select(Event).where(Event.slug == slug)).scalar_one_or_none()
+    visible_city = event is not None and (
+        current_user.can_access_all_cities or event.city_id in current_user.allowed_city_ids
+    )
+    is_staff = current_user.has_role(*_EDITOR_ROLES)
+    if event is None or not visible_city or (event.status != "published" and not is_staff):
+        raise ProblemException(404, "not_found", "Not Found", "Event not found.")
+    return build_detail(db, event, upcoming_only=not is_staff)
+
+
+@router.post("/events", response_model=EventDetail, status_code=201)
+def post_event(
+    body: EventCreate,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    event = create_event(db, current_user, body)
+    track("event_created", {"event_id": str(event.id)})
+    return build_detail(db, event, upcoming_only=False)
+
+
+@router.patch("/events/{event_id}", response_model=EventDetail)
+def patch_event(
+    event_id: uuid.UUID,
+    body: EventUpdate,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    event = update_event(db, current_user, event_id, body)
+    return build_detail(db, event, upcoming_only=False)
