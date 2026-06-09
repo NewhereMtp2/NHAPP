@@ -9,26 +9,43 @@ from __future__ import annotations
 from app.db.base import Base
 from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
+from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence, Image
+from app.models.notification import (
+    MessageTemplate,
+    Notification,
+    NotificationDelivery,
+    NotificationPreference,
+)
 from app.models.organization import Organization, OrganizationMember, Partner
+from app.models.participant import EventParticipant
 from app.models.payment import EventOrder, EventTicket, PaymentEvent
 from app.models.promo import PromoCode, PromoCodeRedemption
 from app.models.registration import EventRegistration
 from app.models.source import ScrapedEvent, Source
 from app.models.subscription import Subscription, SubscriptionEvent
+from app.models.translation import ContentTranslation
 from app.models.user import User, UserProfile, UserRole
 
 __all__ = [
     "Base",
     "Category",
     "City",
+    "ContentTranslation",
+    "EmbeddingJob",
     "Event",
     "EventCategory",
     "EventOccurrence",
     "EventOrder",
+    "EventParticipant",
     "EventRegistration",
     "EventTicket",
     "Image",
+    "IndexedEntity",
+    "MessageTemplate",
+    "Notification",
+    "NotificationDelivery",
+    "NotificationPreference",
     "Organization",
     "OrganizationMember",
     "Partner",
