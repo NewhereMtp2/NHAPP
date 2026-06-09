@@ -1,0 +1,97 @@
+"""Events = definition + occurrences (ADR-031).
+
+A non-recurring event has exactly one occurrence. Registration, capacity, check-in,
+participants, matching and tickets all key off the occurrence, never the event.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TimestampMixin, uuid_pk
+
+
+class Event(Base, TimestampMixin):
+    __tablename__ = "events"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"), index=True)  # tenant
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String)
+    slug: Mapped[str] = mapped_column(String, unique=True, index=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_locale: Mapped[str] = mapped_column(String, default="fr")
+    languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    venue_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    address: Mapped[str | None] = mapped_column(String, nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_free: Mapped[bool] = mapped_column(Boolean, default=True)
+    price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    member_discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str | None] = mapped_column(String, nullable=True)
+    recurrence_type: Mapped[str] = mapped_column(String, default="none")  # none|weekly|monthly
+    recurrence_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String, default="draft", index=True)
+    source_type: Mapped[str] = mapped_column(String, default="manual")
+    source_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EventOccurrence(Base, TimestampMixin):
+    __tablename__ = "event_occurrences"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id"), index=True)
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)  # null = unlimited
+    checkin_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="scheduled")  # scheduled|cancelled
+
+
+class EventCategory(Base):
+    """M2M event<->category; exactly one row per event has is_primary=true."""
+
+    __tablename__ = "event_categories"
+    __table_args__ = (UniqueConstraint("event_id", "category_id"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id"), index=True)
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("categories.id"), index=True)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Image(Base):
+    """Generic image storage so events/offers can carry several images."""
+
+    __tablename__ = "images"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    entity_type: Mapped[str] = mapped_column(String, index=True)  # 'event' | 'offer'
+    entity_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    url: Mapped[str] = mapped_column(String)
+    is_cover: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

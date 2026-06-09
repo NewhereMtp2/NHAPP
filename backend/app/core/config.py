@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     environment: str = "local"
 
+    # How far ahead recurring occurrences are generated (bounded horizon, ADR-031).
+    occurrence_horizon_days: int = 56  # ~8 weeks in dev
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
     supabase_url: str = ""
     supabase_jwks_url: str = ""
