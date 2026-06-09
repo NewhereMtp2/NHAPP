@@ -1,0 +1,92 @@
+# NIGHT-REPORT — sprint nuit J1→J5 (mode stub)
+
+> Run autonome suivant `BUILD-RUNBOOK.md`. **J1→J5 terminés, CI locale verte de bout en bout.**
+> Backend : 62 tests pytest · ruff · ruff format · mypy · `alembic upgrade head`. Frontend : typecheck · eslint · 3 tests vitest · build SPA. Secret-scan OK.
+
+## Environnement détecté
+- git 2.43, Python 3.12.7, uv 0.9.18, Docker 28.1.1 + compose v2.35.1 — OK.
+- **Node système = v12.11.1 (trop vieux** pour pnpm ≥16.14 / RR7+Vite ≥20). `nvm` dispo avec v20.19.6.
+  - **Résolu sans install globale** : `nvm use 20` (défaut nvm posé sur 20) + pnpm 9.15.9 installé dans le prefix node20. ⚠️ Le profil shell charge node12 → **toute commande frontend doit d'abord `source ~/.nvm/nvm.sh && nvm use 20`** (déjà géré par `scripts/ci.sh`).
+
+## Comment lancer
+```
+make up          # docker compose : postgres (+ qdrant)
+make migrate     # alembic upgrade head
+make seed        # python -m app.db.seed (Montpellier + users + events + source + templates)
+make backend-test / make backend-lint
+make frontend-test    # (nécessite node20 via nvm)
+make ci          # = scripts/ci.sh (tout, secret-scan inclus)
+# Backend : cd backend && .venv/bin/uvicorn app.main:app --reload
+# Front   : cd frontend && (nvm use 20) && pnpm dev
+```
+Users dev (mot de passe inutile en stub, `POST /dev/login {email}`): `user@`, `admin@` (super_admin), `partner@newhere.io` (partner_admin). Clé interne : `X-Internal-Key: dev-internal-key`.
+
+## ✅ Fait (par jour, commits)
+
+### J1 — Foundation (DoD ✓ : compose up, /health vert, `alembic upgrade head`, build shadcn, CI verte)
+- `472a1ac` scaffold monorepo + docker-compose + .env.example + .gitignore
+- `2cdd94c` FastAPI app, /health, header versioning, Problem Details, logs structurés
+- `7e24b1e` SQLAlchemy base + Alembic + 1ère migration vide
+- `cc3abe0` Frontend RR7 (SPA) + Vite + TS + Tailwind + shadcn, tokens CSS, routes role-gated lazy
+- `30cb118` CI (GitHub Actions) lint+test back/front + secret-scan ; `scripts/ci.sh`
+- `cac4fda` analytics `track()` stub (front+back)
+
+### J2 — Auth / profil / RBAC / tenancy / taxonomie (DoD ✓)
+- `da1c5ba` migration identité & tenancy
+- `36b7e0d` JWT auth stub + /dev/login + /me + deny-by-default RBAC + `filter_by_city` (inc.8+9 combinés)
+- `59cfd27` taxonomie categories + GET /categories
+- `67e8c6c` profil CRUD + i18n fr/en/es (front)
+- `9ded042` seed dev + Makefile
+
+### J3 — Events / occurrences / capacité / check-in (DoD ✓)
+- `e532948` schéma events + récurrence/génération d'occurrences (horizon borné)
+- `86eacd1` CRUD event + inscription/annulation + sold-out 409 + check-in QR/manuel + acceptance tests
+
+### J4 — Abonnement (gate) + paiements + iframe public (DoD ✓)
+- `b52475a` schéma paiements (subscriptions, orders, tickets, promo)
+- `279d54b` gate abonnement (402) + checkout Stripe-stub + `/dev/stripe/complete` + remise abonné + cumul promo + surface `/public/*` + widget iframe
+
+### J5 — Reco + notifications + ingestion (DoD ✓ : onboarding→reco→notif→ingest→review→publié→reco)
+- `a9d91d9` schéma notifications/embeddings/participants/translations
+- `63a5d23` embeddings stub + worker→Qdrant, reco (retrieval Qdrant city-scoped + rerank stub + explication localisée + cold-start), notifications channel-agnostic (opt-out respecté, localisé), ingestion (contrat normalisé + `/internal/scraped-events` + adapter fixture + review admin approve/reject + dedup + traduction stub)
+- Vérifié e2e contre Qdrant réel : 2 events embeddés → reco classe l'event "concert" (0.61) devant "running" (0.0).
+
+## Décisions de réconciliation (runbook ↔ invariants brain — le brain l'emporte, cf CLAUDE.md)
+- **URLs non versionnées** : le runbook écrit `/v1/...` en raccourci ; ADR-034 impose URLs non versionnées + version par header `X-API-Version` (défaut 1, renvoyé en écho). Implémenté ainsi (`/health`, `/me`, `/dev/login`, …).
+- **Gate = dépendance, pas middleware** : `require_subscription` attaché aux routers applicatifs (exempts : auth, billing, account/health, `/public/*`, internal, admin-review) ; staff/partner bypass. Équivalent fonctionnel au middleware, mais testable avec l'override de session DB. Une nouvelle route applicative doit être ajoutée à un router gated (pas gated par défaut au niveau ASGI).
+- **Commits directs sur `master`** (repo solo, aucun remote ; pas de `git push`, conforme runbook).
+- **shadcn sans CLI interactive** : `button` + `cn()` + tokens CSS écrits à la main selon conventions shadcn ; `components.json` prêt pour ajouts via CLI.
+- **`pnpm overrides: vite 6.4.3`** pour dédupliquer les types Vite (conflit plugin RR7/tsconfig-paths).
+- **Emails dev en `@newhere.io`** (et non `.local`, rejeté par email-validator car domaine special-use).
+- **partners créés dès J2**, **sources/scraped_events/images dès J3** (schéma complet d'emblée pour éviter des migrations redondantes).
+
+## 🔌 À brancher par l'humain (passer les stubs en réel)
+Chaque provider est derrière un port avec une impl `stub` active et une impl `real` en `TODO(real)` non câblée :
+- **Supabase Auth** : `app/providers/auth.py::SupabaseAuthProvider` (vérif JWKS RS256) ; retirer/garder `/dev/login` (stub-only). Renseigner `SUPABASE_URL`, `SUPABASE_JWKS_URL`.
+- **Stripe** : `app/providers/payments.py::StripePaymentProvider` (Checkout réel) + `POST /webhooks/stripe` (vérif signature, idempotence via `payment_events`/`subscription_events`). Produits plan mensuel / 6-mois ; `STRIPE_*`. `/dev/stripe/complete` = stub-only.
+- **Brevo / Twilio** : `app/providers/notifications.py::BrevoTwilioProvider` (email Brevo ; WhatsApp Twilio **template approuvé** ADR-020). `BREVO_API_KEY`, sender vérifié, SPF/DKIM/DMARC. Lead-time Meta/WhatsApp à lancer.
+- **BGE-M3 / BGE-reranker** : `app/providers/embeddings.py::BGEEmbeddingProvider` (dim 1024) + rerank réel dans `services/recommendations.py` (actuellement identité).
+- **Mistral Small** : `app/providers/llm.py::MistralProvider` (traduction `content_translations`, structuration scraping, explication reco).
+- **Scraper réel** : `app/providers/scraper.py` — remplacer `FixtureScraperAdapter` par Crawl4AI/Playwright + structuration LLM (adapters `ics`/`api`/`manual` se branchent pareil).
+- **Secrets** : passer `.env` → Ansible Vault (staging/prod) ; régénérer `JWT_SECRET` (≥32 octets) et `INTERNAL_API_KEY`.
+- **Qdrant prod** : URL gérée + recréation du collection `events` via le worker (POST `/internal/embeddings/run`).
+- **Sentry** : DSN client (front) + hook serveur (placeholder dans config).
+
+## 🔍 À vérifier
+- Lancer Qdrant avant l'embedding/reco en local : `docker compose -f infra/docker-compose.yml up -d qdrant` (les tests utilisent un Qdrant in-memory, donc pas requis pour `pytest`).
+- CI GitHub Actions (`.github/workflows/ci.yml`) non exécutée ici (pas de remote) — relire avant le premier push (services postgres, pnpm/action-setup, gitleaks).
+- Capacité : oversell possible sous checkouts simultanés (accepté MVP, ADR-018).
+- `event_participants` : table créée, **non peuplée** (le check-in J3 met à jour `event_registrations`) — à peupler quand le matching arrive.
+
+## ⏭️ Suite (hors sprint, ordre suggéré)
+- **Matching post-event (M8)** : peupler `event_participants` au check-in, `match_intents`/`matches`, magic-link anonyme (`match_access_tokens`), endpoints `/occurrences/{id}/participants|match-intents|rating`, `/matches`, `/match/access`.
+- **WhatsApp/Twilio (M5)** + templates approuvés.
+- **Ingestion multi-sources réelle (M3)** : adapters réels, dedup par embedding (ADR-029, pré-filtre ville+date → similarité), `/admin/sources` CRUD.
+- **Offres & broadcast (M7)** : `offers`/`offer_redemptions`/`offer_broadcasts` + `/admin/offer-broadcasts`.
+- **Compte/RGPD** : `/account/export`, `/account/delete` (anonymisation immédiate, ADR-015), `consent_records`.
+- **Admin** : `/admin/promo-codes`, `/admin/partners/{id}/invite`, `/admin/health/dependencies`, annulation d'occurrence + liste de remboursement.
+- **Front** : câbler l'auth réelle (session Supabase → rôles), écrans reco/notifications/onboarding, surfaces partner/admin.
+- **Observabilité/analytics Mixpanel (M9)**, **backups + staging/prod Ansible (M10/11)**.
+
+## ⛔ Bloqué
+Aucun blocage. Aucune opération externe/irréversible tentée (pas d'appel réseau réel, pas de compte créé, pas de `git push`, pas de suppression de données).

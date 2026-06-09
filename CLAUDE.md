@@ -70,4 +70,13 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 ## Commands
 
-No app is scaffolded yet — add build/test/run commands here once the frontend and FastAPI services exist (Milestone 0 in `10-backlog.md`).
+The walking skeleton (J1→J5, mode stub) is scaffolded. See `BUILD-RUNBOOK.md` and `NIGHT-REPORT.md`.
+
+- `make up` — docker compose: Postgres (+ Qdrant). `make down` to stop.
+- `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed` (Montpellier, dev users, events, source, templates).
+- `make backend-test` / `make backend-lint` — pytest / (ruff + ruff format --check + mypy). Backend venv: `backend/.venv` (created with `uv venv` + `uv pip install -e ".[dev]"`).
+- `make frontend-test` — vitest. **Frontend needs Node ≥20**: the shell default is Node 12, so `source ~/.nvm/nvm.sh && nvm use 20` first (pnpm 9). `cd frontend && pnpm dev|build|typecheck|lint`.
+- `make ci` (= `scripts/ci.sh`) — full local pipeline: secret-scan + backend + frontend.
+- Run backend: `cd backend && .venv/bin/uvicorn app.main:app --reload`.
+
+Integrations are stubbed behind ports (`INTEGRATIONS_MODE=stub`); real impls are `TODO(real)` (see NIGHT-REPORT "À brancher"). API URLs are unversioned; select version via `X-API-Version` header (default 1).
