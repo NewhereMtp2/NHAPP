@@ -1,0 +1,51 @@
+"""Organizations, their members, and partners.
+
+Partner is included from J2 because the dev seed creates a partner_admin + organization
++ partner. Partner carries `city_id` (tenant, ADR-013).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TimestampMixin, uuid_pk
+
+
+class Organization(Base, TimestampMixin):
+    __tablename__ = "organizations"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String)
+    type: Mapped[str] = mapped_column(String, default="partner")
+
+
+class OrganizationMember(Base):
+    """Organization-scoped roles for partner members."""
+
+    __tablename__ = "organization_members"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String)  # 'partner_admin' | 'partner_member'
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Partner(Base, TimestampMixin):
+    __tablename__ = "partners"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"), index=True)  # tenant
+    name: Mapped[str] = mapped_column(String)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_locale: Mapped[str] = mapped_column(String, default="fr")
+    logo_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    website_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="active")

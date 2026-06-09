@@ -1,0 +1,63 @@
+"""Users, platform roles, and profiles.
+
+Every user carries `city_id` (the tenant discriminator) so the schema stays RLS-ready
+even though RLS is off at MVP (ADR-021). Notification opt-ins live only on
+`notification_preferences` (ADR-020), not here.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TimestampMixin, uuid_pk
+
+
+class User(Base, TimestampMixin):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(unique=True, index=True)
+    city_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cities.id"), nullable=True, index=True
+    )
+    email: Mapped[str] = mapped_column(String, index=True)
+    phone: Mapped[str | None] = mapped_column(String, nullable=True)
+    display_name: Mapped[str] = mapped_column(String)
+    avatar_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    locale: Mapped[str] = mapped_column(String, default="fr")  # 'fr' | 'en' | 'es'
+    status: Mapped[str] = mapped_column(String, default="active")  # 'active' | 'anonymized'
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class UserRole(Base):
+    """Platform-level staff roles. Plain `user` is implicit (no row)."""
+
+    __tablename__ = "user_roles"
+    __table_args__ = (UniqueConstraint("user_id", "role", "city_id"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String)  # 'admin' | 'super_admin'
+    city_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cities.id"), nullable=True
+    )  # null = all cities
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class UserProfile(Base, TimestampMixin):
+    __tablename__ = "user_profiles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    interests: Mapped[list] = mapped_column(JSONB, default=list)  # free text, embedding-only
+    spoken_languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    social_visibility: Mapped[str] = mapped_column(String, default="matches_only")
+    allow_contact_requests: Mapped[bool] = mapped_column(Boolean, default=True)
