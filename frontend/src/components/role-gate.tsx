@@ -1,3 +1,4 @@
+import { useTranslation } from "@/i18n";
 import type { Role } from "@/providers/auth";
 import { useAuth } from "@/providers/auth";
 
@@ -11,14 +12,13 @@ export function RoleGate({
   children: React.ReactNode;
 }) {
   const { roles } = useAuth();
+  const { t } = useTranslation();
   const permitted = roles.some((r) => allow.includes(r));
   if (!permitted) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-2 p-6 text-center">
-        <h1 className="text-xl font-semibold">Accès restreint</h1>
-        <p className="text-muted-foreground">
-          Connectez-vous avec un compte autorisé pour accéder à cette section.
-        </p>
+        <h1 className="text-xl font-semibold">{t("gate.title")}</h1>
+        <p className="text-muted-foreground">{t("gate.detail")}</p>
       </main>
     );
   }

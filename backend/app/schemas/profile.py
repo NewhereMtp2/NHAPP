@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+import uuid
+
+from pydantic import BaseModel
+
+SUPPORTED_LOCALES = ("fr", "en", "es")
+
+
+class ProfileResponse(BaseModel):
+    user_id: uuid.UUID
+    display_name: str
+    locale: str
+    city_id: uuid.UUID | None
+    interests: list[str]
+    spoken_languages: list[str]
+    preferred_category_slugs: list[str]
+    allow_contact_requests: bool
+    social_visibility: str
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str | None = None
+    locale: str | None = None
+    interests: list[str] | None = None
+    spoken_languages: list[str] | None = None
+    preferred_category_slugs: list[str] | None = None
+    allow_contact_requests: bool | None = None
+    social_visibility: str | None = None
+    city_slug: str | None = None

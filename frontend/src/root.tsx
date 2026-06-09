@@ -1,6 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
 import type { Route } from "./+types/root";
 
+import { I18nProvider } from "@/i18n";
 import { AuthProvider } from "@/providers/auth";
 import "./app.css";
 
@@ -25,9 +26,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
+    </I18nProvider>
   );
 }
 
