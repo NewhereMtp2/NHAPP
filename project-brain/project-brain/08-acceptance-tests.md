@@ -1,0 +1,174 @@
+# 08 - Acceptance Tests
+
+## Authentication
+
+- A user can sign up with email.
+- A user can log in.
+- FastAPI rejects unauthenticated requests to protected endpoints.
+- FastAPI returns current user from /me.
+
+## RBAC
+
+- A normal user cannot access admin endpoints.
+- A partner member cannot edit another partner's resources.
+- An admin can review scraped events.
+- A super admin can manage organizations.
+
+## Frontend/API boundary
+
+- Business writes go through FastAPI.
+- Frontend does not directly write to Supabase business tables.
+
+## Access gate (subscription)
+
+- An account without an active subscription gets 402/403 on app endpoints (ADR-016).
+- Auth, billing/checkout, account, health and `/public/*` are reachable without a subscription.
+- A user can subscribe to the monthly plan or the 6-month plan; there is no free trial.
+
+## Tenancy
+
+- Every city-scoped list/read filters by `city_id`; data from another city is never returned (ADR-013).
+- A city-scoped admin only sees their granted city's back-office data (ADR-014).
+
+## Profile
+
+- User can update free-text interests.
+- User can pick preferred categories from the taxonomy; a slug outside the taxonomy is rejected (ADR-019).
+- User can set spoken languages (ADR-030) and display language `locale` (ADR-022).
+- User can update notification preferences.
+- Updating profile can enqueue embedding refresh.
+
+## Internationalization
+
+- The UI is available in fr/en/es; a user's `locale` drives UI, content display and push language (ADR-022).
+- Partner content is auto-translated on publish; a missing/stale translation falls back to `source_locale`.
+- An approved scraped event is translated into fr/en/es on admin approval.
+- A push (email/WhatsApp) is rendered in the recipient's locale.
+
+## Events and occurrences
+
+- Admin can create an event; partner can create an event for own organization.
+- A non-recurring event has exactly one occurrence; a recurring event (weekly/monthly) generates occurrences over the horizon (ADR-031).
+- The extension job adds future occurrences as the horizon rolls forward.
+- User can list published events and view event detail with upcoming occurrences.
+- User can register for a specific occurrence and cancel that registration.
+- Registering twice for the same occurrence is rejected (idempotent): unique by account, and by email for anonymous.
+- Editing the event definition updates all occurrences (and regenerates translations).
+- One occurrence can be cancelled without ending the series; cancellation yields the paid-attendee refund list, logged in `admin_audit_logs`.
+- One or more categories per event, exactly one primary (ADR-019).
+
+## Capacity and check-in
+
+- Registration/checkout is refused with 409 `event_sold_out` when `seats_taken >= occurrence.capacity`; unlimited when capacity is null (ADR-018).
+- Capacity counts confirmed registrations (free) and valid tickets (paid), accounts and anonymous in one pool, per occurrence.
+- An account holder can self-check-in by scanning the occurrence QR (sets `attended`, method `qr`).
+- An event admin can mark attendance manually, including for anonymous ticket holders (method `manual`) (ADR-023).
+
+## Scraping review
+
+- An adapter submits candidates in the normalized contract, tagged with `source_id`; a malformed payload is rejected (ADR-036).
+- A source can be enabled/disabled and reconfigured from the back-office without redeploy.
+- The downstream pipeline (structuring/dedup/translation/review) behaves identically regardless of source type.
+- Scraped event appears in admin queue.
+- Scraped event is not public before approval.
+- Admin can approve scraped event.
+- Admin can reject scraped event.
+- A likely duplicate (city + date pre-filter, then embedding similarity) is flagged `duplicate_suggested` with `duplicate_of_event_id` and `similarity_score` (ADR-029).
+- A discarded duplicate is not hard-deleted: the row is kept as `discarded_duplicate` and the discard is logged (job_logs / admin_audit_logs).
+
+## Qdrant indexing
+
+- Published event can be embedded and upserted to Qdrant.
+- Updating event creates or updates embedding job.
+- Qdrant point contains source reference.
+- Deleting/unpublishing event removes or disables vector search result.
+- Application can rebuild Qdrant from PostgreSQL.
+
+## Recommendations
+
+- User can request recommended events.
+- Recommendation results only include published events.
+- Recommendation response includes score and optional explanation.
+
+## Notifications
+
+- Notification is created independently of delivery channel.
+- User with WhatsApp disabled does not receive WhatsApp notification.
+- User with email enabled can receive email notification.
+- Failed notification records error status.
+- Delivery attempt is logged.
+
+## WhatsApp
+
+- WhatsApp webhook validates request signature or shared secret.
+- Incoming webhook is logged.
+- Outgoing notification status is stored.
+
+## Payments
+
+- User can create subscription checkout session (monthly or 6-month plan).
+- Stripe subscription webhook updates subscription table.
+- Event ticket payment creates event_order tied to an occurrence.
+- Stripe event payment webhook issues ticket.
+- Subscription and event ticket payments are stored separately.
+- A subscriber pays the discounted price when `member_discount_pct` is set; an anonymous buyer always pays the facial price (no member discount) (ADR-016/017).
+- A valid `account_signup` promo applies its Stripe coupon at subscription checkout and records a redemption; an `event_payment` promo applies at event checkout, anonymous included (`user_id = null`) (ADR-025).
+- A subscriber's `event_payment` promo stacks on top of the member discount; an anonymous buyer gets the promo off the facial price (no member discount).
+- A promo past its validity or `max_uses` is refused.
+
+## Public / anonymous (iframe)
+
+- `/public/*` is reachable without auth and never exposes app/user data (ADR-017).
+- An anonymous visitor can register to a free occurrence (name + email, `user_id = null`) and appears in the match list.
+- An anonymous visitor can buy a ticket (name on `event_tickets.holder_name`, email on `event_orders.email`, `user_id = null`).
+- Anonymous public checkout is refused when the occurrence is sold out.
+
+## Offers
+
+- Partner can create offer.
+- User can view active offer.
+- User can mark offer as used.
+- Offer redemption is recorded; an optional 1-5 rating can be attached (ADR-027).
+- A NewHere admin can broadcast an offer to an audience (all / subset / filtered); email sends translated free text, WhatsApp uses an approved template; one localized notification per recipient, audited in `offer_broadcasts` (ADR-026).
+
+## Post-event matching and moderation
+
+- After an occurrence, the match list shows only checked-in participants, excluding non-matchable and blocked users (ADR-023/024).
+- A user can express a typed intent (friend/pro/romantic) toward a participant.
+- A reciprocal pair (regardless of type) creates a match and notifies both by WhatsApp + email in each one's locale.
+- An anonymous attendee appears in matching only if they opted in (`match_opt_in`) at registration/checkout; otherwise they are never listed.
+- An anonymous attendee (opted in) can join matching via a post-event match-only magic link (scoped, no subscription gate).
+- A checked-in participant can optionally rate the occurrence 1-5, accounts and anonymous alike (ADR-027).
+- User can hide their attendance / set themselves non-matchable.
+- User can block another user; a blocked user never appears in a match list.
+- User can report another user.
+
+## Privacy / GDPR
+
+- `GET /account/export` returns the user's own data (profile, registrations, consents, preferences) and no other user's data.
+- `POST /account/delete` anonymizes immediately: PII scrubbed, profile vector removed from Qdrant, pending notifications cancelled, match intents/matches and blocks dropped; `status = 'anonymized'` (ADR-015).
+- Payment/accounting records (orders, tickets, subscription/payment events) are retained with an anonymized link after deletion.
+- Consent changes are appended to `consent_records`; current opt-in state stays on `notification_preferences`.
+- WhatsApp opt-in is explicit and recorded; opting out (STOP or toggle) records a withdrawal.
+
+## Observability
+
+- API errors are logged.
+- Payment webhooks are logged.
+- Notification attempts are logged.
+- Scraping jobs are logged.
+- Embedding jobs are logged.
+
+## Backups
+
+- Daily PostgreSQL backup exists.
+- Daily storage backup/export exists or storage backup strategy is documented.
+- Daily Qdrant snapshot exists.
+- Daily n8n backup exists.
+- Restore to staging has been tested.
+
+## Deployment
+
+- Staging deploy works via Ansible.
+- Production deploy works via Ansible.
+- Production deploy is not performed directly from local without staging validation.

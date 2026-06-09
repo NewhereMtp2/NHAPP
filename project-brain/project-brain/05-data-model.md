@@ -1,0 +1,632 @@
+# 05 - Data Model
+
+## Principles
+
+- PostgreSQL is the source of truth.
+- Qdrant is derived and rebuildable.
+- Stripe is external payment processor, but local payment state is stored.
+- Notification state is stored independently from delivery channels.
+- A city is the tenant boundary. Core business rows (users, events, partners, offers) carry a `city_id` and are scoped to a single city. See ADR-013.
+- The `public` schema below is owned by Alembic, code-first from FastAPI's SQLAlchemy models (ADR-021). Supabase owns `auth`/`storage`; `users.auth_user_id` references `auth.users` but that table is not migrated here.
+- All timestamps are stored in UTC; display converts to the relevant city timezone (`cities.timezone`).
+
+## Core tables
+
+### cities
+
+A city is the tenant. This table only holds launched cities, not a national gazetteer.
+
+- id uuid pk
+- slug text unique            # "montpellier"
+- name text                   # "Montpellier"
+- country_code text           # "FR"
+- latitude double             # city centre, for distance scoring
+- longitude double
+- timezone text               # "Europe/Paris", used for event date handling
+- is_active boolean           # city open to the public
+- created_at timestamp
+- updated_at timestamp
+
+### users
+
+- id uuid pk
+- auth_user_id uuid unique
+- city_id uuid fk cities nullable   # home city / tenant
+- email text
+- phone text nullable
+- display_name text
+- avatar_url text nullable
+- bio text nullable
+- locale text                       # 'fr' | 'en' | 'es'; drives UI, content display and push language (ADR-022)
+- status text                       # 'active' | 'anonymized'
+- deleted_at timestamp nullable
+- created_at timestamp
+- updated_at timestamp
+
+### organizations
+
+- id uuid pk
+- name text
+- type text
+- created_at timestamp
+- updated_at timestamp
+
+### organization_members
+
+Organization-scoped roles for partner members.
+
+- id uuid pk
+- organization_id uuid fk
+- user_id uuid fk
+- role text                  # 'partner_admin' | 'partner_member'
+- created_at timestamp
+
+### user_roles
+
+Platform-level roles (NewHere staff). Plain `user` is implicit and has no row here.
+
+- id uuid pk
+- user_id uuid fk users
+- role text                  # 'admin' | 'super_admin'
+- city_id uuid fk cities nullable   # null = all cities; set = scoped to one city
+- granted_by uuid fk users nullable
+- created_at timestamp
+- unique (user_id, role, city_id)
+
+### partners
+
+- id uuid pk
+- organization_id uuid fk
+- city_id uuid fk cities             # tenant
+- name text
+- description text
+- source_locale text                 # authored language; other locales in content_translations (ADR-022)
+- logo_url text nullable
+- website_url text nullable
+- status text
+- created_at timestamp
+- updated_at timestamp
+
+### user_profiles
+
+- user_id uuid pk fk
+- interests jsonb                    # free-text tags; embedding signal only, not used for hard filtering (ADR-019)
+- spoken_languages text[]            # languages the user practices; recommendation signal, distinct from users.locale (ADR-030)
+- social_visibility text
+- allow_contact_requests boolean
+- created_at timestamp
+- updated_at timestamp
+
+> Notification opt-ins live only on `notification_preferences` (single source of truth, ADR-020); the former `*_opt_in` booleans here are removed to avoid duplication.
+
+## Taxonomy
+
+A single controlled vocabulary of categories is shared by events and user preferences; it is the filterable/matchable taxonomy. Free-text `interests` are a separate, embedding-only signal (see `user_profiles`). See ADR-019.
+
+### categories
+
+Admin-managed, seeded. Flat (no parent/child for MVP). Stable `slug` is the join/match key; scraped events map to a known slug or fall to admin review.
+
+- id uuid pk
+- slug text unique            # "concert", "networking", "outdoor"
+- label text                  # display label
+- is_active boolean
+- sort_order int nullable      # display ordering
+- created_at timestamp
+- updated_at timestamp
+
+### event_categories
+
+Many-to-many between events and categories. Exactly one row per event has `is_primary = true` (the display category); all rows are used for filtering and matching.
+
+- id uuid pk
+- event_id uuid fk events
+- category_id uuid fk categories
+- is_primary boolean
+- unique (event_id, category_id)
+
+### user_category_preferences
+
+A user's preferred categories (replaces the old free-text `preferred_categories`). Drives filtering and recommendation candidate retrieval.
+
+- id uuid pk
+- user_id uuid fk users
+- category_id uuid fk categories
+- created_at timestamp
+- unique (user_id, category_id)
+
+## Event tables
+
+An event is a **definition** (shared, translated once) plus one or more dated **occurrences**. A non-recurring event has exactly one occurrence (auto-created). Registration, capacity, check-in, participants and matching all key off the occurrence, never the event (ADR-031).
+
+### events
+
+Definition / shared data. Venue and pricing default here; date and capacity live on the occurrence.
+
+- id uuid pk
+- city_id uuid fk cities             # tenant
+- partner_id uuid nullable fk
+- title text
+- slug text unique
+- description text
+- source_locale text                 # language the title/description are authored in; other locales live in content_translations (ADR-022)
+- languages text[]                   # languages spoken by organizers / at the event; recommendation signal (ADR-030)
+- venue_name text nullable           # default venue for the occurrences
+- address text nullable
+- latitude double nullable           # exact venue, for distance scoring
+- longitude double nullable
+- is_free boolean                    # back-office "free event" checkbox
+- price_cents int nullable           # facial/public price, when not free
+- member_discount_pct int nullable   # 0-100; subscriber price = price_cents * (1 - pct/100)
+- currency text nullable
+- recurrence_type text               # 'none' | 'weekly' | 'monthly' (ADR-031)
+- recurrence_until timestamp nullable # generate occurrences up to this date (capped by the horizon)
+- status text                        # definition lifecycle: draft | pending_review | published | rejected | archived
+- source_type text
+- source_url text nullable
+- created_at timestamp
+- updated_at timestamp
+- published_at timestamp nullable
+
+> Images: an event carries multiple images via the generic `images` table (no single `image_url`).
+
+### event_occurrences
+
+One dated instance of an event. Every event has at least one (ADR-031). Carries the per-date capacity and check-in, and is the target of registrations/tickets/participants/matches.
+
+- id uuid pk
+- event_id uuid fk events
+- start_at timestamp
+- end_at timestamp nullable
+- capacity int nullable               # max seats for this date; null = unlimited. Sold-out is computed, see ADR-018
+- checkin_code text nullable          # encoded in this occurrence's check-in QR; scanned by attendees (ADR-023)
+- status text                         # 'scheduled' | 'cancelled' (a single date can be cancelled without ending the series)
+- created_at timestamp
+- updated_at timestamp
+
+### sources
+
+Config-driven registry of ingestion sources (ADR-036). Adding a source = a row (+ an adapter if a new type/site).
+
+- id uuid pk
+- name text
+- type text                  # 'scraper' | 'ics' | 'api' | 'manual'
+- adapter_key text           # adapter implementation handling this source
+- city_id uuid fk cities nullable
+- config jsonb               # adapter-specific: URLs, selectors, auth, pagination…
+- schedule text nullable     # cron/interval used by n8n to trigger runs
+- is_active boolean
+- last_run_at timestamp nullable
+- created_at timestamp
+- updated_at timestamp
+
+### scraped_events
+
+- id uuid pk
+- source_id uuid fk sources nullable  # which registered source produced it (ADR-036)
+- source_url text
+- raw_title text
+- raw_content text
+- extracted_json jsonb
+- candidate_event_id uuid nullable    # the event this would become if approved
+- review_status text
+- duplicate_status text               # 'unique' | 'duplicate_suggested' | 'discarded_duplicate'
+- duplicate_of_event_id uuid fk events nullable   # the existing event it duplicates
+- similarity_score float nullable     # cosine score that triggered the suggestion (ADR-029)
+- created_at timestamp
+- reviewed_at timestamp nullable
+- reviewed_by uuid nullable
+
+### event_registrations
+
+- id uuid pk
+- occurrence_id uuid fk event_occurrences   # a registration is for one date (ADR-031)
+- user_id uuid fk nullable            # null = anonymous free registration via the public surface (ADR-017)
+- holder_name text nullable           # name for anonymous registrants (check-in + match listing)
+- email text nullable                 # email collected for anonymous registrants
+- match_opt_in boolean                # anonymous checkbox: appear in the match list (feeds is_matchable, ADR-024)
+- status text
+- visibility text
+- attendance_status text              # 'registered' | 'attended' | 'no_show'
+- checked_in_at timestamp nullable
+- checkin_method text nullable        # 'qr' | 'manual' (ADR-023)
+- created_at timestamp
+- updated_at timestamp
+- unique (occurrence_id, user_id)     # one registration per account per date
+- unique (occurrence_id, email)       # one registration per email per date (anonymous idempotency)
+
+### Capacity counting
+
+When an occurrence's `capacity` is set, seats taken are counted live per occurrence, not stored as a counter:
+
+- free occurrence: `event_registrations` with `status = 'registered'`.
+- paid occurrence: `event_tickets` with a valid (paid) status, covering both subscriber and anonymous-iframe tickets (same pool).
+
+Sold-out is `seats_taken >= occurrence.capacity`. Confirmed tickets only are counted, so a small oversell is possible under simultaneous checkouts; this is accepted for MVP (no checkout-time hold). See ADR-018.
+
+## Social tables
+
+### event_participants
+
+Canonical attendee identity for an occurrence, one row per checked-in attendee, unifying accounts and anonymous holders so matching can mix them (ADR-024). Populated on check-in (ADR-023).
+
+- id uuid pk
+- occurrence_id uuid fk event_occurrences   # matching is per date (ADR-031)
+- user_id uuid fk users nullable      # null = anonymous attendee
+- display_name text                   # account display_name, or holder_name from an anonymous ticket/free registration
+- source text                         # 'registration' | 'ticket'
+- source_id uuid                      # event_registrations.id or event_tickets.id
+- is_matchable boolean                # accounts: from privacy settings; anonymous: from the registration/ticket match_opt_in checkbox (ADR-024)
+- event_rating int nullable           # optional 1-5 rating of the occurrence, after the post-event prompt (ADR-027)
+- event_rating_comment text nullable
+- created_at timestamp
+- unique (occurrence_id, source, source_id)
+
+### match_intents
+
+A participant's intent to connect with another at the same occurrence.
+
+- id uuid pk
+- occurrence_id uuid fk event_occurrences
+- from_participant_id uuid fk event_participants
+- to_participant_id uuid fk event_participants
+- relationship_type text              # 'friend' | 'pro' | 'romantic'
+- created_at timestamp
+- unique (occurrence_id, from_participant_id, to_participant_id)
+
+### matches
+
+A reciprocal pair, created when two intents mirror each other. Match is type-agnostic; each side's chosen type is kept and shown to both (ADR-024). Creation triggers a WhatsApp + email notification to both, in each one's locale.
+
+- id uuid pk
+- occurrence_id uuid fk event_occurrences
+- participant_a_id uuid fk event_participants
+- participant_b_id uuid fk event_participants
+- type_a text                         # type a expressed toward b
+- type_b text                         # type b expressed toward a
+- status text                         # 'matched' | 'closed'
+- matched_at timestamp
+- created_at timestamp
+- unique (occurrence_id, participant_a_id, participant_b_id)
+
+### match_access_tokens
+
+Match-only access for anonymous attendees, delivered by a post-event email magic link. Scoped to the matching surface only and bypasses the subscription gate (ADR-024).
+
+- id uuid pk
+- token text unique
+- event_participant_id uuid fk event_participants
+- email text
+- expires_at timestamp
+- created_at timestamp
+
+### user_blocks
+
+- id uuid pk
+- blocker_id uuid fk users
+- blocked_id uuid fk users
+- created_at timestamp
+
+### user_reports
+
+- id uuid pk
+- reporter_id uuid fk users
+- reported_user_id uuid fk users
+- reason text
+- details text nullable
+- status text
+- created_at timestamp
+
+## Offers and partners
+
+### offers
+
+- id uuid pk
+- partner_id uuid fk
+- city_id uuid fk cities             # tenant, denormalized from partner for scoping
+- title text
+- description text
+- source_locale text                 # authored language; other locales in content_translations (ADR-022)
+- offer_type text
+- status text
+- starts_at timestamp nullable
+- ends_at timestamp nullable
+- created_at timestamp
+- updated_at timestamp
+
+### offer_redemptions
+
+- id uuid pk
+- offer_id uuid fk
+- user_id uuid fk
+- status text
+- redeemed_at timestamp nullable
+- rating int nullable
+- comment text nullable
+- created_at timestamp
+
+### offer_broadcasts
+
+Back-office push of an offer to a selected audience (ADR-026). Email carries the admin's free text (translated per recipient); WhatsApp uses an approved template with a translated variable. Each recipient gets a `notifications` row (`type = 'offer_broadcast'`).
+
+- id uuid pk
+- offer_id uuid fk offers
+- created_by uuid fk users
+- channel text                # 'email' | 'whatsapp'
+- email_body text nullable     # free text in source locale, for the email channel
+- email_body_locale text nullable
+- template_id uuid fk message_templates nullable   # for the whatsapp channel
+- audience_filter jsonb        # { scope:'all'|'manual', user_ids?, city_id?, categories?, locale? }
+- recipient_count int
+- status text                  # 'draft' | 'sending' | 'sent' | 'failed'
+- created_at timestamp
+- updated_at timestamp
+
+## Payments
+
+### subscriptions
+
+- id uuid pk
+- user_id uuid fk
+- stripe_customer_id text
+- stripe_subscription_id text
+- status text
+- plan text                          # 'monthly' | 'semiannual' (ADR-016)
+- current_period_start timestamp
+- current_period_end timestamp
+- created_at timestamp
+- updated_at timestamp
+
+### subscription_events
+
+- id uuid pk
+- subscription_id uuid fk
+- stripe_event_id text unique
+- event_type text
+- payload jsonb
+- created_at timestamp
+
+### event_orders
+
+- id uuid pk
+- user_id uuid nullable fk
+- email text nullable                # guest email for anonymous orders (ADR-017)
+- occurrence_id uuid fk event_occurrences   # order is for one date (ADR-031)
+- stripe_checkout_session_id text nullable
+- status text
+- amount_cents int
+- currency text
+- created_at timestamp
+- updated_at timestamp
+
+### event_tickets
+
+- id uuid pk
+- event_order_id uuid fk
+- occurrence_id uuid fk event_occurrences   # ticket is for one date (ADR-031)
+- user_id uuid nullable fk
+- holder_name text nullable           # name captured for anonymous tickets (used for check-in and match listing)
+- match_opt_in boolean                # anonymous checkbox: appear in the match list (feeds is_matchable, ADR-024)
+- status text
+- qr_code text nullable
+- attendance_status text              # 'registered' | 'attended' | 'no_show'
+- checked_in_at timestamp nullable
+- checkin_method text nullable        # 'manual' for anonymous (admin-marked); 'qr' if the holder has an account (ADR-023)
+- created_at timestamp
+
+### payment_events
+
+- id uuid pk
+- stripe_event_id text unique
+- event_type text
+- payload jsonb
+- processed_at timestamp nullable
+- created_at timestamp
+
+### promo_codes
+
+Partner- or NewHere-owned discount codes. NewHere owns attribution/usage; the discount is applied at Stripe Checkout via a mirrored coupon (ADR-025).
+
+- id uuid pk
+- code text unique
+- kind text                  # 'account_signup' | 'event_payment'
+- owner_partner_id uuid fk partners nullable   # null = NewHere
+- city_id uuid fk cities nullable              # optional tenant scope
+- discount_type text         # 'percent' | 'amount'
+- discount_value int         # percent 0-100, or amount in cents
+- currency text nullable     # required when discount_type = 'amount'
+- event_id uuid fk events nullable             # event_payment: null = any event, set = one event
+- max_uses int nullable      # null = unlimited
+- used_count int
+- stripe_coupon_id text nullable               # mirrored Stripe coupon / promotion code
+- valid_from timestamp nullable
+- valid_until timestamp nullable
+- status text                # 'active' | 'disabled'
+- created_by uuid fk users nullable
+- created_at timestamp
+- updated_at timestamp
+
+### promo_code_redemptions
+
+Usage trail and affiliation attribution. `user_id` is null for anonymous event-payment use.
+
+- id uuid pk
+- promo_code_id uuid fk promo_codes
+- user_id uuid fk users nullable
+- subscription_id uuid fk subscriptions nullable   # account_signup
+- event_order_id uuid fk event_orders nullable     # event_payment
+- redeemed_at timestamp
+- created_at timestamp
+
+## Notifications
+
+### notification_preferences
+
+- user_id uuid pk fk
+- whatsapp_enabled boolean
+- email_enabled boolean
+- push_enabled boolean
+- in_app_enabled boolean
+- created_at timestamp
+- updated_at timestamp
+
+### message_templates
+
+Catalog of approved templates. Proactive WhatsApp messages must reference an approved template (ADR-020); email templates are tracked here too for consistency.
+
+- id uuid pk
+- key text                   # notification type, e.g. 'event_reminder'
+- channel text               # 'whatsapp' | 'email'
+- provider text              # 'twilio' | 'brevo'
+- provider_template_ref text # Twilio ContentSid / Meta template name / Brevo template id
+- locale text
+- status text                # 'draft' | 'submitted' | 'approved' | 'rejected'
+- created_at timestamp
+- updated_at timestamp
+- unique (key, channel, locale)
+
+### notifications
+
+- id uuid pk
+- user_id uuid fk
+- type text
+- channel text
+- status text
+- title text
+- body text
+- payload jsonb
+- scheduled_for timestamp nullable
+- sent_at timestamp nullable
+- failed_at timestamp nullable
+- error_message text nullable
+- created_at timestamp
+
+### notification_deliveries
+
+- id uuid pk
+- notification_id uuid fk
+- channel text
+- provider text
+- provider_message_id text nullable
+- status text
+- payload jsonb
+- created_at timestamp
+- updated_at timestamp
+
+## Embeddings
+
+### embedding_jobs
+
+- id uuid pk
+- entity_type text
+- entity_id uuid
+- status text
+- embedding_model text
+- qdrant_collection text
+- qdrant_point_id text nullable
+- error_message text nullable
+- created_at timestamp
+- started_at timestamp nullable
+- completed_at timestamp nullable
+
+### indexed_entities
+
+- id uuid pk
+- entity_type text
+- entity_id uuid
+- embedding_model text
+- qdrant_collection text
+- qdrant_point_id text
+- last_embedded_at timestamp
+- source_updated_at timestamp
+
+## Internationalization
+
+### content_translations
+
+Derived translations of partner/scraped content into the supported locales (fr/en/es). The source columns on `events`/`offers`/`partners` hold the original (`source_locale`); rows here hold the other locales. Pre-generated by an LLM worker on publish/approval (ADR-022); `status = 'pending'` rows are the work queue.
+
+- id uuid pk
+- entity_type text           # 'event' | 'offer' | 'partner'
+- entity_id uuid
+- field text                 # 'title' | 'description' | ...
+- locale text                # target locale
+- text text
+- source text                # 'llm' | 'human'
+- model text nullable        # e.g. 'mistral-small'
+- status text                # 'pending' | 'done' | 'failed'
+- error_message text nullable
+- source_updated_at timestamp # source field version translated, to detect staleness
+- created_at timestamp
+- updated_at timestamp
+- unique (entity_type, entity_id, field, locale)
+
+## Media
+
+### images
+
+Generic image storage so events/offers can carry several images (cover + gallery). Files live in Supabase Storage; this table holds references and ordering.
+
+- id uuid pk
+- entity_type text           # 'event' | 'offer'
+- entity_id uuid
+- url text
+- is_cover boolean
+- sort_order int
+- created_at timestamp
+
+## Operational logs
+
+### job_logs
+
+- id uuid pk
+- job_type text
+- job_id text nullable
+- status text
+- message text nullable
+- metadata jsonb
+- created_at timestamp
+
+### webhook_logs
+
+- id uuid pk
+- provider text
+- event_type text
+- payload jsonb
+- status text
+- created_at timestamp
+
+### admin_audit_logs
+
+- id uuid pk
+- admin_user_id uuid fk users
+- action text
+- entity_type text
+- entity_id uuid nullable
+- metadata jsonb
+- created_at timestamp
+
+## Privacy and compliance
+
+### consent_records
+
+Append-only consent history. The boolean opt-ins on `notification_preferences` hold current state; this table holds the audit trail of who consented to what, when, under which policy version.
+
+- id uuid pk
+- user_id uuid fk users
+- consent_type text          # 'terms' | 'privacy' | 'whatsapp' | 'email' | 'push'
+- action text                # 'granted' | 'withdrawn'
+- policy_version text nullable
+- source text                # 'onboarding' | 'settings' | 'admin'
+- created_at timestamp
+
+### account_deletion_requests
+
+Audit trail of erasure requests. Deletion is immediate anonymization (ADR-015), so `requested_at` and `completed_at` are normally close.
+
+- id uuid pk
+- user_id uuid fk users
+- status text                # 'requested' | 'completed'
+- requested_at timestamp
+- completed_at timestamp nullable
+- reason text nullable

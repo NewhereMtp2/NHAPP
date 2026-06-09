@@ -1,0 +1,682 @@
+# 09 - Decisions
+
+## ADR-001: Frontend is React Router v7 SPA for MVP
+
+Decision: Use React Router v7 Framework Mode, but run the MVP as a SPA.
+
+Rationale:
+
+- Faster delivery
+- Less SSR complexity
+- Product validation matters more than SEO initially
+- SSR can be added later for public pages if needed
+
+## ADR-002: Remove Next.js
+
+Decision: Do not use Next.js.
+
+Rationale:
+
+- The project owner prefers React Router v7.
+- SSR is not required for MVP.
+
+## ADR-003: FastAPI is the business core
+
+Decision: Add FastAPI as central backend.
+
+Rationale:
+
+- Clear API contracts
+- Centralized RBAC
+- Business logic is testable
+- Frontend does not directly manipulate database tables
+- n8n does not become the business logic layer
+
+## ADR-004: n8n is automation only
+
+Decision: Use n8n for scraping orchestration, cron/scheduled triggers and operational automation. The application workers (embedding, translation, notification dispatch) run as FastAPI services; n8n may trigger them on a schedule but does not hold their logic (ADR-037 lineage).
+
+Rationale:
+
+- n8n is good for orchestration and scheduling
+- Business rules and workers should remain in code (FastAPI), testable
+- Easier to test and maintain FastAPI logic
+
+## ADR-005: PostgreSQL/Supabase is source of truth
+
+Decision: Use Supabase/PostgreSQL as primary data store.
+
+Rationale:
+
+- Strong relational model
+- Good for users, events, payments, partners, permissions and logs
+- Supabase provides Auth, Storage and dashboard
+
+## ADR-006: Qdrant is a derived index
+
+Decision: Qdrant is never source of truth.
+
+Rationale:
+
+- Vectors can be rebuilt
+- Business state belongs in PostgreSQL
+- Safer backup and recovery model
+
+## ADR-007: Notification abstraction
+
+Decision: Notifications must be channel-agnostic.
+
+Supported channels:
+
+- WhatsApp
+- Email
+- Push, later
+- In-app
+
+Rationale:
+
+- Avoid dependency on WhatsApp
+- Allow fallback channels
+- Support future product changes
+
+## ADR-008: Separate subscriptions from event ticket payments
+
+Decision: Model user subscriptions and event ticket payments separately.
+
+Rationale:
+
+- Different lifecycle
+- Different Stripe objects
+- Easier accounting and debugging
+
+## ADR-009: Scraped events require human review
+
+Decision: MVP never auto-publishes scraped events.
+
+Rationale:
+
+- Quality control
+- Duplicate risk
+- Legal/content risk
+- Better user trust
+
+## ADR-010: Local -> Staging VPS -> Production VPS
+
+Decision: Use three environments.
+
+Rationale:
+
+- Local for development
+- Staging for QA and restore tests
+- Production for real users and payments
+
+## ADR-011: Use Ansible for deployments
+
+Decision: Provision and deploy VPS environments with Ansible.
+
+Rationale:
+
+- Repeatable deployments
+- Clear environment parity
+- Easier disaster recovery
+- Infrastructure as code
+
+## ADR-012: Daily backups for all critical data
+
+Decision: Perform daily backups.
+
+Scope:
+
+- PostgreSQL
+- Supabase Storage or object storage
+- Qdrant snapshots
+- n8n workflows/config
+- deployment configuration
+
+Rationale:
+
+- Product will handle payments, users and partner data
+- Recovery must be possible outside the VPS provider
+
+## ADR-013: City is the tenant, modeled logically in a single deployment
+
+Decision: Treat each launched city as a tenant, enforced logically through a `city_id` discriminator inside a single application and database, not through one deployment per city.
+
+Scope:
+
+- A `cities` table holds only launched cities, not a national gazetteer.
+- Core business rows (users, events, partners, offers) carry a `city_id`.
+- Queries and recommendations are scoped to a city.
+- City centre latitude/longitude and timezone live on the `cities` row.
+
+Rationale:
+
+- Operational simplicity: one deployment, one backup, one migration path.
+- Launching a city is an INSERT plus config, not a new environment.
+- Cross-city features (a user moving cities) remain possible later.
+- Avoids the ops multiplication of one deployment per city.
+
+Consequences:
+
+- Tenant isolation is enforced in FastAPI, not by physical separation.
+- Every list/read of city-scoped data must filter by `city_id`.
+- No PostGIS for MVP: raw latitude/longitude plus in-app distance is enough for a single dense city. PostGIS and radius search are deferred.
+- User geolocation (per-user latitude/longitude) is deferred; `city_id` is sufficient for MVP and lighter on privacy.
+
+## ADR-014: Two kinds of roles, permissions mapped in code
+
+Decision: Split roles into platform roles and organization roles, and map roles to capabilities in FastAPI code rather than in a database permissions table.
+
+Model:
+
+- Platform roles live in `user_roles`: `admin`, `super_admin`, with a nullable `city_id` (null = all cities, set = scoped to one city, e.g. a city moderator).
+- Organization roles live in `organization_members.role`: `partner_admin`, `partner_member`.
+- `user` is the implicit default for any authenticated account and has no row.
+- `/me` returns the aggregated role list (base `user` plus platform and organization roles).
+
+Rationale:
+
+- A nullable `city_id` lets a platform admin be delegated a single city, consistent with the city-as-tenant model (ADR-013), without forcing it.
+- Role-to-capability mapping in code keeps business rules testable and avoids a premature permissions table (ADR-003, ADR-004).
+- `super_admin` is always global (`city_id` null).
+
+MVP enforcement strategy:
+
+- A lightweight custom RBAC/ABAC in FastAPI (no Casbin/Oso yet; reassess them if relational/policy complexity grows).
+- **Deny by default**: access is denied unless a rule explicitly grants it.
+- Every endpoint filters explicitly by `city_id`; tenant scoping goes through mandatory SQLAlchemy query helpers (e.g. `filter_by_city(query, current_user.city_id)`) so it can't be forgotten.
+- Permissions are tested at the API layer.
+- This is the single barrier at MVP; RLS stays off but the schema is kept RLS-ready (ADR-021), so RLS can later be enabled as a strict second barrier while FastAPI keeps the complex business rules (active subscription, organizer role, matching, offers, Stripe conditions).
+
+Consequences:
+
+- A DB permissions table (or Casbin/Oso) can be added later if fine-grained, data-driven or relational permissions become necessary.
+- City-scoped admins must have their back-office queries filtered by their granted `city_id`.
+
+## ADR-015: Account deletion is immediate anonymization, not hard delete
+
+Decision: Satisfy the GDPR right to erasure by immediately anonymizing the account on request, not by hard-deleting rows.
+
+Rationale:
+
+- Payment and accounting records carry a legal retention obligation (about 10 years in France); hard delete would violate it.
+- GDPR erasure is satisfied by anonymization when records must legally be kept.
+- Immediate (no grace period) keeps the MVP simple and avoids a scheduled scrub job.
+
+Scope of anonymization:
+
+- Scrub PII on `users`: email, phone, display_name, avatar; set `status = 'anonymized'` and `deleted_at`.
+- Remove the profile vector from Qdrant, cancel pending notifications, drop social edges (match intents/matches, blocks).
+- Retain `event_orders`, `event_tickets`, `subscription_events`, `payment_events` with an anonymized link.
+- Record an `account_deletion_requests` row and an `admin_audit_logs` entry.
+
+Consequences:
+
+- Deletion is irreversible immediately; no recovery window.
+- Consent history lives in `consent_records` (append-only); current opt-in state stays on `notification_preferences`.
+- A grace period can be introduced later if account-takeover abuse becomes a concern.
+
+## ADR-016: User subscription gates the whole app
+
+Decision: A user subscription is the entry condition to the app. There is no free tier inside the app, no per-feature gating, and no free trial for MVP. Payment is immediate at sign-up.
+
+Updated 2026-06-09: two plans are offered — monthly and 6-month (the 6-month is discounted ~20%). Everything else (hard paywall, no per-feature gating, no trial, pay at sign-up) is unchanged.
+
+Model:
+
+- Two plans: monthly and 6-month (~20% cheaper). `subscriptions.plan` holds which one.
+- FastAPI enforces an access gate on every app endpoint; without an active subscription the app returns 402/403.
+- Exceptions to the gate: auth, billing/checkout, account, health, and `/public/*`.
+- Event pricing is independent of the subscription: each event has a free checkbox, a facial price, and an optional subscriber discount in percent. Subscribers get the discounted price; anonymous buyers always pay the facial price.
+- Partners are free for MVP and onboard via an activation link; a partner subscription is expected later.
+
+Rationale:
+
+- The product owner wants paid access from the start, not freemium.
+- Keeps the access model and Stripe integration simple (one plan, no trial logic).
+- Member discount on tickets gives subscribers tangible recurring value.
+
+Consequences:
+
+- Acquisition friction is high without a trial; revisit a trial if conversion is weak.
+- The MVP goal of validating recommendations/notifications is now validated on a paying cohort, not a free one.
+- The access gate must be centralized and tested (one bypass = whole app exposed).
+
+## ADR-017: Public embeddable event checkout for anonymous visitors
+
+Decision: Ship in MVP a public, unauthenticated, embeddable surface (iframe) on the corporate site where anonymous visitors can view an event and register (free) or pay (paid) without an account.
+
+Updated 2026-06-09: the corporate site is WordPress, and the integration is iframe widgets rendered by NewHere (no native WP/API rendering — accepts weaker SEO for MVP). The public surface stays events-only; public browsing of Offers & Services and affiliate-link redirects are deferred. This iframe checkout replaces billetweb.
+
+Model:
+
+- `/public/*` endpoints, unauthenticated, expose only event data.
+- Anonymous orders/tickets use `user_id = null` (already supported by the data model). Anonymous free registrations use `event_registrations` with `user_id = null`.
+- Always the facial price; member discount never applies.
+- Name + email are collected for the guest: email on `event_orders.email` / `event_registrations.email`, name on `event_tickets.holder_name` / `event_registrations.holder_name` (the name feeds check-in and the post-event match list, ADR-024).
+
+Rationale:
+
+- Lets the corporate site drive ticket sales to a wider, account-less audience.
+- The data model already anticipated nullable buyers (ADR-008 lineage).
+
+Consequences:
+
+- The public surface needs its own rate limiting and abuse protection.
+- It must never leak app/user data; strict separation from authenticated endpoints.
+- A public event page may later want SSR/SEO (currently deferred, ADR-001).
+
+## ADR-018: Event capacity is a single optional gauge, counted live, confirmed-only
+
+Decision: Give each event one optional capacity (null = unlimited). Compute sold-out live from confirmed registrations/tickets rather than maintaining a stored counter or holding seats at checkout. (Capacity lives per occurrence on `event_occurrences.capacity`, ADR-031.)
+
+Model:
+
+- A single integer gauge per event; no ticket tiers/types in MVP.
+- Seats taken: free events count `registered` registrations; paid events count valid (paid) tickets. Subscriber and anonymous-iframe tickets share one pool.
+- Sold-out is `seats_taken >= capacity`. Registration and checkout (subscriber and public) are refused with 409 `event_sold_out`.
+- No checkout-time hold/reservation and no waitlist in MVP.
+
+Rationale:
+
+- A single gauge covers the overwhelming majority of events; ticket tiers would force a pricing/ticket refactor for little MVP value.
+- Counting confirmed rows avoids a reservation table plus an expiry job, keeping the MVP simple.
+- The product owner accepted a small oversell risk under concurrent checkouts in exchange for that simplicity.
+
+Consequences:
+
+- Under simultaneous checkouts on the last seats, an event can slightly oversell; operationally handled case by case.
+- A checkout-time seat hold (TTL reservation) and a waitlist are deferred to backlog; both can be added without changing the gauge model.
+- Capacity checks must be applied consistently across `/events/*` and `/public/*` registration and checkout paths.
+
+## ADR-019: One controlled category taxonomy; interests are an embedding-only signal
+
+Decision: Replace the free-text category fields with a single DB-managed, controlled taxonomy of categories shared by events and user preferences, and keep free-text `interests` as a separate signal that feeds only the embedding.
+
+Model:
+
+- A `categories` table (admin-managed, seeded, flat for MVP) with stable `slug`, `label`, `is_active`, `sort_order`.
+- Events link via `event_categories` (many-to-many), with exactly one row marked `is_primary` for display; all rows feed filtering/matching. The old `events.category` text field is dropped.
+- User preferences link via `user_category_preferences`; the old `user_profiles.preferred_categories text[]` is dropped.
+- `user_profiles.interests` stays free-text and is used only as an embedding signal, never for hard filtering.
+- The scraping LLM maps extracted events to known slugs; unknown values fall to admin review rather than minting categories.
+
+Rationale:
+
+- Filtering and recommendation candidate retrieval need a stable shared vocabulary; free text broke matching ("concert" vs "Concerts" vs "live music").
+- A DB table lets the taxonomy evolve per launch without redeploying and gives the scraper a fixed mapping target.
+- Multiple categories per event reflect reality (a concert that is also outdoors) and improve recall; the primary keeps display unambiguous.
+- Keeping interests free-text preserves the embedding-based personalization already designed (Qdrant profile vector) without polluting the controlled vocabulary.
+
+Consequences:
+
+- A `GET /categories` endpoint feeds onboarding pickers and discovery filters; profile and event writes reference slugs/ids, not free text.
+- Category hierarchy (parent/child) and per-city category sets are deferred but the table can grow into them.
+- Seeding and curating the initial category list is an explicit pre-launch task.
+
+## ADR-020: Notification providers — Twilio (WhatsApp) and Brevo (email), all channels at launch
+
+Decision: Use Twilio as the WhatsApp BSP and Brevo for transactional email. Ship WhatsApp, email and in-app channels at launch (no phased rollout). Keep both providers behind the existing notification abstraction.
+
+Rationale:
+
+- Twilio: best developer experience and an immediate sandbox for testing; the per-message markup and US base are accepted trade-offs for delivery speed.
+- Brevo: French company with EU data residency and a GDPR-friendly posture, fitting an EU product; transactional API + SMTP.
+- The abstraction (`notification_deliveries.provider` / `provider_message_id`) keeps providers swappable, so picking convenience now does not lock the project in.
+
+Constraints captured:
+
+- Opt-in is collected in NewHere (onboarding checkbox + phone), not in WhatsApp; it must name WhatsApp and NewHere and be timestamped. State on `notification_preferences.whatsapp_enabled`, history on `consent_records`.
+- The phone number is verified by OTP before WhatsApp sends (closes the previously open phone-verification gap).
+- Proactive WhatsApp messages are outside the 24h window, so each notification type uses a pre-approved template; NewHere maintains a `message_templates` catalog. Free-form text only within 24h of a user-initiated message.
+- Opt-out via STOP (Twilio/Meta) or in-app toggle records a withdrawal in `consent_records`.
+
+Consequences:
+
+- Because all channels launch together, Meta business verification, the Twilio WhatsApp sender, and template approvals are on the pre-launch critical path and must start early.
+- A provider DPA and EU data-handling review are required before production (see 03 compliance).
+- A future move to an EU-based WhatsApp BSP (e.g. 360dialog) or to SendGrid for a single Twilio bill remains possible without product changes.
+
+## ADR-021: Alembic owns the business schema; FastAPI is the sole DB client; no RLS for MVP
+
+Decision: Alembic, driven code-first from FastAPI's SQLAlchemy models, owns the `public` business schema and its migrations. Supabase owns only the `auth` and `storage` schemas. FastAPI connects directly to PostgreSQL with a dedicated role and is the only database client. Row Level Security is not enabled on business tables for MVP.
+
+Rationale:
+
+- A single schema owner avoids the drift that dual ownership (Supabase CLI + Alembic) would cause.
+- FastAPI is already the business core and only DB writer (ADR-003), so code-first models are the natural source of truth; migrations live with the code and run in CI/deploy.
+- Since the frontend never touches the database directly, RLS would be redundant with the FastAPI gate and bypassed by the application's privileged role anyway; skipping it keeps the MVP simpler.
+
+Model:
+
+- `public` business tables: defined by SQLAlchemy models, migrated by Alembic.
+- `auth`/`storage`: managed by Supabase; never migrated by NewHere. `users.auth_user_id` references `auth.users`; FastAPI creates the `public.users` row after sign-up.
+- Connection: SQLAlchemy via the Supabase pooler with an application role, not PostgREST/Supabase data APIs.
+- Tenant isolation (`city_id`) and RBAC are enforced in FastAPI code (ADR-013, ADR-014).
+
+Consequences:
+
+- Deploy must run `alembic upgrade` before starting the new app version; the Ansible deploy playbook owns this step, validated on staging first.
+- Supabase-native conveniences tied to RLS (direct client access, auto-generated REST) are deliberately not used.
+- If a future feature needs direct Supabase access (e.g. realtime), RLS and policy ownership must be reconsidered then.
+- RLS is off but the schema must stay **RLS-ready**: every tenant- or user-owned row carries the discriminator a future policy would need (`city_id` for tenant data, an explicit owner `user_id` for user-owned data), and no design relies on data not present on the row. Enabling RLS later should be adding policies, not restructuring tables. Keep this in mind from the first migrations.
+
+## ADR-022: Multilingual UI and content (fr/en/es), LLM-translated content pre-generated
+
+Decision: Support French, English and Spanish across the UI and content. Each user picks a display language (`users.locale`) that drives the UI, content display and the language of every push. Translatable content (events, offers, partner profiles) keeps its authored text in a `source_locale`; other locales are stored in a generic `content_translations` table, pre-generated by an LLM worker on publish/approval.
+
+Model:
+
+- `users.locale` ∈ {fr, en, es}.
+- `events`, `offers`, `partners` carry `source_locale`; `content_translations(entity_type, entity_id, field, locale, text, source, model, status, ...)` holds derived translations.
+- Partner-authored content is translated automatically on publish; scraped events are translated when an admin selects/approves them. The worker mirrors the embedding job pattern; `pending` rows are the queue.
+- Reads fall back to `source_locale` when a translation is missing or marked stale (`source_updated_at` older than the source change).
+- Push localization: templated messages use the matching `message_templates` locale; free-text (e.g. offer broadcast, ADR pending) is translated to the recipient's locale before sending.
+
+Rationale:
+
+- A single generic translations table covers all current and future translatable entities without per-table migrations and keeps a status/trace per translation.
+- Pre-generating on publish keeps reads fast and translation cost bounded and observable, consistent with the existing derived-data (embedding) pattern.
+- Keeping the authored text as the source with fallback avoids blank content when a translation is missing.
+
+Consequences:
+
+- Source content edits must invalidate/regenerate affected translations (staleness via `source_updated_at`).
+- Adding a 4th locale later is data/config, not schema change.
+- Translation quality is LLM-dependent; a `source = 'human'` override path is allowed by the model for later correction.
+- "Languages spoken" as a matching criterion is a separate concern from display language; it is used for event recommendation (ADR-030), not for this display-language decision.
+
+## ADR-023: Event check-in by QR (self) with manual admin fallback; attendance feeds matching
+
+Decision: Each occurrence (ADR-031) exposes one check-in QR that attendees with an account scan to self-check-in. The event admin can mark attendance manually, which is the only path for anonymous ticket holders. Confirmed attendance (`attended`) is the basis for the post-event match list.
+
+Model:
+
+- `event_occurrences.checkin_code` is encoded in the QR. `POST /occurrences/{id}/check-in` validates it and sets the caller's registration to `attended` with `checkin_method = 'qr'`.
+- Attendance lives on `event_registrations` (accounts) and on `event_tickets` (`attendance_status`, `checked_in_at`, `checkin_method`) for anonymous holders; anonymous are marked `manual` by the admin.
+- `event_tickets.holder_name` captures the anonymous holder's name for both check-in and the match listing.
+- Only `attended` participants enter the post-event match list (ADR-024).
+
+Rationale:
+
+- A single event QR is the lightest setup for organizers (no per-attendee scanning station) and fits self-service check-in.
+- Anonymous buyers have no app session, so a manual admin fallback is required; it also covers QR failures.
+- Basing the match list on real attendance (not mere registration) keeps the social graph grounded in people who actually met.
+
+Consequences:
+
+- Match-list quality depends on check-in adoption; the decision accepts this (attendance-only, no registration fallback).
+- The check-in code must be hard to guess/replayable-safe enough for MVP (per-event secret); stricter anti-fraud (rotating/geofenced codes) is deferred.
+
+## ADR-024: Post-event matching replaces friend requests; reciprocal-any-type; anonymous match-only access
+
+Decision: Replace the friend/contact-request model with post-event matching. After an occurrence (ADR-031), checked-in attendees see each other and express a typed intent (friend/pro/romantic); a reciprocal pair becomes a match regardless of type. Accounts and anonymous attendees are unified through an `event_participants` row, and anonymous attendees reach the matching surface via a scoped magic-link token.
+
+Model:
+
+- `event_participants` (one per checked-in attendee, `user_id` nullable) is the canonical identity matching points to; `is_matchable` reflects privacy settings.
+- `match_intents` (from→to, `relationship_type`); a mirror intent creates a `matches` row keeping both sides' types. The `friendships` table and `/friend-requests` endpoints are removed.
+- A match notifies both by WhatsApp + email in each one's locale (ADR-022).
+- Anonymous: appearing in matching is opt-in — a checkbox at anonymous registration/checkout sets `is_matchable`; without it the anonymous attendee is not listed. `match_access_tokens` delivered by post-event email; the redeemed session is limited to matching and bypasses the subscription gate (ADR-016 exception). Match-notification channel/language for anonymous is an open question (see `question-to-newhere.md`).
+- `user_blocks`/`user_reports` are kept; blocked users never appear in a match list.
+
+Rationale:
+
+- The product owner reframed social from request/accept to mutual matching, which is the value moment after meeting at an event.
+- Reciprocal-any-type maximizes connections and avoids an awkward type-compatibility matrix; showing each side's chosen type preserves intent.
+- A unified participant row cleanly mixes accounts and anonymous and is the natural carrier for privacy and the check-in link.
+- Anonymous matching needs app access without forcing signup/subscription; a scoped token is the minimal safe surface.
+
+Consequences:
+
+- Matching depends on check-in (ADR-023): no attendance, no match list.
+- The match-only token is a new auth surface; it must be tightly scoped, expiring, and rate-limited, and must never expose full app/user data.
+- Anonymous attendees' names (`event_tickets.holder_name`) become visible to co-attendees — this must be disclosed at anonymous checkout/registration for consent (privacy/GDPR).
+- "Languages spoken" feeds event recommendation (ADR-030), not this social-matching flow, at MVP.
+
+## ADR-025: Promo codes are NewHere-owned with mirrored Stripe coupons (hybrid)
+
+Decision: Model promo codes in NewHere (`promo_codes` + `promo_code_redemptions`) for ownership, affiliation attribution and usage tracking, and apply the discount at Stripe Checkout via a mirrored Stripe coupon/promotion code. Codes come in two kinds — `account_signup` (subscription discount) and `event_payment` (event ticket discount, usable by anonymous buyers) — and support a percent or fixed-amount discount.
+
+Rationale:
+
+- Partner-generated codes and affiliation attribution need a NewHere-owned record; pure Stripe promotion codes give no partner ownership or attribution.
+- Letting Stripe apply the discount reuses its validity/usage/anti-abuse machinery instead of reimplementing it in-app.
+- Both payment flows already run through Stripe Checkout (ADR-008), so a mirrored coupon plugs in cleanly.
+
+Model:
+
+- `promo_codes`: kind, owner (`owner_partner_id` null = NewHere), `discount_type` percent|amount + value, optional `event_id`/`city_id` scope, `max_uses`/`used_count`, validity window, `stripe_coupon_id`.
+- Checkout endpoints (`/billing/create-subscription-checkout`, `/occurrences/{id}/checkout`, `/public/occurrences/{id}/checkout`) accept an optional `promo_code`.
+- Anonymous event-payment redemptions have `user_id = null`. A subscriber's promo **stacks** on top of the member discount (member-discounted price, then the promo); anonymous buyers have no member discount (not subscribers) and just get the promo off the facial price.
+
+Consequences:
+
+- Code creation must stay in sync with Stripe (create/disable the coupon); a failed mirror must block activation.
+- `used_count` is enforced NewHere-side and should reconcile with Stripe usage to avoid drift.
+- Partner-created codes need back-office limits/approval to prevent abuse (deferred policy detail).
+
+## ADR-026: Back-office offer broadcast — email free-text, WhatsApp templated, localized, audience-filtered
+
+Decision: NewHere admins can push an offer to a selected audience from the back-office. The audience is all users, a manual subset, or filtered (city, preferred categories, language). On email the admin's free text is sent, translated per recipient; on WhatsApp an approved template is used with a translated offer variable. The send reuses the notification abstraction (one `notifications` row per recipient) and is audited in `offer_broadcasts`.
+
+Rationale:
+
+- WhatsApp policy (ADR-020) forbids proactive free-text, so broadcasts must split: free text on email, approved template on WhatsApp. This keeps the feature compliant.
+- Reusing `notifications`/`notification_deliveries` keeps delivery, retries and tracking uniform; `offer_broadcasts` adds the campaign-level audit.
+- Per-recipient localization (ADR-022) means the free text is translated at send time into each user's locale.
+- Audience filters (city, categories, language) make a local offer relevant instead of spamming everyone.
+
+Consequences:
+
+- A "new offer" WhatsApp template must be authored and approved (pre-launch, with the other templates).
+- Free-text email translation happens at send time and adds LLM cost per broadcast; large audiences should batch.
+- The audience filter is stored as JSON for flexibility; heavy segmentation can move to a dedicated model later.
+
+## ADR-027: Optional 1-5 ratings for offers and events
+
+Decision: Both offers and events carry an optional 1-5 star rating. Offer ratings stay on `offer_redemptions.rating/comment`, prompted after the user marks an offer as used. Event ratings live on `event_participants` (so checked-in accounts and anonymous attendees can both rate), prompted after the post-event match message.
+
+Rationale:
+
+- Ratings are lightweight quality signals; reusing existing rows (`offer_redemptions`, `event_participants`) avoids new tables.
+- Putting the event rating on `event_participants` naturally limits it to actual attendees and includes anonymous holders via their match-only access.
+
+Consequences:
+
+- Ratings are optional and unverified beyond attendance/redemption; aggregate display and abuse handling are deferred.
+- A 4th rateable entity later (e.g. partner) would follow the same per-relationship-row pattern.
+
+## ADR-028: ML and scraping stack — BGE-M3, BGE-reranker-base, Mistral Small, Crawl4AI+Playwright; Sentry client-side; no Redis
+
+Decision: Fix the MVP ML/scraping stack to BGE-M3 (embeddings) and BGE-reranker-base (reranking) as CPU FastAPI services, Mistral Small as the LLM, and Playwright + Crawl4AI for scraping. Client-side errors are tracked with Sentry. Redis is not used at MVP.
+
+Rationale:
+
+- BGE-M3 + BGE-reranker-base run well on CPU and cover the embedding+rerank pipeline without a GPU; consistent with the rule that the LLM is not the matching engine (the LLM only explains/structures/translates).
+- Mistral Small is a small, cheap model sufficient for scraped-event structuring, translation (ADR-022) and recommendation explanations.
+- Playwright handles JS-heavy pages; Crawl4AI converts to markdown for LLM structuring.
+- Sentry client-side gives immediate frontend error visibility; heavier server-side dashboards (Grafana) are deferred to keep the MVP lean.
+- No Redis at MVP: n8n runs without queue mode until volume justifies the added moving part.
+
+Consequences:
+
+- `embedding_jobs.embedding_model` / `indexed_entities.embedding_model` carry 'bge-m3'; the reranker is applied in the recommendation path after Qdrant retrieval.
+- Adding Redis (n8n queue mode, caching) and server-side monitoring are explicit scale-up steps, not MVP work.
+- Model choices are swappable; they are pinned here only to remove ambiguity, not as a long-term lock-in.
+
+Note: the WordPress public surface (replacing billetweb) is a related v0.3 item still to be decided.
+
+## ADR-029: Scraped-event de-duplication by embedding similarity with date/city pre-filter; discards are logged, never hard-deleted
+
+Decision: De-duplicate scraped events with embedding similarity (BGE-M3) after a pre-filter on city plus a close date window, comparing title/description/venue. Above the threshold the scraped event is flagged as a duplicate suggestion for the admin (no auto-merge). Discarded duplicates are retained and logged, never hard-deleted.
+
+Rationale:
+
+- A blocking key (city + date window) keeps the similarity search cheap and cuts false positives, then cosine similarity catches re-phrasings that pure rules miss; this reuses the existing BGE-M3/Qdrant stack (ADR-028).
+- Admin confirmation fits the no-auto-publish rule (ADR-009); dedup only proposes.
+- Keeping a discard trail gives auditability and lets a wrong discard be recovered.
+
+Model:
+
+- `scraped_events.duplicate_status` ∈ {unique, duplicate_suggested, discarded_duplicate}, with `duplicate_of_event_id` and `similarity_score`.
+- Multiple sources for one event are several `scraped_events` rows sharing `candidate_event_id`.
+- Discards are logged: `job_logs` for automatic detection, `admin_audit_logs` when an admin trashes a candidate. The `scraped_events` row itself is kept as the record.
+
+Consequences:
+
+- The similarity threshold needs tuning; too low floods review, too high lets duplicates through. It is a config value, revisited with real data.
+- Embedding/dedup runs at ingestion before admin review, so the queue already carries the duplicate suggestion.
+
+## ADR-030: Spoken languages as an event-recommendation signal
+
+Decision: Add spoken languages to the user profile (`user_profiles.spoken_languages`) and to events (`events.languages`, the languages of the organizers/at the event), and use their overlap to boost/filter event recommendations. This is the user↔event matching only; it is not used for user↔user social matching at MVP, and it is independent of the display language (`users.locale`, ADR-022).
+
+Rationale:
+
+- A newcomer who practices a language wants events held in that language surfaced; the v0.3 diagram carries the field on both profile and event, which points to recommendation use.
+- Keeping it separate from `locale` avoids conflating "language I read the app in" with "languages I can socialize in".
+- Reusing the recommendation path (Qdrant payload `languages` + reranking) means it's a filter/boost, not a new engine, consistent with ADR-028.
+
+Consequences:
+
+- The event Qdrant payload includes `languages` so retrieval can filter/boost on it.
+- Social matching (ADR-024) does not use languages for MVP; this can be added later if useful.
+- Language values should be a small controlled set (aligned with the supported locales plus any others organizers declare).
+
+## ADR-031: Event = definition + occurrences; everything dated keys off the occurrence
+
+Decision: Model an event as a definition (`events`) plus one or more dated occurrences (`event_occurrences`). A non-recurring event has exactly one auto-created occurrence; a recurring one uses a simple preset (weekly/monthly until a date). Registration, capacity, check-in, attendance, participants and matching all reference the occurrence, never the event. Occurrences are generated over a bounded horizon with a periodic job to extend it.
+
+Rationale:
+
+- Capacity (ADR-018), check-in (ADR-023) and matching (ADR-024) are inherently per-gathering; keying them on the occurrence makes recurring events work with no conceptual change.
+- Keeping shared data (title, description, pricing, languages, translations) once on the event avoids duplicating it across many dates — a key win over "each occurrence is a full event row".
+- Forcing every event to have ≥1 occurrence gives a single code path (no recurring/non-recurring branching).
+- A bounded generation horizon plus a rolling extension job avoids both unbounded row growth and a hard end-date wall.
+
+Model:
+
+- `events`: definition + `recurrence_type` ('none'|'weekly'|'monthly') + `recurrence_until`; status is the definition lifecycle.
+- `event_occurrences`: `start_at`/`end_at`, per-date `capacity` and `checkin_code`, status ('scheduled'|'cancelled').
+- `event_registrations`, `event_orders`, `event_tickets`, `event_participants`, `match_intents`, `matches` all reference `occurrence_id`. `content_translations` stays on the event. Promo codes scoped to an event apply to its occurrences.
+- API: registration/checkout/check-in/participants/matching/rating are `/occurrences/{id}/...`; `/events/{slug}` returns the definition + upcoming occurrences.
+
+Consequences:
+
+- Editing the event definition (title, description, pricing, languages…) applies to all occurrences (it lives once on the event); translations are regenerated on change.
+- A single occurrence can be cancelled (status) without ending the series; cancellation produces the list of paid attendees to refund (from that occurrence's tickets), logged in `admin_audit_logs`, and refunds are issued via Stripe.
+- The generation horizon and the extension job cadence are config; presets only (RRULE deferred).
+- Qdrant indexes the event with upcoming-occurrence dates in the payload (see Qdrant event payload), rather than one vector per date.
+
+## ADR-032: Frontend styling — Tailwind + shadcn/ui with a centralized, swappable design-token layer
+
+Decision: Style the frontend with Tailwind and use **shadcn/ui** for component primitives. Design tokens (colors, spacing, typography, radii) are centralized in the theme via CSS variables. There is no design system yet; one is expected soon, so the visual layer must be reskinnable with minimal churn.
+
+Rationale:
+
+- shadcn/ui copies component source into the repo (we own the code; not a locked dependency), is built on Radix + Tailwind, and themes via CSS variables — so adopting the incoming design system is remapping tokens/variables and adjusting the copied components, not a rewrite.
+- Centralizing tokens + keeping a thin owned component layer lets the new system map onto the tokens without touching feature logic.
+
+Consequences:
+
+- Components are added via the shadcn CLI into the project (e.g. `components/ui`) and customized in-repo.
+- No ad-hoc color/size/spacing literals in components; everything references the theme tokens / CSS variables.
+- When the design system arrives, expect a token/variable remap + a pass over the copied primitives, not a feature rewrite.
+
+## ADR-033: Secrets management — local .env, staging/prod via Ansible Vault
+
+Decision: Local development uses a gitignored `.env` plus a committed `.env.example` template. Staging/production secrets live encrypted in Ansible Vault and are injected as environment variables at deploy. Real secrets are never committed.
+
+Rationale:
+
+- Ansible already provisions/deploys (ADR-011), so Vault adds no new moving part and keeps secrets with the infra-as-code.
+- `.env.example` documents required variables without exposing values.
+
+Consequences:
+
+- The repo enforces that `.env` and vault plaintext are gitignored; CI/secret-scanning should flag leaks.
+- Secret rotation is a Vault re-encrypt + redeploy; document the procedure.
+- A move to an external secrets manager (Vault HashiCorp, Infisical) remains possible at scale.
+
+## ADR-034: API versioning via request header
+
+Decision: Version the API through a request header (`X-API-Version`, or an `Accept` media type such as `application/vnd.newhere.v1+json`); URLs stay unversioned. MVP exposes version 1; when absent the current stable version is assumed.
+
+Rationale:
+
+- Keeps URLs stable (important for the public WordPress/iframe surface) while allowing contract evolution.
+- A breaking change bumps the version; the previous one is supported for a deprecation window.
+
+Consequences:
+
+- The version negotiation and a default must be implemented centrally in FastAPI; responses echo the served version.
+- Clients (SPA, iframe, n8n) send the header explicitly; missing-header behavior is documented.
+- Tests cover at least the current version; deprecation/sunset of an old version is an explicit, announced step.
+
+## ADR-035: Error handling — RFC 9457 Problem Details (API) + global handling (frontend)
+
+Decision: The API returns errors as RFC 9457 Problem Details (`application/problem+json`) with `type`, `title`, `status`, `detail`, `instance`, plus a stable machine-readable `code` and an optional `errors` array for field validation. FastAPI exception handlers map domain and validation errors to this shape and never leak internals or stack traces. The frontend handles `problem+json` uniformly (inline/field errors + toast) behind a global error boundary, and reports unexpected errors to Sentry (ADR-028).
+
+Rationale:
+
+- A single standard envelope makes client handling and logging uniform; stable `code`s (e.g. `event_sold_out`) are reused across endpoints.
+- Hiding internals avoids leaking implementation details to public/anonymous surfaces.
+
+Consequences:
+
+- Domain errors carry a stable `code`; the set of codes is documented in the API contracts.
+- The frontend distinguishes expected errors (shown to the user) from unexpected ones (boundary + Sentry).
+- Webhooks (Stripe/WhatsApp) keep provider-expected responses, not Problem Details.
+
+## ADR-036: Source-agnostic ingestion abstraction (normalized contract + adapters + sources registry)
+
+Decision: Ingestion is an abstraction, not just per-site scrapers. Any source feeds candidate events through a single **normalized contract**; a **source-type-agnostic adapter interface** (`fetch → extract → normalize → emit`) handles the source-specific part; sources are declared in a **`sources` registry** in the DB. The downstream pipeline (LLM structuring with Mistral Small, de-duplication ADR-029, translation ADR-022, admin review ADR-009) is fully generic and never source-specific.
+
+Model:
+
+- **Normalized candidate contract**: the canonical shape every adapter emits (title, description, start/end, venue/address, price/free, category hints, language, source_url, raw payload). Validated at `/internal/scraped-events`; stored in `scraped_events`.
+- **Adapter interface**: per source *type* — `scraper` (Playwright/Crawl4AI for web), and later `ics` (calendar feeds), `api` (partner/external APIs), `manual` (CSV/back-office import) — all emitting the same contract.
+- **`sources` registry** (DB, config-driven): name, type, adapter_key, `config` jsonb (URLs/selectors/auth/pagination), schedule, `is_active`, `city_id`. Adding a source = a row + (if a new type/site) an adapter; activatable from the back-office, no redeploy.
+- n8n triggers ingestion runs per source on schedule; the adapter logic runs as a FastAPI worker (ADR-004/037 lineage).
+
+Rationale:
+
+- A stable normalized contract decouples "where data comes from" from "how it's processed", so any site — or non-web source later — plugs in without touching the pipeline.
+- A DB registry makes sources operable (enable/disable/retune) without code changes.
+
+Consequences:
+
+- Adapters are independently testable with fixtures against the contract; a source change breaks only its adapter.
+- The contract is the single validation point; malformed candidates are rejected/queued for review.
+- New source *types* (ics/api/manual) are new adapters implementing the same contract, not pipeline changes.
+
+## ADR-037: One React app for user, partner and admin surfaces, role-gated and lazy-loaded
+
+Decision: The user app, the partner dashboard and the admin back-office are the same React Router v7 SPA (same Supabase Auth, same FastAPI). Surfaces are gated by role (ADR-014) and split with route-level lazy loading / code-splitting so each audience only downloads its bundle.
+
+Rationale:
+
+- One app means one auth, one build, one deploy, shared components/types — fastest path for the MVP team.
+- Lazy loading keeps the user bundle small even though partner/admin code lives in the same project.
+
+Consequences:
+
+- Partner/admin routes are role-gated client-side AND enforced server-side in FastAPI (deny-by-default, ADR-014); the client split is for bundle size, never for security.
+- Admin/partner chunks are lazily imported so a normal user never loads them.
+- If a surface later needs a very different lifecycle, it can be extracted into its own app without changing the API.
+
+## ADR-038: Product analytics via a generic event-log abstraction, Mixpanel later
+
+Decision: Instrument success metrics through a generic product-event logging abstraction (emit named events with properties) that is vendor-neutral now and wired to Mixpanel later. Do not couple product code to a specific analytics vendor.
+
+Rationale:
+
+- The vision lists success metrics (onboarding completion, notification clicks, registrations, return) but no tooling; a thin abstraction lets instrumentation start now and the vendor be chosen/swapped later.
+- Mirrors the notification-abstraction philosophy (don't couple product logic to a provider).
+
+Consequences:
+
+- A small `track(event, props)`-style API on both frontend and backend; events buffered/forwarded by an adapter (Mixpanel adapter added later).
+- Until the vendor is wired, events can land in logs; the event schema (names/props) should be defined up front so backfill is possible.
+- This is product analytics, separate from operational logs (`job_logs`, `webhook_logs`) and from Sentry error tracking.

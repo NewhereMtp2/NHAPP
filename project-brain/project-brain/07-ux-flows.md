@@ -1,0 +1,151 @@
+# 07 - UX Flows
+
+## User onboarding
+
+```text
+Landing page
+  -> Sign up / magic link
+  -> Create profile
+  -> Pick preferred categories (from taxonomy) + optional free-text interests
+  -> Select notification preferences
+  -> Optional WhatsApp phone association
+  -> Subscription checkout (choose monthly or 6-month; required, immediate, no trial)
+  -> Event recommendations
+```
+
+App access is gated: without an active subscription the user cannot reach recommendations, registration, notifications or social features.
+
+## Event discovery
+
+```text
+User opens app
+  -> Sees recommended events
+  -> Filters by category/date/location
+  -> Opens event detail
+  -> Picks a date (occurrence)
+  -> Registers for that occurrence
+  -> Chooses visibility to participants
+```
+
+Registration, ticket purchase, check-in and matching always target a specific occurrence (date), even for non-recurring events (which have a single occurrence). See ADR-031.
+
+## Event recommendation notification
+
+```text
+Recommendation generated
+  -> Notification record created
+  -> Preferred channel selected
+  -> Message sent via WhatsApp/email/push/in-app
+  -> User clicks link
+  -> Opens event detail in SPA
+```
+
+## Event registration and social visibility
+
+```text
+Event detail
+  -> Register
+  -> Toggle: make my registration visible
+  -> Toggle: open to contact requests
+  -> Confirmation
+```
+
+## Post-event matching flow
+
+```text
+Event ended (attendance from check-in)
+  -> Attendee receives WhatsApp/email prompt (in their locale)
+  -> Opens match list = checked-in participants (minus non-matchable / blocked)
+  -> Selects people + relationship type (friend / pro / romantic)
+  -> If reciprocal -> match created
+  -> Both notified by WhatsApp + email; each sees the other's chosen type
+```
+
+Anonymous attendees get a post-event email magic link opening a match-only access (scoped, no subscription gate) to the same flow.
+
+## Partner onboarding
+
+```text
+Admin creates partner invite
+  -> Partner receives link
+  -> Partner creates account
+  -> Partner profile created
+  -> Partner can create offers/events
+```
+
+## Offer usage flow
+
+```text
+User opens offer
+  -> Shows offer screen to merchant
+  -> Merchant visually validates
+  -> User taps 'I used this offer'
+  -> Optional rating/comment
+```
+
+## Admin scraped event review
+
+```text
+n8n scraping job runs
+  -> Scraped event appears in admin queue
+  -> Admin reviews extracted details
+  -> Admin checks duplicates
+  -> Admin approves, edits or rejects
+  -> Approved event becomes published
+```
+
+## Subscription flow
+
+```text
+User selects premium
+  -> Stripe Checkout
+  -> Stripe webhook to FastAPI
+  -> subscription status updated
+  -> premium features enabled
+```
+
+## Event ticket flow
+
+```text
+User opens paid event
+  -> Clicks buy ticket
+  -> Stripe Checkout
+  -> Stripe webhook to FastAPI
+  -> event_order paid
+  -> event_ticket issued
+```
+
+## Public iframe event flow (anonymous, corporate site)
+
+```text
+Corporate site embeds iframe
+  -> Anonymous visitor sees public event
+  -> Free event: enters email -> registered
+  -> Paid event: enters email -> Stripe Checkout (facial price)
+  -> Stripe webhook to FastAPI
+  -> event_order paid with user_id null
+  -> event_ticket issued with user_id null
+```
+
+No member discount applies; no app data is exposed.
+
+## Local dev flow
+
+```text
+Developer runs Docker Compose
+  -> Frontend localhost
+  -> FastAPI localhost
+  -> Qdrant localhost
+  -> n8n localhost
+  -> Cloudflare Tunnel for webhook tests
+```
+
+## Deployment flow
+
+```text
+Commit code
+  -> Deploy to staging with Ansible
+  -> Run smoke tests
+  -> Validate migrations
+  -> Deploy to production with Ansible
+```

@@ -1,0 +1,73 @@
+# NewHere — CLAUDE.md
+
+NewHere: subscription web app to discover local events, meet people around them, and access partner offers, with multi-channel notifications (WhatsApp/email/in-app).
+
+**The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
+
+> Status: as of 2026-06-09 the repo holds **only the brain** (spec). No app code is scaffolded yet. Decisions are recorded as ADRs in `project-brain/project-brain/09-decisions.md` (ADR-001 → ADR-038). Open product/business questions are in `question-to-newhere.md`.
+
+## How to work here
+
+- Read the relevant brain file before changing anything; it is the spec.
+- **Every non-trivial decision becomes an ADR** in `09-decisions.md`, and you propagate it to the data model / specs / API / UX files it touches. Keep them in sync.
+- Do not introduce a new library, provider, or architectural pattern without an ADR.
+- Prefer small, well-scoped changes that match the surrounding conventions.
+
+## Non-negotiable invariants
+
+These are hard rules. Each links to its ADR for the full reasoning.
+
+- **FastAPI is the business core and the only DB client.** The frontend never touches the database directly; all business logic and RBAC live in FastAPI. (ADR-003)
+- **Frontend = React Router v7 SPA, self-hosted.** No Next.js; not on Vercel. Hosted on a VPS via Docker + Ansible. (ADR-001, ADR-002, ADR-010/011)
+- **Alembic owns the `public` schema** (code-first from SQLAlchemy models). Supabase owns only `auth`/`storage`. Deploy runs `alembic upgrade`. (ADR-021)
+- **RLS is OFF at MVP, but the schema stays RLS-ready:** every tenant/user-owned row carries its discriminator (`city_id`, owner `user_id`); enabling RLS later must be adding policies, not restructuring tables. Keep this in mind from the first migrations. (ADR-021)
+- **City is the tenant.** Single deployment; every city-scoped read/write filters by `city_id`; never leak another city's data. (ADR-013)
+- **Subscription gates the whole app.** No free tier, no trial; monthly or 6-month plan. Exceptions: auth, billing/checkout, account, health, `/public/*`. (ADR-016)
+- **Event = definition + occurrences.** Every event has ≥1 occurrence (non-recurring = 1 auto). Registration, capacity, check-in, participants, matching and tickets key off `occurrence_id`, never the event. (ADR-031)
+- **One controlled category taxonomy** (stable slugs) shared by events and user prefs; free-text `interests` are an embedding signal only. (ADR-019)
+- **Multilingual fr/en/es.** `users.locale` drives UI, content display and push language. Content is LLM-translated and stored in `content_translations` (source stays in `source_locale`). Every push is localized. (ADR-022)
+- **Post-event matching** replaces friend requests: attendance-based, reciprocal-regardless-of-type, typed (friend/pro/romantic). Anonymous attendees match via a scoped match-only magic-link token. (ADR-024)
+- **Payments via Stripe;** subscriptions and ticket payments are separate domains. Promo codes are NewHere-owned with a mirrored Stripe coupon. (ADR-008, ADR-025)
+- **Notifications are channel-agnostic.** WhatsApp via Twilio (proactive messages MUST use an approved template), email via Brevo. Opt-in is recorded; phone is OTP-verified before WhatsApp. (ADR-007, ADR-020)
+- **Qdrant is a derived, rebuildable index** — never the source of truth. (ADR-006)
+- **The LLM is never the sole matching engine.** Ranking = BGE-M3 embeddings + Qdrant + BGE-reranker-base; Mistral Small only structures/translates/explains. No Redis at MVP. Client-side errors via Sentry. (ADR-028)
+- **GDPR:** account deletion = immediate anonymization; payment/accounting records are retained with an anonymized link. (ADR-015)
+- **Public surface = WordPress iframe, events-only,** rendered by NewHere; anonymous orders/registrations use `user_id = null`, facial price, name+email collected. Replaces billetweb. (ADR-017)
+- **Frontend styling: Tailwind + shadcn/ui** (components copied into the repo via the CLI, Radix-based), with design tokens centralized as CSS variables, so the incoming design system can be mapped on with minimal churn. No hardcoded style literals in markup. (ADR-032)
+- **Authorization is deny-by-default.** Lightweight custom RBAC/ABAC in FastAPI; every endpoint filters by `city_id` via mandatory `filter_by_city(...)` query helpers; permissions are tested at the API layer. (ADR-014)
+- **Secrets:** local `.env` (gitignored) + committed `.env.example`; staging/prod in Ansible Vault, injected at deploy. Never commit real secrets. (ADR-033)
+- **API versioning by header** (`X-API-Version` / `Accept` media type); URLs stay unversioned. (ADR-034)
+- **API errors = RFC 9457 Problem Details** (`application/problem+json`) with a stable `code`; never leak internals. Frontend handles `problem+json` uniformly behind an error boundary + Sentry. (ADR-035)
+- **Ingestion is a source-agnostic abstraction:** any source feeds a single normalized candidate contract via a per-type adapter (`scraper` now; `ics`/`api`/`manual` later); sources live in a config-driven `sources` registry; the downstream pipeline (structuring, dedup, translation, review) is generic. (ADR-036)
+- **One React app** for user / partner / admin surfaces — role-gated and lazy-loaded per audience; the client split is for bundle size, security is server-side. (ADR-037)
+- **App workers run as FastAPI services** (embedding, translation, notification dispatch); n8n only orchestrates scraping and schedules/triggers. (ADR-004)
+- **All timestamps are UTC**; the UI displays in the city timezone (`cities.timezone`).
+- **Product analytics via a generic `track(event, props)` abstraction**, vendor-neutral now, Mixpanel later — separate from operational logs and Sentry. (ADR-038)
+- **Notification opt-ins live only on `notification_preferences`** (single source of truth). (ADR-020)
+
+## Brain file map (`project-brain/project-brain/`)
+
+- `00-vision.md` — vision, MVP scope, strategic principles
+- `01-users-personas.md` — personas (incl. anonymous attendee, now MVP)
+- `02-functional-specs.md` — functional specs (auth, i18n, events/occurrences, matching, payments, notifications, offers…)
+- `03-non-functional.md` — security, privacy/GDPR, retention, observability, backups, performance
+- `04-architecture.md` — components, ML/scraping stack, schema ownership, environments, deployment
+- `05-data-model.md` — PostgreSQL tables (source of truth)
+- `06-api-contracts.md` — FastAPI endpoints
+- `07-ux-flows.md` — key user flows
+- `08-acceptance-tests.md` — acceptance criteria
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-038)**
+- `10-backlog.md` — milestones and backlog
+
+## Planned stack
+
+- **Frontend:** React Router v7 (SPA, Framework Mode), Vite, Tailwind + shadcn/ui (CSS-variable tokens).
+- **Backend:** FastAPI (Python), SQLAlchemy + Alembic.
+- **Data:** Supabase/PostgreSQL (source of truth) + Supabase Auth/Storage; Qdrant (vectors).
+- **ML:** BGE-M3 (embeddings), BGE-reranker-base (rerank), Mistral Small (LLM); Crawl4AI + Playwright (scraping).
+- **Automation:** n8n. **Payments:** Stripe. **Notifications:** Twilio (WhatsApp) + Brevo (email).
+- **Infra:** Docker Compose; VPS via Ansible; environments local → staging → production. Monitoring: Sentry (client)
+
+## Commands
+
+No app is scaffolded yet — add build/test/run commands here once the frontend and FastAPI services exist (Milestone 0 in `10-backlog.md`).

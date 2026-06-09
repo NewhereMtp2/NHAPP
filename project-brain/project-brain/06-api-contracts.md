@@ -1,0 +1,331 @@
+# 06 - API Contracts
+
+## API principles
+
+- FastAPI is the public business API.
+- Frontend never writes directly to business tables.
+- All endpoints return JSON.
+- API version is selected by request header (`X-API-Version`, or an `Accept` media type); URLs are unversioned. MVP serves v1; absent header = current stable (ADR-034).
+- Errors use RFC 9457 Problem Details (`application/problem+json`) with a stable `code`; no internals leaked (ADR-035).
+- All authenticated endpoints require bearer token.
+- RBAC is enforced server-side, deny-by-default; tenant scoping via mandatory `filter_by_city` helpers (ADR-014).
+- Every city-scoped read/write filters by `city_id`; tenant isolation is enforced in FastAPI, never returning another city's data (ADR-013). City-scoped admins are restricted to their granted city.
+- App endpoints require an active user subscription (ADR-016). Without one, they return 402/403. Exceptions: auth, billing/checkout, account, health, and the `/public/*` surface.
+- `/public/*` endpoints are unauthenticated, exposed for the corporate-site iframe, and never leak app or user data (ADR-017).
+
+## Auth
+
+### GET /me
+
+Returns current authenticated user.
+
+Response:
+
+```json
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "display_name": "Vincent",
+  "roles": ["user"]
+}
+```
+
+## User profile
+
+### GET /profile
+
+Returns current user's profile.
+
+### PATCH /profile
+
+Updates current user's profile.
+
+Body:
+
+```json
+{
+  "display_name": "Vincent",
+  "city": "Montpellier",
+  "interests": ["live music", "indie games", "natural wine"],
+  "preferred_category_slugs": ["concert", "networking"],
+  "allow_contact_requests": true
+}
+```
+
+`preferred_category_slugs` must be slugs from the controlled taxonomy (`GET /categories`); `interests` is free text and only feeds the embedding (ADR-019).
+
+## Account and privacy
+
+### GET /account/export
+
+Right of access/portability. Returns the current user's personal data as JSON (profile, registrations, consents, notification preferences). Excludes other users' data.
+
+### POST /account/delete
+
+Right to erasure. Immediately anonymizes the account (ADR-015): scrubs PII, removes the profile vector from Qdrant, cancels pending notifications, drops social edges. Payment and accounting records are retained with an anonymized link for the legal retention period. Records an `account_deletion_requests` row.
+
+Body:
+
+```json
+{
+  "reason": "optional free text"
+}
+```
+
+## Categories
+
+### GET /categories
+
+Returns the active controlled taxonomy (id, slug, label, sort_order) for onboarding pickers and discovery filters. See ADR-019.
+
+## Events
+
+### GET /events
+
+Query params:
+
+- status
+- category        # category slug; events having that category (primary or not) match
+- city
+- start_after
+- limit
+- cursor
+
+### GET /events/{slug}
+
+Returns published event detail, its images, its categories (primary flagged) and its upcoming occurrences. Capacity-aware fields (`capacity`, `seats_remaining`, `is_sold_out`) are per occurrence (ADR-031). Registration, checkout, check-in, participants, matching and rating all target an occurrence id below.
+
+### POST /events
+
+Admin or partner endpoint. Creates the event definition and its occurrences (one for a non-recurring event, or generated from the recurrence preset over the horizon — ADR-031).
+
+### PATCH /events/{id}
+
+Admin or owning partner endpoint.
+
+### POST /occurrences/{id}/register
+
+Registers current user to one occurrence (date). Returns 409 `event_sold_out` when the occurrence is at capacity.
+
+### POST /occurrences/{id}/cancel-registration
+
+Cancels current user's registration for that occurrence.
+
+### POST /occurrences/{id}/check-in
+
+Self check-in for the authenticated attendee by scanning the occurrence QR. Body `{ "checkin_code": "..." }`; on success the registration becomes `attended` (ADR-023). Returns 409 if not registered or code invalid.
+
+### POST /admin/occurrences/{id}/attendance
+
+Event admin marks attendance manually for an occurrence (the only path for anonymous ticket holders). Body references a registration or a ticket and sets `attended`/`no_show` (ADR-023).
+
+## Recommendations
+
+### GET /recommendations/events
+
+Returns recommended events for current user.
+
+Response:
+
+```json
+{
+  "items": [
+    {
+      "event_id": "uuid",
+      "score": 0.92,
+      "reason": "Matches your interest in live music and local meetups."
+    }
+  ]
+}
+```
+
+## Scraped events
+
+### POST /internal/scraped-events
+
+Ingestion entry point: an adapter submits candidate events in the normalized contract (ADR-036), tagged with their `source_id`. The payload is validated against the contract; malformed candidates are rejected. Source-agnostic — same endpoint for any adapter type.
+
+Auth:
+
+- internal API key or signed request
+
+### /admin/sources
+
+Back-office CRUD for the `sources` registry (ADR-036): create/list/update sources (name, type, adapter_key, config, schedule, `is_active`, `city_id`); enable/disable without redeploy.
+
+### GET /admin/scraped-events
+
+Admin review queue.
+
+### POST /admin/scraped-events/{id}/approve
+
+Creates or updates an event from scraped event.
+
+### POST /admin/scraped-events/{id}/reject
+
+Rejects scraped event.
+
+## Partners
+
+### GET /partners/{id}
+
+Returns partner profile.
+
+### POST /admin/partners
+
+Creates partner organization.
+
+### POST /admin/partners/{id}/invite
+
+Creates invitation link for partner onboarding.
+
+## Offers
+
+### GET /offers
+
+List active offers.
+
+### GET /offers/{id}
+
+Offer detail.
+
+### POST /partner/offers
+
+Create offer.
+
+### POST /offers/{id}/redeem
+
+Marks offer as used by current user.
+
+### POST /admin/offer-broadcasts
+
+NewHere admin pushes an offer to an audience (ADR-026). Body: `offer_id`, `channel` (`email`|`whatsapp`), `email_body` (free text, email) or `template_id` (whatsapp), and `audience` (`all` | manual `user_ids` | filters: city, categories, locale). Fans out one localized `notifications` row per recipient; audited in `offer_broadcasts`.
+
+## Social
+
+### GET /occurrences/{id}/participants
+
+Post-event match list for one occurrence: checked-in participants (accounts + anonymous, ADR-023/024) the caller may see, excluding non-matchable and blocked. Returns `participant_id` and `display_name` per entry.
+
+### POST /occurrences/{id}/match-intents
+
+Records the caller's intent toward another participant at that occurrence. Body `{ "to_participant_id": "uuid", "relationship_type": "friend|pro|romantic" }`. If the reverse intent already exists, a `matches` row is created and both are notified (ADR-024).
+
+### POST /occurrences/{id}/rating
+
+Optional 1-5 rating of an occurrence by a checked-in participant, stored on `event_participants` (ADR-027). Available to accounts and to anonymous attendees via their match-only access. Body `{ "rating": 1-5, "comment": "optional" }`.
+
+### GET /matches
+
+Returns the caller's matches (other participant, both chosen types, event).
+
+### POST /match/access
+
+Redeems an anonymous match-only magic-link token (`match_access_tokens`). Body `{ "token": "..." }`; returns a scoped session limited to the matching surface (no subscription gate). Used by anonymous attendees.
+
+### POST /users/{id}/block
+
+Blocks a user.
+
+### POST /users/{id}/report
+
+Reports a user.
+
+## Notifications
+
+### GET /notifications
+
+Current user's notifications.
+
+### PATCH /notification-preferences
+
+Body:
+
+```json
+{
+  "whatsapp_enabled": true,
+  "email_enabled": true,
+  "push_enabled": false,
+  "in_app_enabled": true
+}
+```
+
+### POST /internal/notifications/send-pending
+
+Internal job endpoint or worker trigger.
+
+## Payments
+
+### POST /admin/promo-codes
+
+NewHere creates/lists promo codes (ADR-025). Partners use `POST /partner/promo-codes` for their own codes. Body sets kind (`account_signup`|`event_payment`), discount (percent/amount), max uses, validity, optional event/city scope; a Stripe coupon is mirrored on creation.
+
+### POST /billing/create-subscription-checkout
+
+Creates Stripe Checkout session for user subscription. Accepts an optional `promo_code` (kind `account_signup`); a valid code applies its mirrored Stripe coupon and records a redemption.
+
+### POST /occurrences/{id}/checkout
+
+Creates Stripe Checkout session for a ticket to one occurrence. Accepts an optional `promo_code` (kind `event_payment`). Returns 409 `event_sold_out` when the occurrence is at capacity (checked at session creation).
+
+### POST /webhooks/stripe
+
+Receives Stripe webhook.
+
+## Public embeddable (iframe)
+
+Unauthenticated surface for the corporate-site iframe. Anonymous visitors only; never exposes app/user data. Always uses the facial price (no member discount).
+
+### GET /public/events/{slug}
+
+Public event detail for embedding, with its upcoming occurrences; `seats_remaining` and `is_sold_out` are per occurrence so the iframe can show availability.
+
+### POST /public/occurrences/{id}/register
+
+Registers an anonymous visitor to a free occurrence. Collects name + email + an optional match opt-in (stored on `event_registrations` with `user_id = null`; name feeds check-in and, if opted in, the match list). Returns 409 `event_sold_out` when at capacity. Duplicate (same email, same occurrence) is rejected/idempotent.
+
+Body:
+
+```json
+{
+  "name": "Guest Name",
+  "email": "guest@example.com",
+  "match_opt_in": true
+}
+```
+
+### POST /public/occurrences/{id}/checkout
+
+Creates a Stripe Checkout session for an anonymous ticket purchase on one occurrence. Collects name + email + an optional match opt-in (stored as `event_orders.email`, `event_tickets.holder_name`, `event_tickets.match_opt_in`). Accepts an optional `promo_code` (kind `event_payment`; redemption recorded with `user_id = null`). Resulting `event_order.user_id` and `event_ticket.user_id` are null. Returns 409 `event_sold_out` when at capacity.
+
+Body:
+
+```json
+{
+  "name": "Guest Name",
+  "email": "guest@example.com",
+  "match_opt_in": true
+}
+```
+
+## WhatsApp
+
+### POST /webhooks/whatsapp
+
+Receives WhatsApp callbacks and user messages if enabled.
+
+## Health
+
+### GET /health
+
+Returns service health.
+
+### GET /admin/health/dependencies
+
+Admin-only dependency health check:
+
+- database
+- qdrant
+- storage
+- stripe
+- n8n

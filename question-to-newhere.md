@@ -1,0 +1,27 @@
+# Questions ouvertes — à trancher avec NewHere
+
+Questions produit/business non encore tranchées, sorties de la revue du brain (2026-06-09). À répondre puis propager dans le brain (ADR + fichiers impactés).
+
+## 1. Flux de revenus des events payants partenaires
+
+Un partenaire crée un event payant : **qui encaisse le prix du billet ?**
+- Compte Stripe NewHere (NewHere encaisse tout, reversement manuel/différé au partenaire) ?
+- Stripe Connect (le partenaire encaisse directement, NewHere prend une commission) ?
+
+Hypothèse de travail au MVP (à confirmer) : **NewHere encaisse**, reversement manuel hors-plateforme ; payout automatisé en *Later* (cf `10-backlog`).
+Impacts si tranché : ADR paiements, `02` Payments, `05` (champ commission/part partenaire ?), Stripe setup.
+
+## 2. Notifications de match pour les attendees anonymes
+
+Un anonyme inscrit à un event a un **email** mais **pas de `locale`, pas de téléphone, pas de `notification_preferences`**.
+- Le notifie-t-on quand un match se produit ? (a priori **email uniquement** — pas de WhatsApp sans numéro/opt-in.)
+- **Dans quelle langue ?** (pas de `locale` ; déduire de la langue de l'iframe WordPress ? défaut FR ? choisir à l'inscription ?)
+- La **checkbox de consentement matching** à l'inscription anonyme suffit-elle comme base légale pour cet email, ou faut-il un opt-in distinct ?
+
+## 3. Liaison anonyme → compte créé plus tard
+
+Le persona anonyme « crée un compte plus tard ». **Faut-il rattacher** ses tickets/participations/matchs antérieurs (par email) au nouveau compte, ou repart-il de zéro ? (Flow de merge non spécifié.)
+
+## 4. Cold-start des recommandations
+
+Pour un **nouvel utilisateur sans historique**, sur quoi bootstrap-t-on la reco au tout début ? (catégories préférées + langues parlées + embedding des interests déclarés uniquement ? events populaires de la ville en fallback ?)

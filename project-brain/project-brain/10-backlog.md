@@ -1,0 +1,184 @@
+# 10 - Backlog
+
+## Milestone 0 - Project foundation
+
+- Create monorepo or structured repos
+- Add frontend app with React Router v7 + Tailwind + shadcn/ui, centralized design tokens via CSS variables (design-system-ready, ADR-032)
+- Add FastAPI backend
+- Set up Alembic migrations (FastAPI/SQLAlchemy owns the public schema, ADR-021); deploy runs alembic upgrade
+- Add Docker Compose for local development
+- Add environment variable templates (.env.example) + Ansible Vault for staging/prod secrets (ADR-033)
+- App structure: single React app, role-gated routes, lazy-loaded partner/admin chunks (ADR-037)
+- Product analytics abstraction `track(event, props)`; Mixpanel adapter later (ADR-038)
+- API skeleton: header versioning (ADR-034), RFC 9457 Problem Details error handler (ADR-035), deny-by-default auth + filter_by_city query helpers (ADR-014)
+- Frontend: global error boundary + problem+json handling + Sentry (ADR-035/028)
+- Add basic CI checks (incl. secret scanning)
+- Add Ansible infra skeleton
+
+## Milestone 1 - Core auth and profile
+
+- Configure Supabase Auth
+- Implement FastAPI auth middleware
+- Implement /me endpoint
+- Implement profile CRUD (preferred categories via taxonomy + free-text interests + spoken languages)
+- Implement RBAC primitives
+- Implement organizations and memberships
+
+## Milestone 2 - Events MVP
+
+- Seed controlled category taxonomy + GET /categories (ADR-019)
+- Implement event model = definition + event_occurrences (every event has >=1 occurrence, ADR-031)
+- Recurrence presets (weekly/monthly until date) + occurrence generation over a bounded horizon + rolling extension job
+- Edit-definition-applies-to-all; cancel-one-occurrence produces refund list logged in admin_audit_logs (ADR-031)
+- Multiple images per event/offer via the `images` table
+- Registration idempotency: unique per occurrence by account and by email (ADR-017)
+- Implement event listing
+- Implement event detail
+- Implement admin event creation
+- Implement partner event creation
+- Implement event registration
+- Implement event capacity gauge + sold-out check (single optional capacity, confirmed-only count, ADR-018)
+- Implement event check-in: QR self check-in + admin manual attendance (incl. anonymous tickets, ADR-023)
+- Implement event visibility preferences
+
+## Milestone 3 - Scraping and review
+
+- Ingestion abstraction: normalized candidate contract + adapter interface + `sources` registry table + back-office source management (ADR-036)
+- First `scraper`-type adapters (per site) implementing the contract
+- Build n8n scraping workflow (triggers ingestion runs per source on schedule)
+- Submit scraped events to FastAPI
+- Store scraped events as pending review
+- Build admin review UI
+- Approve/reject scraped events
+- Translate approved scraped events into fr/en/es (ADR-022)
+- Duplicate detection: embedding similarity + city/date pre-filter, admin-confirmed, discards logged (ADR-029)
+
+## Milestone 3b - Internationalization
+
+- Localize the UI in fr/en/es; user locale setting (users.locale)
+- content_translations table + LLM translation worker (Mistral Small)
+- Auto-translate partner content on publish; fallback to source_locale
+- Localize all push (templates per locale; free-text translated per recipient)
+
+## Milestone 4 - Qdrant and recommendations
+
+- Add Qdrant local service
+- Define Qdrant collections
+- Implement embedding job table
+- Implement event embedding worker/workflow (BGE-M3 on CPU, ADR-028)
+- Implement Qdrant upsert
+- Implement recommendation endpoint (Qdrant retrieval + BGE-reranker-base; language overlap boost/filter, ADR-030)
+- Add recommendation explanation field (Mistral Small)
+
+## Milestone 5 - Notification abstraction
+
+- Implement notification tables (incl. message_templates catalog)
+- Implement notification preferences
+- Implement email channel via Brevo (ADR-020)
+- Implement WhatsApp channel via Twilio (ADR-020)
+- Phone OTP verification before WhatsApp sends
+- Author + submit WhatsApp templates for approval (event_reminder, recommendation, post-event match prompt, match notification, new offer) in fr/en/es
+- Add in-app notification list
+- Log delivery attempts (provider, provider_message_id, status callbacks)
+- Add retry policy
+
+### Pre-launch critical path (start early)
+
+- Meta business verification + Twilio WhatsApp sender (long lead time)
+- WhatsApp template approval by Meta
+- Email domain auth (SPF/DKIM/DMARC) + sender reputation warm-up
+- Provider DPAs (Twilio, Brevo) and EU data-handling review
+
+## Milestone 6 - Stripe payments
+
+- Implement subscription checkout (monthly and 6-month plans, no trial)
+- Implement Stripe webhook handler
+- Store subscriptions
+- Implement app access gate (active subscription required on app endpoints)
+- Implement event pricing: free checkbox, facial price, member discount percent
+- Implement event ticket checkout (subscriber discounted price)
+- Store event orders and tickets
+- Implement promo codes (account_signup + event_payment, NewHere/partner-owned, mirrored Stripe coupon, ADR-025)
+
+## Milestone 6b - Public embeddable checkout (iframe)
+
+- Add public event detail endpoint
+- Add anonymous register to free event
+- Add anonymous ticket checkout (facial price, user_id null)
+- Anonymous match opt-in checkbox at register/checkout (feeds is_matchable, ADR-024)
+- Add rate limiting and abuse protection on public surface
+- Build embeddable iframe widget for the WordPress corporate site (events-only, replaces billetweb)
+
+## Milestone 7 - Offers and partners
+
+- Implement partner profile
+- Implement partner dashboard
+- Implement offer creation
+- Implement offer listing
+- Implement offer redemption
+- Add offer usage metrics
+- Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)
+
+## Milestone 8 - Social matching and moderation
+
+- Build event_participants on check-in (accounts + anonymous, ADR-024)
+- Implement participant visibility / matchable privacy
+- Implement post-event match list + typed match intents
+- Reciprocal match detection + WhatsApp/email notification (localized)
+- Anonymous match-only access via magic-link token (scoped, no subscription gate)
+- Implement block user
+- Implement report user
+- Add admin moderation queue
+- Consent disclosure that anonymous attendee names are shown to co-attendees
+- Optional event rating after the post-event prompt (ADR-027)
+
+## Milestone 9 - Observability
+
+- Add structured FastAPI logging
+- Add job logs
+- Add webhook logs
+- Add notification logs
+- Add payment logs
+- Add Uptime Kuma
+- Add Sentry client-side error tracking (ADR-028)
+- Add health endpoints
+
+## Milestone 10 - Backups and restore
+
+- Add PostgreSQL daily backup
+- Add Qdrant daily snapshots
+- Add n8n daily backup
+- Add storage backup/export strategy
+- Add rclone or object storage backup target
+- Add Ansible backup playbook
+- Test restore on staging
+
+## Milestone 11 - Staging and production deploy
+
+- Provision staging VPS with Ansible
+- Provision production VPS with Ansible
+- Deploy staging
+- Run smoke tests
+- Deploy production
+- Document deployment procedure
+
+## Later
+
+- SSR for event/partner/offer pages if SEO becomes important
+- Event waitlist when sold out (notify on freed seat)
+- Checkout-time seat hold / TTL reservation to prevent oversell
+- Category taxonomy hierarchy (parent/child) and per-city category sets
+- Public browsing of Offers & Services on WordPress + tracked affiliate-link redirects
+- Native WordPress rendering of public pages (SEO) instead of iframe-only
+- Anonymous -> account linking (merge prior tickets / participations / matches by email)
+- Full-text event search (no `q` param at MVP)
+- Email verification at signup (none at MVP)
+- Mixpanel adapter wired to the analytics abstraction (ADR-038)
+- Push notifications
+- Native mobile app
+- Advanced partner analytics
+- Partner payouts
+- Advanced recommendation model
+- Grafana/Prometheus
+- SSO
+- Multi-city expansion
