@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
@@ -22,6 +23,7 @@ from app.main import create_app
 from app.models import *  # noqa: F401,F403  (register all tables on Base.metadata)
 from app.models.city import City
 from app.models.organization import Organization, OrganizationMember, Partner
+from app.models.subscription import Subscription
 from app.models.user import User, UserProfile, UserRole
 from app.providers.auth import StubAuthProvider
 
@@ -100,6 +102,7 @@ def make_user(db: Session):
         city_id: uuid.UUID | None = None,
         display_name: str = "Test User",
         locale: str = "fr",
+        subscribed: bool = True,
     ) -> User:
         user = User(
             auth_user_id=uuid.uuid4(),
@@ -111,6 +114,16 @@ def make_user(db: Session):
         db.add(user)
         db.flush()
         db.add(UserProfile(user_id=user.id))
+        # App access is gated on an active subscription (ADR-016); most test users have one.
+        if subscribed:
+            db.add(
+                Subscription(
+                    user_id=user.id,
+                    plan="monthly",
+                    status="active",
+                    current_period_end=datetime.now(UTC) + timedelta(days=30),
+                )
+            )
         db.flush()
         return user
 

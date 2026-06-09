@@ -10,10 +10,15 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import Depends
+from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from app.api.deps import CurrentUser, get_current_user
 from app.core.problem import ProblemException
+from app.db.session import get_db
+
+# Staff/partner roles bypass the subscription gate (they are not subscribers).
+_GATE_BYPASS_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
 
 
 def require_roles(*allowed: str) -> Callable[..., CurrentUser]:
@@ -27,6 +32,29 @@ def require_roles(*allowed: str) -> Callable[..., CurrentUser]:
         return current_user
 
     return _dep
+
+
+def require_subscription(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CurrentUser:
+    """Access gate (ADR-016): app endpoints need an active subscription.
+
+    Attached to all gated routers; exempt surfaces (auth, billing, account, health,
+    /public/*) simply don't depend on it. Staff/partner roles bypass the gate.
+    """
+    from app.services.subscriptions import has_active_subscription
+
+    if current_user.has_role(*_GATE_BYPASS_ROLES):
+        return current_user
+    if not has_active_subscription(db, current_user.id):
+        raise ProblemException(
+            402,
+            "subscription_required",
+            "Payment Required",
+            "An active subscription is required to access this resource.",
+        )
+    return current_user
 
 
 def filter_by_city(stmt: Select, model: Any, current_user: CurrentUser) -> Select:

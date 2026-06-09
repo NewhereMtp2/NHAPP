@@ -5,6 +5,7 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 // security is enforced server-side.
 export default [
   index("routes/home.tsx"),
+  route("public/events/:slug", "routes/public-event.tsx"),
   route("app/*", "routes/app.tsx"),
   route("partner/*", "routes/partner.tsx"),
   route("admin/*", "routes/admin.tsx"),

@@ -1,0 +1,70 @@
+"""Subscription lifecycle + the active-subscription check used by the access gate.
+
+Subscriptions gate the whole app (ADR-016); no free tier/trial. Monthly or 6-month plan.
+In stub mode the dev webhook simulator activates the subscription.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.problem import ProblemException
+from app.models.subscription import Subscription
+from app.providers.payments import CheckoutSession, get_payment_provider
+from app.services.promo import record_redemption, validate_promo
+
+PLAN_DURATIONS = {"monthly": timedelta(days=30), "semiannual": timedelta(days=182)}
+
+
+def has_active_subscription(
+    db: Session, user_id: uuid.UUID, *, now: datetime | None = None
+) -> bool:
+    now = now or datetime.now(UTC)
+    sub = db.execute(
+        select(Subscription)
+        .where(Subscription.user_id == user_id, Subscription.status == "active")
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if sub is None:
+        return False
+    return sub.current_period_end is None or sub.current_period_end > now
+
+
+def create_subscription_checkout(
+    db: Session, user_id: uuid.UUID, plan: str, promo_code: str | None
+) -> tuple[Subscription, CheckoutSession]:
+    if plan not in PLAN_DURATIONS:
+        raise ProblemException(422, "invalid_plan", "Unprocessable Entity", "Unknown plan.")
+    promo = validate_promo(db, promo_code, "account_signup") if promo_code else None
+
+    sub = Subscription(user_id=user_id, plan=plan, status="incomplete")
+    db.add(sub)
+    db.flush()
+    session = get_payment_provider().create_checkout_session(
+        reference=str(sub.id), mode="subscription"
+    )
+    sub.stripe_subscription_id = session.session_id
+    if promo is not None:
+        record_redemption(db, promo, user_id=user_id, subscription_id=sub.id)
+    db.flush()
+    return sub, session
+
+
+def complete_subscription(
+    db: Session, subscription_id: uuid.UUID, *, now: datetime | None = None
+) -> Subscription:
+    """Stub webhook: flip the subscription to active over its plan period."""
+    now = now or datetime.now(UTC)
+    sub = db.get(Subscription, subscription_id)
+    if sub is None:
+        raise ProblemException(404, "not_found", "Not Found", "Subscription not found.")
+    sub.status = "active"
+    sub.current_period_start = now
+    sub.current_period_end = now + PLAN_DURATIONS[sub.plan]
+    db.flush()
+    return sub
