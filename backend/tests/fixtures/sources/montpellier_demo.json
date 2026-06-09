@@ -1,0 +1,26 @@
+[
+  {
+    "source_url": "https://example-source.test/events/jazz-night",
+    "raw_title": "Jazz Night @ Le Rockstore",
+    "raw_content": "<h1>Jazz Night</h1><p>Live jazz every first Friday.</p>",
+    "title": "Jazz Night au Rockstore",
+    "description": "Soirée jazz live au cœur de Montpellier.",
+    "city_slug": "montpellier",
+    "category_slugs": ["concert", "nightlife"],
+    "start_at": "2026-07-03T20:00:00+00:00",
+    "venue_name": "Le Rockstore",
+    "address": "20 Rue de Verdun, Montpellier"
+  },
+  {
+    "source_url": "https://example-source.test/events/morning-run",
+    "raw_title": "Morning Run by the Lez",
+    "raw_content": "<h1>Morning Run</h1><p>5k along the river.</p>",
+    "title": "Course matinale au bord du Lez",
+    "description": "Un 5 km convivial le long du Lez.",
+    "city_slug": "montpellier",
+    "category_slugs": ["sport", "outdoor"],
+    "start_at": "2026-07-05T08:00:00+00:00",
+    "venue_name": "Berges du Lez",
+    "address": "Berges du Lez, Montpellier"
+  }
+]

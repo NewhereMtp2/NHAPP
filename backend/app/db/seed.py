@@ -8,14 +8,20 @@ Run with: `python -m app.db.seed`.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.category import Category
 from app.models.city import City
+from app.models.event import Event, EventCategory, EventOccurrence
+from app.models.notification import MessageTemplate
 from app.models.organization import Organization, OrganizationMember, Partner
+from app.models.source import Source
 from app.models.user import User, UserProfile, UserRole
+from app.services.occurrences import generate_occurrence_starts, new_checkin_code
 
 _AUTH_NS = uuid.UUID("00000000-0000-0000-0000-00000000d3f0")  # stable dev namespace
 
@@ -101,6 +107,109 @@ def _ensure_role(db: Session, user: User, role: str, city_id: uuid.UUID | None) 
         db.flush()
 
 
+def _seed_event(
+    db: Session,
+    city: City,
+    *,
+    slug: str,
+    title: str,
+    description: str,
+    category_slugs: list[str],
+    recurrence_type: str,
+    partner_id=None,
+) -> Event:
+    event = db.execute(select(Event).where(Event.slug == slug)).scalar_one_or_none()
+    if event is not None:
+        return event
+    now = datetime.now(UTC)
+    event = Event(
+        city_id=city.id,
+        partner_id=partner_id,
+        title=title,
+        slug=slug,
+        description=description,
+        languages=["fr"],
+        venue_name="Montpellier",
+        is_free=True,
+        recurrence_type=recurrence_type,
+        status="published",
+        source_type="manual",
+        published_at=now,
+    )
+    db.add(event)
+    db.flush()
+    cats = {
+        c.slug: c
+        for c in db.execute(select(Category).where(Category.slug.in_(category_slugs))).scalars()
+    }
+    for i, cslug in enumerate(category_slugs):
+        if cslug in cats:
+            db.add(
+                EventCategory(event_id=event.id, category_id=cats[cslug].id, is_primary=(i == 0))
+            )
+    for start in generate_occurrence_starts(now + timedelta(days=3), recurrence_type):
+        db.add(
+            EventOccurrence(
+                event_id=event.id,
+                start_at=start,
+                capacity=50,
+                checkin_code=new_checkin_code(),
+                status="scheduled",
+            )
+        )
+    db.flush()
+    return event
+
+
+def _seed_source(db: Session, city: City) -> Source:
+    source = db.execute(
+        select(Source).where(Source.name == "Montpellier Demo Scraper")
+    ).scalar_one_or_none()
+    if source is None:
+        fixture = str(
+            Path(__file__).resolve().parents[2]
+            / "tests"
+            / "fixtures"
+            / "sources"
+            / "montpellier_demo.json"
+        )
+        source = Source(
+            name="Montpellier Demo Scraper",
+            type="scraper",
+            adapter_key="fixture_scraper",
+            city_id=city.id,
+            config={"fixture_path": fixture},
+            schedule="0 6 * * *",
+            is_active=True,
+        )
+        db.add(source)
+        db.flush()
+    return source
+
+
+def _seed_message_templates(db: Session) -> None:
+    for locale in ("fr", "en", "es"):
+        exists = db.execute(
+            select(MessageTemplate).where(
+                MessageTemplate.key == "event_recommendation",
+                MessageTemplate.channel == "email",
+                MessageTemplate.locale == locale,
+            )
+        ).scalar_one_or_none()
+        if exists is None:
+            db.add(
+                MessageTemplate(
+                    key="event_recommendation",
+                    channel="email",
+                    provider="brevo",
+                    provider_template_ref=f"reco-email-{locale}",
+                    locale=locale,
+                    status="approved",
+                )
+            )
+    db.flush()
+
+
 def seed_dev(db: Session) -> dict[str, object]:
     """Create the full local dev fixture set. Idempotent."""
     city = seed_city(db)
@@ -145,6 +254,28 @@ def seed_dev(db: Session) -> dict[str, object]:
         db.add(partner)
         db.flush()
 
+    non_recurring = _seed_event(
+        db,
+        city,
+        slug="concert-au-parc",
+        title="Concert au parc",
+        description="Un concert en plein air pour découvrir des artistes locaux.",
+        category_slugs=["concert", "outdoor"],
+        recurrence_type="none",
+        partner_id=partner.id,
+    )
+    weekly = _seed_event(
+        db,
+        city,
+        slug="running-hebdo",
+        title="Running hebdomadaire",
+        description="Sortie running conviviale chaque semaine.",
+        category_slugs=["sport", "outdoor"],
+        recurrence_type="weekly",
+    )
+    source = _seed_source(db, city)
+    _seed_message_templates(db)
+
     return {
         "city": city,
         "categories": categories,
@@ -152,6 +283,8 @@ def seed_dev(db: Session) -> dict[str, object]:
         "admin": admin,
         "partner_admin": partner_admin,
         "partner": partner,
+        "events": [non_recurring, weekly],
+        "source": source,
     }
 
 

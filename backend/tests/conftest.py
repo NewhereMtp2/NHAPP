@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from qdrant_client import QdrantClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -26,6 +27,7 @@ from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.subscription import Subscription
 from app.models.user import User, UserProfile, UserRole
 from app.providers.auth import StubAuthProvider
+from app.providers.vectors import VectorIndex, get_vector_index
 
 TEST_DB = "newhere_test"
 
@@ -72,9 +74,16 @@ def db(engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
+def vector_index() -> VectorIndex:
+    # In-memory Qdrant: no server needed, isolated per test.
+    return VectorIndex(QdrantClient(":memory:"))
+
+
+@pytest.fixture
+def client(db: Session, vector_index: VectorIndex) -> Iterator[TestClient]:
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_vector_index] = lambda: vector_index
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

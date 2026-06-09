@@ -9,11 +9,12 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.problem import ProblemException
 from app.db.session import get_db
 from app.models.organization import OrganizationMember
@@ -21,6 +22,14 @@ from app.models.user import User, UserRole
 from app.providers.auth import TokenError, get_auth_provider
 
 _bearer = HTTPBearer(auto_error=False)
+
+
+def require_internal(
+    x_internal_key: str | None = Header(default=None, alias="X-Internal-Key"),
+) -> None:
+    """Guard for machine-to-machine internal endpoints (ADR-036 ingestion, workers)."""
+    if not x_internal_key or x_internal_key != get_settings().internal_api_key:
+        raise ProblemException(401, "unauthorized", "Unauthorized", "Invalid internal key.")
 
 
 @dataclass

@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # How far ahead recurring occurrences are generated (bounded horizon, ADR-031).
     occurrence_horizon_days: int = 56  # ~8 weeks in dev
 
+    # Shared secret for internal (machine-to-machine) endpoints, e.g. n8n ingestion.
+    internal_api_key: str = "dev-internal-key"
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
     supabase_url: str = ""
     supabase_jwks_url: str = ""

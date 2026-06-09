@@ -1,0 +1,40 @@
+"""Internal machine-to-machine endpoints (internal key, not subscription-gated).
+
+Ingestion entry point (ADR-036) + worker triggers (embeddings, pending notifications).
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import require_internal
+from app.db.session import get_db
+from app.providers.vectors import VectorIndex, get_vector_index
+from app.schemas.ingestion import IngestRequest, ScrapedEventResponse
+from app.services.ingestion import ingest_candidates
+from app.services.notifications import send_pending
+from app.workers.embedding import embed_published_events
+
+router = APIRouter(tags=["internal"], dependencies=[Depends(require_internal)])
+
+
+@router.post("/internal/scraped-events", response_model=list[ScrapedEventResponse])
+def post_scraped_events(
+    body: IngestRequest, db: Session = Depends(get_db)
+) -> list[ScrapedEventResponse]:
+    rows = ingest_candidates(db, body.source_id, body.candidates)
+    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/internal/embeddings/run")
+def run_embeddings(
+    db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
+) -> dict[str, int]:
+    return {"embedded": embed_published_events(db, index)}
+
+
+@router.post("/internal/notifications/send-pending")
+def run_send_pending(db: Session = Depends(get_db)) -> dict[str, int]:
+    return {"sent": send_pending(db)}

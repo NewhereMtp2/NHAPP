@@ -5,15 +5,19 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.routes import (
+    admin_scraped,
     auth,
     billing,
     categories,
     events,
     health,
+    internal,
+    notifications,
     occurrences,
     partners,
     profile,
     public,
+    recommendations,
 )
 from app.core.authz import require_subscription
 
@@ -24,6 +28,9 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(billing.router)
 api_router.include_router(public.router)
+# Internal (own key) and admin review (own role guard) are not subscription-gated.
+api_router.include_router(internal.router)
+api_router.include_router(admin_scraped.router)
 
 # Gated app surfaces — require an active subscription (staff/partner bypass in the dep).
 _gated = [Depends(require_subscription)]
@@ -32,3 +39,5 @@ api_router.include_router(profile.router, dependencies=_gated)
 api_router.include_router(partners.router, dependencies=_gated)
 api_router.include_router(events.router, dependencies=_gated)
 api_router.include_router(occurrences.router, dependencies=_gated)
+api_router.include_router(recommendations.router, dependencies=_gated)
+api_router.include_router(notifications.router, dependencies=_gated)
