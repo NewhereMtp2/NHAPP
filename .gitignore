@@ -20,6 +20,7 @@ node_modules/
 dist/
 build/
 .vite/
+.react-router/
 
 # OS / editor
 .DS_Store

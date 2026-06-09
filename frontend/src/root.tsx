@@ -1,0 +1,50 @@
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
+import type { Route } from "./+types/root";
+
+import { AuthProvider } from "@/providers/auth";
+import "./app.css";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>NewHere</title>
+        <Meta />
+        <Links />
+      </head>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
+// Errors render uniformly; API Problem Details (application/problem+json) surface here.
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  let title = "Une erreur est survenue";
+  let detail = "Merci de réessayer plus tard.";
+  if (isRouteErrorResponse(error)) {
+    title = `${error.status} ${error.statusText}`;
+    detail = typeof error.data === "string" ? error.data : detail;
+  } else if (error instanceof Error) {
+    detail = error.message;
+  }
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-2 p-6 text-center">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="text-muted-foreground">{detail}</p>
+    </main>
+  );
+}
