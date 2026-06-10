@@ -1,0 +1,69 @@
+"""Render outgoing emails from flat MJML templates (ADR-040).
+
+Every email is generated via MJML: a per-(key, locale) `.mjml` file under
+`app/templates/email/` is rendered with Jinja2 (variable substitution), then compiled to
+responsive HTML by `mrml` (Rust MJML compiler — no Node at runtime, offline). Resilient:
+unknown template or compile error falls back to a minimal HTML wrapper so mail still sends.
+"""
+
+from __future__ import annotations
+
+import html
+from functools import lru_cache
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from app.core.logging import get_logger
+
+logger = get_logger("app.email")
+
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "email"
+SUPPORTED_LOCALES = ("fr", "en", "es")
+DEFAULT_LOCALE = "fr"
+
+
+@lru_cache
+def _env() -> Environment:
+    return Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        autoescape=select_autoescape(enabled_extensions=("mjml", "html", "xml")),
+    )
+
+
+def _resolve_template(key: str, locale: str) -> str | None:
+    """Most specific first: type+locale → type+fr → generic+locale → generic+fr."""
+    for name in (
+        f"{key}.{locale}.mjml",
+        f"{key}.{DEFAULT_LOCALE}.mjml",
+        f"_default.{locale}.mjml",
+        f"_default.{DEFAULT_LOCALE}.mjml",
+    ):
+        if (TEMPLATES_DIR / name).exists():
+            return name
+    return None
+
+
+def _fallback(context: dict) -> str:
+    title = html.escape(str(context.get("title", "")))
+    body = html.escape(str(context.get("body", "")))
+    return f"<!doctype html><html><body><h1>{title}</h1><p>{body}</p></body></html>"
+
+
+def render_email(key: str, locale: str, context: dict) -> str:
+    """Return the HTML body for a notification email. Never raises."""
+    loc = locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE
+    template_name = _resolve_template(key, loc)
+    if template_name is None:
+        return _fallback(context)
+    try:
+        import mrml
+
+        mjml_source = _env().get_template(template_name).render(**context)
+        return mrml.to_html(mjml_source).content
+    except Exception as exc:  # missing mrml wheel, bad template, compile error
+        logger.warning(
+            "email_render_failed",
+            extra={"extra_fields": {"key": key, "locale": loc, "error": str(exc)}},
+        )
+        return _fallback(context)

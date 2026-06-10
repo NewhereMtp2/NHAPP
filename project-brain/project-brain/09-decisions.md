@@ -702,3 +702,34 @@ Consequences:
 - WhatsApp remains a notification channel (Twilio, ADR-020), independent of auth; auth only needs phone OTP (Twilio), deferred to M5.
 - Storage backends are referenced by URL only (`images.url`, `users.avatar_url`); uploads go direct-to-storage via presigned PUT URLs (`POST /uploads/presign`). Backups (ADR-012) target MinIO/S3 instead of Supabase Storage.
 - Real SMTP (Brevo) must be wired for email confirmation/magic link in production; local dev uses `GOTRUE_MAILER_AUTOCONFIRM`.
+
+## ADR-040: Dev notification transport (all channels → email via Mailpit) + MJML email templates
+
+Decision: Until real provider credentials exist (Brevo/Twilio), the notification layer has a
+dev transport that sends **every channel as an email** to a local mail catcher (**Mailpit**),
+so WhatsApp/push are simulated as email and viewable at http://localhost:8025. The channel is
+selected by `notification_transport` (`stub` | `dev_email` | `real`); tests force `stub`
+(offline). GoTrue auth emails (magic-link/recovery) are routed to the same Mailpit. **All
+outgoing emails are generated with MJML**, compiled by `mrml` (Rust→Python, no Node at
+runtime), from **flat template files** under `backend/app/templates/email/` named
+`<key>.<locale>.mjml` (+ a generic `_default.<locale>.mjml` fallback). This does not change the
+channel-agnostic notification abstraction (ADR-007/020) — it is a provider implementation and
+dev tooling.
+
+Rationale:
+
+- We can build and demo the full notification UX (localized, responsive emails) with zero
+  external accounts; switching to real channels later is just `notification_transport=real`.
+- MJML gives responsive, client-safe HTML; flat per-(type, locale) files keep templates easy to
+  read/translate and decouple email markup from Python code.
+- `mrml` compiles MJML in-process and offline, so CI and tests need no Node.
+
+Consequences:
+
+- `NotificationProvider.send(...)` gains an optional `html`; `dispatch` renders the MJML HTML
+  (subject = the notification's localized `title`, text part = `body`) and reflects the result
+  status (`failed` records `failed_at` + `error_message`). Opt-ins are still honored: a disabled
+  channel sends nothing, even simulated.
+- New deps: `mrml`, `jinja2` (variable substitution). No new DB tables/migrations.
+- Real path (Brevo email / Twilio WhatsApp approved templates) stays `TODO(real)` behind the
+  same port; for WhatsApp the MJML HTML is ignored in favor of the approved template (ADR-020).

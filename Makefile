@@ -1,11 +1,14 @@
 # NewHere dev shortcuts. Backend uses the .venv in backend/; frontend needs Node 20 (nvm).
-.PHONY: up up-full down migrate seed storage-init backend-test backend-lint frontend-test ci
+.PHONY: up up-full down migrate seed storage-init mail backend-test backend-lint frontend-test ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
 
 up-full:
-	docker compose -f infra/docker-compose.yml up -d postgres auth minio qdrant
+	docker compose -f infra/docker-compose.yml up -d postgres mailpit auth minio qdrant
+
+mail:
+	@echo "Mailpit inbox: http://localhost:8025"
 
 down:
 	docker compose -f infra/docker-compose.yml down

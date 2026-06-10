@@ -72,7 +72,8 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 The walking skeleton (J1→J5, mode stub) is scaffolded. See `BUILD-RUNBOOK.md` and `NIGHT-REPORT.md`.
 
-- `make up` — Postgres only. `make up-full` — Postgres + GoTrue (auth) + MinIO (storage) + Qdrant. `make down` to stop.
+- `make up` — Postgres only. `make up-full` — Postgres + Mailpit + GoTrue (auth) + MinIO (storage) + Qdrant. `make down` to stop. `make mail` — Mailpit inbox URL.
+- **Notifications (ADR-040):** `NOTIFICATION_TRANSPORT` = `stub` (log, tests) | `dev_email` (every channel → email via Mailpit, http://localhost:8025) | `real` (TODO). WhatsApp/push are simulated as email in dev. All emails are MJML, compiled by `mrml` from flat templates in `backend/app/templates/email/<key>.<locale>.mjml`.
 - `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed`. `make storage-init` — create the MinIO bucket.
 - Real auth/storage: GoTrue on :9999 (owns the `auth` schema, pre-created via `infra/initdb`), MinIO on :9000 (console :9001). Frontend calls `POST /auth/sync` after a GoTrue login to provision `public.users` (ADR-039).
 - `make backend-test` / `make backend-lint` — pytest / (ruff + ruff format --check + mypy). Backend venv: `backend/.venv` (created with `uv venv` + `uv pip install -e ".[dev]"`).

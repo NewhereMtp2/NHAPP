@@ -6,6 +6,12 @@ isolation via a SAVEPOINT-joined session. The app's `get_db` is overridden to us
 
 from __future__ import annotations
 
+import os
+
+# Force the offline notification transport before any app/settings import (settings are
+# lru_cached). Guarantees tests never open SMTP even if a dev .env sets dev_email.
+os.environ["NOTIFICATION_TRANSPORT"] = "stub"
+
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta

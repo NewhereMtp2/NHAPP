@@ -20,6 +20,7 @@ from app.models.notification import (
 )
 from app.models.user import User
 from app.providers.notifications import get_notification_provider
+from app.services.email_render import render_email
 
 _RECO_TITLE = {
     "fr": "Des événements pour vous",
@@ -100,8 +101,20 @@ def dispatch(db: Session, notification: Notification, user: User) -> Notificatio
         notification.status = "skipped"
         return None  # opt-out respected: no delivery
 
+    # Every email is generated via MJML (ADR-040); context = payload + the localized strings.
+    context = {
+        **(notification.payload or {}),
+        "title": notification.title,
+        "body": notification.body,
+    }
+    html = render_email(notification.type, user.locale, context)
+
     result = get_notification_provider().send(
-        channel=channel, to=user.email, title=notification.title, body=notification.body
+        channel=channel,
+        to=user.email,
+        title=notification.title,
+        body=notification.body,
+        html=html,
     )
     delivery = NotificationDelivery(
         notification_id=notification.id,
@@ -112,8 +125,14 @@ def dispatch(db: Session, notification: Notification, user: User) -> Notificatio
         payload=result.rendered,
     )
     db.add(delivery)
-    notification.status = "sent"
-    notification.sent_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    if result.status == "failed":
+        notification.status = "failed"
+        notification.failed_at = now
+        notification.error_message = str(result.rendered.get("error", "delivery failed"))
+    else:
+        notification.status = "sent"
+        notification.sent_at = now
     db.flush()
     return delivery
 

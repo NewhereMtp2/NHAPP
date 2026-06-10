@@ -15,6 +15,7 @@ def test_notification_created_and_email_delivered(client, db, make_city, make_us
     assert delivery is not None
     assert delivery.channel == "email"
     assert delivery.provider == "stub"
+    assert delivery.payload["has_html"] is True  # MJML HTML was generated (ADR-040)
 
     # In-app list returns the notification.
     resp = client.get("/notifications", headers=auth_headers(user))

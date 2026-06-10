@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+from app.providers.notifications import DevEmailProvider, build_email
+from app.services.email_render import render_email
+
+
+def test_render_event_recommendation_mjml():
+    html = render_email(
+        "event_recommendation",
+        "en",
+        {"title": "Events picked for you", "body": "Have a look", "event_title": "Jazz Night"},
+    )
+    assert "<html" in html.lower()  # MJML compiled to real HTML
+    assert "Jazz Night" in html
+    assert "See events" in html  # CTA from the en template
+
+
+def test_render_falls_back_to_default_template():
+    html = render_email("unknown_type", "fr", {"title": "Bonjour", "body": "Corps"})
+    assert "<html" in html.lower()
+    assert "Bonjour" in html
+    assert "NewHere" in html  # generic _default template
+
+
+def test_render_unsupported_locale_falls_back_to_fr():
+    html = render_email(
+        "event_recommendation", "de", {"title": "T", "body": "B", "event_title": "E"}
+    )
+    assert "Voir les événements" in html  # fr CTA
+
+
+def test_build_email_multipart_and_channel_prefix():
+    msg = build_email(
+        channel="whatsapp",
+        to="u@example.com",
+        subject="Hello",
+        text="plain",
+        html="<html><body>hi</body></html>",
+        sender="NewHere <no-reply@newhere.local>",
+    )
+    assert msg["Subject"] == "[whatsapp] Hello"  # simulated channel tagged
+    assert msg["To"] == "u@example.com"
+    assert msg.is_multipart()
+    types = {part.get_content_type() for part in msg.walk()}
+    assert "text/plain" in types
+    assert "text/html" in types
+
+
+def test_dev_email_provider_failed_when_smtp_unreachable(monkeypatch):
+    # Point at a closed port so the send fails fast and is reported, not raised.
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "smtp_host", "127.0.0.1")
+    monkeypatch.setattr(settings, "smtp_port", 65533)
+    result = DevEmailProvider().send(
+        channel="email", to="u@example.com", title="t", body="b", html="<p>b</p>"
+    )
+    assert result.status == "failed"
+    assert result.provider == "dev_email"

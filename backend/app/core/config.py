@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 IntegrationsMode = Literal["stub", "real"]
+NotificationTransport = Literal["stub", "dev_email", "real"]
 
 
 class Settings(BaseSettings):
@@ -31,6 +32,18 @@ class Settings(BaseSettings):
 
     # Shared secret for internal (machine-to-machine) endpoints, e.g. n8n ingestion.
     internal_api_key: str = "dev-internal-key"
+
+    # Notification transport (ADR-040). 'stub' = log only (tests); 'dev_email' = send every
+    # channel as email via local SMTP (Mailpit); 'real' = Brevo/Twilio (TODO). Emails are
+    # always generated via MJML templates. App URL is used in email CTAs.
+    notification_transport: NotificationTransport = "stub"
+    app_url: str = "http://localhost:5173"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_from: str = "NewHere <no-reply@newhere.local>"
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = False
 
     # Identity: self-hosted GoTrue (supabase/auth) on our own Postgres (ADR-039).
     # GoTrue signs JWTs HS256 with this shared secret; FastAPI verifies them.
