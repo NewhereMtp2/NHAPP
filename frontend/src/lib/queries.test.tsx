@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   ApiError: class extends Error {},
 }));
 
-import { useEvents, useInvitation, useOffers } from "@/lib/queries";
+import { useEvents, useInvitation, useOffers, useParticipants } from "@/lib/queries";
 
 function wrapper() {
   // Fresh client per test; no retries so failures surface immediately.
@@ -58,5 +58,16 @@ describe("server-state hooks", () => {
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/partner/invitations/tok123");
     expect(a.result.current.data?.partner_name).toBe("Acme");
+  });
+
+  it("useParticipants only fetches when enabled (post-event panel opened)", async () => {
+    const off = renderHook(() => useParticipants("occ1", false), { wrapper: wrapper() });
+    expect(off.result.current.fetchStatus).toBe("idle");
+    expect(apiFetch).not.toHaveBeenCalled();
+
+    apiFetch.mockResolvedValue([{ participant_id: "p1", display_name: "Bob" }]);
+    const on = renderHook(() => useParticipants("occ1", true), { wrapper: wrapper() });
+    await waitFor(() => expect(on.result.current.isSuccess).toBe(true));
+    expect(apiFetch).toHaveBeenCalledWith("/occurrences/occ1/participants");
   });
 });

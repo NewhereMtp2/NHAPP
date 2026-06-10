@@ -93,6 +93,10 @@ export interface InvitationInfo {
   status: string;
   expired: boolean;
 }
+export interface Participant {
+  participant_id: string;
+  display_name: string;
+}
 export interface Reco {
   event_id: string;
   score: number;
@@ -140,6 +144,7 @@ export const qk = {
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
+  participants: (id: string) => ["occurrence", "participants", id] as const,
   invitation: (token: string) => ["invitation", token] as const,
 };
 
@@ -398,6 +403,25 @@ export function useSelfCheckin() {
         method: "POST",
         body: JSON.stringify({ checkin_code: code }),
       }),
+  });
+}
+
+export function useParticipants(occurrenceId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.participants(occurrenceId),
+    queryFn: () => apiFetch<Participant[]>(`/occurrences/${occurrenceId}/participants`),
+    enabled,
+    retry: false,
+  });
+}
+
+export function useMatchIntent(occurrenceId: string) {
+  return useMutation({
+    mutationFn: (body: { to_participant_id: string; relationship_type: string }) =>
+      apiFetch<{ matched: boolean; match_id: string | null }>(
+        `/occurrences/${occurrenceId}/match-intents`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
   });
 }
 

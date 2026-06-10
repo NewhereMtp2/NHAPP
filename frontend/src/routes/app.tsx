@@ -9,9 +9,11 @@ import {
   type EventSummary,
   useCancelRegistration,
   useEvents,
+  useMatchIntent,
   useMe,
   useMyRegistrations,
   useOffers,
+  useParticipants,
   useRecommendations,
   useRedeemOffer,
   useRegisterToEvent,
@@ -24,6 +26,80 @@ const OFFER_TYPE_LABELS: Record<string, string> = {
   partner_service: "Service partenaire",
   affiliate_link: "Lien affilié",
 };
+
+const RELATIONSHIP_TYPES: { value: string; label: string }[] = [
+  { value: "friend", label: "Ami" },
+  { value: "pro", label: "Pro" },
+  { value: "romantic", label: "Romantique" },
+];
+
+function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
+  const [open, setOpen] = useState(false);
+  const participants = useParticipants(occurrenceId, open);
+  const intent = useMatchIntent(occurrenceId);
+  // Per-participant outcome: "sent" (intent recorded) or "matched" (reciprocal).
+  const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>({});
+
+  function express(participantId: string, relationshipType: string) {
+    intent.mutate(
+      { to_participant_id: participantId, relationship_type: relationshipType },
+      {
+        onSuccess: (res) =>
+          setOutcome((prev) => ({
+            ...prev,
+            [participantId]: res.matched ? "matched" : "sent",
+          })),
+      },
+    );
+  }
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        Rencontres
+      </Button>
+    );
+  }
+
+  const gated = participants.error instanceof ApiError && participants.error.problem.status === 403;
+
+  return (
+    <div className="space-y-2 rounded-md bg-secondary/40 p-2">
+      {gated ? (
+        <p className="text-xs text-muted-foreground">
+          Active le matching à l'inscription pour voir les autres participants.
+        </p>
+      ) : (participants.data ?? []).length === 0 ? (
+        <p className="text-xs text-muted-foreground">Aucun autre participant pour le moment.</p>
+      ) : (
+        (participants.data ?? []).map((p) => (
+          <div key={p.participant_id} className="flex items-center justify-between gap-2 text-sm">
+            <span className="font-medium">{p.display_name}</span>
+            {outcome[p.participant_id] === "matched" ? (
+              <span className="text-xs font-medium text-primary">Connecté ✓</span>
+            ) : outcome[p.participant_id] === "sent" ? (
+              <span className="text-xs text-muted-foreground">Demande envoyée</span>
+            ) : (
+              <div className="flex gap-1">
+                {RELATIONSHIP_TYPES.map((t) => (
+                  <Button
+                    key={t.value}
+                    size="sm"
+                    variant="outline"
+                    disabled={intent.isPending}
+                    onClick={() => express(p.participant_id, t.value)}
+                  >
+                    {t.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
 import { useAuth } from "@/providers/auth";
 
 export default function AppSurface() {
@@ -169,25 +245,27 @@ function Dashboard() {
               <p className="text-sm text-muted-foreground">Aucune inscription.</p>
             )}
             {(registrations.data ?? []).map((r) => (
-              <div
-                key={r.occurrence_id}
-                className="flex items-center justify-between gap-2 rounded-md border p-2"
-              >
-                <div className="text-sm">
-                  <div className="font-medium">{r.event_title}</div>
-                  <div className="text-muted-foreground">
-                    {new Date(r.start_at).toLocaleString()}
-                    {r.attendance_status === "attended" ? " · présent ✓" : ""}
+              <div key={r.occurrence_id} className="space-y-2 rounded-md border p-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm">
+                    <div className="font-medium">{r.event_title}</div>
+                    <div className="text-muted-foreground">
+                      {new Date(r.start_at).toLocaleString()}
+                      {r.attendance_status === "attended" ? " · présent ✓" : ""}
+                    </div>
                   </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => doCancel(r.occurrence_id, r.event_title)}
+                  >
+                    Annuler
+                  </Button>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => doCancel(r.occurrence_id, r.event_title)}
-                >
-                  Annuler
-                </Button>
+                {r.attendance_status === "attended" && (
+                  <MatchPanel occurrenceId={r.occurrence_id} />
+                )}
               </div>
             ))}
           </section>
