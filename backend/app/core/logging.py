@@ -79,6 +79,10 @@ def configure_logging() -> None:
     logging.getLogger("sqlalchemy.engine").setLevel(
         logging.INFO if settings.log_sql else logging.WARNING
     )
+    # Quiet third-party noise even at LOG_LEVEL=DEBUG (HTTP client internals, asyncio, AWS SDK):
+    # we keep our own `app.*` loggers verbose, but these libraries are not actionable.
+    for noisy in ("httpcore", "httpx", "asyncio", "urllib3", "botocore", "boto3", "s3transfer"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
     structlog.configure(
         processors=[*shared, structlog.stdlib.ProcessorFormatter.wrap_for_formatter],
