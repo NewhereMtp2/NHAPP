@@ -34,7 +34,7 @@ describe("server-state hooks", () => {
     renderHook(() => useEvents(), { wrapper: wrap });
 
     expect(apiFetch).toHaveBeenCalledTimes(1);
-    expect(apiFetch).toHaveBeenCalledWith("/events");
+    expect(apiFetch).toHaveBeenCalledWith("/events?status=published");
     expect(a.result.current.data?.[0].title).toBe("E");
   });
 });

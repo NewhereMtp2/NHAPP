@@ -79,7 +79,12 @@ export function useMe() {
 }
 
 export function useEvents() {
-  return useQuery({ queryKey: qk.events, queryFn: () => apiFetch<EventSummary[]>("/events") });
+  // Member surface: published only — even for staff (admins see drafts via the admin surfaces,
+  // not the consumer dashboard). Avoids offering "register" on a draft (→ 404).
+  return useQuery({
+    queryKey: qk.events,
+    queryFn: () => apiFetch<EventSummary[]>("/events?status=published"),
+  });
 }
 
 export function useMyRegistrations() {
