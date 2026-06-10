@@ -1,0 +1,40 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const apiFetch = vi.fn();
+vi.mock("@/lib/api", () => ({
+  apiFetch: (...args: unknown[]) => apiFetch(...args),
+  ApiError: class extends Error {},
+}));
+
+import { useEvents } from "@/lib/queries";
+
+function wrapper() {
+  // Fresh client per test; no retries so failures surface immediately.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  return ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+}
+
+describe("server-state hooks", () => {
+  beforeEach(() => apiFetch.mockReset());
+
+  it("useEvents fetches once and caches the result", async () => {
+    apiFetch.mockResolvedValue([{ id: "1", slug: "e", title: "E" }]);
+    const wrap = wrapper();
+
+    const a = renderHook(() => useEvents(), { wrapper: wrap });
+    await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
+
+    // A second consumer of the same key reuses the cache — no extra network call.
+    renderHook(() => useEvents(), { wrapper: wrap });
+
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch).toHaveBeenCalledWith("/events");
+    expect(a.result.current.data?.[0].title).toBe("E");
+  });
+});

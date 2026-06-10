@@ -1,35 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
-
-interface Attendee {
-  registration_id: string;
-  name: string | null;
-  email: string | null;
-  attendance_status: string;
-  checkin_method: string | null;
-  checked_in_at: string | null;
-}
-interface OccurrenceOption {
-  id: string;
-  start_at: string;
-  registered_count: number;
-}
-interface ManageOccurrence {
-  occurrence_id: string;
-  event_title: string;
-  start_at: string;
-  occurrences: OccurrenceOption[];
-  checkin_code: string | null;
-  checkin_url: string;
-  qr_svg: string;
-  registered_count: number;
-  attended_count: number;
-  attendees: Attendee[];
-}
+import { useMarkAttendance, useOccurrenceManage } from "@/lib/queries";
 
 export default function CheckinManage() {
   return (
@@ -40,40 +13,13 @@ export default function CheckinManage() {
 }
 
 function ManagePanel() {
-  const { occurrenceId } = useParams();
+  const { occurrenceId = "" } = useParams();
   const navigate = useNavigate();
-  const [data, setData] = useState<ManageOccurrence | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const manage = useOccurrenceManage(occurrenceId);
+  const mark = useMarkAttendance(occurrenceId);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setData(await apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    }
-  }, [occurrenceId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function mark(registration_id: string, status: "attended" | "no_show") {
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/occurrences/${occurrenceId}/attendance`, {
-        method: "POST",
-        body: JSON.stringify({ registration_id, status }),
-      });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const data = manage.data;
+  const error = manage.error?.message ?? mark.error?.message ?? null;
 
   if (!data) {
     return (
@@ -149,23 +95,27 @@ function ManagePanel() {
             <div className="flex gap-2">
               <Button
                 size="sm"
-                disabled={busy || a.attendance_status === "attended"}
-                onClick={() => void mark(a.registration_id, "attended")}
+                disabled={mark.isPending || a.attendance_status === "attended"}
+                onClick={() =>
+                  mark.mutate({ registration_id: a.registration_id, status: "attended" })
+                }
               >
                 Présent
               </Button>
               <Button
                 size="sm"
                 variant="outline"
-                disabled={busy}
-                onClick={() => void mark(a.registration_id, "no_show")}
+                disabled={mark.isPending}
+                onClick={() =>
+                  mark.mutate({ registration_id: a.registration_id, status: "no_show" })
+                }
               >
                 Absent
               </Button>
             </div>
           </div>
         ))}
-        <Button size="sm" variant="ghost" onClick={() => void load()}>
+        <Button size="sm" variant="ghost" onClick={() => void manage.refetch()}>
           Recharger
         </Button>
       </section>

@@ -815,3 +815,29 @@ Consequences:
 - New dep `structlog`; new settings `log_level` / `log_format` / `log_sql`.
 - Sentry (client errors, ADR-028) and `track()` analytics (ADR-038) remain separate concerns.
 - Future: a server-side dashboard (Grafana/Loki) just consumes the JSON stdout; nothing to rewrite.
+
+## ADR-044: Server-state via TanStack Query; client state via Context/Zustand (not Redux)
+
+Decision: The frontend uses **TanStack Query** (`@tanstack/react-query`) as the cache layer for
+**server state** (anything fetched from the API). Hooks live in `frontend/src/lib/queries.ts`
+and wrap `apiFetch` (transport unchanged); a single `QueryClient`
+(`frontend/src/lib/query-client.ts`, wired in `root.tsx`) sets `staleTime: 30s`,
+`refetchOnWindowFocus: false`, and **no retry on 4xx** (a 402 gate / 401 / 404 isn't transient).
+Mutations invalidate precise query keys instead of manual `reload()`. **Client/UI state** stays in
+React Context (`AuthProvider`, `I18nProvider`); if it grows, use **Zustand** — **not Redux**
+(too much ceremony for the little global client state NewHere has).
+
+Rationale:
+
+- The real pain is server-state caching/dedup/invalidation, which Query solves directly: dedup by
+  key (also collapses the dev React-StrictMode double-fetch to one request), stale-while-revalidate,
+  and targeted invalidation after register/check-in/subscribe.
+- Compatible with ADR-003: a cache of API *responses* is not business logic (which stays 100% in
+  FastAPI). Sentry (ADR-028) and product analytics (ADR-038) remain separate concerns.
+
+Consequences:
+
+- New dep `@tanstack/react-query`. `/app` and the check-in manage view are migrated as the pattern;
+  remaining surfaces (partner, admin, public-event, partner-accept, checkin-scan) migrate
+  incrementally (10-backlog) — `apiFetch` keeps working meanwhile.
+- Query hook unit tests use a per-test `QueryClient` (see `frontend/src/lib/queries.test.tsx`).

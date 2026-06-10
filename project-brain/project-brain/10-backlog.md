@@ -16,6 +16,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - 🟡 **M7 Offers/partners** — partner profile + **dashboard** (create/publish events) + **invitation onboarding** (ADR-041) + admin shows members. (Offers/redemption/broadcast ⬜.)
 - ⬜ **M8 Matching**, **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
 - **Object storage**: MinIO (ADR-039) + presigned uploads endpoint; image-attach UI ⬜.
+- **Frontend data layer (ADR-044)**: TanStack Query câblé ; `/app` + check-in migrés. 🟡 Reste à migrer (incrémental) : `partner`, `admin`, `public-event`, `partner-accept`, `checkin-scan` — `apiFetch` marche en attendant.
 
 ## Milestone 0 - Project foundation
 

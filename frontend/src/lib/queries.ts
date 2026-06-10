@@ -1,0 +1,167 @@
+// Server-state hooks (ADR-044). Thin wrappers over apiFetch via TanStack Query: cached,
+// deduped by key, with mutations that invalidate precise keys (replacing manual reload()).
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { apiFetch } from "@/lib/api";
+
+// ---- types -----------------------------------------------------------------
+
+export interface Me {
+  id: string;
+  email: string;
+  display_name: string;
+  city_id: string | null;
+  roles: string[];
+}
+export interface EventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  is_free: boolean;
+  price_cents: number | null;
+  next_occurrence_start: string | null;
+}
+export interface MyRegistration {
+  occurrence_id: string;
+  event_id: string;
+  event_slug: string;
+  event_title: string;
+  start_at: string;
+  status: string;
+  attendance_status: string;
+}
+export interface Reco {
+  event_id: string;
+  score: number;
+  reason: string;
+}
+export interface Attendee {
+  registration_id: string;
+  name: string | null;
+  email: string | null;
+  attendance_status: string;
+  checkin_method: string | null;
+  checked_in_at: string | null;
+}
+export interface OccurrenceOption {
+  id: string;
+  start_at: string;
+  registered_count: number;
+}
+export interface ManageOccurrence {
+  occurrence_id: string;
+  event_title: string;
+  start_at: string;
+  occurrences: OccurrenceOption[];
+  checkin_code: string | null;
+  checkin_url: string;
+  qr_svg: string;
+  registered_count: number;
+  attended_count: number;
+  attendees: Attendee[];
+}
+
+// ---- query keys ------------------------------------------------------------
+
+export const qk = {
+  me: ["me"] as const,
+  events: ["events"] as const,
+  registrations: ["registrations"] as const,
+  recommendations: ["recommendations"] as const,
+  occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
+};
+
+// ---- queries ---------------------------------------------------------------
+
+export function useMe() {
+  return useQuery({ queryKey: qk.me, queryFn: () => apiFetch<Me>("/me") });
+}
+
+export function useEvents() {
+  return useQuery({ queryKey: qk.events, queryFn: () => apiFetch<EventSummary[]>("/events") });
+}
+
+export function useMyRegistrations() {
+  return useQuery({
+    queryKey: qk.registrations,
+    queryFn: () => apiFetch<MyRegistration[]>("/me/registrations"),
+  });
+}
+
+export function useRecommendations() {
+  return useQuery({
+    queryKey: qk.recommendations,
+    queryFn: async () => (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
+  });
+}
+
+export function useOccurrenceManage(occurrenceId: string) {
+  return useQuery({
+    queryKey: qk.occurrenceManage(occurrenceId),
+    queryFn: () => apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
+  });
+}
+
+// ---- mutations -------------------------------------------------------------
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiFetch("/profile", { method: "PATCH", body: JSON.stringify(body) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.recommendations });
+    },
+  });
+}
+
+export function useSubscribe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (plan: "monthly" | "semiannual") => {
+      const checkout = await apiFetch<{ subscription_id: string }>(
+        "/billing/create-subscription-checkout",
+        { method: "POST", body: JSON.stringify({ plan }) },
+      );
+      await apiFetch("/dev/stripe/complete", {
+        method: "POST",
+        body: JSON.stringify({ kind: "subscription", id: checkout.subscription_id }),
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.registrations });
+      void qc.invalidateQueries({ queryKey: qk.recommendations });
+    },
+  });
+}
+
+export function useRegisterToEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (slug: string) => {
+      const detail = await apiFetch<{ occurrences: { id: string }[] }>(`/events/${slug}`);
+      const occ = detail.occurrences[0];
+      if (!occ) throw new Error("Aucune date disponible");
+      await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+  });
+}
+
+export function useMarkAttendance(occurrenceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { registration_id: string; status: "attended" | "no_show" }) =>
+      apiFetch(`/occurrences/${occurrenceId}/attendance`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: qk.occurrenceManage(occurrenceId) }),
+  });
+}
