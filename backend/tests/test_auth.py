@@ -59,6 +59,17 @@ def test_auth_sync_requires_token(client: TestClient) -> None:
     assert client.post("/auth/sync").status_code == 401
 
 
+def test_get_auth_provider_respects_auth_mode(monkeypatch) -> None:
+    from app.core.config import get_settings
+    from app.providers.auth import GoTrueAuthProvider, StubAuthProvider, get_auth_provider
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_mode", "real")
+    assert isinstance(get_auth_provider(), GoTrueAuthProvider)
+    monkeypatch.setattr(settings, "auth_mode", "stub")
+    assert isinstance(get_auth_provider(), StubAuthProvider)
+
+
 def test_dev_login_then_me(client: TestClient, make_city, make_user) -> None:
     city = make_city()
     make_user("vincent@example.com", city_id=city.id, display_name="Vincent")

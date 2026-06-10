@@ -101,6 +101,6 @@ class MinioStorageProvider:
 
 @lru_cache
 def get_storage_provider() -> StorageProvider:
-    if get_settings().is_stub:
-        return StubStorageProvider()
-    return MinioStorageProvider()
+    if get_settings().storage_is_real:
+        return MinioStorageProvider()
+    return StubStorageProvider()

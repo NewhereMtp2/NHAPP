@@ -74,6 +74,6 @@ class GoTrueAuthProvider:
 
 def get_auth_provider() -> AuthProvider:
     settings = get_settings()
-    if settings.is_stub:
-        return StubAuthProvider(settings.jwt_secret)
-    return GoTrueAuthProvider(settings.gotrue_jwt_secret, settings.gotrue_jwt_aud)
+    if settings.auth_is_real:
+        return GoTrueAuthProvider(settings.gotrue_jwt_secret, settings.gotrue_jwt_aud)
+    return StubAuthProvider(settings.jwt_secret)

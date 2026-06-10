@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     # Core
     integrations_mode: IntegrationsMode = "stub"
+    # Per-domain overrides (empty = inherit integrations_mode). Lets local dev run real GoTrue
+    # auth / MinIO storage while payments/embeddings/llm stay stub (ADR-039).
+    auth_mode: str = ""  # "" | "stub" | "real"
+    storage_mode: str = ""  # "" | "stub" | "real"
+    # Browser origins allowed to call the API (SPA dev server). Comma-separated.
+    cors_origins: str = "http://localhost:5273,http://localhost:5173"
     database_url: str = "postgresql+psycopg://newhere:newhere@localhost:5432/newhere"
     jwt_secret: str = "dev-only-change-me"
     api_version_default: int = 1
@@ -67,6 +73,18 @@ class Settings(BaseSettings):
     @property
     def is_stub(self) -> bool:
         return self.integrations_mode == "stub"
+
+    @property
+    def auth_is_real(self) -> bool:
+        return (self.auth_mode or self.integrations_mode) == "real"
+
+    @property
+    def storage_is_real(self) -> bool:
+        return (self.storage_mode or self.integrations_mode) == "real"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache
