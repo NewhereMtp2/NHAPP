@@ -86,6 +86,9 @@ Query, migrations Alembic autogenerate, `make ci` vert à chaque commit, brain s
   - M8.1 **`event_participants` peuplé au check-in** (QR + manuel) via `matching.sync_participant_on_attendance`, `is_matchable` = opt-in ; `register` accepte `match_opt_in` ; `GET /occurrences/{id}/participants` (matchables, gardé `not_a_participant` 403). (`f142ae0`)
   - M8.2 **Intents typés + réciprocité + notif localisée** : tables `match_intents`/`matches` (migration), `POST /occurrences/{id}/match-intents`, paire canonique a<b, notif email aux deux comptes. (`5462794`)
   - M8.3 **UI rencontres** : panneau « Rencontres » sous les inscriptions où l'on était présent (liste + intent Ami/Pro/Romantique, état Demande envoyée / Connecté). (`4db8b40`)
+  - M8.4 **Liste des connexions** : `GET /matches` (nom de l'autre, événement/date, type de chaque côté) + section « Mes connexions » dans `/app`. (`49ecfe6`)
+
+**Reste M8** : magic-link anonyme + participants au check-in anonyme (ticket), canal WhatsApp pour la notif de match, note d'événement (`event_participants.event_rating`, ADR-027), block/report + modération admin. **Hors M8** : UI d'upload d'images (presign existe).
 
 ## Décisions de réconciliation (runbook ↔ invariants brain — le brain l'emporte, cf CLAUDE.md)
 - **URLs non versionnées** : le runbook écrit `/v1/...` en raccourci ; ADR-034 impose URLs non versionnées + version par header `X-API-Version` (défaut 1, renvoyé en écho). Implémenté ainsi (`/health`, `/me`, `/dev/login`, …).
