@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth";
 
-// Minimal email/password login against self-hosted GoTrue (ADR-039).
+// Email/password login against self-hosted GoTrue (ADR-039).
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -16,9 +16,15 @@ export default function Login() {
     setError(null);
     const data = new FormData(form);
     const { error } = await signIn(String(data.get("email")), String(data.get("password")));
+    if (error) {
+      setPending(false);
+      setError(error);
+      return;
+    }
+    // Provision + read authoritative roles, then route by audience.
+    const roles = await refreshRoles();
     setPending(false);
-    if (error) setError(error);
-    else navigate("/app");
+    navigate(roles.some((r) => r === "admin" || r === "super_admin") ? "/admin" : "/app");
   }
 
   return (
@@ -50,6 +56,12 @@ export default function Login() {
         </Button>
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <p className="text-sm text-muted-foreground">
+        Pas de compte ?{" "}
+        <Link to="/register" className="text-primary underline-offset-4 hover:underline">
+          Créer un compte
+        </Link>
+      </p>
     </main>
   );
 }

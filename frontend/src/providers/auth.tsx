@@ -17,7 +17,9 @@ export interface AuthState {
   loading: boolean;
   hasRole: (role: Role) => boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  refreshRoles: () => Promise<Role[]>;
 }
 
 const AuthContext = React.createContext<AuthState | null>(null);
@@ -26,12 +28,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [roles, setRoles] = React.useState<Role[]>(["anonymous"]);
   const [loading, setLoading] = React.useState(true);
 
-  const sync = React.useCallback(async () => {
+  const sync = React.useCallback(async (): Promise<Role[]> => {
     try {
       const me = await apiFetch<SyncResponse>("/auth/sync", { method: "POST" });
-      setRoles((me.roles as Role[]) ?? ["user"]);
+      const next = (me.roles as Role[]) ?? ["user"];
+      setRoles(next);
+      return next;
     } catch {
       setRoles(["anonymous"]);
+      return ["anonymous"];
     }
   }, []);
 
@@ -61,12 +66,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { error } = await authClient.signInWithPassword({ email, password });
         return { error: error?.message ?? null };
       },
+      signUp: async (email, password) => {
+        const { error } = await authClient.signUp({ email, password });
+        return { error: error?.message ?? null };
+      },
       signOut: async () => {
         await authClient.signOut();
         setRoles(["anonymous"]);
       },
+      refreshRoles: sync,
     }),
-    [roles, loading],
+    [roles, loading, sync],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

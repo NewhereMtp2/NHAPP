@@ -1,5 +1,5 @@
 # NewHere dev shortcuts. Backend uses the .venv in backend/; frontend needs Node 20 (nvm).
-.PHONY: up up-full down migrate seed storage-init mail backend-test backend-lint frontend-test ci
+.PHONY: up up-full down migrate seed storage-init dev-admin mail backend-test backend-lint frontend-test ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -15,6 +15,10 @@ down:
 
 storage-init:
 	cd backend && .venv/bin/python -c "from app.providers.storage import MinioStorageProvider; MinioStorageProvider().ensure_bucket(); print('bucket ready')"
+
+# Grant NewHere admin to a (logged-in once) GoTrue user: make dev-admin EMAIL=admin@newhere.io
+dev-admin:
+	cd backend && .venv/bin/python -m app.db.dev_grant $(EMAIL) super_admin
 
 migrate:
 	cd backend && .venv/bin/alembic upgrade head

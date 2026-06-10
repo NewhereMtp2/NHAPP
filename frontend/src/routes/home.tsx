@@ -18,13 +18,13 @@ export default function Home() {
       <p className="text-muted-foreground">{t("home.tagline")}</p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button asChild>
-          <Link to="/app">{t("home.enter")}</Link>
+          <Link to="/login">Se connecter</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link to="/partner">{t("home.partner")}</Link>
+          <Link to="/register">Créer un compte</Link>
         </Button>
         <Button asChild variant="ghost">
-          <Link to="/admin">{t("home.admin")}</Link>
+          <Link to="/app">{t("home.enter")}</Link>
         </Button>
       </div>
     </main>

@@ -27,18 +27,27 @@ curl -s -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-in
 ```
 URLs utiles : SPA http://localhost:5273 · API docs http://localhost:8000/docs · Mailpit http://localhost:8025
 
-## 1. Navigateur (ce qui est cliquable)
-1. http://localhost:5273 → page d'accueil (i18n fr/en/es), boutons vers les surfaces.
-2. **Créer un compte GoTrue** (pas d'écran d'inscription pour l'instant) :
+## 1. Navigateur — parcours user normal (cliquable de bout en bout)
+1. http://localhost:5273 → accueil → **Créer un compte** (`/register`) : email + mot de passe
+   (GoTrue auto-confirme en dev → connecté direct). Le SPA appelle `POST /auth/sync`.
+2. Tu arrives sur `/app` :
+   - **Abonnement requis** (gate 402) → bouton **S'abonner (test)** (checkout stub + webhook simulé) → débloqué.
+   - **Définir ma ville (Montpellier)** → renseigne ville + centres d'intérêt.
+   - **Événements** + **Recommandés pour vous** s'affichent → bouton **S'inscrire** sur un event.
+   - **Se déconnecter** en haut à droite.
+3. Re-login : http://localhost:5273/login. (Redirige vers `/admin` si le compte est admin, sinon `/app`.)
+4. Widget public (sans auth) : http://localhost:5273/public/events/concert-au-parc.
+
+## 1bis. Se connecter en admin NewHere
+1. Crée/identifie un compte via `/register` (ex. `admin@newhere.io`) et connecte-toi une fois
+   (pour que `/auth/sync` crée la ligne `public.users`).
+2. Donne-lui le rôle :
    ```bash
-   curl -s -XPOST localhost:9999/signup -H 'content-type: application/json' \
-     -d '{"email":"explorer@newhere.io","password":"Password123!"}' | head -c 200
+   make dev-admin EMAIL=admin@newhere.io
    ```
-3. http://localhost:5273/login → se connecter avec `explorer@newhere.io / Password123!`.
-   Le SPA stocke la session GoTrue et appelle `POST /auth/sync` (provisionne `public.users`),
-   puis va sur `/app` (placeholder "Mon espace" — pas encore d'écrans métier).
-4. Widget public (sans auth) : http://localhost:5273/public/events/concert-au-parc
-   → détail event + formulaire d'inscription anonyme (nom+email) → confirmé.
+3. Recharge la page (le SPA re-sync les rôles) → l'écran **/admin** est accessible
+   (file de modération des événements scrappés : Approuver / Rejeter).
+   Pour remplir la file : ingère un fixture (cf §3 ci-dessous `POST /internal/scraped-events`).
 
 ## 2. API avec le token GoTrue (le cœur métier)
 Récupérer un token (même identifiants) :
