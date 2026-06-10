@@ -1,0 +1,70 @@
+"""Central error-code catalog (ADR-045).
+
+The Problem Details `code` (ADR-035) is the stable machine-readable contract. This module is the
+single source of truth: each code maps to its HTTP status, title and a default detail. Use
+`problem(code, detail?)` to raise — it builds the `ProblemException` rendered by the handlers in
+`app/core/problem.py`. Keep codes specific (one situation = one code); the frontend maps codes to
+user-facing messages (`frontend/src/lib/errors.ts`).
+"""
+
+from __future__ import annotations
+
+from app.core.problem import ProblemException
+
+# code -> (http_status, title, default_detail)
+ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
+    # 401 — authentication
+    "unauthorized": (401, "Unauthorized", "Authentication is required."),
+    "invalid_token": (401, "Unauthorized", "Invalid or expired token."),
+    # 402 — subscription gate (ADR-016)
+    "subscription_required": (402, "Payment Required", "An active subscription is required."),
+    # 403 — authorization
+    "forbidden": (403, "Forbidden", "You do not have access to this resource."),
+    "invite_email_mismatch": (403, "Forbidden", "This invitation is for another email."),
+    # 404 — not found (split per resource)
+    "not_found": (404, "Not Found", "Not found."),
+    "event_not_found": (404, "Not Found", "Event not found."),
+    "event_not_published": (404, "Not Found", "This event is not published."),
+    "occurrence_not_found": (404, "Not Found", "Occurrence not found."),
+    "registration_not_found": (404, "Not Found", "No matching registration."),
+    "partner_not_found": (404, "Not Found", "Partner not found."),
+    "invitation_not_found": (404, "Not Found", "Invitation not found."),
+    "scraped_event_not_found": (404, "Not Found", "Scraped event not found."),
+    "subscription_not_found": (404, "Not Found", "Subscription not found."),
+    "order_not_found": (404, "Not Found", "Order not found."),
+    # 409 — conflicts
+    "occurrence_cancelled": (409, "Conflict", "This date is cancelled."),
+    "event_sold_out": (409, "Conflict", "This date is sold out."),
+    "not_registered": (409, "Conflict", "You are not registered."),
+    "invalid_checkin_code": (409, "Conflict", "Invalid check-in code."),
+    "already_reviewed": (409, "Conflict", "This item was already reviewed."),
+    "invite_not_pending": (409, "Conflict", "Invitation already used."),
+    # 410 — gone
+    "invite_expired": (410, "Gone", "Invitation has expired."),
+    # 422 — unprocessable
+    "validation_error": (422, "Validation Error", "One or more fields are invalid."),
+    "invalid_role": (422, "Unprocessable Entity", "Unknown role."),
+    "invalid_status": (422, "Unprocessable Entity", "Invalid status."),
+    "invalid_plan": (422, "Unprocessable Entity", "Unknown plan."),
+    "invalid_kind": (422, "Unprocessable Entity", "kind must be subscription|order."),
+    "invalid_city": (422, "Unprocessable Entity", "Unknown city."),
+    "invalid_category": (422, "Unprocessable Entity", "Invalid category."),
+    "invalid_recurrence": (422, "Unprocessable Entity", "Unknown recurrence_type."),
+    "invalid_locale": (422, "Unprocessable Entity", "Unsupported locale."),
+    "partner_required": (422, "Unprocessable Entity", "partner_id is required."),
+    "city_mismatch": (422, "Unprocessable Entity", "Event city must match the partner's city."),
+    "missing_start": (422, "Unprocessable Entity", "Candidate has no start date."),
+    "event_is_free": (422, "Unprocessable Entity", "This event is free; use register."),
+    "event_not_free": (422, "Unprocessable Entity", "Paid event; use checkout."),
+    "promo_invalid": (422, "Unprocessable Entity", "Invalid promo code."),
+    "promo_expired": (422, "Unprocessable Entity", "Promo has expired."),
+    "promo_exhausted": (422, "Unprocessable Entity", "Promo exhausted."),
+    # 500
+    "internal_error": (500, "Internal Server Error", "An unexpected error occurred."),
+}
+
+
+def problem(code: str, detail: str | None = None, **extra: object) -> ProblemException:
+    """Build a ProblemException from a catalog code. `detail` overrides the default."""
+    status_code, title, default_detail = ERROR_CATALOG[code]
+    return ProblemException(status_code, code, title, detail or default_detail, extra or None)

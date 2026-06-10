@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.config import get_settings
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.services.partner import managed_partner_ids
@@ -39,7 +39,7 @@ def _qr_data_url(data: str) -> str:
 def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
     occ = db.get(EventOccurrence, occurrence_id)
     if occ is None:
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     event = db.get(Event, occ.event_id)
     assert event is not None
     return occ, event
@@ -52,7 +52,7 @@ def assert_can_manage(db: Session, current_user: CurrentUser, event: Event) -> N
             not current_user.can_access_all_cities
             and event.city_id not in current_user.allowed_city_ids
         ):
-            raise ProblemException(403, "forbidden", "Forbidden", "Another city's event.")
+            raise problem("forbidden", "Another city's event.")
         return
     if (
         current_user.has_role("partner_admin", "partner_member")
@@ -60,7 +60,7 @@ def assert_can_manage(db: Session, current_user: CurrentUser, event: Event) -> N
         and event.partner_id in managed_partner_ids(db, current_user.id)
     ):
         return
-    raise ProblemException(403, "forbidden", "Forbidden", "You cannot manage this occurrence.")
+    raise problem("forbidden", "You cannot manage this occurrence.")
 
 
 def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID) -> dict:
@@ -126,12 +126,12 @@ def mark_attendance(
     status: str,
 ) -> EventRegistration:
     if status not in ("attended", "no_show"):
-        raise ProblemException(422, "invalid_status", "Unprocessable Entity", "Bad status.")
+        raise problem("invalid_status", "Bad status.")
     _occ, event = _load(db, occurrence_id)
     assert_can_manage(db, current_user, event)
     reg = db.get(EventRegistration, registration_id)
     if reg is None or reg.occurrence_id != occurrence_id:
-        raise ProblemException(404, "not_found", "Not Found", "Registration not found.")
+        raise problem("registration_not_found", "Registration not found.")
     reg.attendance_status = status
     reg.checkin_method = "manual"
     reg.checked_in_at = datetime.now(UTC) if status == "attended" else None

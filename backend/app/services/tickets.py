@@ -13,8 +13,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.payment import EventOrder, EventTicket
 from app.providers.payments import CheckoutSession, get_payment_provider
@@ -28,7 +28,7 @@ logger = get_logger("app.tickets")
 def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
     occ = db.get(EventOccurrence, occurrence_id)
     if occ is None:
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     event = db.get(Event, occ.event_id)
     assert event is not None
     return occ, event
@@ -48,15 +48,13 @@ def create_ticket_order(
 ) -> tuple[EventOrder, CheckoutSession]:
     occ, event = _load(db, occurrence_id)
     if require_published and event.status != "published":
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     if occ.status != "scheduled":
-        raise ProblemException(409, "occurrence_cancelled", "Conflict", "Occurrence is cancelled.")
+        raise problem("occurrence_cancelled", "Occurrence is cancelled.")
     if event.is_free or not event.price_cents:
-        raise ProblemException(
-            422, "event_is_free", "Unprocessable Entity", "This event is free; use register."
-        )
+        raise problem("event_is_free")
     if is_sold_out(db, occ):
-        raise ProblemException(409, "event_sold_out", "Conflict", "This date is sold out.")
+        raise problem("event_sold_out")
 
     promo = None
     if promo_code:
@@ -109,7 +107,7 @@ def complete_order(db: Session, order_id: uuid.UUID) -> EventTicket:
     """Stub webhook: mark the order paid and issue its ticket."""
     order = db.get(EventOrder, order_id)
     if order is None:
-        raise ProblemException(404, "not_found", "Not Found", "Order not found.")
+        raise problem("order_not_found")
     order.status = "paid"
     ticket = db.execute(
         select(EventTicket).where(EventTicket.event_order_id == order.id)

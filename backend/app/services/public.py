@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.schemas.public import PublicEventDetail, PublicOccurrence
@@ -22,10 +22,10 @@ logger = get_logger("app.public")
 def _load_published(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
     occ = db.get(EventOccurrence, occurrence_id)
     if occ is None:
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     event = db.get(Event, occ.event_id)
     if event is None or event.status != "published":
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     return occ, event
 
 
@@ -34,7 +34,7 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         select(Event).where(Event.slug == slug, Event.status == "published")
     ).scalar_one_or_none()
     if event is None:
-        raise ProblemException(404, "not_found", "Not Found", "Event not found.")
+        raise problem("event_not_found")
     occs = db.execute(
         select(EventOccurrence)
         .where(
@@ -71,11 +71,9 @@ def anonymous_register(
 ) -> EventRegistration:
     occ, event = _load_published(db, occurrence_id)
     if occ.status != "scheduled":
-        raise ProblemException(409, "occurrence_cancelled", "Conflict", "Occurrence is cancelled.")
+        raise problem("occurrence_cancelled", "Occurrence is cancelled.")
     if not event.is_free:
-        raise ProblemException(
-            422, "event_not_free", "Unprocessable Entity", "Paid event; use checkout."
-        )
+        raise problem("event_not_free")
 
     existing = db.execute(
         select(EventRegistration).where(
@@ -87,7 +85,7 @@ def anonymous_register(
         return existing  # idempotent on (occurrence, email)
 
     if is_sold_out(db, occ):
-        raise ProblemException(409, "event_sold_out", "Conflict", "This date is sold out.")
+        raise problem("event_sold_out")
 
     reg = EventRegistration(
         occurrence_id=occurrence_id,

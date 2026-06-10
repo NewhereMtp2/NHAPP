@@ -14,8 +14,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.notification import NotificationPreference
 from app.models.user import User, UserProfile
 
@@ -26,7 +26,7 @@ def provision_user(db: Session, claims: dict) -> User:
     try:
         auth_user_id = uuid.UUID(str(claims.get("sub")))
     except (ValueError, TypeError):
-        raise ProblemException(401, "invalid_token", "Unauthorized", "Invalid subject.") from None
+        raise problem("invalid_token", "Invalid subject.") from None
 
     email = str(claims.get("email") or "").strip()
     display_name = email.split("@")[0] if email else "Membre"

@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/errors";
 import { useMarkAttendance, useOccurrenceManage } from "@/lib/queries";
 
 export default function CheckinManage() {
@@ -19,7 +20,8 @@ function ManagePanel() {
   const mark = useMarkAttendance(occurrenceId);
 
   const data = manage.data;
-  const error = manage.error?.message ?? mark.error?.message ?? null;
+  const failure = manage.error ?? mark.error;
+  const error = failure ? errorMessage(failure) : null;
 
   if (!data) {
     return (

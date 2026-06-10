@@ -363,3 +363,10 @@ The sections above remain the canonical spec; these reflect endpoints added/chan
 
 ### Cross-cutting
 - CORS is configured for the SPA origin(s) (`CORS_ORIGINS`). Per-domain provider modes (`AUTH_MODE`, `STORAGE_MODE`) let real GoTrue/MinIO run while payments/embeddings stay stub. Notification transport via `NOTIFICATION_TRANSPORT` (stub | dev_email | real, ADR-040).
+
+### Error codes (ADR-045)
+Errors are RFC 9457 Problem Details (`application/problem+json`) with a stable `code`. The full,
+authoritative list lives in `backend/app/core/errors.py` (`ERROR_CATALOG`); the frontend maps codes
+to messages in `frontend/src/lib/errors.ts`. Codes are specific per situation (e.g. a register on a
+draft event → 404 `event_not_published`, a missing occurrence → 404 `occurrence_not_found`), never a
+generic `not_found` for distinct resources.

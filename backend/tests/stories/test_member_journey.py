@@ -5,7 +5,11 @@ Each test is one story (docstring) driven entirely through the API. New feature 
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
+
+from app.db.seed import seed_categories
 
 pytestmark = pytest.mark.story
 
@@ -43,3 +47,40 @@ def test_story_member_without_subscription_is_gated(signup, published_occurrence
     me = signup("bob@newhere.io")
     assert me.get("/recommendations/events").status_code == 402
     assert me.post(f"/occurrences/{published_occurrence.id}/register").status_code == 402
+
+
+def test_story_member_gets_typed_errors(signup, actor, db, make_city, make_user, grant_role):
+    """Les erreurs portent un code spécifique (ADR-045) : draft → event_not_published,
+    occurrence inexistante → occurrence_not_found."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("err-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    detail = (
+        actor(admin)
+        .post(
+            "/events",
+            {
+                "title": "Brouillon",
+                "city_id": str(city.id),
+                "category_slugs": ["concert"],
+                "primary_category_slug": "concert",
+                "recurrence_type": "none",
+                "start_at": "2026-09-01T19:00:00+00:00",
+                "status": "draft",
+            },
+        )
+        .json()
+    )
+    draft_occ = detail["occurrences"][0]["id"]
+
+    me = signup("carol@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+    me.patch("/profile", {"city_slug": "montpellier"})
+
+    draft = me.post(f"/occurrences/{draft_occ}/register")
+    assert draft.status_code == 404 and draft.json()["code"] == "event_not_published"
+
+    missing = me.post(f"/occurrences/{uuid.uuid4()}/register")
+    assert missing.status_code == 404 and missing.json()["code"] == "occurrence_not_found"

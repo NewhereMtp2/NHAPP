@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.city import City
 from app.models.event import Event
 from app.models.source import ScrapedEvent
@@ -113,19 +113,17 @@ def _generate_translations(
 def approve_scraped_event(db: Session, current_user: CurrentUser, scraped_id: uuid.UUID) -> Event:
     scraped = db.get(ScrapedEvent, scraped_id)
     if scraped is None:
-        raise ProblemException(404, "not_found", "Not Found", "Scraped event not found.")
+        raise problem("scraped_event_not_found")
     if scraped.review_status == "approved":
-        raise ProblemException(409, "already_reviewed", "Conflict", "Already approved.")
+        raise problem("already_reviewed", "Already approved.")
 
     data = scraped.extracted_json
     city = db.execute(select(City).where(City.slug == data["city_slug"])).scalar_one_or_none()
     if city is None:
-        raise ProblemException(422, "invalid_city", "Unprocessable Entity", "Unknown city.")
+        raise problem("invalid_city")
     assert_same_city(current_user, city.id)
     if not data.get("start_at"):
-        raise ProblemException(
-            422, "missing_start", "Unprocessable Entity", "Candidate has no start date."
-        )
+        raise problem("missing_start")
 
     body = EventCreate(
         title=data["title"],
@@ -166,7 +164,7 @@ def reject_scraped_event(
 ) -> ScrapedEvent:
     scraped = db.get(ScrapedEvent, scraped_id)
     if scraped is None:
-        raise ProblemException(404, "not_found", "Not Found", "Scraped event not found.")
+        raise problem("scraped_event_not_found")
     scraped.review_status = "rejected"
     scraped.reviewed_at = datetime.now(UTC)
     scraped.reviewed_by = current_user.id

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
 from app.core.authz import filter_by_city
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 from app.models.organization import Partner
 from app.schemas.partner import PartnerResponse
@@ -40,7 +40,7 @@ def get_partner(
     partner = db.get(Partner, partner_id)
     # Return 404 (not 403) for another city's row so existence isn't leaked.
     if partner is None or not _visible(current_user, partner.city_id):
-        raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+        raise problem("partner_not_found")
     return partner
 
 

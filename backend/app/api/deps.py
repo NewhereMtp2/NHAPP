@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 from app.models.organization import OrganizationMember
 from app.models.user import User, UserRole
@@ -29,7 +29,7 @@ def require_internal(
 ) -> None:
     """Guard for machine-to-machine internal endpoints (ADR-036 ingestion, workers)."""
     if not x_internal_key or x_internal_key != get_settings().internal_api_key:
-        raise ProblemException(401, "unauthorized", "Unauthorized", "Invalid internal key.")
+        raise problem("unauthorized", "Invalid internal key.")
 
 
 @dataclass
@@ -91,21 +91,21 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> CurrentUser:
     if credentials is None or not credentials.credentials:
-        raise ProblemException(401, "unauthorized", "Unauthorized", "Missing bearer token.")
+        raise problem("unauthorized", "Missing bearer token.")
 
     try:
         claims = get_auth_provider().verify_token(credentials.credentials)
     except TokenError:
-        raise ProblemException(401, "invalid_token", "Unauthorized", "Invalid token.") from None
+        raise problem("invalid_token", "Invalid token.") from None
 
     try:
         auth_user_id = uuid.UUID(str(claims.get("sub")))
     except (ValueError, TypeError):
-        raise ProblemException(401, "invalid_token", "Unauthorized", "Invalid subject.") from None
+        raise problem("invalid_token", "Invalid subject.") from None
 
     user = db.execute(select(User).where(User.auth_user_id == auth_user_id)).scalar_one_or_none()
     if user is None or user.status != "active":
-        raise ProblemException(401, "unauthorized", "Unauthorized", "Unknown account.")
+        raise problem("unauthorized", "Unknown account.")
 
     roles, staff_city_ids, has_global_staff = _aggregate_roles(db, user)
     current = CurrentUser(

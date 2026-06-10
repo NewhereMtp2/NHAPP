@@ -12,8 +12,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.subscription import Subscription
 from app.providers.payments import CheckoutSession, get_payment_provider
 from app.services.promo import record_redemption, validate_promo
@@ -41,7 +41,7 @@ def create_subscription_checkout(
     db: Session, user_id: uuid.UUID, plan: str, promo_code: str | None
 ) -> tuple[Subscription, CheckoutSession]:
     if plan not in PLAN_DURATIONS:
-        raise ProblemException(422, "invalid_plan", "Unprocessable Entity", "Unknown plan.")
+        raise problem("invalid_plan")
     promo = validate_promo(db, promo_code, "account_signup") if promo_code else None
 
     sub = Subscription(user_id=user_id, plan=plan, status="incomplete")
@@ -70,7 +70,7 @@ def complete_subscription(
     now = now or datetime.now(UTC)
     sub = db.get(Subscription, subscription_id)
     if sub is None:
-        raise ProblemException(404, "not_found", "Not Found", "Subscription not found.")
+        raise problem("subscription_not_found")
     sub.status = "active"
     sub.current_period_start = now
     sub.current_period_end = now + PLAN_DURATIONS[sub.plan]

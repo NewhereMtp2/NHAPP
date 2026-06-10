@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, _aggregate_roles, get_current_user
 from app.core.analytics import track
 from app.core.config import get_settings
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 from app.models.user import User
 from app.providers.auth import StubAuthProvider, TokenError, get_auth_provider
@@ -43,11 +43,11 @@ def dev_login(body: DevLoginRequest, db: Session = Depends(get_db)) -> TokenResp
     """
     settings = get_settings()
     if not settings.is_stub:
-        raise ProblemException(404, "not_found", "Not Found")
+        raise problem("not_found")
 
     user = db.execute(select(User).where(User.email == body.email)).scalar_one_or_none()
     if user is None or user.status != "active":
-        raise ProblemException(401, "unauthorized", "Unauthorized", "Unknown account.")
+        raise problem("unauthorized", "Unknown account.")
 
     provider = StubAuthProvider(settings.jwt_secret)
     token = provider.issue_token(user.auth_user_id, user.email)
@@ -67,11 +67,11 @@ def auth_sync(
     Exempt from the subscription gate (account bootstrap).
     """
     if credentials is None or not credentials.credentials:
-        raise ProblemException(401, "unauthorized", "Unauthorized", "Missing bearer token.")
+        raise problem("unauthorized", "Missing bearer token.")
     try:
         claims = get_auth_provider().verify_token(credentials.credentials)
     except TokenError:
-        raise ProblemException(401, "invalid_token", "Unauthorized", "Invalid token.") from None
+        raise problem("invalid_token", "Invalid token.") from None
 
     user = provision_user(db, claims)
     track("auth_synced", {"user_id": str(user.id)})

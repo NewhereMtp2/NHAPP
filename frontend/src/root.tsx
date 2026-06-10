@@ -3,6 +3,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse }
 import type { Route } from "./+types/root";
 
 import { I18nProvider } from "@/i18n";
+import { errorMessage } from "@/lib/errors";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/providers/auth";
 import "./app.css";
@@ -46,7 +47,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     title = `${error.status} ${error.statusText}`;
     detail = typeof error.data === "string" ? error.data : detail;
   } else if (error instanceof Error) {
-    detail = error.message;
+    detail = errorMessage(error); // typed message for ApiError, else error.message
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-2 p-6 text-center">

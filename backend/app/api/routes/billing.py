@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.core.config import get_settings
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 from app.schemas.billing import (
     CheckoutResponse,
@@ -79,16 +79,14 @@ def dev_stripe_complete(
 ) -> dict[str, str]:
     """Stub-only: simulate the Stripe webhook to activate a subscription or issue a ticket."""
     if not get_settings().is_stub:
-        raise ProblemException(404, "not_found", "Not Found")
+        raise problem("not_found")
     if body.kind == "subscription":
         sub = complete_subscription(db, body.id)
         return {"status": sub.status, "subscription_id": str(sub.id)}
     if body.kind == "order":
         ticket = complete_order(db, body.id)
         return {"status": ticket.status, "ticket_id": str(ticket.id)}
-    raise ProblemException(
-        422, "invalid_kind", "Unprocessable Entity", "kind must be subscription|order."
-    )
+    raise problem("invalid_kind")
 
 
 @router.post("/webhooks/stripe")

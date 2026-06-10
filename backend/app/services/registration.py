@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.services.capacity import is_sold_out
@@ -21,7 +21,7 @@ logger = get_logger("app.registration")
 def _load_occurrence(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
     occ = db.get(EventOccurrence, occurrence_id)
     if occ is None:
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
     event = db.get(Event, occ.event_id)
     assert event is not None
     return occ, event
@@ -32,7 +32,7 @@ def _assert_visible(current_user: CurrentUser, event: Event) -> None:
         not current_user.can_access_all_cities
         and event.city_id not in current_user.allowed_city_ids
     ):
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("occurrence_not_found")
 
 
 def list_user_registrations(db: Session, user_id: uuid.UUID) -> list[dict]:
@@ -72,9 +72,9 @@ def register_account(
     occ, event = _load_occurrence(db, occurrence_id)
     _assert_visible(current_user, event)
     if occ.status != "scheduled":
-        raise ProblemException(409, "occurrence_cancelled", "Conflict", "Occurrence is cancelled.")
+        raise problem("occurrence_cancelled")
     if event.status != "published":
-        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+        raise problem("event_not_published")
 
     existing = db.execute(
         select(EventRegistration).where(
@@ -86,7 +86,7 @@ def register_account(
         return existing  # idempotent
 
     if is_sold_out(db, occ):
-        raise ProblemException(409, "event_sold_out", "Conflict", "This date is sold out.")
+        raise problem("event_sold_out")
 
     if existing is not None:  # re-activate a cancelled registration
         existing.status = "registered"
@@ -128,7 +128,7 @@ def cancel_registration(
         )
     ).scalar_one_or_none()
     if reg is None:
-        raise ProblemException(404, "not_found", "Not Found", "No active registration.")
+        raise problem("registration_not_found", "No active registration.")
     reg.status = "cancelled"
     db.flush()
     logger.info(
@@ -152,9 +152,9 @@ def self_check_in(
         )
     ).scalar_one_or_none()
     if reg is None:
-        raise ProblemException(409, "not_registered", "Conflict", "You are not registered.")
+        raise problem("not_registered")
     if not occ.checkin_code or code != occ.checkin_code:
-        raise ProblemException(409, "invalid_checkin_code", "Conflict", "Invalid check-in code.")
+        raise problem("invalid_checkin_code")
     reg.attendance_status = "attended"
     reg.checkin_method = "qr"
     reg.checked_in_at = datetime.now(UTC)

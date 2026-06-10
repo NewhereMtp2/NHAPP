@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence, Image
 from app.models.organization import OrganizationMember, Partner
@@ -55,24 +55,15 @@ def _unique_slug(db: Session, title: str) -> str:
 def _resolve_categories(db: Session, slugs: list[str], primary: str | None) -> list[Category]:
     wanted = list(dict.fromkeys(slugs))
     if not wanted:
-        raise ProblemException(
-            422, "invalid_category", "Unprocessable Entity", "At least one category is required."
-        )
+        raise problem("invalid_category", "At least one category is required.")
     cats = {
         c.slug: c for c in db.execute(select(Category).where(Category.slug.in_(wanted))).scalars()
     }
     unknown = [s for s in wanted if s not in cats]
     if unknown:
-        raise ProblemException(
-            422,
-            "invalid_category",
-            "Unprocessable Entity",
-            f"Unknown category slugs: {', '.join(unknown)}",
-        )
+        raise problem("invalid_category", f"Unknown category slugs: {', '.join(unknown)}")
     if primary is not None and primary not in cats:
-        raise ProblemException(
-            422, "invalid_category", "Unprocessable Entity", "primary_category_slug not in list."
-        )
+        raise problem("invalid_category", "primary_category_slug not in list.")
     return [cats[s] for s in wanted]
 
 
@@ -84,14 +75,12 @@ def _check_partner(
     if current_user.has_role("admin", "super_admin"):
         return None
     if not current_user.has_role("partner_admin", "partner_member"):
-        raise ProblemException(403, "forbidden", "Forbidden")
+        raise problem("forbidden")
     if partner_id is None:
-        raise ProblemException(
-            422, "partner_required", "Unprocessable Entity", "partner_id is required."
-        )
+        raise problem("partner_required")
     partner = db.get(Partner, partner_id)
     if partner is None:
-        raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+        raise problem("partner_not_found")
     member = db.execute(
         select(OrganizationMember).where(
             OrganizationMember.organization_id == partner.organization_id,
@@ -99,7 +88,7 @@ def _check_partner(
         )
     ).scalar_one_or_none()
     if member is None:
-        raise ProblemException(403, "forbidden", "Forbidden", "Not a member of this partner.")
+        raise problem("forbidden", "Not a member of this partner.")
     return partner
 
 
@@ -113,20 +102,13 @@ def _authorize_event_city(
     if partner is None:  # platform admin
         assert_same_city(current_user, city_id)
     elif partner.city_id != city_id:
-        raise ProblemException(
-            422,
-            "city_mismatch",
-            "Unprocessable Entity",
-            "Event city must match the partner's city.",
-        )
+        raise problem("city_mismatch")
 
 
 def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
     _authorize_event_city(db, current_user, body.city_id, body.partner_id)
     if body.recurrence_type not in RECURRENCE_TYPES:
-        raise ProblemException(
-            422, "invalid_recurrence", "Unprocessable Entity", "Unknown recurrence_type."
-        )
+        raise problem("invalid_recurrence")
     cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
     primary_slug = body.primary_category_slug or body.category_slugs[0]
 
@@ -193,7 +175,7 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
 def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, body: EventUpdate):
     event = db.get(Event, event_id)
     if event is None:
-        raise ProblemException(404, "not_found", "Not Found", "Event not found.")
+        raise problem("event_not_found")
     _authorize_event_city(db, current_user, event.city_id, event.partner_id)
 
     for field in (

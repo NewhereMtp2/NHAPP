@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.core.authz import filter_by_city, require_roles
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence
@@ -68,7 +68,7 @@ def get_event(
     )
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if event is None or not visible_city or (event.status != "published" and not is_staff):
-        raise ProblemException(404, "not_found", "Not Found", "Event not found.")
+        raise problem("event_not_found")
     return build_detail(db, event, upcoming_only=not is_staff)
 
 

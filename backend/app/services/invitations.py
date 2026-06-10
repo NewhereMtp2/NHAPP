@@ -16,8 +16,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
 from app.core.config import get_settings
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.invitation import PartnerInvitation
 from app.models.organization import OrganizationMember, Partner
 from app.models.user import User
@@ -39,10 +39,10 @@ def create_invitation(
     role: str,
 ) -> PartnerInvitation:
     if role not in VALID_ROLES:
-        raise ProblemException(422, "invalid_role", "Unprocessable Entity", "Unknown role.")
+        raise problem("invalid_role")
     partner = db.get(Partner, partner_id)
     if partner is None:
-        raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+        raise problem("partner_not_found")
     assert_same_city(current_user, partner.city_id)
 
     invite = PartnerInvitation(
@@ -76,7 +76,7 @@ def _load_pending(db: Session, token: str) -> PartnerInvitation:
         select(PartnerInvitation).where(PartnerInvitation.token == token)
     ).scalar_one_or_none()
     if invite is None:
-        raise ProblemException(404, "not_found", "Not Found", "Invitation not found.")
+        raise problem("invitation_not_found")
     return invite
 
 
@@ -96,13 +96,11 @@ def invitation_info(db: Session, token: str) -> dict:
 def accept_invitation(db: Session, current_user: CurrentUser, token: str) -> Partner:
     invite = _load_pending(db, token)
     if invite.status != "pending":
-        raise ProblemException(409, "invite_not_pending", "Conflict", "Invitation already used.")
+        raise problem("invite_not_pending")
     if invite.expires_at < datetime.now(UTC):
-        raise ProblemException(410, "invite_expired", "Gone", "Invitation has expired.")
+        raise problem("invite_expired")
     if invite.email and invite.email.lower() != current_user.email.lower():
-        raise ProblemException(
-            403, "invite_email_mismatch", "Forbidden", "This invitation is for another email."
-        )
+        raise problem("invite_email_mismatch")
 
     # Idempotent membership (no unique constraint on (org, user), so check first).
     existing = db.execute(
@@ -130,7 +128,7 @@ def accept_invitation(db: Session, current_user: CurrentUser, token: str) -> Par
         .first()
     )
     if partner is None:
-        raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+        raise problem("partner_not_found")
 
     # Default the partner's home city to the partner's city so city-scoped reads (event
     # detail/list, check-in) work. Don't override an existing home city.

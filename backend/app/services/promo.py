@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.models.promo import PromoCode, PromoCodeRedemption
 
 
@@ -24,17 +24,15 @@ def validate_promo(
     now = now or datetime.now(UTC)
     promo = db.execute(select(PromoCode).where(PromoCode.code == code)).scalar_one_or_none()
     if promo is None or promo.status != "active" or promo.kind != kind:
-        raise ProblemException(422, "promo_invalid", "Unprocessable Entity", "Invalid promo code.")
+        raise problem("promo_invalid")
     if promo.valid_from and now < promo.valid_from:
-        raise ProblemException(422, "promo_invalid", "Unprocessable Entity", "Promo not yet valid.")
+        raise problem("promo_invalid", "Promo not yet valid.")
     if promo.valid_until and now > promo.valid_until:
-        raise ProblemException(422, "promo_expired", "Unprocessable Entity", "Promo has expired.")
+        raise problem("promo_expired")
     if promo.max_uses is not None and promo.used_count >= promo.max_uses:
-        raise ProblemException(422, "promo_exhausted", "Unprocessable Entity", "Promo exhausted.")
+        raise problem("promo_exhausted")
     if kind == "event_payment" and promo.event_id is not None and promo.event_id != event_id:
-        raise ProblemException(
-            422, "promo_invalid", "Unprocessable Entity", "Promo not valid for this event."
-        )
+        raise problem("promo_invalid", "Promo not valid for this event.")
     return promo
 
 

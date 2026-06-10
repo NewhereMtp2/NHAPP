@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   useEvents,
@@ -50,13 +51,14 @@ function Dashboard() {
     [events.data],
   );
 
-  const error =
-    me.error?.message ??
-    (events.error && !gated ? events.error.message : null) ??
-    subscribe.error?.message ??
-    updateProfile.error?.message ??
-    register.error?.message ??
+  const firstError =
+    me.error ??
+    (events.error && !gated ? events.error : null) ??
+    subscribe.error ??
+    updateProfile.error ??
+    register.error ??
     null;
+  const error = firstError ? errorMessage(firstError) : null;
 
   function doSubscribe() {
     setMsg(null);

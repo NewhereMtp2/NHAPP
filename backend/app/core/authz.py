@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from app.api.deps import CurrentUser, get_current_user
-from app.core.problem import ProblemException
+from app.core.errors import problem
 from app.db.session import get_db
 
 # Staff/partner roles bypass the subscription gate (they are not subscribers).
@@ -26,9 +26,7 @@ def require_roles(*allowed: str) -> Callable[..., CurrentUser]:
 
     def _dep(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
         if not current_user.has_role(*allowed):
-            raise ProblemException(
-                403, "forbidden", "Forbidden", "You do not have access to this resource."
-            )
+            raise problem("forbidden")
         return current_user
 
     return _dep
@@ -48,11 +46,8 @@ def require_subscription(
     if current_user.has_role(*_GATE_BYPASS_ROLES):
         return current_user
     if not has_active_subscription(db, current_user.id):
-        raise ProblemException(
-            402,
-            "subscription_required",
-            "Payment Required",
-            "An active subscription is required to access this resource.",
+        raise problem(
+            "subscription_required", "An active subscription is required to access this resource."
         )
     return current_user
 
@@ -77,4 +72,4 @@ def assert_same_city(current_user: CurrentUser, city_id) -> None:
     if current_user.can_access_all_cities:
         return
     if city_id not in current_user.allowed_city_ids:
-        raise ProblemException(403, "forbidden", "Forbidden", "Resource belongs to another city.")
+        raise problem("forbidden", "Resource belongs to another city.")

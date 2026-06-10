@@ -841,3 +841,28 @@ Consequences:
   remaining surfaces (partner, admin, public-event, partner-accept, checkin-scan) migrate
   incrementally (10-backlog) — `apiFetch` keeps working meanwhile.
 - Query hook unit tests use a per-test `QueryClient` (see `frontend/src/lib/queries.test.tsx`).
+
+## ADR-045: Error taxonomy — central code catalog; frontend maps codes to messages
+
+Decision: The Problem Details `code` (ADR-035) is the stable machine contract, so codes must be
+**specific** (one situation = one code). A central catalog `app/core/errors.py`
+(`ERROR_CATALOG: code → (status, title, default_detail)`) is the single source of truth; raise via
+`problem("code", detail?)` instead of building `ProblemException` inline. The previously
+overloaded `not_found` (24 uses) is split per resource — `occurrence_not_found`, `event_not_found`,
+`event_not_published`, `registration_not_found`, `partner_not_found`, `invitation_not_found`,
+`order_not_found`, `subscription_not_found`, `scraped_event_not_found`. The frontend maps each code
+to a user-facing message (`frontend/src/lib/errors.ts` → `errorMessage(err)`), **FR-only for now**
+(i18n later, ADR-022), falling back to the server `detail`/`title`.
+
+Rationale:
+
+- A reused/vague code (e.g. register returning `not_found` for both "occurrence missing" and "event
+  draft") prevents the client from reacting precisely and yields confusing messages. Specific codes
+  fix both the UX and any programmatic handling.
+- A catalog keeps codes unique, documented, and greppable; `problem()` keeps call sites terse.
+
+Consequences:
+
+- `app/core/problem.py` (handlers) unchanged — `problem()` builds the same `ProblemException`.
+- New code MUST add its code to the catalog and a FR message to `errors.ts`. Codes are covered by
+  `tests/test_errors.py` (catalog integrity) and asserted in stories (e.g. typed register errors).

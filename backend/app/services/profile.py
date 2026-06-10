@@ -7,8 +7,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import problem
 from app.core.logging import get_logger
-from app.core.problem import ProblemException
 from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.user import User, UserProfile
@@ -61,12 +61,7 @@ def _sync_category_prefs(db: Session, user_id: uuid.UUID, slugs: list[str]) -> N
     }
     unknown = [s for s in wanted if s not in cats]
     if unknown:
-        raise ProblemException(
-            422,
-            "invalid_category",
-            "Unprocessable Entity",
-            f"Unknown category slugs: {', '.join(unknown)}",
-        )
+        raise problem("invalid_category", f"Unknown category slugs: {', '.join(unknown)}")
     db.query(UserCategoryPreference).filter(UserCategoryPreference.user_id == user_id).delete(
         synchronize_session=False
     )
@@ -80,11 +75,8 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
 
     if body.locale is not None:
         if body.locale not in SUPPORTED_LOCALES:
-            raise ProblemException(
-                422,
-                "invalid_locale",
-                "Unprocessable Entity",
-                f"Locale must be one of {', '.join(SUPPORTED_LOCALES)}.",
+            raise problem(
+                "invalid_locale", f"Locale must be one of {', '.join(SUPPORTED_LOCALES)}."
             )
         user.locale = body.locale
     if body.display_name is not None:
@@ -92,7 +84,7 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
     if body.city_slug is not None:
         city = db.execute(select(City).where(City.slug == body.city_slug)).scalar_one_or_none()
         if city is None:
-            raise ProblemException(422, "invalid_city", "Unprocessable Entity", "Unknown city.")
+            raise problem("invalid_city")
         user.city_id = city.id
     if body.interests is not None:
         profile.interests = body.interests
