@@ -1,6 +1,62 @@
 from __future__ import annotations
 
+import uuid
+
+import jwt
+import pytest
 from fastapi.testclient import TestClient
+
+from app.providers.auth import GoTrueAuthProvider, StubAuthProvider, TokenError
+
+
+def _gotrue_token(secret: str, *, sub: str, aud: str = "authenticated", email: str = "g@ex.io"):
+    return jwt.encode({"sub": sub, "aud": aud, "email": email}, secret, algorithm="HS256")
+
+
+def test_gotrue_provider_verifies_valid_token() -> None:
+    provider = GoTrueAuthProvider("s3cret", "authenticated")
+    token = _gotrue_token("s3cret", sub=str(uuid.uuid4()))
+    claims = provider.verify_token(token)
+    assert claims["aud"] == "authenticated"
+
+
+def test_gotrue_provider_rejects_wrong_secret() -> None:
+    provider = GoTrueAuthProvider("right", "authenticated")
+    token = _gotrue_token("wrong", sub=str(uuid.uuid4()))
+    with pytest.raises(TokenError):
+        provider.verify_token(token)
+
+
+def test_gotrue_provider_rejects_wrong_audience() -> None:
+    provider = GoTrueAuthProvider("s3cret", "authenticated")
+    token = _gotrue_token("s3cret", sub=str(uuid.uuid4()), aud="anon")
+    with pytest.raises(TokenError):
+        provider.verify_token(token)
+
+
+def test_auth_sync_provisions_user(client: TestClient) -> None:
+    from app.core.config import get_settings
+
+    # A token for an identity that has no public.users row yet (as after a GoTrue signup).
+    token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), "new@ex.io")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    resp = client.post("/auth/sync", headers=headers)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["email"] == "new@ex.io"
+    assert body["display_name"] == "new"  # local part of the email
+    assert body["roles"] == ["user"]
+
+    # Idempotent + the user is now usable via /me.
+    again = client.post("/auth/sync", headers=headers)
+    assert again.json()["id"] == body["id"]
+    me = client.get("/me", headers=headers)
+    assert me.status_code == 200
+
+
+def test_auth_sync_requires_token(client: TestClient) -> None:
+    assert client.post("/auth/sync").status_code == 401
 
 
 def test_dev_login_then_me(client: TestClient, make_city, make_user) -> None:

@@ -4,12 +4,12 @@
 
 - All business APIs are protected by FastAPI authentication and authorization.
 - Frontend must not directly write to business tables.
-- Supabase Auth can be used for identity, but FastAPI enforces RBAC.
+- Self-hosted GoTrue handles identity (ADR-039), but FastAPI enforces RBAC.
 - Secrets are stored in environment variables or secret management, never in code. Concretely: local uses a gitignored `.env` (+ committed `.env.example`); staging/prod secrets live in Ansible Vault and are injected at deploy (ADR-033).
 - Authorization is deny-by-default; every endpoint filters by `city_id` via mandatory SQLAlchemy query helpers (`filter_by_city(...)`), and permissions are tested at the API layer (ADR-014). Lightweight custom RBAC/ABAC at MVP; RLS-ready schema for a future second barrier.
 - Webhooks must be signed or protected with shared secrets.
 - Admin routes require explicit admin role.
-- FastAPI is the sole database client (dedicated application role); the frontend never connects to PostgreSQL directly. No Row Level Security on business tables for MVP — RBAC and tenant (`city_id`) isolation are enforced in FastAPI (ADR-021). RLS is revisited only if direct Supabase access is introduced.
+- FastAPI is the sole database client (dedicated application role); the frontend never connects to PostgreSQL directly. No Row Level Security on business tables for MVP — RBAC and tenant (`city_id`) isolation are enforced in FastAPI (ADR-021). RLS is revisited only if a direct DB client is introduced.
 
 ## Privacy
 
@@ -39,7 +39,7 @@ EU product. The following user rights must be supported:
 
 ## Reliability
 
-- PostgreSQL/Supabase is the source of truth.
+- PostgreSQL is the source of truth.
 - Qdrant can always be rebuilt from PostgreSQL records.
 - n8n workflows must be idempotent where possible.
 - External webhooks must be logged.
@@ -52,7 +52,7 @@ A daily backup is required for all critical data.
 ### Daily backup scope
 
 - PostgreSQL database
-- Supabase Storage objects or storage bucket backup/export
+- MinIO/S3 object storage bucket backup/export (ADR-039)
 - Qdrant snapshots
 - n8n workflow data and credentials/configuration
 - Docker Compose files
@@ -121,7 +121,7 @@ MVP uses Docker Compose on VPS.
 Scale later by separating:
 
 - FastAPI
-- PostgreSQL/Supabase
+- PostgreSQL
 - Qdrant
 - n8n
 - workers

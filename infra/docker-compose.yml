@@ -13,6 +13,8 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Pre-creates the `auth` schema for GoTrue on first init (ADR-039).
+      - ./initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U newhere -d newhere"]
       interval: 5s
@@ -29,6 +31,55 @@ services:
       - qdrantdata:/qdrant/storage
     # Not required before J5; kept here so the full stack comes up with one command.
 
+  # Self-hosted identity (ADR-039). GoTrue owns the `auth` schema in our own Postgres;
+  # no Supabase subscription. Signs JWTs HS256 with GOTRUE_JWT_SECRET (FastAPI verifies).
+  auth:
+    image: supabase/gotrue:v2.151.0
+    container_name: newhere-auth
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9999:9999"
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://localhost:9999
+      GOTRUE_DB_DRIVER: postgres
+      # GoTrue creates/migrates the `auth` schema here.
+      DATABASE_URL: postgres://newhere:newhere@postgres:5432/newhere?search_path=auth&sslmode=disable
+      GOTRUE_DB_DATABASE_URL: postgres://newhere:newhere@postgres:5432/newhere?search_path=auth&sslmode=disable
+      GOTRUE_SITE_URL: http://localhost:5173
+      GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      # Local dev: auto-confirm so email sign-up works without SMTP. Wire Brevo SMTP for real.
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      # Phone OTP (Twilio) stays disabled at MVP (M5).
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+
+  # Object storage (ADR-039). S3-compatible; swap to S3/R2 later with no code change.
+  minio:
+    image: minio/minio:latest
+    container_name: newhere-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   pgdata:
   qdrantdata:
+  miniodata:

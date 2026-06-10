@@ -32,9 +32,20 @@ class Settings(BaseSettings):
     # Shared secret for internal (machine-to-machine) endpoints, e.g. n8n ingestion.
     internal_api_key: str = "dev-internal-key"
 
+    # Identity: self-hosted GoTrue (supabase/auth) on our own Postgres (ADR-039).
+    # GoTrue signs JWTs HS256 with this shared secret; FastAPI verifies them.
+    gotrue_url: str = "http://localhost:9999"
+    gotrue_jwt_secret: str = "dev-only-change-me"
+    gotrue_jwt_aud: str = "authenticated"
+
+    # Object storage: MinIO (S3-compatible) self-hosted (ADR-039).
+    minio_endpoint: str = "http://localhost:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin"
+    minio_bucket: str = "newhere"
+    minio_public_url: str = "http://localhost:9000"
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
-    supabase_url: str = ""
-    supabase_jwks_url: str = ""
     stripe_secret_key: str = ""
     stripe_price_monthly: str = ""
     stripe_price_semiannual: str = ""

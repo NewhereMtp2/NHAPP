@@ -42,9 +42,11 @@ Rationale:
 - Business rules and workers should remain in code (FastAPI), testable
 - Easier to test and maintain FastAPI logic
 
-## ADR-005: PostgreSQL/Supabase is source of truth
+## ADR-005: PostgreSQL is source of truth
 
-Decision: Use Supabase/PostgreSQL as primary data store.
+> Amended by ADR-039: data store is plain self-hosted PostgreSQL; Auth = self-hosted GoTrue, Storage = MinIO/S3 (no managed Supabase).
+
+Decision: Use PostgreSQL as primary data store.
 
 Rationale:
 
@@ -339,7 +341,9 @@ Consequences:
 
 ## ADR-021: Alembic owns the business schema; FastAPI is the sole DB client; no RLS for MVP
 
-Decision: Alembic, driven code-first from FastAPI's SQLAlchemy models, owns the `public` business schema and its migrations. Supabase owns only the `auth` and `storage` schemas. FastAPI connects directly to PostgreSQL with a dedicated role and is the only database client. Row Level Security is not enabled on business tables for MVP.
+> Amended by ADR-039: "Supabase owns auth/storage" → self-hosted GoTrue owns the `auth` schema; storage is MinIO/S3. FastAPI connects directly to PostgreSQL (no Supabase pooler).
+
+Decision: Alembic, driven code-first from FastAPI's SQLAlchemy models, owns the `public` business schema and its migrations. The `auth` schema is owned by the identity service (GoTrue, ADR-039); `storage` is object storage (MinIO/S3), not a DB schema. FastAPI connects directly to PostgreSQL with a dedicated role and is the only database client. Row Level Security is not enabled on business tables for MVP.
 
 Rationale:
 
@@ -653,7 +657,7 @@ Consequences:
 
 ## ADR-037: One React app for user, partner and admin surfaces, role-gated and lazy-loaded
 
-Decision: The user app, the partner dashboard and the admin back-office are the same React Router v7 SPA (same Supabase Auth, same FastAPI). Surfaces are gated by role (ADR-014) and split with route-level lazy loading / code-splitting so each audience only downloads its bundle.
+Decision: The user app, the partner dashboard and the admin back-office are the same React Router v7 SPA (same auth — self-hosted GoTrue, ADR-039 — and same FastAPI). Surfaces are gated by role (ADR-014) and split with route-level lazy loading / code-splitting so each audience only downloads its bundle.
 
 Rationale:
 
@@ -680,3 +684,21 @@ Consequences:
 - A small `track(event, props)`-style API on both frontend and backend; events buffered/forwarded by an adapter (Mixpanel adapter added later).
 - Until the vendor is wired, events can land in logs; the event schema (names/props) should be defined up front so backfill is possible.
 - This is product analytics, separate from operational logs (`job_logs`, `webhook_logs`) and from Sentry error tracking.
+
+## ADR-039: Self-host identity (GoTrue) and object storage (MinIO); drop managed Supabase for MVP
+
+Decision: Replace managed Supabase with self-hosted, open-source components on our own infrastructure. Identity is **GoTrue** (`supabase/auth`, MIT) running in a container against our own PostgreSQL; it owns the `auth` schema and issues JWTs (HS256, shared secret) that FastAPI verifies. Object storage is **MinIO** (S3-compatible), swappable for S3/R2 with no code change. No Supabase account or subscription is required. This amends ADR-005 (data store is plain PostgreSQL, not Supabase-managed) and refines ADR-021/037 (auth schema owned by GoTrue, "same auth" = same GoTrue).
+
+Rationale:
+
+- The app already uses none of Supabase's data conveniences — RLS is off, PostREST unused, FastAPI is the only DB client (ADR-003) — so Supabase only provided Auth + Storage. Both have first-class self-hostable equivalents.
+- GoTrue is the same engine Supabase Auth is built on; self-hosting keeps email/password, magic link, OAuth and phone OTP without vendor lock-in or cost, and the existing `AuthProvider` port makes the swap near drop-in (HS256 verify instead of the previously-planned JWKS).
+- `netlify/gotrue` is abandoned; the maintained fork is `supabase/auth` (ex-`supabase/gotrue`).
+
+Consequences:
+
+- GoTrue owns the `auth` schema in the same Postgres (pre-created on init); Alembic still owns `public` (ADR-021). `users.auth_user_id` references the GoTrue user id.
+- The Supabase post-signup trigger is replaced by `POST /auth/sync`: after a GoTrue login the frontend calls it; FastAPI provisions the matching `public.users` row (+ profile + notification prefs), idempotently. The endpoint is exempt from the subscription gate.
+- WhatsApp remains a notification channel (Twilio, ADR-020), independent of auth; auth only needs phone OTP (Twilio), deferred to M5.
+- Storage backends are referenced by URL only (`images.url`, `users.avatar_url`); uploads go direct-to-storage via presigned PUT URLs (`POST /uploads/presign`). Backups (ADR-012) target MinIO/S3 instead of Supabase Storage.
+- Real SMTP (Brevo) must be wired for email confirmation/magic link in production; local dev uses `GOTRUE_MAILER_AUTOCONFIRM`.

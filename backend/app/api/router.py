@@ -18,6 +18,7 @@ from app.api.routes import (
     profile,
     public,
     recommendations,
+    uploads,
 )
 from app.core.authz import require_subscription
 
@@ -41,3 +42,4 @@ api_router.include_router(events.router, dependencies=_gated)
 api_router.include_router(occurrences.router, dependencies=_gated)
 api_router.include_router(recommendations.router, dependencies=_gated)
 api_router.include_router(notifications.router, dependencies=_gated)
+api_router.include_router(uploads.router, dependencies=_gated)

@@ -1,8 +1,9 @@
-"""Auth provider port + stub implementation.
+"""Auth provider port + implementations.
 
-In stub mode a JWT is signed locally (HS256, `JWT_SECRET`) with the same claim shape as
-Supabase (`sub` = auth_user_id), so the rest of the app validates tokens identically.
-Real mode = verify against Supabase JWKS; the interface is unchanged. (Runbook ADR-007.)
+Identity is self-hosted GoTrue (supabase/auth) on our own Postgres (ADR-039) — no Supabase
+subscription. GoTrue signs JWTs HS256 with a shared secret; FastAPI verifies them here. In
+stub mode a JWT is signed locally (same `sub` = auth_user_id claim shape) so the rest of the
+app validates tokens identically and tests stay offline.
 """
 
 from __future__ import annotations
@@ -52,16 +53,27 @@ class StubAuthProvider:
             raise TokenError(str(exc)) from exc
 
 
-class SupabaseAuthProvider:
-    """Real provider — verifies Supabase-issued JWTs via JWKS. Not wired at MVP."""
+class GoTrueAuthProvider:
+    """Verifies JWTs issued by self-hosted GoTrue (HS256, shared secret + audience)."""
 
-    def verify_token(self, token: str) -> dict:  # pragma: no cover - real mode
-        # TODO(real): fetch Supabase JWKS, verify RS256 signature + audience, cache keys.
-        raise NotImplementedError("Supabase JWKS verification not enabled in stub mode")
+    def __init__(self, secret: str, audience: str) -> None:
+        self._secret = secret
+        self._audience = audience
+
+    def verify_token(self, token: str) -> dict:
+        try:
+            return jwt.decode(
+                token,
+                self._secret,
+                algorithms=[ALGORITHM],
+                audience=self._audience,
+            )
+        except jwt.PyJWTError as exc:  # invalid signature / expired / wrong aud / malformed
+            raise TokenError(str(exc)) from exc
 
 
 def get_auth_provider() -> AuthProvider:
     settings = get_settings()
     if settings.is_stub:
         return StubAuthProvider(settings.jwt_secret)
-    return SupabaseAuthProvider()
+    return GoTrueAuthProvider(settings.gotrue_jwt_secret, settings.gotrue_jwt_aud)

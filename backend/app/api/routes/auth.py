@@ -1,29 +1,45 @@
-"""Auth endpoints: stub dev login (stub mode only) and /me."""
+"""Auth endpoints: stub dev login (stub mode only), /auth/sync (provisioning) and /me."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser, get_current_user
+from app.api.deps import CurrentUser, _aggregate_roles, get_current_user
 from app.core.analytics import track
 from app.core.config import get_settings
 from app.core.problem import ProblemException
 from app.db.session import get_db
 from app.models.user import User
-from app.providers.auth import StubAuthProvider
+from app.providers.auth import StubAuthProvider, TokenError, get_auth_provider
 from app.schemas.auth import DevLoginRequest, MeResponse, TokenResponse
+from app.services.identity import provision_user
 
 router = APIRouter(tags=["auth"])
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+def _me_response(db: Session, user: User) -> MeResponse:
+    roles, _, _ = _aggregate_roles(db, user)
+    return MeResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        city_id=user.city_id,
+        locale=user.locale,
+        roles=sorted(roles),
+    )
 
 
 @router.post("/dev/login", response_model=TokenResponse)
 def dev_login(body: DevLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     """Issue a locally-signed JWT for a seeded user. Disabled outside stub mode.
 
-    Real auth is Supabase (email+password / magic link); this exists only so RBAC and
-    city-scoping can be exercised locally without Supabase.
+    Real auth is self-hosted GoTrue (email+password / magic link, ADR-039); this exists
+    only so RBAC and city-scoping can be exercised locally and offline in tests.
     """
     settings = get_settings()
     if not settings.is_stub:
@@ -37,6 +53,29 @@ def dev_login(body: DevLoginRequest, db: Session = Depends(get_db)) -> TokenResp
     token = provider.issue_token(user.auth_user_id, user.email)
     track("dev_login", {"user_id": str(user.id)})
     return TokenResponse(access_token=token)
+
+
+@router.post("/auth/sync", response_model=MeResponse)
+def auth_sync(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> MeResponse:
+    """Provision/refresh the local user from a verified identity token (ADR-039).
+
+    Called by the frontend right after a GoTrue login: GoTrue owns auth.users, FastAPI
+    creates the matching public.users row (+ profile + notification prefs). Idempotent.
+    Exempt from the subscription gate (account bootstrap).
+    """
+    if credentials is None or not credentials.credentials:
+        raise ProblemException(401, "unauthorized", "Unauthorized", "Missing bearer token.")
+    try:
+        claims = get_auth_provider().verify_token(credentials.credentials)
+    except TokenError:
+        raise ProblemException(401, "invalid_token", "Unauthorized", "Invalid token.") from None
+
+    user = provision_user(db, claims)
+    track("auth_synced", {"user_id": str(user.id)})
+    return _me_response(db, user)
 
 
 @router.get("/me", response_model=MeResponse)

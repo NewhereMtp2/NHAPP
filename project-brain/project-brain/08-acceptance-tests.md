@@ -17,7 +17,7 @@
 ## Frontend/API boundary
 
 - Business writes go through FastAPI.
-- Frontend does not directly write to Supabase business tables.
+- Frontend does not directly write to business tables (FastAPI is the only DB client, ADR-003/039).
 
 ## Access gate (subscription)
 

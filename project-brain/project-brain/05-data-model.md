@@ -7,7 +7,7 @@
 - Stripe is external payment processor, but local payment state is stored.
 - Notification state is stored independently from delivery channels.
 - A city is the tenant boundary. Core business rows (users, events, partners, offers) carry a `city_id` and are scoped to a single city. See ADR-013.
-- The `public` schema below is owned by Alembic, code-first from FastAPI's SQLAlchemy models (ADR-021). Supabase owns `auth`/`storage`; `users.auth_user_id` references `auth.users` but that table is not migrated here.
+- The `public` schema below is owned by Alembic, code-first from FastAPI's SQLAlchemy models (ADR-021). Self-hosted GoTrue owns the `auth` schema; `users.auth_user_id` references the GoTrue user id but that table is not migrated here (ADR-039).
 - All timestamps are stored in UTC; display converts to the relevant city timezone (`cities.timezone`).
 
 ## Core tables
@@ -565,7 +565,7 @@ Derived translations of partner/scraped content into the supported locales (fr/e
 
 ### images
 
-Generic image storage so events/offers can carry several images (cover + gallery). Files live in Supabase Storage; this table holds references and ordering.
+Generic image storage so events/offers can carry several images (cover + gallery). Files live in MinIO/S3 object storage (ADR-039); this table holds references (URLs) and ordering.
 
 - id uuid pk
 - entity_type text           # 'event' | 'offer'

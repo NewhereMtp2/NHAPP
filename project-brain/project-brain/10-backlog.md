@@ -17,7 +17,7 @@
 
 ## Milestone 1 - Core auth and profile
 
-- Configure Supabase Auth
+- Configure self-hosted GoTrue (`supabase/auth`) + `POST /auth/sync` provisioning (ADR-039)
 - Implement FastAPI auth middleware
 - Implement /me endpoint
 - Implement profile CRUD (preferred categories via taxonomy + free-text interests + spoken languages)

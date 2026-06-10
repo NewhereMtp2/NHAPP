@@ -5,8 +5,9 @@
 ```text
 Frontend SPA
   -> FastAPI business API
-    -> Supabase/PostgreSQL
-    -> Supabase Storage
+    -> PostgreSQL
+    -> GoTrue (identity)
+    -> MinIO/S3 (object storage)
     -> Qdrant
     -> Stripe
     -> notification abstraction
@@ -33,23 +34,23 @@ Frontend SPA
 
 ### Database
 
-- Supabase Cloud/PostgreSQL for MVP.
+- Self-hosted PostgreSQL for MVP (no managed Supabase, ADR-039).
 - PostgreSQL is the source of truth.
-- Supabase Auth handles identity.
-- Supabase Storage handles object storage.
+- Self-hosted GoTrue (`supabase/auth`) handles identity.
+- MinIO (S3-compatible) handles object storage.
 
 ### Schema ownership and migrations
 
 - Alembic owns the `public` business schema, code-first from the FastAPI SQLAlchemy models (ADR-021). Migrations are versioned in the backend repo and applied in CI/deploy.
-- Supabase owns the `auth` and `storage` schemas; NewHere never migrates them. `users.auth_user_id` references `auth.users`, and FastAPI creates the `public.users` row after sign-up.
-- FastAPI connects directly to PostgreSQL via SQLAlchemy with a dedicated application role (through the Supabase pooler), not via PostgREST/Supabase data APIs.
-- No Row Level Security on business tables for MVP: FastAPI is the sole DB client and enforces RBAC and tenant (`city_id`) isolation in code. RLS is revisited only if direct Supabase access is ever introduced.
+- GoTrue owns the `auth` schema (pre-created on init); NewHere never migrates it. `users.auth_user_id` references the GoTrue user id, and FastAPI creates the `public.users` row via `POST /auth/sync` after sign-up (ADR-039).
+- FastAPI connects directly to PostgreSQL via SQLAlchemy with a dedicated application role, not via PostgREST/data APIs.
+- No Row Level Security on business tables for MVP: FastAPI is the sole DB client and enforces RBAC and tenant (`city_id`) isolation in code. RLS is revisited only if a direct DB client is ever introduced.
 
 ### Object storage
 
-- Supabase Storage for avatars, event images, partner assets and offer images.
-- Storage should be accessed through signed upload/download flows where needed.
-- Supabase Storage is S3-compatible enough to allow future use with S3-style clients and migration to S3/R2/MinIO if needed.
+- MinIO (S3-compatible) for avatars, event images, partner assets and offer images (ADR-039).
+- Storage is accessed through signed upload/download flows (presigned PUT/GET); the DB stores only object URLs.
+- S3-compatible by design, so it migrates to S3/R2 with no code change.
 
 ### Vector database
 
@@ -99,7 +100,9 @@ Runs on developer machine with Docker Compose.
 ```text
 frontend
 fastapi
-postgres or remote Supabase
+postgres (self-hosted)
+gotrue
+minio
 qdrant
 n8n
 ```
@@ -183,7 +186,7 @@ traefik or caddy
 uptime-kuma optional
 ```
 
-If using Supabase Cloud, local/prod does not need to host the main PostgreSQL database, but staging/prod can still run local support services.
+All data services are self-hosted (PostgreSQL, GoTrue, MinIO, Qdrant) — see infra/docker-compose.yml (ADR-039). No managed cloud data dependency for the MVP.
 
 ## Network boundaries
 
@@ -196,7 +199,7 @@ If using Supabase Cloud, local/prod does not need to host the main PostgreSQL da
 ### User app flow
 
 ```text
-Browser SPA -> FastAPI -> PostgreSQL/Supabase -> response
+Browser SPA -> FastAPI -> PostgreSQL -> response
 ```
 
 ### Recommendation flow

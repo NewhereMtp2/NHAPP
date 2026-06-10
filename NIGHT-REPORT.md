@@ -62,7 +62,8 @@ Users dev (mot de passe inutile en stub, `POST /dev/login {email}`): `user@`, `a
 
 ## 🔌 À brancher par l'humain (passer les stubs en réel)
 Chaque provider est derrière un port avec une impl `stub` active et une impl `real` en `TODO(real)` non câblée :
-- **Supabase Auth** : `app/providers/auth.py::SupabaseAuthProvider` (vérif JWKS RS256) ; retirer/garder `/dev/login` (stub-only). Renseigner `SUPABASE_URL`, `SUPABASE_JWKS_URL`.
+- **~~Supabase Auth~~ → fait : self-hosted GoTrue** (ADR-039). `app/providers/auth.py::GoTrueAuthProvider` (HS256). Conteneur `auth` dans docker-compose ; `POST /auth/sync` provisionne `public.users`. Reste à faire pour la prod : SMTP réel (Brevo) pour confirmation/magic-link, secret `GOTRUE_JWT_SECRET` fort, OAuth/OTP si besoin.
+- **~~Supabase Storage~~ → fait : MinIO** (ADR-039). `app/providers/storage.py::MinioStorageProvider` + `POST /uploads/presign`. Reste : bucket prod + (option) bascule S3/R2.
 - **Stripe** : `app/providers/payments.py::StripePaymentProvider` (Checkout réel) + `POST /webhooks/stripe` (vérif signature, idempotence via `payment_events`/`subscription_events`). Produits plan mensuel / 6-mois ; `STRIPE_*`. `/dev/stripe/complete` = stub-only.
 - **Brevo / Twilio** : `app/providers/notifications.py::BrevoTwilioProvider` (email Brevo ; WhatsApp Twilio **template approuvé** ADR-020). `BREVO_API_KEY`, sender vérifié, SPF/DKIM/DMARC. Lead-time Meta/WhatsApp à lancer.
 - **BGE-M3 / BGE-reranker** : `app/providers/embeddings.py::BGEEmbeddingProvider` (dim 1024) + rerank réel dans `services/recommendations.py` (actuellement identité).

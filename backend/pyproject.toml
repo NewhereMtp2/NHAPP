@@ -14,6 +14,7 @@ dependencies = [
     "pyjwt>=2.10",
     "python-multipart>=0.0.12",
     "qdrant-client>=1.12",
+    "boto3>=1.35",
 ]
 
 [project.optional-dependencies]

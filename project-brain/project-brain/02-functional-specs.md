@@ -5,9 +5,9 @@
 ### Requirements
 
 - Users sign up with email and password or magic link.
-- Auth is handled by Supabase Auth.
+- Auth is handled by self-hosted GoTrue (`supabase/auth`) on our own Postgres (ADR-039).
 - No email verification at MVP (deferred). Phone is OTP-verified before WhatsApp (ADR-020).
-- Frontend receives session tokens from Supabase Auth.
+- Frontend receives session tokens from GoTrue, then calls `POST /auth/sync` so FastAPI provisions the local `public.users` row (ADR-039).
 - Frontend calls FastAPI with authenticated requests.
 - FastAPI validates user identity and permissions.
 
@@ -175,7 +175,7 @@ Qdrant is a derived search index.
 Source of truth:
 
 ```text
-PostgreSQL/Supabase
+PostgreSQL
 ```
 
 Derived index:

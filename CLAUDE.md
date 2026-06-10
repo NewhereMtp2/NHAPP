@@ -19,7 +19,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 - **FastAPI is the business core and the only DB client.** The frontend never touches the database directly; all business logic and RBAC live in FastAPI. (ADR-003)
 - **Frontend = React Router v7 SPA, self-hosted.** No Next.js; not on Vercel. Hosted on a VPS via Docker + Ansible. (ADR-001, ADR-002, ADR-010/011)
-- **Alembic owns the `public` schema** (code-first from SQLAlchemy models). Supabase owns only `auth`/`storage`. Deploy runs `alembic upgrade`. (ADR-021)
+- **Alembic owns the `public` schema** (code-first from SQLAlchemy models). Self-hosted **GoTrue owns the `auth` schema**; object storage is **MinIO/S3** — no managed Supabase (ADR-039). Deploy runs `alembic upgrade`. (ADR-021)
 - **RLS is OFF at MVP, but the schema stays RLS-ready:** every tenant/user-owned row carries its discriminator (`city_id`, owner `user_id`); enabling RLS later must be adding policies, not restructuring tables. Keep this in mind from the first migrations. (ADR-021)
 - **City is the tenant.** Single deployment; every city-scoped read/write filters by `city_id`; never leak another city's data. (ADR-013)
 - **Subscription gates the whole app.** No free tier, no trial; monthly or 6-month plan. Exceptions: auth, billing/checkout, account, health, `/public/*`. (ADR-016)
@@ -63,7 +63,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 - **Frontend:** React Router v7 (SPA, Framework Mode), Vite, Tailwind + shadcn/ui (CSS-variable tokens).
 - **Backend:** FastAPI (Python), SQLAlchemy + Alembic.
-- **Data:** Supabase/PostgreSQL (source of truth) + Supabase Auth/Storage; Qdrant (vectors).
+- **Data:** PostgreSQL (source of truth, self-hosted) + self-hosted GoTrue (auth) + MinIO/S3 (object storage); Qdrant (vectors). (ADR-039)
 - **ML:** BGE-M3 (embeddings), BGE-reranker-base (rerank), Mistral Small (LLM); Crawl4AI + Playwright (scraping).
 - **Automation:** n8n. **Payments:** Stripe. **Notifications:** Twilio (WhatsApp) + Brevo (email).
 - **Infra:** Docker Compose; VPS via Ansible; environments local → staging → production. Monitoring: Sentry (client)
@@ -72,8 +72,9 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 The walking skeleton (J1→J5, mode stub) is scaffolded. See `BUILD-RUNBOOK.md` and `NIGHT-REPORT.md`.
 
-- `make up` — docker compose: Postgres (+ Qdrant). `make down` to stop.
-- `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed` (Montpellier, dev users, events, source, templates).
+- `make up` — Postgres only. `make up-full` — Postgres + GoTrue (auth) + MinIO (storage) + Qdrant. `make down` to stop.
+- `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed`. `make storage-init` — create the MinIO bucket.
+- Real auth/storage: GoTrue on :9999 (owns the `auth` schema, pre-created via `infra/initdb`), MinIO on :9000 (console :9001). Frontend calls `POST /auth/sync` after a GoTrue login to provision `public.users` (ADR-039).
 - `make backend-test` / `make backend-lint` — pytest / (ruff + ruff format --check + mypy). Backend venv: `backend/.venv` (created with `uv venv` + `uv pip install -e ".[dev]"`).
 - `make frontend-test` — vitest. **Frontend needs Node ≥20**: the shell default is Node 12, so `source ~/.nvm/nvm.sh && nvm use 20` first (pnpm 9). `cd frontend && pnpm dev|build|typecheck|lint`.
 - `make ci` (= `scripts/ci.sh`) — full local pipeline: secret-scan + backend + frontend.

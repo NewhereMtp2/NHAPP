@@ -64,7 +64,7 @@ Validate that users want personalized local event recommendations and that notif
 - Each city is a tenant; city-scoped data is isolated by `city_id`, in a single deployment (ADR-013).
 - FastAPI is the business core.
 - n8n is automation only.
-- PostgreSQL/Supabase is the source of truth.
+- PostgreSQL is the source of truth.
 - Qdrant is a derived vector index, never the source of truth.
 - Frontend talks to FastAPI, not directly to database tables.
 - Notifications are channel-agnostic.
