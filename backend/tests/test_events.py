@@ -179,3 +179,17 @@ def test_partner_can_create_for_own_org_only(
     )
     assert resp.status_code == 201, resp.text
     assert resp.json()["partner_id"] == str(partner.id)
+
+
+def test_partner_without_home_city_can_create_in_partner_city(
+    client, db, make_city, make_user, make_partner, auth_headers
+):
+    # A GoTrue-onboarded partner has users.city_id = null; the partner's city governs.
+    seed_categories(db)
+    city = make_city()
+    pa = make_user("pa@example.com", city_id=None, subscribed=False)
+    partner = make_partner(city.id, pa)
+    resp = _create_event(
+        client, auth_headers(pa), city.id, partner_id=str(partner.id), title="No-home-city event"
+    )
+    assert resp.status_code == 201, resp.text

@@ -73,10 +73,13 @@ def _resolve_categories(db: Session, slugs: list[str], primary: str | None) -> l
     return [cats[s] for s in wanted]
 
 
-def _check_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UUID | None) -> None:
-    """A partner_admin may only create/edit events for a partner they belong to."""
+def _check_partner(
+    db: Session, current_user: CurrentUser, partner_id: uuid.UUID | None
+) -> Partner | None:
+    """A partner_admin may only create/edit events for a partner they belong to.
+    Returns the partner for partner-users (None for platform admins)."""
     if current_user.has_role("admin", "super_admin"):
-        return
+        return None
     if not current_user.has_role("partner_admin", "partner_member"):
         raise ProblemException(403, "forbidden", "Forbidden")
     if partner_id is None:
@@ -94,11 +97,29 @@ def _check_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UUID
     ).scalar_one_or_none()
     if member is None:
         raise ProblemException(403, "forbidden", "Forbidden", "Not a member of this partner.")
+    return partner
+
+
+def _authorize_event_city(
+    db: Session, current_user: CurrentUser, city_id: uuid.UUID, partner_id: uuid.UUID | None
+) -> None:
+    """City authorization. Platform admins are limited to their granted city
+    (assert_same_city). For a partner the city is governed by the partner's own city, not the
+    user's home city — so we only require the event city to match the partner's city."""
+    partner = _check_partner(db, current_user, partner_id)
+    if partner is None:  # platform admin
+        assert_same_city(current_user, city_id)
+    elif partner.city_id != city_id:
+        raise ProblemException(
+            422,
+            "city_mismatch",
+            "Unprocessable Entity",
+            "Event city must match the partner's city.",
+        )
 
 
 def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
-    assert_same_city(current_user, body.city_id)
-    _check_partner(db, current_user, body.partner_id)
+    _authorize_event_city(db, current_user, body.city_id, body.partner_id)
     if body.recurrence_type not in RECURRENCE_TYPES:
         raise ProblemException(
             422, "invalid_recurrence", "Unprocessable Entity", "Unknown recurrence_type."
@@ -158,8 +179,7 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
     event = db.get(Event, event_id)
     if event is None:
         raise ProblemException(404, "not_found", "Not Found", "Event not found.")
-    assert_same_city(current_user, event.city_id)
-    _check_partner(db, current_user, event.partner_id)
+    _authorize_event_city(db, current_user, event.city_id, event.partner_id)
 
     for field in (
         "title",
