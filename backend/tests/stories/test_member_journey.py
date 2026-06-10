@@ -42,6 +42,32 @@ def test_story_member_signs_up_pays_registers_and_checks_in(signup, published_oc
     assert chk.json()["checkin_method"] == "qr"
 
 
+def test_story_member_lists_and_cancels_registration(signup, published_occurrence):
+    """Membre : je m'inscris, je vois mon inscription dans « Mes inscriptions », puis je l'annule ;
+    elle disparaît de la liste."""
+    me = signup("dave@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+    me.patch("/profile", {"city_slug": "montpellier"})
+
+    occ = published_occurrence
+    assert me.post(f"/occurrences/{occ.id}/register").status_code == 200
+
+    mine = me.get("/me/registrations")
+    assert mine.status_code == 200
+    assert any(r["occurrence_id"] == occ.id for r in mine.json())
+
+    cancelled = me.post(f"/occurrences/{occ.id}/cancel-registration")
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
+
+    # Plus aucune inscription active.
+    assert all(r["occurrence_id"] != occ.id for r in me.get("/me/registrations").json())
+
+    # Annuler à nouveau renvoie une erreur typée (ADR-045).
+    again = me.post(f"/occurrences/{occ.id}/cancel-registration")
+    assert again.status_code == 404 and again.json()["code"] == "registration_not_found"
+
+
 def test_story_member_without_subscription_is_gated(signup, published_occurrence):
     """En tant que membre non abonné : l'app me renvoie 402 et je ne peux pas m'inscrire."""
     me = signup("bob@newhere.io")

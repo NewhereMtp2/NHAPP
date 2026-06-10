@@ -216,6 +216,15 @@ export function useSetOfferStatus() {
   });
 }
 
+export function useCancelRegistration() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (occurrenceId: string) =>
+      apiFetch(`/occurrences/${occurrenceId}/cancel-registration`, { method: "POST" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+  });
+}
+
 export function useRedeemOffer() {
   const qc = useQueryClient();
   return useMutation({

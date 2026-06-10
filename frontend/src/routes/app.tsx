@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
+  useCancelRegistration,
   useEvents,
   useMe,
   useMyRegistrations,
@@ -50,8 +51,13 @@ function Dashboard() {
   const updateProfile = useUpdateProfile();
   const register = useRegisterToEvent();
   const redeem = useRedeemOffer();
+  const cancelReg = useCancelRegistration();
   const busy =
-    subscribe.isPending || updateProfile.isPending || register.isPending || redeem.isPending;
+    subscribe.isPending ||
+    updateProfile.isPending ||
+    register.isPending ||
+    redeem.isPending ||
+    cancelReg.isPending;
 
   const registeredEventIds = useMemo(
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
@@ -69,6 +75,7 @@ function Dashboard() {
     updateProfile.error ??
     register.error ??
     redeem.error ??
+    cancelReg.error ??
     null;
   const error = firstError ? errorMessage(firstError) : null;
 
@@ -90,6 +97,12 @@ function Dashboard() {
   function doRedeem(id: string, title: string) {
     setMsg(null);
     redeem.mutate(id, { onSuccess: () => setMsg(`Offre utilisée : ${title}.`) });
+  }
+  function doCancel(occurrenceId: string, title: string) {
+    setMsg(null);
+    cancelReg.mutate(occurrenceId, {
+      onSuccess: () => setMsg(`Inscription annulée : ${title}.`),
+    });
   }
 
   return (
@@ -146,6 +159,35 @@ function Dashboard() {
               <div key={r.event_id} className="rounded-md border p-2 text-sm">
                 <div className="font-medium">{titleById[r.event_id] ?? r.event_id}</div>
                 <div className="text-muted-foreground">{r.reason}</div>
+              </div>
+            ))}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="font-semibold">Mes inscriptions</h2>
+            {(registrations.data ?? []).length === 0 && (
+              <p className="text-sm text-muted-foreground">Aucune inscription.</p>
+            )}
+            {(registrations.data ?? []).map((r) => (
+              <div
+                key={r.occurrence_id}
+                className="flex items-center justify-between gap-2 rounded-md border p-2"
+              >
+                <div className="text-sm">
+                  <div className="font-medium">{r.event_title}</div>
+                  <div className="text-muted-foreground">
+                    {new Date(r.start_at).toLocaleString()}
+                    {r.attendance_status === "attended" ? " · présent ✓" : ""}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => doCancel(r.occurrence_id, r.event_title)}
+                >
+                  Annuler
+                </Button>
               </div>
             ))}
           </section>
