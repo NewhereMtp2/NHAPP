@@ -14,18 +14,28 @@ function wrap(children: React.ReactNode) {
 }
 
 describe("RoleGate", () => {
-  it("blocks an anonymous visitor from a restricted surface", () => {
-    render(wrap(<RoleGate allow={["admin"]}>
-      <span>secret</span>
-    </RoleGate>));
-    expect(screen.getByText("Accès restreint")).toBeInTheDocument();
+  // RoleGate shows a neutral placeholder until the session resolves (loading), then gates on
+  // roles — so these assertions await the resolved state via findBy*.
+  it("blocks an anonymous visitor from a restricted surface", async () => {
+    render(
+      wrap(
+        <RoleGate allow={["admin"]}>
+          <span>secret</span>
+        </RoleGate>,
+      ),
+    );
+    expect(await screen.findByText("Accès restreint")).toBeInTheDocument();
     expect(screen.queryByText("secret")).not.toBeInTheDocument();
   });
 
-  it("renders children when the role is allowed", () => {
-    render(wrap(<RoleGate allow={["anonymous"]}>
-      <span>public-content</span>
-    </RoleGate>));
-    expect(screen.getByText("public-content")).toBeInTheDocument();
+  it("renders children when the role is allowed", async () => {
+    render(
+      wrap(
+        <RoleGate allow={["anonymous"]}>
+          <span>public-content</span>
+        </RoleGate>,
+      ),
+    );
+    expect(await screen.findByText("public-content")).toBeInTheDocument();
   });
 });

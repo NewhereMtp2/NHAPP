@@ -11,8 +11,12 @@ export function RoleGate({
   allow: Role[];
   children: React.ReactNode;
 }) {
-  const { roles } = useAuth();
+  const { roles, loading } = useAuth();
   const { t } = useTranslation();
+  // Don't flash the "access restricted" screen before the session has resolved.
+  if (loading) {
+    return <main className="min-h-screen" aria-busy="true" />;
+  }
   const permitted = roles.some((r) => allow.includes(r));
   if (!permitted) {
     return (

@@ -40,21 +40,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Single sync source: onAuthStateChange delivers the initial session (INITIAL_SESSION) on
+  // subscribe, so we don't also call getSession() — that double-fired POST /auth/sync. Dedup by
+  // access token so repeated events (SIGNED_IN/TOKEN_REFRESHED) for the same session don't resync.
+  const lastToken = React.useRef<string | null>(null);
   React.useEffect(() => {
-    let active = true;
-    authClient.getSession().then(async ({ data }) => {
-      if (!active) return;
-      if (data.session) await sync();
-      setLoading(false);
-    });
     const { data: sub } = authClient.onAuthStateChange((_event, session) => {
-      if (session) void sync();
-      else setRoles(["anonymous"]);
+      const token = session?.access_token ?? null;
+      if (token && token !== lastToken.current) {
+        lastToken.current = token;
+        void sync().finally(() => setLoading(false));
+      } else {
+        if (!token) {
+          lastToken.current = null;
+          setRoles(["anonymous"]);
+        }
+        setLoading(false);
+      }
     });
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
+    return () => sub.subscription.unsubscribe();
   }, [sync]);
 
   const value = React.useMemo<AuthState>(
