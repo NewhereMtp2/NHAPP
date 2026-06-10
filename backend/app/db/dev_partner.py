@@ -40,6 +40,8 @@ def setup_partner(email: str) -> None:
         db.add(org)
         db.flush()
         db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="partner_admin"))
+        if user.city_id is None:
+            user.city_id = city.id  # home city defaults to the partner's city
         partner = Partner(
             organization_id=org.id,
             city_id=city.id,

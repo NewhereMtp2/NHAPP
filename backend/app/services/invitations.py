@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.problem import ProblemException
 from app.models.invitation import PartnerInvitation
 from app.models.organization import OrganizationMember, Partner
+from app.models.user import User
 
 INVITE_TTL = timedelta(days=14)
 VALID_ROLES = ("partner_admin", "partner_member")
@@ -117,4 +118,11 @@ def accept_invitation(db: Session, current_user: CurrentUser, token: str) -> Par
     )
     if partner is None:
         raise ProblemException(404, "not_found", "Not Found", "Partner not found.")
+
+    # Default the partner's home city to the partner's city so city-scoped reads (event
+    # detail/list, check-in) work. Don't override an existing home city.
+    user = db.get(User, current_user.id)
+    if user is not None and user.city_id is None:
+        user.city_id = partner.city_id
+        db.flush()
     return partner
