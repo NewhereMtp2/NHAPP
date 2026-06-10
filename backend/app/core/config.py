@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     # channel as email via local SMTP (Mailpit); 'real' = Brevo/Twilio (TODO). Emails are
     # always generated via MJML templates. App URL is used in email CTAs.
     notification_transport: NotificationTransport = "stub"
-    app_url: str = "http://localhost:5173"
+    app_url: str = "http://localhost:5273"  # SPA dev port (keep in sync with vite.config)
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_from: str = "NewHere <no-reply@newhere.local>"

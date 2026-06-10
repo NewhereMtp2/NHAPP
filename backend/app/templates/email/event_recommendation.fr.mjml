@@ -16,7 +16,7 @@
         <mj-text font-size="18px" font-weight="bold" color="#0f172a">{{ title }}</mj-text>
         {% if event_title %}<mj-text font-size="16px" color="#2563eb" font-weight="bold">{{ event_title }}</mj-text>{% endif %}
         <mj-text font-size="15px" color="#334155">{{ body }}</mj-text>
-        <mj-button background-color="#2563eb" border-radius="6px" href="{{ app_url | default('http://localhost:5173', true) }}/app">
+        <mj-button background-color="#2563eb" border-radius="6px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
           Voir les événements
         </mj-button>
       </mj-column>
