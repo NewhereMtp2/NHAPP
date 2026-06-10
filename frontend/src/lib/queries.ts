@@ -233,6 +233,34 @@ export function useSetOfferStatus() {
   });
 }
 
+export interface PublicRegisterInput {
+  occurrenceId: string;
+  name: string;
+  email: string;
+  match_opt_in: boolean;
+}
+
+export function usePublicRegister() {
+  // Anonymous iframe registration (ADR-017): no cached list to invalidate.
+  return useMutation({
+    mutationFn: ({ occurrenceId, name, email, match_opt_in }: PublicRegisterInput) =>
+      apiFetch(`/public/occurrences/${occurrenceId}/register`, {
+        method: "POST",
+        body: JSON.stringify({ name, email, match_opt_in }),
+      }),
+  });
+}
+
+export function useSelfCheckin() {
+  return useMutation({
+    mutationFn: ({ occurrenceId, code }: { occurrenceId: string; code: string }) =>
+      apiFetch(`/occurrences/${occurrenceId}/check-in`, {
+        method: "POST",
+        body: JSON.stringify({ checkin_code: code }),
+      }),
+  });
+}
+
 export function useCancelRegistration() {
   const qc = useQueryClient();
   return useMutation({

@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { usePublicRegister } from "@/lib/queries";
 import type { Route } from "./+types/public-event";
 
 // Minimal embeddable widget (ADR-017): unauthenticated public event detail + anonymous
@@ -31,24 +33,19 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 export default function PublicEventWidget({ loaderData }: Route.ComponentProps) {
   const event = loaderData;
   const [selected, setSelected] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const registerMut = usePublicRegister();
+  const done = registerMut.isSuccess;
+  const error = registerMut.error ? errorMessage(registerMut.error) : null;
 
-  async function register(form: HTMLFormElement) {
+  function register(form: HTMLFormElement) {
+    if (!selected) return;
     const data = new FormData(form);
-    try {
-      await apiFetch(`/public/occurrences/${selected}/register`, {
-        method: "POST",
-        body: JSON.stringify({
-          name: data.get("name"),
-          email: data.get("email"),
-          match_opt_in: data.get("match_opt_in") === "on",
-        }),
-      });
-      setDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    }
+    registerMut.mutate({
+      occurrenceId: selected,
+      name: String(data.get("name")),
+      email: String(data.get("email")),
+      match_opt_in: data.get("match_opt_in") === "on",
+    });
   }
 
   return (
@@ -82,7 +79,7 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void register(e.currentTarget);
+            register(e.currentTarget);
           }}
         >
           <input name="name" placeholder="Nom" required className="w-full rounded-md border p-2" />
@@ -96,7 +93,9 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="match_opt_in" /> Apparaître dans la liste de rencontres
           </label>
-          <Button type="submit">S'inscrire</Button>
+          <Button type="submit" disabled={registerMut.isPending}>
+            S'inscrire
+          </Button>
         </form>
       )}
 

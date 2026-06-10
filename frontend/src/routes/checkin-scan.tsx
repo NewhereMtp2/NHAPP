@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { apiFetch } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { useSelfCheckin } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
 
 // Attendee self check-in: opened by scanning the occurrence QR (carries occ + code). Requires
@@ -12,8 +13,7 @@ export default function CheckinScan() {
   const code = params.get("code") ?? "";
   const { roles, loading } = useAuth();
   const isAnon = roles.every((r) => r === "anonymous");
-  const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const checkin = useSelfCheckin();
   const done = useRef(false);
 
   const loginHref = `/login?next=${encodeURIComponent(`/checkin?occ=${occ}&code=${code}`)}`;
@@ -21,19 +21,8 @@ export default function CheckinScan() {
   useEffect(() => {
     if (loading || isAnon || !occ || !code || done.current) return;
     done.current = true;
-    apiFetch(`/occurrences/${occ}/check-in`, {
-      method: "POST",
-      body: JSON.stringify({ checkin_code: code }),
-    })
-      .then(() => {
-        setStatus("ok");
-        setMessage("Check-in confirmé. Bon événement !");
-      })
-      .catch((e) => {
-        setStatus("error");
-        setMessage(e instanceof Error ? e.message : "Échec du check-in");
-      });
-  }, [loading, isAnon, occ, code]);
+    checkin.mutate({ occurrenceId: occ, code });
+  }, [loading, isAnon, occ, code, checkin]);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
@@ -47,16 +36,12 @@ export default function CheckinScan() {
             Se connecter
           </Link>
         </p>
-      ) : status === "idle" ? (
-        <p className="text-sm text-muted-foreground">Validation…</p>
+      ) : checkin.isSuccess ? (
+        <p className="text-sm font-medium text-primary">Check-in confirmé. Bon événement !</p>
+      ) : checkin.isError ? (
+        <p className="text-sm text-destructive">{errorMessage(checkin.error)}</p>
       ) : (
-        <p
-          className={
-            status === "ok" ? "text-sm font-medium text-primary" : "text-sm text-destructive"
-          }
-        >
-          {message}
-        </p>
+        <p className="text-sm text-muted-foreground">Validation…</p>
       )}
     </main>
   );
