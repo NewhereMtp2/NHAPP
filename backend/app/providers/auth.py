@@ -72,8 +72,24 @@ class GoTrueAuthProvider:
             raise TokenError(str(exc)) from exc
 
 
+class DevAuthProvider:
+    """Local dev: accept BOTH a real GoTrue token (aud=authenticated) and a /dev/login stub
+    token (no aud). Lets the browser GoTrue flow and quick API testing work side by side
+    without flipping AUTH_MODE. Not for production."""
+
+    def __init__(self, stub_secret: str, gotrue_secret: str, gotrue_aud: str) -> None:
+        self._gotrue = GoTrueAuthProvider(gotrue_secret, gotrue_aud)
+        self._stub = StubAuthProvider(stub_secret)
+
+    def verify_token(self, token: str) -> dict:
+        try:
+            return self._gotrue.verify_token(token)  # GoTrue tokens carry aud
+        except TokenError:
+            return self._stub.verify_token(token)  # fall back to stub (no aud)
+
+
 def get_auth_provider() -> AuthProvider:
     settings = get_settings()
     if settings.auth_is_real:
         return GoTrueAuthProvider(settings.gotrue_jwt_secret, settings.gotrue_jwt_aud)
-    return StubAuthProvider(settings.jwt_secret)
+    return DevAuthProvider(settings.jwt_secret, settings.gotrue_jwt_secret, settings.gotrue_jwt_aud)

@@ -24,6 +24,10 @@ export default function Register() {
     }
     const roles = await refreshRoles();
     setPending(false);
+    if (roles.every((r) => r === "anonymous")) {
+      setError("Compte créé sur GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?");
+      return;
+    }
     navigate(roles.some((r) => r === "admin" || r === "super_admin") ? "/admin" : "/app");
   }
 

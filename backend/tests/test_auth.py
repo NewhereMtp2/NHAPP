@@ -61,13 +61,36 @@ def test_auth_sync_requires_token(client: TestClient) -> None:
 
 def test_get_auth_provider_respects_auth_mode(monkeypatch) -> None:
     from app.core.config import get_settings
-    from app.providers.auth import GoTrueAuthProvider, StubAuthProvider, get_auth_provider
+    from app.providers.auth import DevAuthProvider, GoTrueAuthProvider, get_auth_provider
 
     settings = get_settings()
     monkeypatch.setattr(settings, "auth_mode", "real")
     assert isinstance(get_auth_provider(), GoTrueAuthProvider)
+    # Dev (default/stub) accepts both GoTrue and /dev/login stub tokens.
     monkeypatch.setattr(settings, "auth_mode", "stub")
-    assert isinstance(get_auth_provider(), StubAuthProvider)
+    assert isinstance(get_auth_provider(), DevAuthProvider)
+
+
+def test_dev_auth_provider_accepts_both_token_kinds() -> None:
+    import uuid
+
+    import jwt
+
+    from app.core.config import get_settings
+    from app.providers.auth import DevAuthProvider, StubAuthProvider
+
+    s = get_settings()
+    dev = DevAuthProvider(s.jwt_secret, s.gotrue_jwt_secret, s.gotrue_jwt_aud)
+    # stub token (no aud)
+    stub_tok = StubAuthProvider(s.jwt_secret).issue_token(uuid.uuid4(), "a@b.io")
+    assert dev.verify_token(stub_tok)["email"] == "a@b.io"
+    # GoTrue-shaped token (aud=authenticated)
+    gotrue_tok = jwt.encode(
+        {"sub": str(uuid.uuid4()), "aud": s.gotrue_jwt_aud, "email": "g@h.io"},
+        s.gotrue_jwt_secret,
+        algorithm="HS256",
+    )
+    assert dev.verify_token(gotrue_tok)["email"] == "g@h.io"
 
 
 def test_dev_login_then_me(client: TestClient, make_city, make_user) -> None:
