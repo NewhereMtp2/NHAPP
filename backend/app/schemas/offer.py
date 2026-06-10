@@ -66,3 +66,29 @@ class OfferRedemptionResponse(BaseModel):
     redeemed_at: datetime | None
     rating: int | None
     comment: str | None
+
+
+class OfferBroadcastAudience(BaseModel):
+    """Audience selector (ADR-026): all users, a manual subset, or filtered."""
+
+    scope: str = "all"  # all | manual | filtered
+    user_ids: list[uuid.UUID] | None = None  # for scope=manual
+    city_id: uuid.UUID | None = None  # for scope=filtered
+    categories: list[str] | None = None  # preferred-category slugs, scope=filtered
+    locale: str | None = None  # scope=filtered
+
+
+class OfferBroadcastRequest(BaseModel):
+    channel: str  # email | whatsapp
+    email_body: str | None = None  # free text (email), translated per recipient (ADR-022)
+    email_body_locale: str = "fr"
+    template_id: uuid.UUID | None = None  # approved template (whatsapp)
+    audience: OfferBroadcastAudience = OfferBroadcastAudience()
+
+
+class OfferBroadcastResponse(BaseModel):
+    id: uuid.UUID
+    offer_id: uuid.UUID
+    channel: str
+    recipient_count: int
+    status: str

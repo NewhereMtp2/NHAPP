@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
+
+from app.models.notification import Notification
 
 pytestmark = pytest.mark.story
 
@@ -163,3 +166,63 @@ def test_story_partner_sees_offer_usage_count(db, actor, make_city, make_user, m
     assert listed.status_code == 200
     row = next(o for o in listed.json() if o["id"] == offer["id"])
     assert row["redemption_count"] == 2
+
+
+def test_story_admin_broadcasts_offer_localized(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant qu'admin, je diffuse une offre par email à une audience choisie ; chaque
+    destinataire reçoit une notification localisée dans sa langue (ADR-026/022)."""
+    city = make_city()
+    admin = make_user("bcadmin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    partner = make_partner(city.id, admin)
+    offer = a.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "Brunch -30%", "status": "published"},
+    ).json()
+
+    fr_user = make_user("fr@newhere.io", city_id=city.id, locale="fr")
+    es_user = make_user("es@newhere.io", city_id=city.id, locale="es")
+
+    resp = a.post(
+        f"/admin/offers/{offer['id']}/broadcast",
+        {
+            "channel": "email",
+            "email_body": "Profitez-en ce week-end !",
+            "audience": {"scope": "manual", "user_ids": [str(fr_user.id), str(es_user.id)]},
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["recipient_count"] == 2
+    assert resp.json()["status"] == "sent"
+
+    # One localized offer_broadcast notification per recipient; the ES body is translated.
+    notifs = (
+        db.execute(select(Notification).where(Notification.type == "offer_broadcast"))
+        .scalars()
+        .all()
+    )
+    by_user = {n.user_id: n for n in notifs}
+    assert by_user[fr_user.id].body == "[fr] Profitez-en ce week-end !"
+    assert by_user[es_user.id].body == "[es] Profitez-en ce week-end !"
+
+
+def test_story_admin_broadcast_requires_email_body(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant qu'admin, une diffusion email sans texte est refusée (ADR-026)."""
+    city = make_city()
+    admin = make_user("bcadmin2@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    partner = make_partner(city.id, admin)
+    offer = a.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "Sans texte", "status": "published"},
+    ).json()
+
+    refused = a.post(f"/admin/offers/{offer['id']}/broadcast", {"channel": "email"})
+    assert refused.status_code == 422
+    assert refused.json()["code"] == "broadcast_body_required"

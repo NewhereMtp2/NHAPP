@@ -209,9 +209,14 @@ Offers across every partner the caller manages (partner self-service surface).
 Marks offer as used by current user; idempotent (`UNIQUE(offer_id, user_id)`, ADR-046). Optional
 `rating` (1-5) / `comment` (ADR-027).
 
-### POST /admin/offer-broadcasts
+### POST /admin/offers/{offer_id}/broadcast
 
-NewHere admin pushes an offer to an audience (ADR-026). Body: `offer_id`, `channel` (`email`|`whatsapp`), `email_body` (free text, email) or `template_id` (whatsapp), and `audience` (`all` | manual `user_ids` | filters: city, categories, locale). Fans out one localized `notifications` row per recipient; audited in `offer_broadcasts`.
+NewHere admin pushes an offer to an audience (ADR-026), admin-only. Body: `channel`
+(`email`|`whatsapp`), `email_body` (free text, email) or `template_id` (whatsapp), and `audience`
+`{ scope: all|manual|filtered, user_ids?, city_id?, categories?, locale? }`. Fans out one localized
+`notifications` row per recipient (free text translated per recipient on email; the offer title
+fills the approved template variable on WhatsApp), dispatched via the notification layer respecting
+opt-ins; audited in `offer_broadcasts`. Returns `recipient_count` and `status`.
 
 ## Social
 

@@ -13,7 +13,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - 🟡 **M5 Notifications** — tables + preferences + in-app list + **dev email transport → Mailpit** with **MJML** templates (ADR-040). (Real Brevo/Twilio, WhatsApp templates, phone OTP, retries ⬜.)
 - 🟡 **M6 Payments** — subscription checkout + access gate (402) + member discount + promo stacking + ticket checkout, all **Stripe-stub** (`/dev/stripe/complete`). (Real Stripe + webhook ⬜.)
 - ✅ **M6b Public iframe** — public event detail + anonymous register/checkout (user_id null) + minimal widget. (Rate limiting ⬜.)
-- 🟡 **M7 Offers/partners** — partner profile + **dashboard** (create/publish events) + **invitation onboarding** (ADR-041) + admin shows members + **offer CRUD** (model/migration + partner create/publish, ADR-046). (Member listing/redemption/broadcast ⬜.)
+- ✅ **M7 Offers/partners** — partner profile + dashboard + invitation onboarding (ADR-041) + admin members + **offers** (CRUD ADR-046, member listing, redemption ADR-027, partner usage counter, **back-office broadcast** ADR-026).
 - ⬜ **M8 Matching**, **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
 - **Object storage**: MinIO (ADR-039) + presigned uploads endpoint; image-attach UI ⬜.
 - **Frontend data layer (ADR-044)**: TanStack Query câblé ; `/app` + check-in migrés. 🟡 Reste à migrer (incrémental) : `partner`, `admin`, `public-event`, `partner-accept`, `checkin-scan` — `apiFetch` marche en attendant.
@@ -135,7 +135,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - ✅ Implement offer listing (GET /offers member-scoped + /app section via Query hook)
 - ✅ Implement offer redemption (POST /offers/{id}/redeem, idempotent, optional rating ADR-027)
 - ✅ Add offer usage metrics (redemption_count + offer_redeemed analytics/log)
-- ⬜ Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)
+- ✅ Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)
 
 ## Milestone 8 - Social matching and moderation
 
