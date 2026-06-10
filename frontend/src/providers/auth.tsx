@@ -1,25 +1,72 @@
 import * as React from "react";
 
-// Stub auth context. Real auth = Supabase session + JWT (J2 backend already issues a
-// dev JWT). Roles drive which surfaces a user may see in the UI; the server is the
-// source of truth for access (ADR-014/037).
-export type Role = "anonymous" | "user" | "partner_admin" | "admin" | "super_admin";
+import { authClient } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
+
+// Real auth = self-hosted GoTrue session (ADR-039). After login we call POST /auth/sync,
+// which provisions the local user and returns the authoritative roles. The server remains
+// the source of truth for access (ADR-014/037); these roles only drive UI gating.
+export type Role = "anonymous" | "user" | "partner_admin" | "partner_member" | "admin" | "super_admin";
+
+interface SyncResponse {
+  roles: string[];
+}
 
 export interface AuthState {
   roles: Role[];
+  loading: boolean;
   hasRole: (role: Role) => boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Stub: a logged-out visitor. Wired to the real session in a later increment.
+  const [roles, setRoles] = React.useState<Role[]>(["anonymous"]);
+  const [loading, setLoading] = React.useState(true);
+
+  const sync = React.useCallback(async () => {
+    try {
+      const me = await apiFetch<SyncResponse>("/auth/sync", { method: "POST" });
+      setRoles((me.roles as Role[]) ?? ["user"]);
+    } catch {
+      setRoles(["anonymous"]);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    authClient.getSession().then(async ({ data }) => {
+      if (!active) return;
+      if (data.session) await sync();
+      setLoading(false);
+    });
+    const { data: sub } = authClient.onAuthStateChange((_event, session) => {
+      if (session) void sync();
+      else setRoles(["anonymous"]);
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [sync]);
+
   const value = React.useMemo<AuthState>(
     () => ({
-      roles: ["anonymous"],
-      hasRole: (role) => role === "anonymous",
+      roles,
+      loading,
+      hasRole: (role) => roles.includes(role),
+      signIn: async (email, password) => {
+        const { error } = await authClient.signInWithPassword({ email, password });
+        return { error: error?.message ?? null };
+      },
+      signOut: async () => {
+        await authClient.signOut();
+        setRoles(["anonymous"]);
+      },
     }),
-    [],
+    [roles, loading],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

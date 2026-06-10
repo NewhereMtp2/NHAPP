@@ -1,5 +1,8 @@
 // Thin fetch wrapper. Sends the API version header (ADR-034) and surfaces RFC 9457
 // Problem Details uniformly (ADR-035) so the UI can render errors behind one boundary.
+// Attaches the GoTrue session bearer token when present (ADR-039).
+
+import { currentAccessToken } from "@/lib/auth-client";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 const API_VERSION = import.meta.env.VITE_API_VERSION ?? "1";
@@ -25,6 +28,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   headers.set("X-API-Version", API_VERSION);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  if (!headers.has("Authorization")) {
+    const token = await currentAccessToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
   const resp = await fetch(`${API_BASE}${path}`, { ...init, headers });
