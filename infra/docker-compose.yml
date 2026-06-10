@@ -34,7 +34,7 @@ services:
   # Self-hosted identity (ADR-039). GoTrue owns the `auth` schema in our own Postgres;
   # no Supabase subscription. Signs JWTs HS256 with GOTRUE_JWT_SECRET (FastAPI verifies).
   auth:
-    image: supabase/gotrue:v2.151.0
+    image: supabase/auth:v2.177.0
     container_name: newhere-auth
     depends_on:
       postgres:
