@@ -18,9 +18,21 @@ export interface EventSummary {
   id: string;
   slug: string;
   title: string;
+  status: string;
   is_free: boolean;
   price_cents: number | null;
   next_occurrence_start: string | null;
+}
+export interface PartnerCtx {
+  id: string;
+  name: string;
+  city_id: string;
+  organization_id: string;
+  role: string;
+}
+export interface Category {
+  slug: string;
+  label: string;
 }
 export interface OfferSummary {
   id: string;
@@ -87,6 +99,9 @@ export const qk = {
   me: ["me"] as const,
   events: ["events"] as const,
   offers: ["offers"] as const,
+  categories: ["categories"] as const,
+  partnerContext: ["partner", "context"] as const,
+  partnerEvents: ["partner", "events"] as const,
   partnerOffers: ["partner", "offers"] as const,
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
@@ -205,6 +220,46 @@ export interface OfferCreateInput {
   starts_at?: string | null;
   ends_at?: string | null;
   status: "draft" | "published";
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: qk.categories,
+    queryFn: () => apiFetch<Category[]>("/categories"),
+  });
+}
+
+export function usePartnerContext() {
+  return useQuery({
+    queryKey: qk.partnerContext,
+    queryFn: () => apiFetch<PartnerCtx[]>("/partner/context"),
+  });
+}
+
+export function usePartnerEvents(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.partnerEvents,
+    queryFn: () => apiFetch<EventSummary[]>("/partner/events"),
+    enabled,
+  });
+}
+
+export function useCreateEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiFetch("/events", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerEvents }),
+  });
+}
+
+export function useSetEventStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" }) =>
+      apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerEvents }),
+  });
 }
 
 export function usePartnerOffers(enabled: boolean) {
