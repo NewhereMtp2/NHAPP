@@ -904,3 +904,35 @@ Consequences:
   stays deferred (ADR-017); offers are a gated, members-only surface for now.
 - Multilingual offer content (ADR-022) reuses `content_translations` keyed `entity_type='offer'`;
   translation-on-publish is wired later (the `source_locale` column is already carried).
+
+## ADR-047: Post-event matching foundation — participants materialized at check-in, opt-in gated
+
+Decision: Matching (ADR-024) is built incrementally. The first slice materializes the **participant
+graph** and the **match list**, without intents/matches yet. When a registration is marked
+`attended` (QR self check-in or organizer manual attendance), `matching.sync_participant_on_attendance`
+upserts an `event_participants` row (the canonical per-occurrence identity unifying accounts and
+anonymous holders, ADR-024); flipping back to `no_show` removes it. `is_matchable` carries the
+registration's `match_opt_in`. The account `register` endpoint now accepts an optional
+`match_opt_in` (default false) so members can opt in (and toggle it on a re-register); the public
+iframe flow already collected it (ADR-017). `GET /occurrences/{id}/participants` returns the *other*
+matchable participants, and **only to a caller who is themselves a matchable participant** of that
+occurrence — you must have attended and opted in to see the room. Typed code `not_a_participant`
+(403). Intents (`POST /match-intents`), the `matches`/`match_intents` tables, reciprocity and the
+anonymous match-only magic link are the **next** slice.
+
+Rationale:
+
+- Tying participant creation to the `attended` transition (not registration) makes "matching is
+  attendance-based" a data invariant, and reuses the two existing check-in paths with one helper.
+- Gating the list view behind matchable participation keeps it private to opted-in attendees of the
+  same occurrence — the minimal correct privacy rule before blocking/reporting exists.
+- Carrying `match_opt_in` onto `event_participants.is_matchable` keeps the opt-in single-sourced on
+  the registration while letting the matching queries stay simple and occurrence-local.
+
+Consequences:
+
+- New `app/services/matching.py`; `event_participants` is now populated (it existed but was inert).
+  `register_account` gained a `match_opt_in` parameter; `RegisterRequest` body added.
+- Next slices: `match_intents` + `matches` tables, reciprocal intent → match + localized notify
+  (ADR-026 notification layer), event ratings on `event_participants` (ADR-027), anonymous
+  match-only token (ADR-024). Browser/UI for the match list follows.

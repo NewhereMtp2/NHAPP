@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.db.session import get_db
-from app.schemas.registration import CheckInRequest, MyRegistration, RegistrationResponse
+from app.schemas.participant import ParticipantResponse
+from app.schemas.registration import (
+    CheckInRequest,
+    MyRegistration,
+    RegisterRequest,
+    RegistrationResponse,
+)
+from app.services.matching import list_participants
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -33,12 +40,24 @@ def my_registrations(
 @router.post("/occurrences/{occurrence_id}/register", response_model=RegistrationResponse)
 def register(
     occurrence_id: uuid.UUID,
+    body: RegisterRequest | None = None,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RegistrationResponse:
-    reg = register_account(db, current_user, occurrence_id)
+    opt_in = body.match_opt_in if body is not None else None
+    reg = register_account(db, current_user, occurrence_id, match_opt_in=opt_in)
     track("occurrence_registered", {"occurrence_id": str(occurrence_id)})
     return RegistrationResponse.model_validate(reg, from_attributes=True)
+
+
+@router.get("/occurrences/{occurrence_id}/participants", response_model=list[ParticipantResponse])
+def participants(
+    occurrence_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ParticipantResponse]:
+    rows = list_participants(db, current_user, occurrence_id)
+    return [ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in rows]
 
 
 @router.post(

@@ -14,6 +14,7 @@ from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.services.capacity import is_sold_out
+from app.services.matching import sync_participant_on_attendance
 
 logger = get_logger("app.registration")
 
@@ -67,7 +68,11 @@ def list_user_registrations(db: Session, user_id: uuid.UUID) -> list[dict]:
 
 
 def register_account(
-    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    *,
+    match_opt_in: bool | None = None,
 ) -> EventRegistration:
     occ, event = _load_occurrence(db, occurrence_id)
     _assert_visible(current_user, event)
@@ -83,6 +88,9 @@ def register_account(
         )
     ).scalar_one_or_none()
     if existing is not None and existing.status == "registered":
+        if match_opt_in is not None and existing.match_opt_in != match_opt_in:
+            existing.match_opt_in = match_opt_in  # let the user toggle their matching opt-in
+            db.flush()
         return existing  # idempotent
 
     if is_sold_out(db, occ):
@@ -91,6 +99,8 @@ def register_account(
     if existing is not None:  # re-activate a cancelled registration
         existing.status = "registered"
         existing.attendance_status = "registered"
+        if match_opt_in is not None:
+            existing.match_opt_in = match_opt_in
         db.flush()
         return existing
 
@@ -99,6 +109,7 @@ def register_account(
         user_id=current_user.id,
         email=current_user.email,
         holder_name=current_user.display_name,
+        match_opt_in=bool(match_opt_in),
         status="registered",
         attendance_status="registered",
     )
@@ -159,6 +170,7 @@ def self_check_in(
     reg.checkin_method = "qr"
     reg.checked_in_at = datetime.now(UTC)
     db.flush()
+    sync_participant_on_attendance(db, reg)
     logger.info(
         "checked_in",
         extra={

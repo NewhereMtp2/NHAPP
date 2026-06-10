@@ -21,6 +21,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     # 403 — authorization
     "forbidden": (403, "Forbidden", "You do not have access to this resource."),
     "invite_email_mismatch": (403, "Forbidden", "This invitation is for another email."),
+    "not_a_participant": (403, "Forbidden", "Join by attending and opting in to matching."),
     # 404 — not found (split per resource)
     "not_found": (404, "Not Found", "Not found."),
     "event_not_found": (404, "Not Found", "Event not found."),

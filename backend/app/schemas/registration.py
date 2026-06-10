@@ -25,5 +25,9 @@ class MyRegistration(BaseModel):
     attendance_status: str
 
 
+class RegisterRequest(BaseModel):
+    match_opt_in: bool = False  # opt into post-event matching (ADR-024)
+
+
 class CheckInRequest(BaseModel):
     checkin_code: str

@@ -14,7 +14,8 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - 🟡 **M6 Payments** — subscription checkout + access gate (402) + member discount + promo stacking + ticket checkout, all **Stripe-stub** (`/dev/stripe/complete`). (Real Stripe + webhook ⬜.)
 - ✅ **M6b Public iframe** — public event detail + anonymous register/checkout (user_id null) + minimal widget. (Rate limiting ⬜.)
 - ✅ **M7 Offers/partners** — partner profile + dashboard + invitation onboarding (ADR-041) + admin members + **offers** (CRUD ADR-046, member listing, redemption ADR-027, partner usage counter, **back-office broadcast** ADR-026).
-- ⬜ **M8 Matching**, **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
+- 🟡 **M8 Matching** — `event_participants` populated at check-in (QR + manual) + opt-in carried + **post-event participant list** (`GET /occurrences/{id}/participants`, matchable-only, privacy-gated, ADR-047). (Match intents/reciprocity/notify, anonymous magic-link, block/report ⬜.)
+- ⬜ **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
 - **Object storage**: MinIO (ADR-039) + presigned uploads endpoint; image-attach UI ⬜.
 - ✅ **Frontend data layer (ADR-044)**: TanStack Query câblé sur **toutes** les surfaces (`/app`, check-in, `partner`, `admin`, `public-event`, `partner-accept`, `checkin-scan`). Restent en `apiFetch` brut uniquement les commandes non-cacheables / loaders RR (cf. ADR-044 consequences).
 
@@ -139,11 +140,11 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 
 ## Milestone 8 - Social matching and moderation
 
-- Build event_participants on check-in (accounts + anonymous, ADR-024)
-- Implement participant visibility / matchable privacy
-- Implement post-event match list + typed match intents
-- Reciprocal match detection + WhatsApp/email notification (localized)
-- Anonymous match-only access via magic-link token (scoped, no subscription gate)
+- ✅ Build event_participants on check-in (account paths; QR + manual; ADR-024/047)
+- ✅ Implement participant visibility / matchable privacy (GET /occurrences/{id}/participants, opt-in gated)
+- ⬜ Implement post-event match list + typed match intents (POST /match-intents, matches/match_intents tables)
+- ⬜ Reciprocal match detection + WhatsApp/email notification (localized)
+- ⬜ Anonymous match-only access via magic-link token (scoped, no subscription gate); anonymous participant population at ticket check-in
 - Implement block user
 - Implement report user
 - Add admin moderation queue

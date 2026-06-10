@@ -23,6 +23,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
+from app.services.matching import sync_participant_on_attendance
 from app.services.partner import managed_partner_ids
 
 logger = get_logger("app.checkin")
@@ -136,6 +137,7 @@ def mark_attendance(
     reg.checkin_method = "manual"
     reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
     db.flush()
+    sync_participant_on_attendance(db, reg)
     logger.info(
         "attendance_marked",
         extra={
