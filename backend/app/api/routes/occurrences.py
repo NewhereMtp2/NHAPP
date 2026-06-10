@@ -1,4 +1,5 @@
-"""Occurrence-scoped actions: register, cancel, self check-in, admin attendance."""
+"""Occurrence-scoped attendee actions: register, cancel, self check-in.
+(Organizer manage/manual attendance live in routes/checkin.py.)"""
 
 from __future__ import annotations
 
@@ -9,16 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
-from app.core.authz import require_roles
 from app.db.session import get_db
-from app.schemas.registration import (
-    AttendanceRequest,
-    CheckInRequest,
-    MyRegistration,
-    RegistrationResponse,
-)
+from app.schemas.registration import CheckInRequest, MyRegistration, RegistrationResponse
 from app.services.registration import (
-    admin_mark_attendance,
     cancel_registration,
     list_user_registrations,
     register_account,
@@ -26,8 +20,6 @@ from app.services.registration import (
 )
 
 router = APIRouter(tags=["occurrences"])
-
-_EDITOR_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
 
 
 @router.get("/me/registrations", response_model=list[MyRegistration])
@@ -70,15 +62,4 @@ def check_in(
 ) -> RegistrationResponse:
     reg = self_check_in(db, current_user, occurrence_id, body.checkin_code)
     track("occurrence_checked_in", {"occurrence_id": str(occurrence_id), "method": "qr"})
-    return RegistrationResponse.model_validate(reg, from_attributes=True)
-
-
-@router.post("/admin/occurrences/{occurrence_id}/attendance", response_model=RegistrationResponse)
-def mark_attendance(
-    occurrence_id: uuid.UUID,
-    body: AttendanceRequest,
-    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
-    db: Session = Depends(get_db),
-) -> RegistrationResponse:
-    reg = admin_mark_attendance(db, current_user, occurrence_id, body.registration_id, body.status)
     return RegistrationResponse.model_validate(reg, from_attributes=True)

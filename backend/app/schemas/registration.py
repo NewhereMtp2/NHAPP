@@ -27,8 +27,3 @@ class MyRegistration(BaseModel):
 
 class CheckInRequest(BaseModel):
     checkin_code: str
-
-
-class AttendanceRequest(BaseModel):
-    registration_id: uuid.UUID
-    status: str  # 'attended' | 'no_show'

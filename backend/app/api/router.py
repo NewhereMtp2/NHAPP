@@ -10,6 +10,7 @@ from app.api.routes import (
     auth,
     billing,
     categories,
+    checkin,
     events,
     health,
     internal,
@@ -38,6 +39,7 @@ api_router.include_router(admin_scraped.router)
 api_router.include_router(admin_partners.router)
 api_router.include_router(partner.router)
 api_router.include_router(invitations.router)
+api_router.include_router(checkin.router)
 
 # Gated app surfaces — require an active subscription (staff/partner bypass in the dep).
 _gated = [Depends(require_subscription)]

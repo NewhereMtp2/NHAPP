@@ -141,24 +141,3 @@ def self_check_in(
     reg.checked_in_at = datetime.now(UTC)
     db.flush()
     return reg
-
-
-def admin_mark_attendance(
-    db: Session,
-    current_user: CurrentUser,
-    occurrence_id: uuid.UUID,
-    registration_id: uuid.UUID,
-    status: str,
-) -> EventRegistration:
-    if status not in ("attended", "no_show"):
-        raise ProblemException(422, "invalid_status", "Unprocessable Entity", "Bad status.")
-    occ, event = _load_occurrence(db, occurrence_id)
-    _assert_visible(current_user, event)
-    reg = db.get(EventRegistration, registration_id)
-    if reg is None or reg.occurrence_id != occurrence_id:
-        raise ProblemException(404, "not_found", "Not Found", "Registration not found.")
-    reg.attendance_status = status
-    reg.checkin_method = "manual"
-    reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
-    db.flush()
-    return reg

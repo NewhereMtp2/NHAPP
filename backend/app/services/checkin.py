@@ -1,0 +1,119 @@
+"""Check-in: per-occurrence QR (self check-in) + organizer/admin manual attendance (ADR-023).
+
+Manual attendance and the manage view are restricted to the **event owner** (a member of the
+event's partner org) or a NewHere admin (city-scoped). The QR encodes a deep link that an
+attendee opens to self-check-in via POST /occurrences/{id}/check-in.
+"""
+
+from __future__ import annotations
+
+import base64
+import uuid
+from datetime import UTC, datetime
+from io import BytesIO
+
+import qrcode
+import qrcode.image.svg
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.config import get_settings
+from app.core.problem import ProblemException
+from app.models.event import Event, EventOccurrence
+from app.models.registration import EventRegistration
+from app.services.partner import managed_partner_ids
+
+_ADMIN_ROLES = ("admin", "super_admin")
+
+
+def _qr_data_url(data: str) -> str:
+    img = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage)
+    buf = BytesIO()
+    img.save(buf)
+    return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
+    occ = db.get(EventOccurrence, occurrence_id)
+    if occ is None:
+        raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
+    event = db.get(Event, occ.event_id)
+    assert event is not None
+    return occ, event
+
+
+def assert_can_manage(db: Session, current_user: CurrentUser, event: Event) -> None:
+    """Owner (partner member) or NewHere admin (city-scoped) only."""
+    if current_user.has_role(*_ADMIN_ROLES):
+        if (
+            not current_user.can_access_all_cities
+            and event.city_id not in current_user.allowed_city_ids
+        ):
+            raise ProblemException(403, "forbidden", "Forbidden", "Another city's event.")
+        return
+    if (
+        current_user.has_role("partner_admin", "partner_member")
+        and event.partner_id is not None
+        and event.partner_id in managed_partner_ids(db, current_user.id)
+    ):
+        return
+    raise ProblemException(403, "forbidden", "Forbidden", "You cannot manage this occurrence.")
+
+
+def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID) -> dict:
+    occ, event = _load(db, occurrence_id)
+    assert_can_manage(db, current_user, event)
+
+    regs = list(
+        db.execute(
+            select(EventRegistration)
+            .where(
+                EventRegistration.occurrence_id == occurrence_id,
+                EventRegistration.status == "registered",
+            )
+            .order_by(EventRegistration.created_at)
+        ).scalars()
+    )
+    checkin_url = f"{get_settings().app_url}/checkin?occ={occ.id}&code={occ.checkin_code}"
+    return {
+        "occurrence_id": occ.id,
+        "event_title": event.title,
+        "start_at": occ.start_at,
+        "checkin_code": occ.checkin_code,
+        "checkin_url": checkin_url,
+        "qr_svg": _qr_data_url(checkin_url),
+        "registered_count": len(regs),
+        "attended_count": sum(1 for r in regs if r.attendance_status == "attended"),
+        "attendees": [
+            {
+                "registration_id": r.id,
+                "name": r.holder_name,
+                "email": r.email,
+                "attendance_status": r.attendance_status,
+                "checked_in_at": r.checked_in_at,
+            }
+            for r in regs
+        ],
+    }
+
+
+def mark_attendance(
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    status: str,
+) -> EventRegistration:
+    if status not in ("attended", "no_show"):
+        raise ProblemException(422, "invalid_status", "Unprocessable Entity", "Bad status.")
+    _occ, event = _load(db, occurrence_id)
+    assert_can_manage(db, current_user, event)
+    reg = db.get(EventRegistration, registration_id)
+    if reg is None or reg.occurrence_id != occurrence_id:
+        raise ProblemException(404, "not_found", "Not Found", "Registration not found.")
+    reg.attendance_status = status
+    reg.checkin_method = "manual"
+    reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
+    db.flush()
+    return reg

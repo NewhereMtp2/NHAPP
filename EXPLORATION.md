@@ -127,6 +127,13 @@ curl -s -XPOST "localhost:8000/occurrences/$OCC/register" -H "$H"        # -> st
   ```
   → email **HTML MJML** dans Mailpit. Un canal `whatsapp` arriverait préfixé `[whatsapp]`.
 
+## 1quinquies. Check-in (QR + manuel)
+1. Côté **partenaire** (`/partner`) ou **admin** : bouton **Check-in** sur un événement →
+   page `/occurrence/{id}/checkin` : **QR** à afficher à l'entrée + liste des inscrits avec
+   **Présent / Absent** (marquage manuel, réservé au propriétaire du partenaire ou à un admin).
+2. Côté **participant** : scanner le QR (ou ouvrir le lien `…/checkin?occ=…&code=…`) en étant
+   connecté → check-in automatique (méthode `qr`). Il faut être inscrit à l'occurrence.
+
 ## Limites connues (à date)
 - Écrans `/app` `/partner` `/admin` = placeholders (pas encore de parcours cliquable complet).
 - Exploration **admin** (file de modération scraping, etc.) : l'utilisateur GoTrue n'est pas admin.

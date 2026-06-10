@@ -7,6 +7,8 @@ export default [
   index("routes/home.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
+  route("checkin", "routes/checkin-scan.tsx"),
+  route("occurrence/:occurrenceId/checkin", "routes/checkin-manage.tsx"),
   route("public/events/:slug", "routes/public-event.tsx"),
   route("partner/accept", "routes/partner-accept.tsx"),
   route("app/*", "routes/app.tsx"),

@@ -157,7 +157,7 @@ def test_admin_manual_attendance(client, db, make_city, make_user, grant_role, a
     reg = client.post(f"/occurrences/{occ_id}/register", headers=auth_headers(user)).json()
 
     resp = client.post(
-        f"/admin/occurrences/{occ_id}/attendance",
+        f"/occurrences/{occ_id}/attendance",
         headers=auth_headers(admin),
         json={"registration_id": reg["id"], "status": "attended"},
     )

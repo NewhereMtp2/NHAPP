@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ export default function PartnerSurface() {
 
 function PartnerDashboard() {
   const { signOut } = useAuth();
+  const navigate = useNavigate();
   const [partner, setPartner] = useState<PartnerCtx | null>(null);
   const [noPartner, setNoPartner] = useState(false);
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -106,6 +107,20 @@ function PartnerDashboard() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur");
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openCheckin(slug: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const detail = await apiFetch<{ occurrences: { id: string }[] }>(`/events/${slug}`);
+      const occ = detail.occurrences[0];
+      if (!occ) throw new Error("Aucune date disponible");
+      navigate(`/occurrence/${occ.id}/checkin`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur");
       setBusy(false);
     }
   }
@@ -243,9 +258,24 @@ function PartnerDashboard() {
                       )}
                     </div>
                   </div>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void toggleStatus(e)}>
-                    {e.status === "published" ? "Dépublier" : "Publier"}
-                  </Button>
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void openCheckin(e.slug)}
+                    >
+                      Check-in
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void toggleStatus(e)}
+                    >
+                      {e.status === "published" ? "Dépublier" : "Publier"}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </section>
