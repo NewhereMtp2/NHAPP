@@ -15,6 +15,7 @@ class OfferSummary(BaseModel):
     status: str
     starts_at: datetime | None
     ends_at: datetime | None
+    redeemed_by_me: bool = False
 
 
 class OfferDetail(BaseModel):

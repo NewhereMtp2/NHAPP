@@ -120,6 +120,62 @@ def update_offer(
     return offer
 
 
+def redeem_offer(
+    db: Session,
+    current_user: CurrentUser,
+    offer_id: uuid.UUID,
+    *,
+    rating: int | None = None,
+    comment: str | None = None,
+) -> OfferRedemption:
+    """Mark a published offer as used by the current user. Idempotent on (offer_id, user_id):
+    re-redeeming returns the existing row; an optional 1-5 rating/comment (ADR-027) can be
+    attached on the first or a later call."""
+    offer = db.get(Offer, offer_id)
+    visible = offer is not None and (
+        current_user.can_access_all_cities or offer.city_id in current_user.allowed_city_ids
+    )
+    if offer is None or not visible or offer.status != "published":
+        raise problem("offer_not_found")
+
+    existing = db.execute(
+        select(OfferRedemption).where(
+            OfferRedemption.offer_id == offer_id,
+            OfferRedemption.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        if rating is not None:
+            existing.rating = rating
+        if comment is not None:
+            existing.comment = comment
+        db.flush()
+        return existing
+
+    redemption = OfferRedemption(
+        offer_id=offer_id,
+        user_id=current_user.id,
+        status="redeemed",
+        redeemed_at=datetime.now(UTC),
+        rating=rating,
+        comment=comment,
+    )
+    db.add(redemption)
+    db.flush()
+    logger.info(
+        "offer_redeemed",
+        extra={
+            "extra_fields": {
+                "offer_id": str(offer_id),
+                "user_id": str(current_user.id),
+                "partner_id": str(offer.partner_id),
+                "redemption_id": str(redemption.id),
+            }
+        },
+    )
+    return redemption
+
+
 # ---- read models -----------------------------------------------------------
 
 
@@ -178,7 +234,23 @@ def list_partner_offers(db: Session, user_id: uuid.UUID) -> list[Offer]:
     )
 
 
-def build_summary(offer: Offer) -> OfferSummary:
+def redeemed_offer_ids(
+    db: Session, user_id: uuid.UUID, offer_ids: list[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of the given offers the user has already redeemed (single query, for listings)."""
+    if not offer_ids:
+        return set()
+    return set(
+        db.execute(
+            select(OfferRedemption.offer_id).where(
+                OfferRedemption.user_id == user_id,
+                OfferRedemption.offer_id.in_(offer_ids),
+            )
+        ).scalars()
+    )
+
+
+def build_summary(offer: Offer, *, redeemed: bool = False) -> OfferSummary:
     return OfferSummary(
         id=offer.id,
         partner_id=offer.partner_id,
@@ -188,6 +260,7 @@ def build_summary(offer: Offer) -> OfferSummary:
         status=offer.status,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
+        redeemed_by_me=redeemed,
     )
 
 

@@ -14,8 +14,23 @@ from app.core.authz import require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.offer import Offer
-from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
-from app.services.offers import build_detail, build_summary, create_offer, list_offers, update_offer
+from app.schemas.offer import (
+    OfferCreate,
+    OfferDetail,
+    OfferRedeemRequest,
+    OfferRedemptionResponse,
+    OfferSummary,
+    OfferUpdate,
+)
+from app.services.offers import (
+    build_detail,
+    build_summary,
+    create_offer,
+    list_offers,
+    redeem_offer,
+    redeemed_offer_ids,
+    update_offer,
+)
 
 router = APIRouter(tags=["offers"])
 
@@ -31,7 +46,8 @@ def list_offers_route(
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[OfferSummary]:
     offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
-    return [build_summary(o) for o in offers]
+    redeemed = redeemed_offer_ids(db, current_user.id, [o.id for o in offers])
+    return [build_summary(o, redeemed=o.id in redeemed) for o in offers]
 
 
 @router.get("/offers/{offer_id}", response_model=OfferDetail)
@@ -70,3 +86,22 @@ def patch_offer(
 ) -> OfferDetail:
     offer = update_offer(db, current_user, offer_id, body)
     return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.post("/offers/{offer_id}/redeem", response_model=OfferRedemptionResponse)
+def redeem_offer_route(
+    offer_id: uuid.UUID,
+    body: OfferRedeemRequest | None = None,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OfferRedemptionResponse:
+    body = body or OfferRedeemRequest()
+    redemption = redeem_offer(db, current_user, offer_id, rating=body.rating, comment=body.comment)
+    track("offer_redeemed", {"offer_id": str(offer_id)})
+    return OfferRedemptionResponse(
+        offer_id=offer_id,
+        status=redemption.status,
+        redeemed_at=redemption.redeemed_at,
+        rating=redemption.rating,
+        comment=redemption.comment,
+    )

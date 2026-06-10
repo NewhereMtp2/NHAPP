@@ -133,8 +133,8 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - ✅ Implement partner dashboard
 - ✅ Implement offer creation (model + migration + partner CRUD, ADR-046)
 - ✅ Implement offer listing (GET /offers member-scoped + /app section via Query hook)
-- ⬜ Implement offer redemption
-- ⬜ Add offer usage metrics
+- ✅ Implement offer redemption (POST /offers/{id}/redeem, idempotent, optional rating ADR-027)
+- ✅ Add offer usage metrics (redemption_count + offer_redeemed analytics/log)
 - ⬜ Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)
 
 ## Milestone 8 - Social matching and moderation

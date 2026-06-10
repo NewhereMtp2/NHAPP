@@ -12,6 +12,7 @@ import {
   useMyRegistrations,
   useOffers,
   useRecommendations,
+  useRedeemOffer,
   useRegisterToEvent,
   useSubscribe,
   useUpdateProfile,
@@ -48,7 +49,9 @@ function Dashboard() {
   const subscribe = useSubscribe();
   const updateProfile = useUpdateProfile();
   const register = useRegisterToEvent();
-  const busy = subscribe.isPending || updateProfile.isPending || register.isPending;
+  const redeem = useRedeemOffer();
+  const busy =
+    subscribe.isPending || updateProfile.isPending || register.isPending || redeem.isPending;
 
   const registeredEventIds = useMemo(
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
@@ -65,6 +68,7 @@ function Dashboard() {
     subscribe.error ??
     updateProfile.error ??
     register.error ??
+    redeem.error ??
     null;
   const error = firstError ? errorMessage(firstError) : null;
 
@@ -82,6 +86,10 @@ function Dashboard() {
   function doRegister(ev: EventSummary) {
     setMsg(null);
     register.mutate(ev.slug, { onSuccess: () => setMsg(`Inscription confirmée : ${ev.title}.`) });
+  }
+  function doRedeem(id: string, title: string) {
+    setMsg(null);
+    redeem.mutate(id, { onSuccess: () => setMsg(`Offre utilisée : ${title}.`) });
   }
 
   return (
@@ -188,6 +196,20 @@ function Dashboard() {
                     {o.ends_at ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}` : ""}
                   </div>
                 </div>
+                {o.redeemed_by_me ? (
+                  <Button size="sm" variant="secondary" disabled>
+                    Utilisée ✓
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => doRedeem(o.id, o.title)}
+                  >
+                    Marquer utilisée
+                  </Button>
+                )}
               </div>
             ))}
           </section>

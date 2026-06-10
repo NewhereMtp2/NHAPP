@@ -31,6 +31,7 @@ export interface OfferSummary {
   status: string;
   starts_at: string | null;
   ends_at: string | null;
+  redeemed_by_me: boolean;
 }
 export interface MyRegistration {
   occurrence_id: string;
@@ -174,6 +175,15 @@ export function useRegisterToEvent() {
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+  });
+}
+
+export function useRedeemOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (offerId: string) =>
+      apiFetch(`/offers/${offerId}/redeem`, { method: "POST" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
   });
 }
 

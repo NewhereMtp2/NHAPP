@@ -92,3 +92,53 @@ def test_story_member_sees_published_offers_only(db, actor, make_city, make_user
 
     # The draft detail is hidden from a plain member too.
     assert member.get(f"/offers/{draft['id']}").status_code == 404
+
+
+def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user, make_partner):
+    """En tant que membre, je marque une offre comme utilisée (idempotent), puis j'y attache une
+    note ; l'usage n'est compté qu'une fois."""
+    city = make_city()
+    owner = make_user("owner4@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    offer = (
+        actor(owner)
+        .post(
+            "/offers",
+            {"partner_id": str(partner.id), "title": "Dessert offert", "status": "published"},
+        )
+        .json()
+    )
+
+    member = actor(make_user("eater@newhere.io", city_id=city.id))
+
+    first = member.post(f"/offers/{offer['id']}/redeem")
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "redeemed"
+    assert first.json()["redeemed_at"] is not None
+
+    # Re-redeeming is idempotent and lets the member attach a rating (ADR-027).
+    again = member.post(f"/offers/{offer['id']}/redeem", {"rating": 5, "comment": "Top !"})
+    assert again.status_code == 200
+    assert again.json()["rating"] == 5
+
+    # Usage counted once; the member's own redemption is reflected in the detail.
+    detail = member.get(f"/offers/{offer['id']}").json()
+    assert detail["redemption_count"] == 1
+    assert detail["redeemed_by_me"] is True
+
+
+def test_story_member_cannot_redeem_unpublished_offer(
+    db, actor, make_city, make_user, make_partner
+):
+    """En tant que membre, je ne peux pas utiliser une offre non publiée."""
+    city = make_city()
+    owner = make_user("owner5@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    draft = (
+        actor(owner).post("/offers", {"partner_id": str(partner.id), "title": "Pas encore"}).json()
+    )
+
+    member = actor(make_user("hungry@newhere.io", city_id=city.id))
+    refused = member.post(f"/offers/{draft['id']}/redeem")
+    assert refused.status_code == 404
+    assert refused.json()["code"] == "offer_not_found"
