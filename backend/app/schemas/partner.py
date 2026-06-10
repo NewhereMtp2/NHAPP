@@ -23,3 +23,15 @@ class PartnerResponse(BaseModel):
     website_url: str | None
     logo_url: str | None
     status: str
+
+
+class PartnerContext(BaseModel):
+    """A partner the current user can manage (via organization membership)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    city_id: uuid.UUID
+    organization_id: uuid.UUID
+    role: str

@@ -51,6 +51,16 @@ URLs utiles : SPA http://localhost:5273 · API docs http://localhost:8000/docs �
    (file de modération des événements scrappés : Approuver / Rejeter).
    Pour remplir la file : ingère un fixture (cf §3 ci-dessous `POST /internal/scraped-events`).
 
+## 1ter. Espace partenaire
+1. Crée/identifie un compte via `/register` et connecte-toi une fois.
+2. Donne-lui le rôle partenaire (crée org + partner à Montpellier) :
+   ```bash
+   make dev-partner EMAIL=ton-email@example.com
+   ```
+3. Recharge → lien **Partenaire** dans l'en-tête de `/app`, ou va sur **/partner** :
+   créer un événement (catégories, date, récurrence, gratuit/payant, brouillon/publié),
+   puis **Publier/Dépublier** ; un event publié a un lien **page publique** et apparaît côté user.
+
 ## 2. API avec le token GoTrue (le cœur métier)
 Récupérer un token (même identifiants) :
 ```bash

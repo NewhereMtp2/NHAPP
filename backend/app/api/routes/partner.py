@@ -1,0 +1,45 @@
+"""Partner self-service portal (ADR-037). A partner_admin/member manages their own
+organization's events. Access is by role; event create/edit ownership is enforced in the
+event service (_check_partner)."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.authz import require_roles
+from app.db.session import get_db
+from app.schemas.event import EventSummary
+from app.schemas.partner import PartnerContext
+from app.services.events import build_summary
+from app.services.partner import list_partner_events, managed_partners
+
+router = APIRouter(tags=["partner"])
+
+_PARTNER_ROLES = ("partner_admin", "partner_member", "admin", "super_admin")
+
+
+@router.get("/partner/context", response_model=list[PartnerContext])
+def partner_context(
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[PartnerContext]:
+    return [
+        PartnerContext(
+            id=p.id,
+            name=p.name,
+            city_id=p.city_id,
+            organization_id=p.organization_id,
+            role=role,
+        )
+        for p, role in managed_partners(db, current_user.id)
+    ]
+
+
+@router.get("/partner/events", response_model=list[EventSummary])
+def partner_events(
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[EventSummary]:
+    return [build_summary(db, e) for e in list_partner_events(db, current_user.id)]

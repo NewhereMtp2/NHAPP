@@ -14,6 +14,7 @@ from app.api.routes import (
     internal,
     notifications,
     occurrences,
+    partner,
     partners,
     profile,
     public,
@@ -32,6 +33,7 @@ api_router.include_router(public.router)
 # Internal (own key) and admin review (own role guard) are not subscription-gated.
 api_router.include_router(internal.router)
 api_router.include_router(admin_scraped.router)
+api_router.include_router(partner.router)
 
 # Gated app surfaces — require an active subscription (staff/partner bypass in the dep).
 _gated = [Depends(require_subscription)]

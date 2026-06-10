@@ -3,7 +3,7 @@
 # stays in effect for the command that follows (no subshell).
 SHELL := bash
 .PHONY: up up-full down migrate seed storage-init dev-admin mail \
-	front front-install backend-test backend-lint frontend-test ci
+	dev-partner front front-install backend-test backend-lint frontend-test ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -23,6 +23,10 @@ storage-init:
 # Grant NewHere admin to a (logged-in once) GoTrue user: make dev-admin EMAIL=admin@newhere.io
 dev-admin:
 	cd backend && .venv/bin/python -m app.db.dev_grant $(EMAIL) super_admin
+
+# Make a (logged-in once) GoTrue user a partner_admin: make dev-partner EMAIL=partner@example.com
+dev-partner:
+	cd backend && .venv/bin/python -m app.db.dev_partner $(EMAIL)
 
 migrate:
 	cd backend && .venv/bin/alembic upgrade head

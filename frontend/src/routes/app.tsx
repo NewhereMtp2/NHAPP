@@ -147,6 +147,11 @@ function Dashboard() {
         <h1 className="text-xl font-bold">NewHere</h1>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground">{me?.email}</span>
+          {hasRole("partner_admin") || hasRole("partner_member") ? (
+            <Link to="/partner" className="text-primary underline-offset-4 hover:underline">
+              Partenaire
+            </Link>
+          ) : null}
           {hasRole("admin") || hasRole("super_admin") ? (
             <Link to="/admin" className="text-primary underline-offset-4 hover:underline">
               Admin
