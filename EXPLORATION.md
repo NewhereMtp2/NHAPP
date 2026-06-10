@@ -20,7 +20,9 @@ make migrate && make seed && make storage-init
 # Backend (port API par défaut 8000) :
 cd backend && .venv/bin/uvicorn app.main:app --reload
 # Frontend (port custom 5273) — autre terminal :
-cd frontend && (source ~/.nvm/nvm.sh && nvm use 20) && pnpm dev   # http://localhost:5273
+make front   # = source nvm + nvm use 20 + pnpm dev, in one shell → http://localhost:5273
+# (équivalent manuel, SANS parenthèses sinon nvm reste dans le sous-shell :
+#   cd frontend && source ~/.nvm/nvm.sh && nvm use 20 && pnpm dev )
 
 # Indexer les events publiés pour la reco :
 curl -s -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-internal-key'

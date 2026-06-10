@@ -17,7 +17,7 @@ make backend-test / make backend-lint
 make frontend-test    # (nécessite node20 via nvm)
 make ci          # = scripts/ci.sh (tout, secret-scan inclus)
 # Backend : cd backend && .venv/bin/uvicorn app.main:app --reload
-# Front   : cd frontend && (nvm use 20) && pnpm dev
+# Front   : make front   (= source nvm + nvm use 20 + pnpm dev en un seul shell, sans parenthèses)
 ```
 Users dev (mot de passe inutile en stub, `POST /dev/login {email}`): `user@`, `admin@` (super_admin), `partner@newhere.io` (partner_admin). Clé interne : `X-Internal-Key: dev-internal-key`.
 

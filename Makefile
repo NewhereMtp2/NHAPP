@@ -1,5 +1,9 @@
 # NewHere dev shortcuts. Backend uses the .venv in backend/; frontend needs Node 20 (nvm).
-.PHONY: up up-full down migrate seed storage-init dev-admin mail backend-test backend-lint frontend-test ci
+# Use bash (nvm.sh is bash/zsh only) and run each frontend recipe in ONE shell so `nvm use`
+# stays in effect for the command that follows (no subshell).
+SHELL := bash
+.PHONY: up up-full down migrate seed storage-init dev-admin mail \
+	front front-install backend-test backend-lint frontend-test ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -32,8 +36,14 @@ backend-test:
 backend-lint:
 	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy app
 
+front-install:
+	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm install
+
+front:
+	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm dev
+
 frontend-test:
-	cd frontend && pnpm test
+	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm test
 
 ci:
 	bash scripts/ci.sh
