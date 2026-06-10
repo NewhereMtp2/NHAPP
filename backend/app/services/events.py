@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence, Image
@@ -32,6 +33,8 @@ from app.services.occurrences import (
     generate_occurrence_starts,
     new_checkin_code,
 )
+
+logger = get_logger("app.events")
 
 
 def _slugify(title: str) -> str:
@@ -172,6 +175,18 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
             )
         )
     db.flush()
+    logger.info(
+        "event_created",
+        extra={
+            "extra_fields": {
+                "event_id": str(event.id),
+                "slug": event.slug,
+                "status": event.status,
+                "partner_id": str(event.partner_id) if event.partner_id else None,
+                "city_id": str(event.city_id),
+            }
+        },
+    )
     return event
 
 
@@ -214,6 +229,10 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
                 )
             )
     db.flush()
+    logger.info(
+        "event_updated",
+        extra={"extra_fields": {"event_id": str(event.id), "status": event.status}},
+    )
     return event
 
 

@@ -16,11 +16,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.invitation import PartnerInvitation
 from app.models.organization import OrganizationMember, Partner
 from app.models.user import User
 
+logger = get_logger("app.invitations")
 INVITE_TTL = timedelta(days=14)
 VALID_ROLES = ("partner_admin", "partner_member")
 
@@ -55,6 +57,17 @@ def create_invitation(
     )
     db.add(invite)
     db.flush()
+    logger.info(
+        "invitation_created",
+        extra={
+            "extra_fields": {
+                "partner_id": str(partner_id),
+                "role": role,
+                "bound_email": email,
+                "invitation_id": str(invite.id),
+            }
+        },
+    )
     return invite
 
 
@@ -125,4 +138,14 @@ def accept_invitation(db: Session, current_user: CurrentUser, token: str) -> Par
     if user is not None and user.city_id is None:
         user.city_id = partner.city_id
         db.flush()
+    logger.info(
+        "partner_onboarded",
+        extra={
+            "extra_fields": {
+                "user_id": str(current_user.id),
+                "partner_id": str(partner.id),
+                "role": invite.role,
+            }
+        },
+    )
     return partner

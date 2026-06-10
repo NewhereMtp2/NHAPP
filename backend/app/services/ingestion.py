@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.city import City
 from app.models.event import Event
@@ -21,6 +22,7 @@ from app.schemas.event import EventCreate
 from app.schemas.ingestion import NormalizedCandidate
 from app.services.events import create_event
 
+logger = get_logger("app.ingestion")
 TARGET_LOCALES = ("fr", "en", "es")
 
 
@@ -62,6 +64,12 @@ def ingest_candidates(
         db.add(row)
         rows.append(row)
     db.flush()
+    logger.info(
+        "candidates_ingested",
+        extra={
+            "extra_fields": {"source_id": str(source_id) if source_id else None, "count": len(rows)}
+        },
+    )
     return rows
 
 
@@ -146,6 +154,10 @@ def approve_scraped_event(db: Session, current_user: CurrentUser, scraped_id: uu
         {"title": event.title, "description": event.description or ""},
         event.source_locale,
     )
+    logger.info(
+        "scraped_event_approved",
+        extra={"extra_fields": {"scraped_id": str(scraped_id), "event_id": str(event.id)}},
+    )
     return event
 
 
@@ -159,4 +171,5 @@ def reject_scraped_event(
     scraped.reviewed_at = datetime.now(UTC)
     scraped.reviewed_by = current_user.id
     db.flush()
+    logger.info("scraped_event_rejected", extra={"extra_fields": {"scraped_id": str(scraped_id)}})
     return scraped

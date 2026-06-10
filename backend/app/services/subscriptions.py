@@ -12,11 +12,13 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.subscription import Subscription
 from app.providers.payments import CheckoutSession, get_payment_provider
 from app.services.promo import record_redemption, validate_promo
 
+logger = get_logger("app.subscriptions")
 PLAN_DURATIONS = {"monthly": timedelta(days=30), "semiannual": timedelta(days=182)}
 
 
@@ -52,6 +54,12 @@ def create_subscription_checkout(
     if promo is not None:
         record_redemption(db, promo, user_id=user_id, subscription_id=sub.id)
     db.flush()
+    logger.info(
+        "subscription_checkout_created",
+        extra={
+            "extra_fields": {"user_id": str(user_id), "plan": plan, "subscription_id": str(sub.id)}
+        },
+    )
     return sub, session
 
 
@@ -67,4 +75,14 @@ def complete_subscription(
     sub.current_period_start = now
     sub.current_period_end = now + PLAN_DURATIONS[sub.plan]
     db.flush()
+    logger.info(
+        "subscription_activated",
+        extra={
+            "extra_fields": {
+                "user_id": str(sub.user_id),
+                "plan": sub.plan,
+                "subscription_id": str(sub.id),
+            }
+        },
+    )
     return sub

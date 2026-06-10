@@ -14,9 +14,12 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.notification import NotificationPreference
 from app.models.user import User, UserProfile
+
+logger = get_logger("app.identity")
 
 
 def provision_user(db: Session, claims: dict) -> User:
@@ -57,4 +60,8 @@ def provision_user(db: Session, claims: dict) -> User:
         .on_conflict_do_nothing(index_elements=["user_id"])
     )
     db.flush()
+    logger.info(
+        "user_provisioned",
+        extra={"extra_fields": {"user_id": str(user.id), "email": email}},
+    )
     return user

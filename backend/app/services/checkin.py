@@ -19,11 +19,13 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.services.partner import managed_partner_ids
 
+logger = get_logger("app.checkin")
 _ADMIN_ROLES = ("admin", "super_admin")
 
 
@@ -134,4 +136,15 @@ def mark_attendance(
     reg.checkin_method = "manual"
     reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
     db.flush()
+    logger.info(
+        "attendance_marked",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "registration_id": str(registration_id),
+                "status": status,
+                "by_user_id": str(current_user.id),
+            }
+        },
+    )
     return reg

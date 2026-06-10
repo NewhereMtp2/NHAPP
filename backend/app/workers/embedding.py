@@ -11,11 +11,14 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.models.category import Category
 from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.providers.embeddings import EMBEDDING_DIM, get_embedding_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
+
+logger = get_logger("app.embedding")
 
 
 def _event_text(db: Session, event: Event, slugs: list[str]) -> str:
@@ -94,4 +97,5 @@ def embed_published_events(db: Session, index: VectorIndex) -> int:
     events = db.execute(select(Event).where(Event.status == "published")).scalars().all()
     for event in events:
         embed_event(db, index, event)
+    logger.info("events_embedded", extra={"extra_fields": {"count": len(events)}})
     return len(events)

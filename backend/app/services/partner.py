@@ -13,11 +13,14 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.logging import get_logger
 from app.models.event import Event
 from app.models.invitation import PartnerInvitation
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.user import User
 from app.schemas.partner import PartnerCreate
+
+logger = get_logger("app.partner")
 
 
 def create_partner(db: Session, current_user: CurrentUser, body: PartnerCreate) -> Partner:
@@ -34,6 +37,16 @@ def create_partner(db: Session, current_user: CurrentUser, body: PartnerCreate) 
     )
     db.add(partner)
     db.flush()
+    logger.info(
+        "partner_created",
+        extra={
+            "extra_fields": {
+                "partner_id": str(partner.id),
+                "name": partner.name,
+                "city_id": str(partner.city_id),
+            }
+        },
+    )
     return partner
 
 

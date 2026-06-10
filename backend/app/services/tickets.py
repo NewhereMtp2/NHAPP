@@ -13,6 +13,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.payment import EventOrder, EventTicket
@@ -20,6 +21,8 @@ from app.providers.payments import CheckoutSession, get_payment_provider
 from app.services.capacity import is_sold_out
 from app.services.pricing import compute_ticket_amount
 from app.services.promo import record_redemption, validate_promo
+
+logger = get_logger("app.tickets")
 
 
 def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
@@ -88,6 +91,17 @@ def create_ticket_order(
     )
     db.add(order_meta)
     db.flush()
+    logger.info(
+        "ticket_order_created",
+        extra={
+            "extra_fields": {
+                "order_id": str(order.id),
+                "occurrence_id": str(occurrence_id),
+                "amount_cents": amount,
+                "user_id": str(user_id) if user_id else None,
+            }
+        },
+    )
     return order, session
 
 
@@ -103,4 +117,8 @@ def complete_order(db: Session, order_id: uuid.UUID) -> EventTicket:
     ticket.status = "paid"
     ticket.qr_code = f"tkt_{secrets.token_urlsafe(9)}"
     db.flush()
+    logger.info(
+        "ticket_issued",
+        extra={"extra_fields": {"order_id": str(order.id), "ticket_id": str(ticket.id)}},
+    )
     return ticket

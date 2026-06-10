@@ -9,11 +9,14 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.schemas.public import PublicEventDetail, PublicOccurrence
 from app.services.capacity import is_sold_out, seats_remaining
+
+logger = get_logger("app.public")
 
 
 def _load_published(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
@@ -97,4 +100,14 @@ def anonymous_register(
     )
     db.add(reg)
     db.flush()
+    logger.info(
+        "anonymous_registered",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "registration_id": str(reg.id),
+                "match_opt_in": match_opt_in,
+            }
+        },
+    )
     return reg

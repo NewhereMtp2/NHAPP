@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.models.notification import (
     Notification,
     NotificationDelivery,
@@ -21,6 +22,8 @@ from app.models.notification import (
 from app.models.user import User
 from app.providers.notifications import get_notification_provider
 from app.services.email_render import render_email
+
+logger = get_logger("app.notifications")
 
 _RECO_TITLE = {
     "fr": "Des événements pour vous",
@@ -99,6 +102,10 @@ def dispatch(db: Session, notification: Notification, user: User) -> Notificatio
 
     if not enabled:
         notification.status = "skipped"
+        logger.info(
+            "notification_skipped",
+            extra={"extra_fields": {"channel": channel, "type": notification.type}},
+        )
         return None  # opt-out respected: no delivery
 
     # Every email is generated via MJML (ADR-040); context = payload + the localized strings.
@@ -134,6 +141,17 @@ def dispatch(db: Session, notification: Notification, user: User) -> Notificatio
         notification.status = "sent"
         notification.sent_at = now
     db.flush()
+    logger.info(
+        "notification_dispatched",
+        extra={
+            "extra_fields": {
+                "channel": channel,
+                "type": notification.type,
+                "provider": result.provider,
+                "status": result.status,
+            }
+        },
+    )
     return delivery
 
 
@@ -163,4 +181,5 @@ def send_pending(db: Session) -> int:
         user = db.get(User, notif.user_id)
         if user is not None:
             dispatch(db, notif, user)
+    logger.info("notifications_send_pending", extra={"extra_fields": {"count": len(pending)}})
     return len(pending)

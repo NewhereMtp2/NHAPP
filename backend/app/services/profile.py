@@ -7,11 +7,14 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.user import User, UserProfile
 from app.schemas.profile import SUPPORTED_LOCALES, ProfileResponse, ProfileUpdate
+
+logger = get_logger("app.profile")
 
 
 def _ensure_profile(db: Session, user_id: uuid.UUID) -> UserProfile:
@@ -103,4 +106,5 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
         _sync_category_prefs(db, user.id, body.preferred_category_slugs)
 
     db.flush()
+    logger.info("profile_updated", extra={"extra_fields": {"user_id": str(user.id)}})
     return build_response(db, user)

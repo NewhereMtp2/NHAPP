@@ -9,10 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
+from app.core.logging import get_logger
 from app.core.problem import ProblemException
 from app.models.event import Event, EventOccurrence
 from app.models.registration import EventRegistration
 from app.services.capacity import is_sold_out
+
+logger = get_logger("app.registration")
 
 
 def _load_occurrence(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
@@ -101,6 +104,16 @@ def register_account(
     )
     db.add(reg)
     db.flush()
+    logger.info(
+        "occurrence_registered",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "user_id": str(current_user.id),
+                "registration_id": str(reg.id),
+            }
+        },
+    )
     return reg
 
 
@@ -118,6 +131,12 @@ def cancel_registration(
         raise ProblemException(404, "not_found", "Not Found", "No active registration.")
     reg.status = "cancelled"
     db.flush()
+    logger.info(
+        "registration_cancelled",
+        extra={
+            "extra_fields": {"occurrence_id": str(occurrence_id), "registration_id": str(reg.id)}
+        },
+    )
     return reg
 
 
@@ -140,4 +159,14 @@ def self_check_in(
     reg.checkin_method = "qr"
     reg.checked_in_at = datetime.now(UTC)
     db.flush()
+    logger.info(
+        "checked_in",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "registration_id": str(reg.id),
+                "method": "qr",
+            }
+        },
+    )
     return reg
