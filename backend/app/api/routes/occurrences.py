@@ -11,14 +11,18 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.db.session import get_db
-from app.schemas.participant import ParticipantResponse
+from app.schemas.participant import (
+    MatchIntentRequest,
+    MatchIntentResponse,
+    ParticipantResponse,
+)
 from app.schemas.registration import (
     CheckInRequest,
     MyRegistration,
     RegisterRequest,
     RegistrationResponse,
 )
-from app.services.matching import list_participants
+from app.services.matching import create_match_intent, list_participants
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -58,6 +62,20 @@ def participants(
 ) -> list[ParticipantResponse]:
     rows = list_participants(db, current_user, occurrence_id)
     return [ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in rows]
+
+
+@router.post("/occurrences/{occurrence_id}/match-intents", response_model=MatchIntentResponse)
+def match_intent(
+    occurrence_id: uuid.UUID,
+    body: MatchIntentRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MatchIntentResponse:
+    matched, match = create_match_intent(
+        db, current_user, occurrence_id, body.to_participant_id, body.relationship_type
+    )
+    track("match_intent", {"occurrence_id": str(occurrence_id), "matched": matched})
+    return MatchIntentResponse(matched=matched, match_id=match.id if match else None)
 
 
 @router.post(

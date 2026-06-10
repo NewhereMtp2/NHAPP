@@ -17,10 +17,23 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser
 from app.core.errors import problem
 from app.core.logging import get_logger
+from app.models.match import RELATIONSHIP_TYPES, Match, MatchIntent
 from app.models.participant import EventParticipant
 from app.models.registration import EventRegistration
+from app.models.user import User
 
 logger = get_logger("app.matching")
+
+_MATCH_TITLE = {
+    "fr": "Nouvelle connexion !",
+    "en": "New match!",
+    "es": "¡Nueva conexión!",
+}
+_MATCH_BODY = {
+    "fr": "Vous avez une nouvelle connexion suite à un événement : {name}.",
+    "en": "You have a new match from an event: {name}.",
+    "es": "Tienes una nueva conexión de un evento: {name}.",
+}
 
 
 def _participant_name(reg: EventRegistration) -> str:
@@ -109,3 +122,131 @@ def list_participants(
             .order_by(EventParticipant.created_at)
         ).scalars()
     )
+
+
+def _notify_match(db: Session, participant: EventParticipant, other_name: str) -> None:
+    """Notify an account-linked participant of a new match (localized). Anonymous holders are
+    reached via the match-only magic link instead (deferred slice)."""
+    if participant.user_id is None:
+        return
+    user = db.get(User, participant.user_id)
+    if user is None:
+        return
+    from app.services.notifications import create_notification, dispatch
+
+    locale = user.locale if user.locale in _MATCH_TITLE else "fr"
+    notif = create_notification(
+        db,
+        user.id,
+        type="match",
+        channel="email",
+        title=_MATCH_TITLE[locale],
+        body=_MATCH_BODY[locale].format(name=other_name),
+        payload={"match_with": other_name},
+    )
+    dispatch(db, notif, user)
+
+
+def create_match_intent(
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    to_participant_id: uuid.UUID,
+    relationship_type: str,
+) -> tuple[bool, Match | None]:
+    """Record the caller's intent toward another participant. If the reverse intent already
+    exists, create the reciprocal match and notify both sides. Returns (matched, match)."""
+    if relationship_type not in RELATIONSHIP_TYPES:
+        raise problem("invalid_relationship_type")
+    me = _caller_participant(db, current_user, occurrence_id)
+
+    target = db.get(EventParticipant, to_participant_id)
+    if (
+        target is None
+        or target.occurrence_id != occurrence_id
+        or not target.is_matchable
+        or target.id == me.id
+    ):
+        raise problem("invalid_match_target")
+
+    intent = db.execute(
+        select(MatchIntent).where(
+            MatchIntent.occurrence_id == occurrence_id,
+            MatchIntent.from_participant_id == me.id,
+            MatchIntent.to_participant_id == target.id,
+        )
+    ).scalar_one_or_none()
+    if intent is None:
+        intent = MatchIntent(
+            occurrence_id=occurrence_id,
+            from_participant_id=me.id,
+            to_participant_id=target.id,
+            relationship_type=relationship_type,
+        )
+        db.add(intent)
+    else:
+        intent.relationship_type = relationship_type
+    db.flush()
+
+    reverse = db.execute(
+        select(MatchIntent).where(
+            MatchIntent.occurrence_id == occurrence_id,
+            MatchIntent.from_participant_id == target.id,
+            MatchIntent.to_participant_id == me.id,
+        )
+    ).scalar_one_or_none()
+
+    logger.info(
+        "match_intent_recorded",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "from_participant_id": str(me.id),
+                "to_participant_id": str(target.id),
+                "reciprocal": reverse is not None,
+            }
+        },
+    )
+    if reverse is None:
+        return False, None
+
+    # Reciprocal: store the pair canonically (a < b as text) with each side's expressed type.
+    if str(me.id) < str(target.id):
+        a, b, type_a, type_b = me, target, relationship_type, reverse.relationship_type
+    else:
+        a, b, type_a, type_b = target, me, reverse.relationship_type, relationship_type
+
+    match = db.execute(
+        select(Match).where(
+            Match.occurrence_id == occurrence_id,
+            Match.participant_a_id == a.id,
+            Match.participant_b_id == b.id,
+        )
+    ).scalar_one_or_none()
+    if match is not None:
+        return True, match  # already matched (idempotent re-intent)
+
+    match = Match(
+        occurrence_id=occurrence_id,
+        participant_a_id=a.id,
+        participant_b_id=b.id,
+        type_a=type_a,
+        type_b=type_b,
+        status="matched",
+    )
+    db.add(match)
+    db.flush()
+    _notify_match(db, a, b.display_name)
+    _notify_match(db, b, a.display_name)
+    logger.info(
+        "match_created",
+        extra={
+            "extra_fields": {
+                "match_id": str(match.id),
+                "occurrence_id": str(occurrence_id),
+                "participant_a_id": str(a.id),
+                "participant_b_id": str(b.id),
+            }
+        },
+    )
+    return True, match

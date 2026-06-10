@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
+
+from app.models.notification import Notification
 
 pytestmark = pytest.mark.story
 
@@ -56,3 +59,67 @@ def test_story_non_attendee_cannot_see_participants(signup, published_occurrence
     refused = outsider.get(f"/occurrences/{occ.id}/participants")
     assert refused.status_code == 403
     assert refused.json()["code"] == "not_a_participant"
+
+
+def _attend_opted_in(member, occ):
+    member.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
+    member.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
+
+
+def test_story_reciprocal_intents_create_a_match_and_notify(db, signup, published_occurrence):
+    """Deux participants opt-in : quand leurs intentions se répondent, un match est créé et chacun
+    reçoit une notification localisée (ADR-024)."""
+    occ = published_occurrence
+    alice = _subscribed_member(signup, "alice-r@newhere.io")
+    bob = _subscribed_member(signup, "bob-r@newhere.io")
+    _attend_opted_in(alice, occ)
+    _attend_opted_in(bob, occ)
+
+    bob_pid = alice.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+    alice_pid = bob.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    # Alice → Bob (friend): not reciprocal yet.
+    first = alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "friend"},
+    )
+    assert first.status_code == 200 and first.json()["matched"] is False
+
+    # Bob → Alice (pro): reciprocal → match created.
+    second = bob.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": alice_pid, "relationship_type": "pro"},
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["matched"] is True
+    assert second.json()["match_id"] is not None
+
+    # Both account-linked participants got a localized 'match' notification.
+    match_notifs = (
+        db.execute(select(Notification).where(Notification.type == "match")).scalars().all()
+    )
+    assert len(match_notifs) == 2
+
+
+def test_story_match_intent_rejects_bad_input(db, signup, published_occurrence):
+    """Une intention avec un type inconnu ou vers un non-participant est refusée (typée)."""
+    occ = published_occurrence
+    alice = _subscribed_member(signup, "alice-b@newhere.io")
+    bob = _subscribed_member(signup, "bob-b@newhere.io")
+    _attend_opted_in(alice, occ)
+    _attend_opted_in(bob, occ)
+    bob_pid = alice.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    bad_type = alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "soulmate"},
+    )
+    assert bad_type.status_code == 422 and bad_type.json()["code"] == "invalid_relationship_type"
+
+    import uuid
+
+    bad_target = alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": str(uuid.uuid4()), "relationship_type": "friend"},
+    )
+    assert bad_target.status_code == 422 and bad_target.json()["code"] == "invalid_match_target"
