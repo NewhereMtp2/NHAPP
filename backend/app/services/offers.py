@@ -250,7 +250,21 @@ def redeemed_offer_ids(
     )
 
 
-def build_summary(offer: Offer, *, redeemed: bool = False) -> OfferSummary:
+def redemption_counts(db: Session, offer_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Redemption count per offer in a single grouped query (for the partner surface)."""
+    if not offer_ids:
+        return {}
+    rows = db.execute(
+        select(OfferRedemption.offer_id, func.count())
+        .where(OfferRedemption.offer_id.in_(offer_ids))
+        .group_by(OfferRedemption.offer_id)
+    ).all()
+    return {offer_id: int(count) for offer_id, count in rows}
+
+
+def build_summary(
+    offer: Offer, *, redeemed: bool = False, redemption_count: int | None = None
+) -> OfferSummary:
     return OfferSummary(
         id=offer.id,
         partner_id=offer.partner_id,
@@ -261,6 +275,7 @@ def build_summary(offer: Offer, *, redeemed: bool = False) -> OfferSummary:
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         redeemed_by_me=redeemed,
+        redemption_count=redemption_count,
     )
 
 

@@ -4,7 +4,15 @@ import { Link, useNavigate } from "react-router";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { useCreateOffer, usePartnerOffers, useSetOfferStatus } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
+
+const OFFER_TYPES: { value: string; label: string }[] = [
+  { value: "local_promotion", label: "Promo locale" },
+  { value: "partner_service", label: "Service partenaire" },
+  { value: "affiliate_link", label: "Lien affilié" },
+];
 
 interface PartnerCtx {
   id: string;
@@ -279,9 +287,137 @@ function PartnerDashboard() {
                 </div>
               ))}
             </section>
+
+            <PartnerOffers partnerId={partner.id} />
           </>
         )
       )}
     </main>
+  );
+}
+
+function PartnerOffers({ partnerId }: { partnerId: string }) {
+  const offers = usePartnerOffers(Boolean(partnerId));
+  const createOffer = useCreateOffer();
+  const setStatus = useSetOfferStatus();
+  const busy = createOffer.isPending || setStatus.isPending;
+  const error =
+    createOffer.error ?? setStatus.error ?? (offers.error as unknown) ?? null;
+
+  function submit(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const endsLocal = String(data.get("ends_at") || "");
+    createOffer.mutate(
+      {
+        partner_id: partnerId,
+        title: String(data.get("title")),
+        description: String(data.get("description") || "") || null,
+        offer_type: String(data.get("offer_type")),
+        ends_at: endsLocal ? new Date(endsLocal).toISOString() : null,
+        status: data.get("status") === "published" ? "published" : "draft",
+      },
+      { onSuccess: () => form.reset() },
+    );
+  }
+
+  return (
+    <section className="space-y-3">
+      {error && (
+        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+          {errorMessage(error)}
+        </p>
+      )}
+
+      <div className="space-y-3 rounded-md border p-4">
+        <h2 className="font-semibold">Créer une offre</h2>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(e.currentTarget);
+          }}
+        >
+          <input
+            name="title"
+            placeholder="Titre"
+            required
+            className="w-full rounded-md border p-2"
+          />
+          <textarea
+            name="description"
+            placeholder="Description"
+            className="w-full rounded-md border p-2"
+          />
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="flex items-center gap-1">
+              Type
+              <select name="offer_type" className="rounded-md border p-1">
+                {OFFER_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-1">
+              Fin
+              <input type="datetime-local" name="ends_at" className="rounded-md border p-1" />
+            </label>
+            <label className="flex items-center gap-1">
+              Statut
+              <select name="status" className="rounded-md border p-1">
+                <option value="draft">Brouillon</option>
+                <option value="published">Publié</option>
+              </select>
+            </label>
+          </div>
+          <Button type="submit" disabled={busy}>
+            Créer l'offre
+          </Button>
+        </form>
+      </div>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Mes offres</h2>
+        {(offers.data ?? []).length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucune offre.</p>
+        )}
+        {(offers.data ?? []).map((o) => (
+          <div key={o.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+            <div className="text-sm">
+              <div className="font-medium">
+                {o.title}{" "}
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">{o.status}</span>
+              </div>
+              <div className="text-muted-foreground">
+                {OFFER_TYPES.find((t) => t.value === o.offer_type)?.label ?? o.offer_type}
+                {` · ${o.redemption_count ?? 0} utilisation(s)`}
+              </div>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              {o.status === "published" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setStatus.mutate({ id: o.id, status: "archived" })}
+                >
+                  Archiver
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setStatus.mutate({ id: o.id, status: "published" })}
+                >
+                  Publier
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
+      </section>
+    </section>
   );
 }

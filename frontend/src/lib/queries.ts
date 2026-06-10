@@ -32,6 +32,7 @@ export interface OfferSummary {
   starts_at: string | null;
   ends_at: string | null;
   redeemed_by_me: boolean;
+  redemption_count: number | null;
 }
 export interface MyRegistration {
   occurrence_id: string;
@@ -79,6 +80,7 @@ export const qk = {
   me: ["me"] as const,
   events: ["events"] as const,
   offers: ["offers"] as const,
+  partnerOffers: ["partner", "offers"] as const,
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
@@ -175,6 +177,42 @@ export function useRegisterToEvent() {
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+  });
+}
+
+export interface OfferCreateInput {
+  partner_id: string;
+  title: string;
+  description?: string | null;
+  offer_type: string;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  status: "draft" | "published";
+}
+
+export function usePartnerOffers(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.partnerOffers,
+    queryFn: () => apiFetch<OfferSummary[]>("/partner/offers"),
+    enabled,
+  });
+}
+
+export function useCreateOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OfferCreateInput) =>
+      apiFetch("/offers", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerOffers }),
+  });
+}
+
+export function useSetOfferStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" | "archived" }) =>
+      apiFetch(`/offers/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerOffers }),
   });
 }
 

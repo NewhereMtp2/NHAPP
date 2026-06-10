@@ -142,3 +142,24 @@ def test_story_member_cannot_redeem_unpublished_offer(
     refused = member.post(f"/offers/{draft['id']}/redeem")
     assert refused.status_code == 404
     assert refused.json()["code"] == "offer_not_found"
+
+
+def test_story_partner_sees_offer_usage_count(db, actor, make_city, make_user, make_partner):
+    """En tant que partenaire, je vois le nombre d'utilisations de chacune de mes offres."""
+    city = make_city()
+    owner = make_user("owner6@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    p = actor(owner)
+    offer = p.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "1 boisson offerte", "status": "published"},
+    ).json()
+
+    # Two distinct members redeem it.
+    for email in ("u1@newhere.io", "u2@newhere.io"):
+        actor(make_user(email, city_id=city.id)).post(f"/offers/{offer['id']}/redeem")
+
+    listed = p.get("/partner/offers")
+    assert listed.status_code == 200
+    row = next(o for o in listed.json() if o["id"] == offer["id"])
+    assert row["redemption_count"] == 2

@@ -15,7 +15,7 @@ from app.schemas.offer import OfferSummary
 from app.schemas.partner import PartnerContext
 from app.services.events import build_summary
 from app.services.offers import build_summary as build_offer_summary
-from app.services.offers import list_partner_offers
+from app.services.offers import list_partner_offers, redemption_counts
 from app.services.partner import list_partner_events, managed_partners
 
 router = APIRouter(tags=["partner"])
@@ -53,4 +53,6 @@ def partner_offers(
     current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
     db: Session = Depends(get_db),
 ) -> list[OfferSummary]:
-    return [build_offer_summary(o) for o in list_partner_offers(db, current_user.id)]
+    offers = list_partner_offers(db, current_user.id)
+    counts = redemption_counts(db, [o.id for o in offers])
+    return [build_offer_summary(o, redemption_count=counts.get(o.id, 0)) for o in offers]
