@@ -11,8 +11,11 @@ from app.api.deps import CurrentUser
 from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.event import EventSummary
+from app.schemas.offer import OfferSummary
 from app.schemas.partner import PartnerContext
 from app.services.events import build_summary
+from app.services.offers import build_summary as build_offer_summary
+from app.services.offers import list_partner_offers
 from app.services.partner import list_partner_events, managed_partners
 
 router = APIRouter(tags=["partner"])
@@ -43,3 +46,11 @@ def partner_events(
     db: Session = Depends(get_db),
 ) -> list[EventSummary]:
     return [build_summary(db, e) for e in list_partner_events(db, current_user.id)]
+
+
+@router.get("/partner/offers", response_model=list[OfferSummary])
+def partner_offers(
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[OfferSummary]:
+    return [build_offer_summary(o) for o in list_partner_offers(db, current_user.id)]

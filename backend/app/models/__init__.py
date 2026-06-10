@@ -18,6 +18,7 @@ from app.models.notification import (
     NotificationDelivery,
     NotificationPreference,
 )
+from app.models.offer import Offer, OfferBroadcast, OfferRedemption
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.participant import EventParticipant
 from app.models.payment import EventOrder, EventTicket, PaymentEvent
@@ -47,6 +48,9 @@ __all__ = [
     "Notification",
     "NotificationDelivery",
     "NotificationPreference",
+    "Offer",
+    "OfferBroadcast",
+    "OfferRedemption",
     "Organization",
     "OrganizationMember",
     "Partner",

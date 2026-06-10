@@ -1,0 +1,189 @@
+"""Offer lifecycle: create/update (partner-owned), listing and detail (M7, ADR-046).
+
+City-scoped and partner-ownership aware (ADR-013/014). An offer always belongs to a partner
+(partner_id is mandatory), so even a platform admin must target a partner; the city is taken
+from that partner. Members only ever see published offers within their active window.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.authz import assert_same_city
+from app.core.errors import problem
+from app.core.logging import get_logger
+from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
+from app.models.organization import OrganizationMember, Partner
+from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
+
+logger = get_logger("app.offers")
+
+
+def _resolve_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UUID) -> Partner:
+    """Resolve the partner an offer targets, enforcing ownership/city access.
+
+    Platform admins may target any partner in a city they can access; partner users may only
+    target a partner whose organization they belong to. Mirrors `events._check_partner`.
+    """
+    partner = db.get(Partner, partner_id)
+    if partner is None:
+        raise problem("partner_not_found")
+    if current_user.has_role("admin", "super_admin"):
+        assert_same_city(current_user, partner.city_id)
+        return partner
+    member = db.execute(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == partner.organization_id,
+            OrganizationMember.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if member is None:
+        raise problem("forbidden", "Not a member of this partner.")
+    return partner
+
+
+def _validate_type(offer_type: str) -> None:
+    if offer_type not in OFFER_TYPES:
+        raise problem("invalid_offer_type")
+
+
+def _validate_status(status: str) -> None:
+    if status not in OFFER_STATUSES:
+        raise problem("invalid_status", "Unknown offer status.")
+
+
+def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> Offer:
+    partner = _resolve_partner(db, current_user, body.partner_id)
+    _validate_type(body.offer_type)
+    _validate_status(body.status)
+    if body.status == "archived":
+        raise problem("invalid_status", "Cannot create an archived offer.")
+
+    offer = Offer(
+        partner_id=partner.id,
+        city_id=partner.city_id,  # tenant denormalized from the partner (ADR-013)
+        title=body.title,
+        description=body.description,
+        source_locale=body.source_locale,
+        offer_type=body.offer_type,
+        status=body.status,
+        starts_at=body.starts_at,
+        ends_at=body.ends_at,
+        published_at=datetime.now(UTC) if body.status == "published" else None,
+    )
+    db.add(offer)
+    db.flush()
+    logger.info(
+        "offer_created",
+        extra={
+            "extra_fields": {
+                "offer_id": str(offer.id),
+                "partner_id": str(offer.partner_id),
+                "city_id": str(offer.city_id),
+                "status": offer.status,
+            }
+        },
+    )
+    return offer
+
+
+def update_offer(
+    db: Session, current_user: CurrentUser, offer_id: uuid.UUID, body: OfferUpdate
+) -> Offer:
+    offer = db.get(Offer, offer_id)
+    if offer is None:
+        raise problem("offer_not_found")
+    _resolve_partner(db, current_user, offer.partner_id)
+
+    if body.offer_type is not None:
+        _validate_type(body.offer_type)
+        offer.offer_type = body.offer_type
+    for field in ("title", "description", "starts_at", "ends_at"):
+        value = getattr(body, field)
+        if value is not None:
+            setattr(offer, field, value)
+    if body.status is not None:
+        _validate_status(body.status)
+        if body.status == "published" and offer.published_at is None:
+            offer.published_at = datetime.now(UTC)
+        offer.status = body.status
+    db.flush()
+    logger.info(
+        "offer_updated",
+        extra={"extra_fields": {"offer_id": str(offer.id), "status": offer.status}},
+    )
+    return offer
+
+
+# ---- read models -----------------------------------------------------------
+
+
+def _redemption_count(db: Session, offer_id: uuid.UUID) -> int:
+    return int(
+        db.execute(
+            select(func.count())
+            .select_from(OfferRedemption)
+            .where(OfferRedemption.offer_id == offer_id)
+        ).scalar_one()
+    )
+
+
+def list_partner_offers(db: Session, user_id: uuid.UUID) -> list[Offer]:
+    """Offers across every partner the user manages (for the /partner surface)."""
+    from app.services.partner import managed_partner_ids
+
+    ids = managed_partner_ids(db, user_id)
+    if not ids:
+        return []
+    return list(
+        db.execute(
+            select(Offer).where(Offer.partner_id.in_(ids)).order_by(Offer.created_at.desc())
+        ).scalars()
+    )
+
+
+def build_summary(offer: Offer) -> OfferSummary:
+    return OfferSummary(
+        id=offer.id,
+        partner_id=offer.partner_id,
+        city_id=offer.city_id,
+        title=offer.title,
+        offer_type=offer.offer_type,
+        status=offer.status,
+        starts_at=offer.starts_at,
+        ends_at=offer.ends_at,
+    )
+
+
+def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None) -> OfferDetail:
+    partner = db.get(Partner, offer.partner_id)
+    redeemed_by_me = False
+    if user_id is not None:
+        redeemed_by_me = (
+            db.execute(
+                select(OfferRedemption.id).where(
+                    OfferRedemption.offer_id == offer.id, OfferRedemption.user_id == user_id
+                )
+            ).first()
+            is not None
+        )
+    return OfferDetail(
+        id=offer.id,
+        partner_id=offer.partner_id,
+        partner_name=partner.name if partner else "",
+        city_id=offer.city_id,
+        title=offer.title,
+        description=offer.description,
+        source_locale=offer.source_locale,
+        offer_type=offer.offer_type,
+        status=offer.status,
+        starts_at=offer.starts_at,
+        ends_at=offer.ends_at,
+        redemption_count=_redemption_count(db, offer.id),
+        redeemed_by_me=redeemed_by_me,
+    )

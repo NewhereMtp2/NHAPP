@@ -1,0 +1,82 @@
+"""Partner offers, their redemptions, and back-office broadcasts (M7).
+
+An offer is partner-authored content (ADR-022 source_locale) scoped to a city (tenant,
+ADR-013). Members redeem a published offer; the merchant validates visually (no POS at MVP).
+A redemption is recorded once per (offer, user) and can carry an optional 1-5 rating (ADR-027).
+Admins broadcast an offer to an audience via the notification abstraction, audited here (ADR-026).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TimestampMixin, uuid_pk
+
+# Controlled offer-type vocabulary (02-functional-specs "Offer types").
+OFFER_TYPES = ("local_promotion", "partner_service", "affiliate_link")
+# Offer lifecycle: draft (partner editing) → published (member-visible) → archived (withdrawn).
+OFFER_STATUSES = ("draft", "published", "archived")
+
+
+class Offer(Base, TimestampMixin):
+    __tablename__ = "offers"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("partners.id"), index=True)
+    city_id: Mapped[uuid.UUID] = mapped_column(  # tenant, denormalized from partner (ADR-013)
+        ForeignKey("cities.id"), index=True
+    )
+    title: Mapped[str] = mapped_column(String)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_locale: Mapped[str] = mapped_column(String, default="fr")
+    offer_type: Mapped[str] = mapped_column(String, default="local_promotion")
+    status: Mapped[str] = mapped_column(String, default="draft", index=True)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OfferRedemption(Base):
+    """A member marking an offer as used. One row per (offer, user) — idempotent."""
+
+    __tablename__ = "offer_redemptions"
+    __table_args__ = (UniqueConstraint("offer_id", "user_id"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("offers.id"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(String, default="redeemed")  # redeemed
+    redeemed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # optional 1-5 (ADR-027)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class OfferBroadcast(Base, TimestampMixin):
+    """Back-office push of an offer to a selected audience (ADR-026).
+
+    Email carries the admin's free text (translated per recipient); WhatsApp uses an approved
+    template. Each recipient gets a `notifications` row; this table is the campaign-level audit.
+    """
+
+    __tablename__ = "offer_broadcasts"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("offers.id"), index=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    channel: Mapped[str] = mapped_column(String)  # 'email' | 'whatsapp'
+    email_body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    email_body_locale: Mapped[str | None] = mapped_column(String, nullable=True)
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("message_templates.id"), nullable=True
+    )
+    audience_filter: Mapped[dict] = mapped_column(JSONB, default=dict)
+    recipient_count: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String, default="draft")  # draft|sending|sent|failed

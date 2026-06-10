@@ -17,6 +17,7 @@ from app.api.routes import (
     invitations,
     notifications,
     occurrences,
+    offers,
     partner,
     partners,
     profile,
@@ -47,6 +48,7 @@ api_router.include_router(categories.router, dependencies=_gated)
 api_router.include_router(profile.router, dependencies=_gated)
 api_router.include_router(partners.router, dependencies=_gated)
 api_router.include_router(events.router, dependencies=_gated)
+api_router.include_router(offers.router, dependencies=_gated)
 api_router.include_router(occurrences.router, dependencies=_gated)
 api_router.include_router(recommendations.router, dependencies=_gated)
 api_router.include_router(notifications.router, dependencies=_gated)

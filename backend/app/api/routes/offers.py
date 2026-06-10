@@ -1,0 +1,60 @@
+"""Offer endpoints: detail, create/update (admin/partner). Member listing lives in a later
+increment. Ownership and city scoping are enforced in the offer service (ADR-013/014/046)."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser, get_current_user
+from app.core.analytics import track
+from app.core.authz import require_roles
+from app.core.errors import problem
+from app.db.session import get_db
+from app.models.offer import Offer
+from app.schemas.offer import OfferCreate, OfferDetail, OfferUpdate
+from app.services.offers import build_detail, create_offer, update_offer
+
+router = APIRouter(tags=["offers"])
+
+_EDITOR_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
+
+
+@router.get("/offers/{offer_id}", response_model=OfferDetail)
+def get_offer(
+    offer_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    offer = db.get(Offer, offer_id)
+    visible_city = offer is not None and (
+        current_user.can_access_all_cities or offer.city_id in current_user.allowed_city_ids
+    )
+    is_staff = current_user.has_role(*_EDITOR_ROLES)
+    if offer is None or not visible_city or (offer.status != "published" and not is_staff):
+        raise problem("offer_not_found")
+    return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.post("/offers", response_model=OfferDetail, status_code=201)
+def post_offer(
+    body: OfferCreate,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    offer = create_offer(db, current_user, body)
+    track("offer_created", {"offer_id": str(offer.id)})
+    return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.patch("/offers/{offer_id}", response_model=OfferDetail)
+def patch_offer(
+    offer_id: uuid.UUID,
+    body: OfferUpdate,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    offer = update_offer(db, current_user, offer_id, body)
+    return build_detail(db, offer, user_id=current_user.id)

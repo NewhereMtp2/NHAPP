@@ -183,19 +183,31 @@ Creates invitation link for partner onboarding.
 
 ### GET /offers
 
-List active offers.
+List published offers, city-scoped (members). Staff/partner may pass `?status=` to see drafts.
 
 ### GET /offers/{id}
 
-Offer detail.
+Offer detail. Members see published only; staff/partner see their own at any status. Includes
+`redemption_count` and `redeemed_by_me`.
 
-### POST /partner/offers
+### POST /offers
 
-Create offer.
+Create an offer (admin/partner roles). Body: `partner_id` (mandatory), `title`, `description`,
+`offer_type`, `source_locale`, `starts_at`, `ends_at`, `status` (`draft`|`published`). City is
+taken from the partner; ownership enforced server-side (ADR-046).
+
+### PATCH /offers/{id}
+
+Update/publish/archive an offer (admin/partner roles, ownership-checked).
+
+### GET /partner/offers
+
+Offers across every partner the caller manages (partner self-service surface).
 
 ### POST /offers/{id}/redeem
 
-Marks offer as used by current user.
+Marks offer as used by current user; idempotent (`UNIQUE(offer_id, user_id)`, ADR-046). Optional
+`rating` (1-5) / `comment` (ADR-027).
 
 ### POST /admin/offer-broadcasts
 

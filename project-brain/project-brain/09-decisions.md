@@ -866,3 +866,38 @@ Consequences:
 - `app/core/problem.py` (handlers) unchanged — `problem()` builds the same `ProblemException`.
 - New code MUST add its code to the catalog and a FR message to `errors.ts`. Codes are covered by
   `tests/test_errors.py` (catalog integrity) and asserted in stories (e.g. typed register errors).
+
+## ADR-046: Offers domain — partner-owned lifecycle, controlled types, one redemption per user
+
+Decision: Partner **offers** (M7) follow the events conventions. An offer **always belongs to a
+partner** (`partner_id` mandatory, unlike events which may be platform-owned); the tenant `city_id`
+is **denormalized from the partner** (ADR-013) and never taken from the actor — so even a platform
+admin must target a partner, and the offer inherits that partner's city. Ownership is enforced by
+`offers._resolve_partner` (mirrors `events._check_partner`): partner users may only act on a partner
+whose organization they belong to; admins are bound by `assert_same_city`. `offer_type` is a
+**controlled vocabulary** (`local_promotion` | `partner_service` | `affiliate_link`,
+02-functional-specs) and the status lifecycle is **`draft → published → archived`** (publishing
+stamps `published_at`; an offer cannot be created `archived`). Members only ever see `published`
+offers in their city. A redemption is **idempotent**: a `UNIQUE(offer_id, user_id)` constraint plus
+upsert-on-conflict logic means re-redeeming returns the existing row (the optional 1-5 rating,
+ADR-027, lives on that row). Typed error codes: `offer_not_found`, `invalid_offer_type` (status
+reuses `invalid_status`).
+
+Rationale:
+
+- Reusing the events ownership/city pattern keeps RBAC uniform and avoids a second mental model.
+  Denormalizing `city_id` keeps the schema RLS-ready (ADR-021) and every offer query city-scopable
+  via `filter_by_city`.
+- A controlled `offer_type` and a small status enum keep listings filterable and the UI predictable,
+  matching the taxonomy discipline used elsewhere (ADR-019).
+- One redemption per user matches the "mark as used" semantics (no POS, visual validation) and makes
+  usage counts meaningful; the unique constraint makes idempotency a DB invariant, not just app code.
+
+Consequences:
+
+- New tables `offers`, `offer_redemptions`, `offer_broadcasts` (05-data-model); new module
+  `app/services/offers.py` + `app/api/routes/offers.py`; partner surface gains `/partner/offers`.
+- Broadcast (ADR-026) and ratings (ADR-027) build on these tables. Public (anonymous) offer browsing
+  stays deferred (ADR-017); offers are a gated, members-only surface for now.
+- Multilingual offer content (ADR-022) reuses `content_translations` keyed `entity_type='offer'`;
+  translation-on-publish is wired later (the `source_locale` column is already carried).

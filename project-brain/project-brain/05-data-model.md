@@ -344,23 +344,29 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 - title text
 - description text
 - source_locale text                 # authored language; other locales in content_translations (ADR-022)
-- offer_type text
-- status text
+- offer_type text                    # local_promotion | partner_service | affiliate_link (ADR-046)
+- status text                        # draft | published | archived (ADR-046)
 - starts_at timestamp nullable
 - ends_at timestamp nullable
+- published_at timestamp nullable    # stamped on first publish (ADR-046)
 - created_at timestamp
 - updated_at timestamp
 
+partner_id is mandatory; city_id is denormalized from the partner and is the tenant scope (ADR-046).
+
 ### offer_redemptions
+
+A member marking an offer as used. `UNIQUE(offer_id, user_id)` makes redemption idempotent (ADR-046).
 
 - id uuid pk
 - offer_id uuid fk
 - user_id uuid fk
-- status text
+- status text                        # redeemed
 - redeemed_at timestamp nullable
-- rating int nullable
+- rating int nullable                # optional 1-5 (ADR-027)
 - comment text nullable
 - created_at timestamp
+- unique (offer_id, user_id)
 
 ### offer_broadcasts
 
