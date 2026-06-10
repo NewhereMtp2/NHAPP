@@ -15,6 +15,16 @@ class RegistrationResponse(BaseModel):
     checkin_method: str | None
 
 
+class MyRegistration(BaseModel):
+    occurrence_id: uuid.UUID
+    event_id: uuid.UUID
+    event_slug: str
+    event_title: str
+    start_at: datetime
+    status: str
+    attendance_status: str
+
+
 class CheckInRequest(BaseModel):
     checkin_code: str
 

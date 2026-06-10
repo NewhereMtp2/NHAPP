@@ -11,10 +11,16 @@ from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
-from app.schemas.registration import AttendanceRequest, CheckInRequest, RegistrationResponse
+from app.schemas.registration import (
+    AttendanceRequest,
+    CheckInRequest,
+    MyRegistration,
+    RegistrationResponse,
+)
 from app.services.registration import (
     admin_mark_attendance,
     cancel_registration,
+    list_user_registrations,
     register_account,
     self_check_in,
 )
@@ -22,6 +28,14 @@ from app.services.registration import (
 router = APIRouter(tags=["occurrences"])
 
 _EDITOR_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
+
+
+@router.get("/me/registrations", response_model=list[MyRegistration])
+def my_registrations(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[MyRegistration]:
+    return [MyRegistration(**r) for r in list_user_registrations(db, current_user.id)]
 
 
 @router.post("/occurrences/{occurrence_id}/register", response_model=RegistrationResponse)

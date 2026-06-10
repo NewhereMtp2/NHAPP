@@ -44,6 +44,7 @@ function Dashboard() {
   const [me, setMe] = useState<Me | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [recos, setRecos] = useState<Reco[]>([]);
+  const [registeredEventIds, setRegisteredEventIds] = useState<Set<string>>(new Set());
   const [gated, setGated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -60,6 +61,12 @@ function Dashboard() {
     try {
       setEvents(await apiFetch<EventSummary[]>("/events"));
       setGated(false);
+      try {
+        const regs = await apiFetch<{ event_id: string }[]>("/me/registrations");
+        setRegisteredEventIds(new Set(regs.map((r) => r.event_id)));
+      } catch {
+        setRegisteredEventIds(new Set());
+      }
       try {
         setRecos((await apiFetch<{ items: Reco[] }>("/recommendations/events")).items);
       } catch {
@@ -115,15 +122,16 @@ function Dashboard() {
     }
   }
 
-  async function register(slug: string) {
+  async function register(ev: EventSummary) {
     setBusy(true);
     setError(null);
     try {
-      const detail = await apiFetch<{ occurrences: OccurrenceLite[] }>(`/events/${slug}`);
+      const detail = await apiFetch<{ occurrences: OccurrenceLite[] }>(`/events/${ev.slug}`);
       const occ = detail.occurrences[0];
       if (!occ) throw new Error("Aucune date disponible");
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
-      setMsg(`Inscription confirmée (${slug}).`);
+      setRegisteredEventIds((prev) => new Set(prev).add(ev.id));
+      setMsg(`Inscription confirmée : ${ev.title}.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -202,9 +210,15 @@ function Dashboard() {
                       : ""}
                   </div>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void register(e.slug)}>
-                  S'inscrire
-                </Button>
+                {registeredEventIds.has(e.id) ? (
+                  <Button size="sm" variant="secondary" disabled>
+                    Inscrit ✓
+                  </Button>
+                ) : (
+                  <Button size="sm" disabled={busy} onClick={() => void register(e)}>
+                    S'inscrire
+                  </Button>
+                )}
               </div>
             ))}
           </section>

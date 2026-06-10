@@ -32,6 +32,37 @@ def _assert_visible(current_user: CurrentUser, event: Event) -> None:
         raise ProblemException(404, "not_found", "Not Found", "Occurrence not found.")
 
 
+def list_user_registrations(db: Session, user_id: uuid.UUID) -> list[dict]:
+    """The current user's active registrations, with event info for the UI."""
+    stmt = (
+        select(
+            EventRegistration.occurrence_id,
+            Event.id,
+            Event.slug,
+            Event.title,
+            EventOccurrence.start_at,
+            EventRegistration.status,
+            EventRegistration.attendance_status,
+        )
+        .join(EventOccurrence, EventOccurrence.id == EventRegistration.occurrence_id)
+        .join(Event, Event.id == EventOccurrence.event_id)
+        .where(EventRegistration.user_id == user_id, EventRegistration.status == "registered")
+        .order_by(EventOccurrence.start_at)
+    )
+    return [
+        {
+            "occurrence_id": occ_id,
+            "event_id": eid,
+            "event_slug": slug,
+            "event_title": title,
+            "start_at": start_at,
+            "status": status,
+            "attendance_status": attendance,
+        }
+        for occ_id, eid, slug, title, start_at, status, attendance in db.execute(stmt).all()
+    ]
+
+
 def register_account(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
 ) -> EventRegistration:
