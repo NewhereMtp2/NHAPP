@@ -108,6 +108,7 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
                 "name": r.holder_name,
                 "email": r.email,
                 "attendance_status": r.attendance_status,
+                "checkin_method": r.checkin_method,
                 "checked_in_at": r.checked_in_at,
             }
             for r in regs

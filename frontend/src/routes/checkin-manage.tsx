@@ -10,6 +10,7 @@ interface Attendee {
   name: string | null;
   email: string | null;
   attendance_status: string;
+  checkin_method: string | null;
   checked_in_at: string | null;
 }
 interface OccurrenceOption {
@@ -138,6 +139,11 @@ function ManagePanel() {
                 >
                   {a.attendance_status}
                 </span>
+                {a.attendance_status === "attended" && a.checkin_method && (
+                  <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs">
+                    {a.checkin_method === "qr" ? "QR" : "manuel"}
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex gap-2">

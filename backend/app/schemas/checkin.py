@@ -11,6 +11,7 @@ class Attendee(BaseModel):
     name: str | None
     email: str | None
     attendance_status: str
+    checkin_method: str | None  # 'qr' | 'manual' | None
     checked_in_at: datetime | None
 
 
