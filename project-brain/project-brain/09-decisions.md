@@ -733,3 +733,32 @@ Consequences:
 - New deps: `mrml`, `jinja2` (variable substitution). No new DB tables/migrations.
 - Real path (Brevo email / Twilio WhatsApp approved templates) stays `TODO(real)` behind the
   same port; for WhatsApp the MJML HTML is ignored in favor of the approved template (ADR-020).
+
+## ADR-041: Partner self-service onboarding via invitation magic link; partner events governed by the partner's city
+
+Decision: A NewHere admin onboards a partner from the back-office: create the partner, then
+generate a **token invitation** (a `/partner/accept?token=…` magic link, optionally bound to an
+email and emailed). The invitee opens the link, which is a **registration page**; on sign-up the
+token is consumed and creates the `organization_members` row that grants the partner role (no
+subscription needed — partner roles bypass the access gate, ADR-016). Invitations live in
+`partner_invitations` (token, optional email binding, role, status, 14-day expiry). Separately,
+for event create/edit, **city authorization for a partner is governed by the partner's own city**,
+not the user's `users.city_id` (a GoTrue-onboarded partner has no home city); platform admins stay
+limited to their granted city (`assert_same_city`). On accepting, the user's home city defaults to
+the partner's city if unset.
+
+Rationale:
+
+- Partners are not subscribers; account creation alone must not grant app access, but accepting an
+  invitation is the legitimate, auditable path to partner access.
+- Basing partner authority on the partner's city (not the user's home city) avoids the "Resource
+  belongs to another city" dead-end while keeping tenant isolation (ADR-013/014).
+
+Consequences:
+
+- New table `partner_invitations`; endpoints `POST /admin/partners`, `GET /admin/partners` (with
+  members + pending count), `POST /admin/partners/{id}/invite`, `GET /partner/invitations/{token}`
+  (public — token is the secret), `POST /partner/invitations/accept`.
+- Invitation emails are generated via the MJML/dev-email path (ADR-040); the admin UI also shows a
+  copyable link.
+- A future multi-city partner would need visibility widened to managed-partner cities (out of MVP).

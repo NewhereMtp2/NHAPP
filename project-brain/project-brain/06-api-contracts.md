@@ -329,3 +329,37 @@ Admin-only dependency health check:
 - storage
 - stripe
 - n8n
+
+## As-built additions (2026-06-10)
+
+The sections above remain the canonical spec; these reflect endpoints added/changed in the current build.
+
+### Auth / dev
+- `POST /auth/sync` — after a GoTrue login, provisions the local `public.users` row (+ profile + notification prefs) and returns `/me` (ADR-039). Idempotent.
+- `POST /dev/login` — stub-only: issues a local JWT for a seeded user (offline tests/dev).
+- `POST /dev/stripe/complete` — stub-only: simulates the Stripe webhook (activate subscription / issue ticket).
+
+### Partner portal (role-guarded; not subscription-gated)
+- `GET /partner/context` — partners the current user manages (via org membership).
+- `GET /partner/events` — the user's partners' events (all statuses).
+- `GET /partner/invitations/{token}` — public: invitation info (token = the secret) for the accept page (ADR-041).
+- `POST /partner/invitations/accept` — consume an invitation → grant partner role (ADR-041).
+
+### Admin back-office (admin-only)
+- `GET /admin/cities` — active cities (for forms).
+- `GET /admin/partners` — partners with members (email/role/joined) + pending-invite count.
+- `POST /admin/partners` — create partner (org + partner).
+- `POST /admin/partners/{id}/invite` — create an invitation magic link (optionally emailed via MJML/Mailpit, ADR-040/041).
+- `GET /admin/partners/{id}/invitations` — list a partner's invitations.
+
+### Check-in (owner or admin; ADR-023)
+- `GET /occurrences/{id}/manage` — QR (SVG data-URL) + check-in URL/code + attendees (status + `checkin_method` qr|manual) + per-date occurrence picker for recurring events.
+- `POST /occurrences/{id}/attendance` — manual attendance (attended/no_show), ownership-enforced (replaces `POST /admin/occurrences/{id}/attendance`).
+- `GET /me/registrations` — the current user's active registrations (for "already registered" UI).
+
+### Storage / workers
+- `POST /uploads/presign` — presigned PUT URL for direct-to-storage upload (MinIO/S3, ADR-039).
+- `POST /internal/embeddings/run`, `POST /internal/notifications/send-pending` — internal-key worker triggers.
+
+### Cross-cutting
+- CORS is configured for the SPA origin(s) (`CORS_ORIGINS`). Per-domain provider modes (`AUTH_MODE`, `STORAGE_MODE`) let real GoTrue/MinIO run while payments/embeddings stay stub. Notification transport via `NOTIFICATION_TRANSPORT` (stub | dev_email | real, ADR-040).

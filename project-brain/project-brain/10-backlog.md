@@ -1,5 +1,22 @@
 # 10 - Backlog
 
+## Build status (2026-06-10)
+
+Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`). Marker: ✅ done · 🟡 partial · ⬜ todo.
+
+- ✅ **M0 Foundation** — monorepo, docker-compose, FastAPI (header versioning, Problem Details, structured logging), Alembic, RR7 SPA + Tailwind/shadcn + tokens, role-gated lazy routes, CI + secret-scan, `track()`. (Sentry/Ansible skeleton ⬜.)
+- ✅ **M1 Auth/profile/RBAC** — self-hosted **GoTrue** (ADR-039) + `POST /auth/sync`, `/me`, profile CRUD, deny-by-default RBAC + `filter_by_city`, orgs/memberships. (Stub `/dev/login` for offline tests; `DevAuthProvider` accepts both.)
+- 🟡 **M2 Events** — events+occurrences, recurrence/horizon, listing/detail, admin+partner create, registration (idempotent), capacity/sold-out 409, **check-in (QR self + manual, method shown)**. (Cancel-occurrence refund list, rolling extension job, edit-applies-to-all translations ⬜.)
+- 🟡 **M3 Scraping** — normalized contract + `sources` + fixture adapter + `/internal/scraped-events` + admin review (approve/reject) + dedup stub + translation stub. (Real scraper/n8n, embedding dedup ⬜.)
+- 🟡 **M3b i18n** — UI fr/en/es scaffold, `content_translations` + LLM-stub translation on approval. (Full UI localization, real LLM ⬜.)
+- 🟡 **M4 Reco** — Qdrant + embedding worker (stub BGE) + `GET /recommendations/events` (retrieval + rerank stub + localized explanation + cold-start). (Real BGE-M3/reranker ⬜.)
+- 🟡 **M5 Notifications** — tables + preferences + in-app list + **dev email transport → Mailpit** with **MJML** templates (ADR-040). (Real Brevo/Twilio, WhatsApp templates, phone OTP, retries ⬜.)
+- 🟡 **M6 Payments** — subscription checkout + access gate (402) + member discount + promo stacking + ticket checkout, all **Stripe-stub** (`/dev/stripe/complete`). (Real Stripe + webhook ⬜.)
+- ✅ **M6b Public iframe** — public event detail + anonymous register/checkout (user_id null) + minimal widget. (Rate limiting ⬜.)
+- 🟡 **M7 Offers/partners** — partner profile + **dashboard** (create/publish events) + **invitation onboarding** (ADR-041) + admin shows members. (Offers/redemption/broadcast ⬜.)
+- ⬜ **M8 Matching**, **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
+- **Object storage**: MinIO (ADR-039) + presigned uploads endpoint; image-attach UI ⬜.
+
 ## Milestone 0 - Project foundation
 
 - Create monorepo or structured repos

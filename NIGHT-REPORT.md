@@ -51,6 +51,21 @@ Users dev (mot de passe inutile en stub, `POST /dev/login {email}`): `user@`, `a
 - `63a5d23` embeddings stub + worker→Qdrant, reco (retrieval Qdrant city-scoped + rerank stub + explication localisée + cold-start), notifications channel-agnostic (opt-out respecté, localisé), ingestion (contrat normalisé + `/internal/scraped-events` + adapter fixture + review admin approve/reject + dedup + traduction stub)
 - Vérifié e2e contre Qdrant réel : 2 events embeddés → reco classe l'event "concert" (0.61) devant "running" (0.0).
 
+## Post-sprint (2026-06-10) — au-delà de J1→J5
+
+Travail après le squelette, vérifié e2e + tests verts (≈86 backend, front OK). Brain à jour
+(CLAUDE.md status, 10-backlog "Build status", ADR-039/040/041, 05-data-model, 06 "as-built").
+
+- **Drop Supabase managé → self-hosted (ADR-039)** : GoTrue (`supabase/auth` v2.177.0) + MinIO ; `POST /auth/sync` ; front `@supabase/auth-js`. (`672f715`,`a03a5d0`,`83ae0ee`,`be5b7f3`,`3393254`)
+- **Notifications dev (ADR-040)** : transport `dev_email` → **Mailpit**, emails **MJML** (`mrml`), GoTrue SMTP → Mailpit. (`9bcf8f0`)
+- **CORS + modes par domaine** (`AUTH_MODE`/`STORAGE_MODE`) + **Vite :5273** + `EXPLORATION.md`. (`c621ee1`,`8c1e85b`)
+- **UI minimale** : register/login GoTrue, dashboard user (gate→abo stub→ville→events→reco→inscription, état « inscrit »), admin (review scraping), `make dev-admin`. (`1c7854e`,`2e390da`)
+- **Espace partenaire** : `/partner` (créer/publier ses events) + `make dev-partner`. (`a867abd`)
+- **Onboarding partenaire (ADR-041)** : créer partenaire + **lien d'invitation** (email MJML/Mailpit) ; le lien = **page d'inscription** qui attribue le rôle ; admin voit membres + invitations en attente. (`f2f0d1c`,`599e5ba`,`5d2f295`)
+- **Env par service** : `backend/.env` + `frontend/.env` (plus de `.env` racine). (`264ce3d`)
+- **Check-in (ADR-023)** : QR par occurrence + présence manuelle (owner/admin), sélecteur de date (récurrents), badge QR/manuel. (`f7be979`,`4508d26`,`e1a36d9`)
+- **Fix tenancy partenaire** : ville d'un event partenaire gouvernée par le partenaire (pas la ville du compte) ; ville d'accueil par défaut = ville du partenaire à l'acceptation. (`f207907`,`6a112f3`)
+
 ## Décisions de réconciliation (runbook ↔ invariants brain — le brain l'emporte, cf CLAUDE.md)
 - **URLs non versionnées** : le runbook écrit `/v1/...` en raccourci ; ADR-034 impose URLs non versionnées + version par header `X-API-Version` (défaut 1, renvoyé en écho). Implémenté ainsi (`/health`, `/me`, `/dev/login`, …).
 - **Gate = dépendance, pas middleware** : `require_subscription` attaché aux routers applicatifs (exempts : auth, billing, account/health, `/public/*`, internal, admin-review) ; staff/partner bypass. Équivalent fonctionnel au middleware, mais testable avec l'override de session DB. Une nouvelle route applicative doit être ajoutée à un router gated (pas gated par défaut au niveau ASGI).
