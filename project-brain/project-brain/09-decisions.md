@@ -789,3 +789,29 @@ Consequences:
 - Helpers in `conftest.py`: `Actor` (auth+version-aware client wrapper), `signup()`,
   `actor()`, `published_occurrence`.
 - GoTrue's own signup/login is covered separately (provider unit tests + optional Playwright smoke).
+
+## ADR-043: Logging with structlog — console in dev, JSON in prod, export-ready
+
+Decision: Use **structlog** for operational logging, configured once in `app/core/logging.py`.
+A single pipeline renders **console** (human-readable, colored, verbose) in dev and **JSON**
+(one object per event) in prod, selected by `LOG_FORMAT` (`console` | `json`) with `LOG_LEVEL`
+(and `LOG_SQL` to echo SQLAlchemy). Logs go to **stdout**; shipping to a log backend
+(Loki/Grafana, ELK, Datadog…) is done by scraping container stdout — no app change. uvicorn and
+SQLAlchemy logs are routed through the same formatter. A `RequestLogMiddleware` binds a
+`request_id` (contextvars) for the whole request so every line correlates, logs one access line
+(method/path/status/duration_ms), and returns it as `X-Request-ID`. `get_logger()` stays a
+stdlib logger so existing call sites (`extra={"extra_fields": {...}}`) are unchanged.
+
+Rationale:
+
+- structlog is the de-facto Python structured-logging library; same source → readable dev output
+  and machine-parseable prod output, which is exactly what "verbose in dev, exportable later"
+  needs. JSON-on-stdout keeps the app decoupled from any specific log vendor (ADR-038 keeps
+  *product* analytics separate; this is operational logs only).
+- A correlated `request_id` makes traces usable across services and export tools.
+
+Consequences:
+
+- New dep `structlog`; new settings `log_level` / `log_format` / `log_sql`.
+- Sentry (client errors, ADR-028) and `track()` analytics (ADR-038) remain separate concerns.
+- Future: a server-side dashboard (Grafana/Loki) just consumes the JSON stdout; nothing to rewrite.

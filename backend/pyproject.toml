@@ -18,6 +18,7 @@ dependencies = [
     "jinja2>=3.1",
     "mrml>=0.2",
     "qrcode>=7.4",
+    "structlog>=24.1",
 ]
 
 [project.optional-dependencies]

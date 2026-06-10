@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.core.logging import configure_logging, get_logger
+from app.core.logging import RequestLogMiddleware, configure_logging, get_logger
 from app.core.problem import register_problem_handlers
 from app.core.versioning import APIVersionMiddleware
 
@@ -29,15 +29,17 @@ def create_app() -> FastAPI:
     )
 
     app.add_middleware(APIVersionMiddleware)
-    # CORS last so it wraps everything (handles preflight). Origins from settings (SPA dev).
+    # CORS wraps the app (handles preflight). Origins from settings (SPA dev).
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-API-Version"],
+        expose_headers=["X-API-Version", "X-Request-ID"],
     )
+    # Outermost: per-request id + access log (ADR-043).
+    app.add_middleware(RequestLogMiddleware)
     register_problem_handlers(app)
     app.include_router(api_router)
 

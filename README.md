@@ -55,6 +55,7 @@ curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-inter
 ## Modes (dans `backend/.env`)
 - `INTEGRATIONS_MODE=stub` (défaut) : tout en stub. Overrides par domaine : `AUTH_MODE=real` (GoTrue), `STORAGE_MODE=real` (MinIO).
 - `NOTIFICATION_TRANSPORT=dev_email` (défaut de l'exemple) : tout message sortant → email dans Mailpit (templates MJML).
+- **Logs** (ADR-043) : `LOG_FORMAT=console` (dev, lisible/coloré) | `json` (prod, exportable Loki/ELK/Datadog) ; `LOG_LEVEL=DEBUG` en dev ; `LOG_SQL=true` pour les requêtes SQL. Chaque requête a un `X-Request-ID` (corrélation).
 
 ## Tests & qualité
 ```bash

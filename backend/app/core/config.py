@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     environment: str = "local"
 
+    # Logging (ADR-043). level: DEBUG/INFO/WARNING/... ; format: 'console' (dev, human/colored)
+    # or 'json' (prod, one line/event → exportable to Loki/ELK/Datadog by scraping stdout).
+    # log_sql echoes SQLAlchemy statements (very verbose; off by default).
+    log_level: str = "INFO"
+    log_format: Literal["console", "json"] = "console"
+    log_sql: bool = False
+
     # How far ahead recurring occurrences are generated (bounded horizon, ADR-031).
     occurrence_horizon_days: int = 56  # ~8 weeks in dev
 

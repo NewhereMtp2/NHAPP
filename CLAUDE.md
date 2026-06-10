@@ -12,7 +12,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 - **Every non-trivial decision becomes an ADR** in `09-decisions.md`, and you propagate it to the data model / specs / API / UX files it touches. Keep them in sync.
 - Do not introduce a new library, provider, or architectural pattern without an ADR.
 - Prefer small, well-scoped changes that match the surrounding conventions.
-- **Every feature ships with a user-story test**: add a `@pytest.mark.story` integration test in `backend/tests/stories/` (`test_story_<role>_<goal>`, story in the docstring) anchored to a criterion in `08-acceptance-tests.md`. Run with `make stories`. Browser e2e is deferred (ADR-042).
+- **Every new feature MUST ship with an integration test** — a `@pytest.mark.story` test in `backend/tests/stories/` (`test_story_<role>_<goal>`, the user story in the docstring) that drives the feature end-to-end through the API, anchored to a criterion in `08-acceptance-tests.md`. Run with `make stories`. Hard rule: no feature lands without its story. Browser e2e is deferred (ADR-042).
 
 ## Non-negotiable invariants
 
