@@ -48,6 +48,12 @@ def test_admin_create_and_invite_then_accept(
     me = client.get("/me", headers=h)
     assert "partner_admin" in me.json()["roles"]
 
+    # Admin sees the joined member under the partner (and no pending invite left).
+    overview = client.get("/admin/partners", headers=admin_h).json()
+    row = next(p for p in overview if p["id"] == partner_id)
+    assert any(m["email"] == "invitee@example.com" for m in row["members"])
+    assert row["pending_invites"] == 0
+
 
 def test_accept_twice_is_rejected(client, db, make_city, make_user, grant_role, auth_headers):
     city = make_city()

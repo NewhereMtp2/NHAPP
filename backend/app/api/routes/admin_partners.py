@@ -18,10 +18,10 @@ from app.models.city import City
 from app.models.invitation import PartnerInvitation
 from app.providers.notifications import get_notification_provider
 from app.schemas.invitation import CityOption, PartnerInviteRequest, PartnerInviteResponse
-from app.schemas.partner import PartnerCreate, PartnerResponse
+from app.schemas.partner import PartnerAdminView, PartnerCreate, PartnerResponse
 from app.services.email_render import render_email
 from app.services.invitations import _invite_url, create_invitation
-from app.services.partner import create_partner
+from app.services.partner import admin_partner_overview, create_partner
 
 router = APIRouter(tags=["admin"])
 
@@ -38,19 +38,12 @@ def admin_cities(
     )
 
 
-@router.get("/admin/partners", response_model=list[PartnerResponse])
+@router.get("/admin/partners", response_model=list[PartnerAdminView])
 def admin_list_partners(
     current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
     db: Session = Depends(get_db),
-) -> list[PartnerResponse]:
-    from app.models.organization import Partner
-
-    stmt = select(Partner).order_by(Partner.name)
-    if not current_user.can_access_all_cities:
-        stmt = stmt.where(Partner.city_id.in_(current_user.allowed_city_ids))
-    return [
-        PartnerResponse.model_validate(p, from_attributes=True) for p in db.execute(stmt).scalars()
-    ]
+) -> list[PartnerAdminView]:
+    return [PartnerAdminView(**p) for p in admin_partner_overview(db, current_user)]
 
 
 @router.post("/admin/partners", response_model=PartnerResponse, status_code=201)

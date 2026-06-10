@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
 from app.models.event import Event
+from app.models.invitation import PartnerInvitation
 from app.models.organization import Organization, OrganizationMember, Partner
+from app.models.user import User
 from app.schemas.partner import PartnerCreate
 
 
@@ -47,6 +49,47 @@ def managed_partners(db: Session, user_id: uuid.UUID) -> list[tuple[Partner, str
 
 def managed_partner_ids(db: Session, user_id: uuid.UUID) -> set[uuid.UUID]:
     return {p.id for p, _ in managed_partners(db, user_id)}
+
+
+def admin_partner_overview(db: Session, current_user: CurrentUser) -> list[dict]:
+    """Partners (city-scoped) with their members and pending-invite count, for the admin UI."""
+    stmt = select(Partner).order_by(Partner.name)
+    if not current_user.can_access_all_cities:
+        stmt = stmt.where(Partner.city_id.in_(current_user.allowed_city_ids))
+    partners = list(db.execute(stmt).scalars())
+
+    out: list[dict] = []
+    for p in partners:
+        members = db.execute(
+            select(
+                User.email,
+                User.display_name,
+                OrganizationMember.role,
+                OrganizationMember.created_at,
+            )
+            .join(OrganizationMember, OrganizationMember.user_id == User.id)
+            .where(OrganizationMember.organization_id == p.organization_id)
+            .order_by(OrganizationMember.created_at)
+        ).all()
+        pending = db.execute(
+            select(func.count())
+            .select_from(PartnerInvitation)
+            .where(PartnerInvitation.partner_id == p.id, PartnerInvitation.status == "pending")
+        ).scalar_one()
+        out.append(
+            {
+                "id": p.id,
+                "name": p.name,
+                "city_id": p.city_id,
+                "status": p.status,
+                "members": [
+                    {"email": e, "display_name": dn, "role": r, "joined_at": j}
+                    for e, dn, r, j in members
+                ],
+                "pending_invites": int(pending),
+            }
+        )
+    return out
 
 
 def list_partner_events(db: Session, user_id: uuid.UUID) -> list[Event]:

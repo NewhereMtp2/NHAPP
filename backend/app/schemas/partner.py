@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,3 +36,21 @@ class PartnerContext(BaseModel):
     city_id: uuid.UUID
     organization_id: uuid.UUID
     role: str
+
+
+class PartnerMember(BaseModel):
+    email: str
+    display_name: str
+    role: str
+    joined_at: datetime
+
+
+class PartnerAdminView(BaseModel):
+    """Partner row for the back-office: who has joined + pending invitations."""
+
+    id: uuid.UUID
+    name: str
+    city_id: uuid.UUID
+    status: str
+    members: list[PartnerMember]
+    pending_invites: int

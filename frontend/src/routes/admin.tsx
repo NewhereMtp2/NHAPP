@@ -18,11 +18,19 @@ interface City {
   slug: string;
   name: string;
 }
+interface PartnerMember {
+  email: string;
+  display_name: string;
+  role: string;
+  joined_at: string;
+}
 interface Partner {
   id: string;
   name: string;
   city_id: string;
   status: string;
+  members: PartnerMember[];
+  pending_invites: number;
 }
 interface Invite {
   url: string;
@@ -166,6 +174,25 @@ function AdminPanel() {
         {partners.map((p) => (
           <div key={p.id} className="space-y-2 rounded-md border p-2">
             <div className="text-sm font-medium">{p.name}</div>
+
+            <div className="text-xs">
+              <span className="text-muted-foreground">Membres : </span>
+              {p.members.length === 0 ? (
+                <span className="text-muted-foreground">aucun</span>
+              ) : (
+                p.members.map((m) => (
+                  <span key={m.email} className="mr-1 inline-block rounded bg-secondary px-1.5 py-0.5">
+                    {m.email} ({m.role})
+                  </span>
+                ))
+              )}
+              {p.pending_invites > 0 && (
+                <span className="ml-1 text-muted-foreground">
+                  · {p.pending_invites} invitation(s) en attente
+                </span>
+              )}
+            </div>
+
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
