@@ -90,7 +90,8 @@ def test_email_bound_invite_rejects_other_email(
         json={"email": "wanted@example.com"},
     )
     assert inv.status_code == 200
-    assert inv.json()["emailed"] is True  # email rendered + sent (stub)
+    assert inv.json()["email"] == "wanted@example.com"  # bound to that email
+    assert inv.json()["emailed"] is False  # stub transport in tests doesn't deliver
     token = inv.json()["token"]
 
     other = make_user("someone-else@example.com", city_id=city.id)

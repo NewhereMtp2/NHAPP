@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,10 +11,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 IntegrationsMode = Literal["stub", "real"]
 NotificationTransport = Literal["stub", "dev_email", "real"]
 
+# backend/.env (config.py is backend/app/core/config.py -> parents[2] = backend/), resolved
+# absolutely so it loads whatever the cwd is. The frontend has its own frontend/.env (VITE_*).
+_BACKEND_ENV = Path(__file__).resolve().parents[2] / ".env"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_BACKEND_ENV),
         env_file_encoding="utf-8",
         extra="ignore",
     )

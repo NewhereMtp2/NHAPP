@@ -7,11 +7,12 @@
 
 ## 0. Préparation
 ```bash
-cp .env.example .env
-# Dans .env : activer GoTrue tout en gardant le reste en stub (paiement/reco/llm)
+cp backend/.env.example backend/.env       # config backend (DB, GoTrue, SMTP/Mailpit, MinIO…)
+cp frontend/.env.example frontend/.env     # optionnel (les défauts VITE_* marchent déjà)
+# Dans backend/.env : activer GoTrue tout en gardant le reste en stub (paiement/reco/llm)
 #   AUTH_MODE=real
 #   STORAGE_MODE=real            # optionnel (uploads MinIO)
-#   NOTIFICATION_TRANSPORT=dev_email
+#   NOTIFICATION_TRANSPORT=dev_email   # déjà par défaut dans l'exemple → emails dans Mailpit
 #   INTEGRATIONS_MODE=stub       # paiement/embeddings restent stub → /dev/stripe/complete OK
 
 make up-full                     # postgres + mailpit + auth(GoTrue) + minio + qdrant

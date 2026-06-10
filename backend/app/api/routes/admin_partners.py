@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser
 from app.core.analytics import track
 from app.core.authz import require_roles
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.city import City
 from app.models.invitation import PartnerInvitation
@@ -84,14 +85,15 @@ def admin_invite_partner(
                 "invite_url": url,
             },
         )
-        get_notification_provider().send(
+        result = get_notification_provider().send(
             channel="email",
             to=email,
             title="Invitation partenaire NewHere",
             body=f"Rejoignez {partner_name} sur NewHere : {url}",
             html=html,
         )
-        emailed = True
+        # Honest flag: the stub transport doesn't actually deliver (only dev_email/real do).
+        emailed = result.status == "sent" and get_settings().notification_transport != "stub"
 
     track("partner_invited", {"partner_id": str(partner_id), "emailed": emailed})
     return PartnerInviteResponse(
