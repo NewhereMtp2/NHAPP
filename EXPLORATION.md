@@ -53,13 +53,22 @@ URLs utiles : SPA http://localhost:5273 · API docs http://localhost:8000/docs �
 
 ## 1ter. Espace partenaire
 1. Crée/identifie un compte via `/register` et connecte-toi une fois.
-2. Donne-lui le rôle partenaire (crée org + partner à Montpellier) :
+2. Donne-lui le rôle partenaire (raccourci dev — crée org + partner à Montpellier) :
    ```bash
    make dev-partner EMAIL=ton-email@example.com
    ```
+   …ou via l'**onboarding admin** (recommandé, cf §1quater) : l'admin crée le partenaire et
+   génère un lien d'invitation que tu acceptes.
 3. Recharge → lien **Partenaire** dans l'en-tête de `/app`, ou va sur **/partner** :
    créer un événement (catégories, date, récurrence, gratuit/payant, brouillon/publié),
    puis **Publier/Dépublier** ; un event publié a un lien **page publique** et apparaît côté user.
+
+## 1quater. Onboarding partenaire depuis l'admin
+1. Sur **/admin**, section **Partenaires** : crée un partenaire (nom + ville).
+2. Sur la ligne du partenaire : **Générer une invitation** (email optionnel → si renseigné,
+   un mail MJML part vers Mailpit ; sinon lien ouvert). Le lien `…/partner/accept?token=…` s'affiche.
+3. Ouvre le lien avec un **autre compte connecté** (ou le compte ciblé) → page **Accepter** →
+   le compte devient `partner_admin` du partenaire et atterrit sur `/partner`.
 
 ## 2. API avec le token GoTrue (le cœur métier)
 Récupérer un token (même identifiants) :

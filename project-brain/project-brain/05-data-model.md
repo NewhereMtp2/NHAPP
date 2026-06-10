@@ -87,6 +87,23 @@ Platform-level roles (NewHere staff). Plain `user` is implicit and has no row he
 - created_at timestamp
 - updated_at timestamp
 
+### partner_invitations
+
+Back-office onboarding: a NewHere admin invites someone to manage a partner's organization via a token magic link (optionally emailed). Accepting creates the `organization_members` row.
+
+- id uuid pk
+- organization_id uuid fk organizations
+- partner_id uuid fk partners nullable
+- email text nullable             # null = open link; set = bound to this email
+- role text                       # 'partner_admin' | 'partner_member'
+- token text unique
+- status text                     # 'pending' | 'accepted' | 'revoked'
+- invited_by uuid fk users nullable
+- accepted_by uuid fk users nullable
+- expires_at timestamp
+- created_at timestamp
+- accepted_at timestamp nullable
+
 ### user_profiles
 
 - user_id uuid pk fk

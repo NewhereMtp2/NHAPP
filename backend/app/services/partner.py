@@ -11,8 +11,28 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.deps import CurrentUser
+from app.core.authz import assert_same_city
 from app.models.event import Event
-from app.models.organization import OrganizationMember, Partner
+from app.models.organization import Organization, OrganizationMember, Partner
+from app.schemas.partner import PartnerCreate
+
+
+def create_partner(db: Session, current_user: CurrentUser, body: PartnerCreate) -> Partner:
+    assert_same_city(current_user, body.city_id)
+    org = Organization(name=body.organization_name or body.name)
+    db.add(org)
+    db.flush()
+    partner = Partner(
+        organization_id=org.id,
+        city_id=body.city_id,
+        name=body.name,
+        description=body.description,
+        website_url=body.website_url,
+    )
+    db.add(partner)
+    db.flush()
+    return partner
 
 
 def managed_partners(db: Session, user_id: uuid.UUID) -> list[tuple[Partner, str]]:

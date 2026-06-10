@@ -8,6 +8,7 @@ export default [
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
   route("public/events/:slug", "routes/public-event.tsx"),
+  route("partner/accept", "routes/partner-accept.tsx"),
   route("app/*", "routes/app.tsx"),
   route("partner/*", "routes/partner.tsx"),
   route("admin/*", "routes/admin.tsx"),

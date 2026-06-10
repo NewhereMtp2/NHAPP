@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+
+def _make_partner(client, admin_h, city_id) -> str:
+    resp = client.post(
+        "/admin/partners",
+        headers=admin_h,
+        json={"name": "Acme Events", "city_id": str(city_id)},
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["id"]
+
+
+def test_admin_create_and_invite_then_accept(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    city = make_city()
+    admin = make_user("admin@example.com", city_id=city.id)
+    grant_role(admin, "super_admin")
+    admin_h = auth_headers(admin)
+
+    partner_id = _make_partner(client, admin_h, city.id)
+
+    # Open-link invite (no email).
+    inv = client.post(f"/admin/partners/{partner_id}/invite", headers=admin_h, json={})
+    assert inv.status_code == 200
+    token = inv.json()["token"]
+    assert inv.json()["status"] == "pending"
+    assert inv.json()["emailed"] is False
+    assert "/partner/accept?token=" in inv.json()["url"]
+
+    invitee = make_user("invitee@example.com", city_id=city.id)
+    h = auth_headers(invitee)
+
+    info = client.get(f"/partner/invitations/{token}", headers=h)
+    assert info.status_code == 200
+    assert info.json()["partner_name"] == "Acme Events"
+    assert info.json()["expired"] is False
+
+    accepted = client.post("/partner/invitations/accept", headers=h, json={"token": token})
+    assert accepted.status_code == 200
+    assert accepted.json()["id"] == partner_id
+
+    # The invitee now manages the partner + has the partner role.
+    ctx = client.get("/partner/context", headers=h)
+    assert any(p["id"] == partner_id for p in ctx.json())
+    me = client.get("/me", headers=h)
+    assert "partner_admin" in me.json()["roles"]
+
+
+def test_accept_twice_is_rejected(client, db, make_city, make_user, grant_role, auth_headers):
+    city = make_city()
+    admin = make_user("admin@example.com", city_id=city.id)
+    grant_role(admin, "super_admin")
+    admin_h = auth_headers(admin)
+    partner_id = _make_partner(client, admin_h, city.id)
+    token = client.post(f"/admin/partners/{partner_id}/invite", headers=admin_h, json={}).json()[
+        "token"
+    ]
+    invitee = make_user("invitee@example.com", city_id=city.id)
+    h = auth_headers(invitee)
+    assert (
+        client.post("/partner/invitations/accept", headers=h, json={"token": token}).status_code
+        == 200
+    )
+    again = client.post("/partner/invitations/accept", headers=h, json={"token": token})
+    assert again.status_code == 409
+    assert again.json()["code"] == "invite_not_pending"
+
+
+def test_email_bound_invite_rejects_other_email(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    city = make_city()
+    admin = make_user("admin@example.com", city_id=city.id)
+    grant_role(admin, "super_admin")
+    admin_h = auth_headers(admin)
+    partner_id = _make_partner(client, admin_h, city.id)
+
+    inv = client.post(
+        f"/admin/partners/{partner_id}/invite",
+        headers=admin_h,
+        json={"email": "wanted@example.com"},
+    )
+    assert inv.status_code == 200
+    assert inv.json()["emailed"] is True  # email rendered + sent (stub)
+    token = inv.json()["token"]
+
+    other = make_user("someone-else@example.com", city_id=city.id)
+    resp = client.post(
+        "/partner/invitations/accept", headers=auth_headers(other), json={"token": token}
+    )
+    assert resp.status_code == 403
+    assert resp.json()["code"] == "invite_email_mismatch"
+
+
+def test_plain_user_cannot_create_or_invite(client, db, make_city, make_user, auth_headers):
+    city = make_city()
+    user = make_user("u@example.com", city_id=city.id)
+    h = auth_headers(user)
+    assert (
+        client.post(
+            "/admin/partners", headers=h, json={"name": "X", "city_id": str(city.id)}
+        ).status_code
+        == 403
+    )

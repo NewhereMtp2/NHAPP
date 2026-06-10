@@ -1,0 +1,139 @@
+"""Admin/back-office partner management (ADR-037): create partners, list them, and invite
+people to onboard via a magic link (optionally emailed). Admin-only, not subscription-gated.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.analytics import track
+from app.core.authz import require_roles
+from app.db.session import get_db
+from app.models.city import City
+from app.models.invitation import PartnerInvitation
+from app.providers.notifications import get_notification_provider
+from app.schemas.invitation import CityOption, PartnerInviteRequest, PartnerInviteResponse
+from app.schemas.partner import PartnerCreate, PartnerResponse
+from app.services.email_render import render_email
+from app.services.invitations import _invite_url, create_invitation
+from app.services.partner import create_partner
+
+router = APIRouter(tags=["admin"])
+
+_ADMIN = ("admin", "super_admin")
+
+
+@router.get("/admin/cities", response_model=list[CityOption])
+def admin_cities(
+    _: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[City]:
+    return list(
+        db.execute(select(City).where(City.is_active.is_(True)).order_by(City.name)).scalars()
+    )
+
+
+@router.get("/admin/partners", response_model=list[PartnerResponse])
+def admin_list_partners(
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[PartnerResponse]:
+    from app.models.organization import Partner
+
+    stmt = select(Partner).order_by(Partner.name)
+    if not current_user.can_access_all_cities:
+        stmt = stmt.where(Partner.city_id.in_(current_user.allowed_city_ids))
+    return [
+        PartnerResponse.model_validate(p, from_attributes=True) for p in db.execute(stmt).scalars()
+    ]
+
+
+@router.post("/admin/partners", response_model=PartnerResponse, status_code=201)
+def admin_create_partner(
+    body: PartnerCreate,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> PartnerResponse:
+    partner = create_partner(db, current_user, body)
+    track("partner_created", {"partner_id": str(partner.id)})
+    return PartnerResponse.model_validate(partner, from_attributes=True)
+
+
+@router.post("/admin/partners/{partner_id}/invite", response_model=PartnerInviteResponse)
+def admin_invite_partner(
+    partner_id: uuid.UUID,
+    body: PartnerInviteRequest,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> PartnerInviteResponse:
+    email = str(body.email) if body.email else None
+    invite = create_invitation(db, current_user, partner_id, email, body.role)
+    url = _invite_url(invite.token)
+
+    emailed = False
+    if email:
+        from app.models.organization import Partner
+
+        partner = db.get(Partner, partner_id)
+        partner_name = partner.name if partner else "NewHere"
+        html = render_email(
+            "partner_invitation",
+            "fr",
+            {
+                "title": "Invitation partenaire NewHere",
+                "body": f"Vous êtes invité·e à gérer {partner_name} sur NewHere.",
+                "partner_name": partner_name,
+                "invite_url": url,
+            },
+        )
+        get_notification_provider().send(
+            channel="email",
+            to=email,
+            title="Invitation partenaire NewHere",
+            body=f"Rejoignez {partner_name} sur NewHere : {url}",
+            html=html,
+        )
+        emailed = True
+
+    track("partner_invited", {"partner_id": str(partner_id), "emailed": emailed})
+    return PartnerInviteResponse(
+        id=invite.id,
+        token=invite.token,
+        url=url,
+        email=invite.email,
+        role=invite.role,
+        status=invite.status,
+        expires_at=invite.expires_at,
+        emailed=emailed,
+    )
+
+
+@router.get("/admin/partners/{partner_id}/invitations", response_model=list[PartnerInviteResponse])
+def admin_list_invitations(
+    partner_id: uuid.UUID,
+    _: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[PartnerInviteResponse]:
+    rows = db.execute(
+        select(PartnerInvitation)
+        .where(PartnerInvitation.partner_id == partner_id)
+        .order_by(PartnerInvitation.created_at.desc())
+    ).scalars()
+    return [
+        PartnerInviteResponse(
+            id=i.id,
+            token=i.token,
+            url=_invite_url(i.token),
+            email=i.email,
+            role=i.role,
+            status=i.status,
+            expires_at=i.expires_at,
+            emailed=bool(i.email),
+        )
+        for i in rows
+    ]

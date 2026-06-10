@@ -11,6 +11,7 @@ from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence, Image
+from app.models.invitation import PartnerInvitation
 from app.models.notification import (
     MessageTemplate,
     Notification,
@@ -49,6 +50,7 @@ __all__ = [
     "Organization",
     "OrganizationMember",
     "Partner",
+    "PartnerInvitation",
     "PaymentEvent",
     "PromoCode",
     "PromoCodeRedemption",
