@@ -17,11 +17,9 @@ router = APIRouter(tags=["partner"])
 
 
 @router.get("/partner/invitations/{token}", response_model=InvitationInfo)
-def get_invitation(
-    token: str,
-    _: CurrentUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> InvitationInfo:
+def get_invitation(token: str, db: Session = Depends(get_db)) -> InvitationInfo:
+    # Public: the token is the secret (magic link), so the accept page can show context
+    # and prefill the bound email before the invitee has an account.
     return InvitationInfo(**invitation_info(db, token))
 
 

@@ -32,7 +32,8 @@ def test_admin_create_and_invite_then_accept(
     invitee = make_user("invitee@example.com", city_id=city.id)
     h = auth_headers(invitee)
 
-    info = client.get(f"/partner/invitations/{token}", headers=h)
+    # Invitation info is public (no auth) so the accept page can show context pre-signup.
+    info = client.get(f"/partner/invitations/{token}")
     assert info.status_code == 200
     assert info.json()["partner_name"] == "Acme Events"
     assert info.json()["expired"] is False

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth";
@@ -8,6 +8,8 @@ import { useAuth } from "@/providers/auth";
 export default function Login() {
   const { signIn, refreshRoles } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get("next");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -26,6 +28,10 @@ export default function Login() {
     setPending(false);
     if (roles.every((r) => r === "anonymous")) {
       setError("Connecté à GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?");
+      return;
+    }
+    if (next) {
+      navigate(next);
       return;
     }
     navigate(roles.some((r) => r === "admin" || r === "super_admin") ? "/admin" : "/app");
