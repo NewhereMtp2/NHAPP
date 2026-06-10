@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { useInvitation } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
-
-interface InvitationInfo {
-  partner_name: string;
-  email: string | null;
-  role: string;
-  status: string;
-  expired: boolean;
-}
 
 // The invitation link IS the entry point for a new partner: it shows a registration form, and
 // the token is consumed to grant the partner role (no subscription needed). An already-logged-in
@@ -21,20 +15,15 @@ export default function PartnerAccept() {
   const token = params.get("token") ?? "";
   const { roles, loading, signUp, refreshRoles } = useAuth();
   const navigate = useNavigate();
-  const [info, setInfo] = useState<InvitationInfo | null>(null);
+  const invitation = useInvitation(token);
+  const info = invitation.data ?? null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [existingAccount, setExistingAccount] = useState(false);
 
   const isAnon = roles.every((r) => r === "anonymous");
   const loginHref = `/login?next=${encodeURIComponent(`/partner/accept?token=${token}`)}`;
-
-  useEffect(() => {
-    if (!token) return;
-    apiFetch<InvitationInfo>(`/partner/invitations/${token}`)
-      .then(setInfo)
-      .catch((e) => setError(e instanceof Error ? e.message : "Invitation introuvable"));
-  }, [token]);
+  const loadError = invitation.error ? errorMessage(invitation.error) : null;
 
   // Consume the token: provision the local user (if needed) then accept → partner role.
   const acceptToken = useCallback(async () => {
@@ -151,9 +140,9 @@ export default function PartnerAccept() {
         </>
       )}
 
-      {error && (
+      {(error ?? loadError) && (
         <p className="text-sm text-destructive">
-          {error}
+          {error ?? loadError}
           {existingAccount && (
             <>
               {" — "}

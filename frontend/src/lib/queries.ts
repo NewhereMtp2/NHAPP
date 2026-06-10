@@ -43,6 +43,13 @@ export interface MyRegistration {
   status: string;
   attendance_status: string;
 }
+export interface InvitationInfo {
+  partner_name: string;
+  email: string | null;
+  role: string;
+  status: string;
+  expired: boolean;
+}
 export interface Reco {
   event_id: string;
   score: number;
@@ -84,6 +91,7 @@ export const qk = {
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
+  invitation: (token: string) => ["invitation", token] as const,
 };
 
 // ---- queries ---------------------------------------------------------------
@@ -120,6 +128,15 @@ export function useRecommendations() {
   return useQuery({
     queryKey: qk.recommendations,
     queryFn: async () => (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
+  });
+}
+
+export function useInvitation(token: string) {
+  return useQuery({
+    queryKey: qk.invitation(token),
+    queryFn: () => apiFetch<InvitationInfo>(`/partner/invitations/${token}`),
+    enabled: Boolean(token),
+    retry: false,
   });
 }
 

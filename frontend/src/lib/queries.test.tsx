@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   ApiError: class extends Error {},
 }));
 
-import { useEvents, useOffers } from "@/lib/queries";
+import { useEvents, useInvitation, useOffers } from "@/lib/queries";
 
 function wrapper() {
   // Fresh client per test; no retries so failures surface immediately.
@@ -44,5 +44,19 @@ describe("server-state hooks", () => {
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/offers");
     expect(a.result.current.data?.[0].title).toBe("Promo");
+  });
+
+  it("useInvitation is disabled without a token", async () => {
+    const a = renderHook(() => useInvitation(""), { wrapper: wrapper() });
+    expect(a.result.current.fetchStatus).toBe("idle");
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("useInvitation fetches by token when present", async () => {
+    apiFetch.mockResolvedValue({ partner_name: "Acme", status: "pending", expired: false });
+    const a = renderHook(() => useInvitation("tok123"), { wrapper: wrapper() });
+    await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
+    expect(apiFetch).toHaveBeenCalledWith("/partner/invitations/tok123");
+    expect(a.result.current.data?.partner_name).toBe("Acme");
   });
 });
