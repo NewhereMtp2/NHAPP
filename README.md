@@ -1,0 +1,70 @@
+# NewHere
+
+App d'abonnement pour découvrir des événements locaux, rencontrer du monde et profiter d'offres partenaires.
+Monorepo : **backend/** (FastAPI), **frontend/** (React Router v7 SPA), **infra/** (docker-compose).
+
+> Spec & règles : `CLAUDE.md` + `project-brain/`. Parcours de test détaillés : `EXPLORATION.md`.
+
+## Prérequis
+- Docker + docker compose
+- Python ≥ 3.12 + [`uv`](https://docs.astral.sh/uv/)
+- Node ≥ 20 (via `nvm`). ⚠️ le shell charge Node 12 par défaut → utiliser `make front` (qui fait `nvm use 20`).
+
+## Démarrage rapide
+```bash
+# 1. Config (par service)
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+
+# 2. Services Docker (postgres + mailpit + gotrue + minio + qdrant)
+make up-full
+
+# 3. Backend : venv + deps (1re fois), migrations, seed, bucket MinIO
+cd backend && uv venv && uv pip install -e ".[dev]" && cd ..
+make migrate && make seed && make storage-init
+
+# 4. Lancer (2 terminaux)
+cd backend && .venv/bin/uvicorn app.main:app --reload    # API :8000
+make front                                               # SPA :5273
+
+# 5. (optionnel) indexer les events pour la reco
+curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-internal-key'
+```
+
+## Services & UIs
+
+| Service | URL | Infos |
+|---|---|---|
+| Frontend (SPA) | http://localhost:5273 | |
+| API | http://localhost:8000 | docs interactives : http://localhost:8000/docs |
+| **Mailpit** (emails) | http://localhost:8025 | tous les emails du dev (notifs + GoTrue) |
+| **MinIO** (stockage) | http://localhost:9001 | console — login `minioadmin` / `minioadmin` (API :9000) |
+| GoTrue (auth) | http://localhost:9999 | `/health` |
+| Qdrant (vecteurs) | http://localhost:6333/dashboard | |
+| PostgreSQL | localhost:5432 | `newhere` / `newhere`, db `newhere` |
+
+## Comptes & helpers dev
+- **Se connecter** : créer un compte sur http://localhost:5273/register (GoTrue, auto-confirmé en dev).
+- **Devenir admin / partenaire** (après s'être connecté une fois) :
+  ```bash
+  make dev-admin   EMAIL=ton-email@example.com   # → super_admin
+  make dev-partner EMAIL=ton-email@example.com   # → partner_admin (org + partner Montpellier)
+  ```
+- Comptes seedés (`make seed`) `user@/admin@/partner@newhere.io` : pour le **chemin stub** `POST /dev/login {email}` (tests offline), pas pour le login GoTrue.
+
+## Modes (dans `backend/.env`)
+- `INTEGRATIONS_MODE=stub` (défaut) : tout en stub. Overrides par domaine : `AUTH_MODE=real` (GoTrue), `STORAGE_MODE=real` (MinIO).
+- `NOTIFICATION_TRANSPORT=dev_email` (défaut de l'exemple) : tout message sortant → email dans Mailpit (templates MJML).
+
+## Tests & qualité
+```bash
+make backend-test     # pytest
+make backend-lint     # ruff + ruff format --check + mypy
+make frontend-test    # vitest (Node 20)
+make ci               # tout + secret-scan
+```
+
+## Aller plus loin
+- `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).
+- `CLAUDE.md` + `project-brain/project-brain/` — invariants, ADRs, data model, contrats d'API.
+- `NIGHT-REPORT.md` — état d'avancement + ce qui reste à brancher en réel (Stripe/Brevo/Twilio…).
