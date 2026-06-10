@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,16 @@ interface Attendee {
   attendance_status: string;
   checked_in_at: string | null;
 }
+interface OccurrenceOption {
+  id: string;
+  start_at: string;
+  registered_count: number;
+}
 interface ManageOccurrence {
   occurrence_id: string;
   event_title: string;
   start_at: string;
+  occurrences: OccurrenceOption[];
   checkin_code: string | null;
   checkin_url: string;
   qr_svg: string;
@@ -34,6 +40,7 @@ export default function CheckinManage() {
 
 function ManagePanel() {
   const { occurrenceId } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState<ManageOccurrence | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,11 +84,30 @@ function ManagePanel() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <header className="border-b pb-3">
+      <header className="space-y-2 border-b pb-3">
         <h1 className="text-xl font-bold">Check-in — {data.event_title}</h1>
+        {data.occurrences.length > 1 ? (
+          <label className="flex items-center gap-2 text-sm">
+            Date
+            <select
+              value={data.occurrence_id}
+              onChange={(e) => navigate(`/occurrence/${e.target.value}/checkin`)}
+              className="rounded-md border p-1"
+            >
+              {data.occurrences.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {new Date(o.start_at).toLocaleString()} — {o.registered_count} inscrit(s)
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {new Date(data.start_at).toLocaleString()}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
-          {new Date(data.start_at).toLocaleString()} · {data.attended_count}/
-          {data.registered_count} présents
+          {data.attended_count}/{data.registered_count} présents
         </p>
       </header>
 

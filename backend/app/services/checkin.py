@@ -14,7 +14,7 @@ from io import BytesIO
 
 import qrcode
 import qrcode.image.svg
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -76,10 +76,27 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
         ).scalars()
     )
     checkin_url = f"{get_settings().app_url}/checkin?occ={occ.id}&code={occ.checkin_code}"
+    reg_count = (
+        select(func.count())
+        .select_from(EventRegistration)
+        .where(
+            EventRegistration.occurrence_id == EventOccurrence.id,
+            EventRegistration.status == "registered",
+        )
+        .scalar_subquery()
+    )
+    siblings = db.execute(
+        select(EventOccurrence.id, EventOccurrence.start_at, reg_count)
+        .where(EventOccurrence.event_id == event.id)
+        .order_by(EventOccurrence.start_at)
+    ).all()
     return {
         "occurrence_id": occ.id,
         "event_title": event.title,
         "start_at": occ.start_at,
+        "occurrences": [
+            {"id": sid, "start_at": s_at, "registered_count": cnt} for sid, s_at, cnt in siblings
+        ],
         "checkin_code": occ.checkin_code,
         "checkin_url": checkin_url,
         "qr_svg": _qr_data_url(checkin_url),

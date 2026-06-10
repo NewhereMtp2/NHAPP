@@ -14,10 +14,17 @@ class Attendee(BaseModel):
     checked_in_at: datetime | None
 
 
+class OccurrenceOption(BaseModel):
+    id: uuid.UUID
+    start_at: datetime
+    registered_count: int
+
+
 class ManageOccurrence(BaseModel):
     occurrence_id: uuid.UUID
     event_title: str
     start_at: datetime
+    occurrences: list[OccurrenceOption]
     checkin_code: str | None
     checkin_url: str
     qr_svg: str  # data: URL (SVG) of the check-in QR
