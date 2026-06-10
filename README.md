@@ -58,11 +58,17 @@ curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-inter
 
 ## Tests & qualité
 ```bash
-make backend-test     # pytest
+make backend-test     # pytest (tout le backend)
+make stories          # pytest -m story (user stories d'intégration API, ADR-042)
 make backend-lint     # ruff + ruff format --check + mypy
 make frontend-test    # vitest (Node 20)
 make ci               # tout + secret-scan
 ```
+
+**1 feature = 1 story testée** : ajoute un test `@pytest.mark.story` dans `backend/tests/stories/`
+(`test_story_<role>_<but>`, la user story en docstring), ancré sur un critère de
+`project-brain/project-brain/08-acceptance-tests.md`. Helpers : `signup()`, `actor()`,
+`published_occurrence` (voir `backend/tests/conftest.py`).
 
 ## Aller plus loin
 - `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).

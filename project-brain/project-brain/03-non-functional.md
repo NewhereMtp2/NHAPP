@@ -143,3 +143,9 @@ No direct local-to-production deployment.
 - Keep WhatsApp opt-in status.
 - Keep audit logs for admin actions.
 - Notification providers (Twilio for WhatsApp, Brevo for email, ADR-020) require a signed DPA and an EU data-handling review before production. Note: WhatsApp message content always transits Meta regardless of provider; EU residency mainly concerns email and provider-stored metadata.
+
+## Testing strategy (ADR-042)
+
+- **User stories = API integration tests.** pytest + FastAPI `TestClient` against a real Postgres test DB (SAVEPOINT rollback), in-memory Qdrant, stub providers. One story = one `@pytest.mark.story` test in `backend/tests/stories/` (`test_story_<role>_<goal>`, story in the docstring), anchored to a criterion in `08-acceptance-tests.md`. A whole story runs end-to-end through the API (e.g. signup → pay → register → check-in); the auth seam is `POST /auth/sync` with a stub token.
+- **Every feature ships with a story.** `make stories` (= `pytest -m story`) runs the catalog; stories also run in the full suite (`make backend-test`).
+- **Browser e2e (Playwright) deferred** — at most one happy-path smoke when the UI stabilizes, never per feature. GoTrue's own signup/login is covered by provider unit tests.

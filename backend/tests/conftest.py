@@ -15,20 +15,23 @@ os.environ["NOTIFICATION_TRANSPORT"] = "stub"
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_db
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.seed import seed_categories
 from app.main import create_app
 from app.models import *  # noqa: F401,F403  (register all tables on Base.metadata)
 from app.models.city import City
+from app.models.event import EventOccurrence
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.subscription import Subscription
 from app.models.user import User, UserProfile, UserRole
@@ -180,3 +183,78 @@ def auth_headers():
         return {"Authorization": f"Bearer {token}"}
 
     return _headers
+
+
+# ---- user-story helpers (integration scenarios) ----------------------------
+
+
+class Actor:
+    """A user driving the API in a story. Injects bearer + version header; returns the
+    raw httpx Response (use .status_code / .json())."""
+
+    def __init__(self, client: TestClient, headers: dict[str, str]) -> None:
+        self._client = client
+        self._headers = {**headers, "X-API-Version": "1"}
+
+    def get(self, path: str):
+        return self._client.get(path, headers=self._headers)
+
+    def post(self, path: str, json: dict | None = None):
+        return self._client.post(path, json=json, headers=self._headers)
+
+    def patch(self, path: str, json: dict | None = None):
+        return self._client.patch(path, json=json, headers=self._headers)
+
+
+@pytest.fixture
+def actor(client, auth_headers):
+    """Wrap an existing user as a story Actor."""
+    return lambda user: Actor(client, auth_headers(user))
+
+
+@pytest.fixture
+def signup(client):
+    """Story entry point: a brand-new identity signs up. Mints a token (the GoTrue seam)
+    and calls POST /auth/sync to provision the local account, returning an Actor."""
+
+    def _signup(email: str) -> Actor:
+        token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), email)
+        actor = Actor(client, {"Authorization": f"Bearer {token}"})
+        resp = actor.post("/auth/sync")
+        assert resp.status_code == 200, resp.text
+        return actor
+
+    return _signup
+
+
+@pytest.fixture
+def published_occurrence(client, db, make_city, make_user, grant_role, auth_headers):
+    """A published event (created by an admin) with one occurrence, exposing its check-in
+    code — ready for register/check-in stories. Returns id, checkin_code, slug, city."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("story-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    resp = client.post(
+        "/events",
+        headers=auth_headers(admin),
+        json={
+            "title": "Story Event",
+            "city_id": str(city.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
+            "status": "published",
+            "capacity": 50,
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    detail = resp.json()
+    occ_id = detail["occurrences"][0]["id"]
+    code = db.execute(
+        select(EventOccurrence.checkin_code).where(EventOccurrence.id == uuid.UUID(occ_id))
+    ).scalar_one()
+    return SimpleNamespace(
+        id=occ_id, checkin_code=code, slug=detail["slug"], city=city, event=detail
+    )

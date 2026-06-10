@@ -52,6 +52,9 @@ ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "story: end-to-end user-story integration test (one per feature; see 08-acceptance-tests.md)",
+]
 filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore:The HMAC key is",  # dev JWT secret is short; fine in stub mode

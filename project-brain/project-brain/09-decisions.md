@@ -762,3 +762,30 @@ Consequences:
 - Invitation emails are generated via the MJML/dev-email path (ADR-040); the admin UI also shows a
   copyable link.
 - A future multi-city partner would need visibility widened to managed-partner cities (out of MVP).
+
+## ADR-042: User stories are covered by API integration tests; browser e2e is deferred
+
+Decision: Product **user stories** are tested as **API-level integration tests** (pytest +
+FastAPI `TestClient` against a real Postgres test DB with SAVEPOINT rollback, in-memory Qdrant,
+stub providers — `backend/tests/conftest.py`). Because all business logic lives in FastAPI
+(ADR-003), a single test can drive a whole story end-to-end (signup → pay → register → check-in)
+without a browser. Each story is one `@pytest.mark.story` test under `backend/tests/stories/`,
+named `test_story_<role>_<goal>` with the story as its docstring, anchored to a criterion in
+`08-acceptance-tests.md`. The auth seam is `POST /auth/sync` with a stub token (DevAuthProvider,
+ADR-039) standing in for "just signed up via GoTrue". **Every new feature ships with a story.**
+Full browser e2e (Playwright) is deferred to at most one happy-path smoke when the UI stabilizes —
+never per feature.
+
+Rationale:
+
+- Integration tests give story-level confidence at unit-test speed/cost; they already exercise
+  HTTP → RBAC → DB → providers. Browser e2e is slow, flaky and redundant for a thin SPA whose
+  logic is server-side.
+- Anchoring to `08-acceptance-tests.md` keeps the catalog of stories and the test suite aligned.
+
+Consequences:
+
+- `pytest -m story` (and `make stories`) runs the story catalog; stories also run in the normal suite.
+- Helpers in `conftest.py`: `Actor` (auth+version-aware client wrapper), `signup()`,
+  `actor()`, `published_occurrence`.
+- GoTrue's own signup/login is covered separately (provider unit tests + optional Playwright smoke).
