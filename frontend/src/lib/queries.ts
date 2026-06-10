@@ -97,6 +97,14 @@ export interface Participant {
   participant_id: string;
   display_name: string;
 }
+export interface MatchSummary {
+  match_id: string;
+  display_name: string;
+  event_title: string;
+  start_at: string;
+  my_type: string;
+  their_type: string;
+}
 export interface Reco {
   event_id: string;
   score: number;
@@ -142,6 +150,7 @@ export const qk = {
   adminCities: ["admin", "cities"] as const,
   adminPartners: ["admin", "partners"] as const,
   registrations: ["registrations"] as const,
+  matches: ["matches"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
   participants: (id: string) => ["occurrence", "participants", id] as const,
@@ -415,13 +424,24 @@ export function useParticipants(occurrenceId: string, enabled: boolean) {
   });
 }
 
+export function useMatches() {
+  return useQuery({
+    queryKey: qk.matches,
+    queryFn: () => apiFetch<MatchSummary[]>("/matches"),
+  });
+}
+
 export function useMatchIntent(occurrenceId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { to_participant_id: string; relationship_type: string }) =>
       apiFetch<{ matched: boolean; match_id: string | null }>(
         `/occurrences/${occurrenceId}/match-intents`,
         { method: "POST", body: JSON.stringify(body) },
       ),
+    onSuccess: (res) => {
+      if (res.matched) void qc.invalidateQueries({ queryKey: qk.matches });
+    },
   });
 }
 

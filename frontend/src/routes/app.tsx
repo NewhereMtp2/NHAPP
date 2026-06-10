@@ -9,6 +9,7 @@ import {
   type EventSummary,
   useCancelRegistration,
   useEvents,
+  useMatches,
   useMatchIntent,
   useMe,
   useMyRegistrations,
@@ -32,6 +33,9 @@ const RELATIONSHIP_TYPES: { value: string; label: string }[] = [
   { value: "pro", label: "Pro" },
   { value: "romantic", label: "Romantique" },
 ];
+const RELATIONSHIP_LABELS: Record<string, string> = Object.fromEntries(
+  RELATIONSHIP_TYPES.map((t) => [t.value, t.label]),
+);
 
 function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
   const [open, setOpen] = useState(false);
@@ -118,6 +122,7 @@ function Dashboard() {
   const events = useEvents();
   const offers = useOffers();
   const registrations = useMyRegistrations();
+  const matches = useMatches();
   const recos = useRecommendations();
 
   // Subscription gate: /events returns 402 until the user is subscribed (ADR-016).
@@ -269,6 +274,23 @@ function Dashboard() {
               </div>
             ))}
           </section>
+
+          {(matches.data ?? []).length > 0 && (
+            <section className="space-y-2">
+              <h2 className="font-semibold">Mes connexions</h2>
+              {(matches.data ?? []).map((m) => (
+                <div key={m.match_id} className="rounded-md border p-2 text-sm">
+                  <div className="font-medium">{m.display_name}</div>
+                  <div className="text-muted-foreground">
+                    {m.event_title} · {new Date(m.start_at).toLocaleDateString()} ·{" "}
+                    {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
+                    {" / "}
+                    {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
 
           <section className="space-y-2">
             <h2 className="font-semibold">Événements</h2>

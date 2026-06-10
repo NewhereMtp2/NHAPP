@@ -124,6 +124,50 @@ def list_participants(
     )
 
 
+def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
+    """The current user's matches across every occurrence, newest first, with the other person's
+    name, the event, and the relationship type each side expressed."""
+    from app.models.event import Event, EventOccurrence
+
+    my_pids = set(
+        db.execute(
+            select(EventParticipant.id).where(EventParticipant.user_id == current_user.id)
+        ).scalars()
+    )
+    if not my_pids:
+        return []
+
+    rows = db.execute(
+        select(Match, EventOccurrence.start_at, Event.title)
+        .join(EventOccurrence, EventOccurrence.id == Match.occurrence_id)
+        .join(Event, Event.id == EventOccurrence.event_id)
+        .where(
+            Match.status == "matched",
+            (Match.participant_a_id.in_(my_pids)) | (Match.participant_b_id.in_(my_pids)),
+        )
+        .order_by(Match.matched_at.desc())
+    ).all()
+
+    out: list[dict] = []
+    for match, start_at, event_title in rows:
+        i_am_a = match.participant_a_id in my_pids
+        other_id = match.participant_b_id if i_am_a else match.participant_a_id
+        my_type = match.type_a if i_am_a else match.type_b
+        their_type = match.type_b if i_am_a else match.type_a
+        other = db.get(EventParticipant, other_id)
+        out.append(
+            {
+                "match_id": match.id,
+                "display_name": other.display_name if other else "Participant",
+                "event_title": event_title,
+                "start_at": start_at,
+                "my_type": my_type,
+                "their_type": their_type,
+            }
+        )
+    return out
+
+
 def _notify_match(db: Session, participant: EventParticipant, other_name: str) -> None:
     """Notify an account-linked participant of a new match (localized). Anonymous holders are
     reached via the match-only magic link instead (deferred slice)."""

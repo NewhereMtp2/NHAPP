@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -18,3 +19,12 @@ class MatchIntentRequest(BaseModel):
 class MatchIntentResponse(BaseModel):
     matched: bool
     match_id: uuid.UUID | None = None
+
+
+class MatchSummary(BaseModel):
+    match_id: uuid.UUID
+    display_name: str
+    event_title: str
+    start_at: datetime
+    my_type: str
+    their_type: str

@@ -100,6 +100,13 @@ def test_story_reciprocal_intents_create_a_match_and_notify(db, signup, publishe
     )
     assert len(match_notifs) == 2
 
+    # Both sides now see the connection in their match list, with each one's expressed type.
+    alice_matches = alice.get("/matches").json()
+    bob_matches = bob.get("/matches").json()
+    assert len(alice_matches) == 1 and len(bob_matches) == 1
+    assert alice_matches[0]["my_type"] == "friend" and alice_matches[0]["their_type"] == "pro"
+    assert bob_matches[0]["my_type"] == "pro" and bob_matches[0]["their_type"] == "friend"
+
 
 def test_story_match_intent_rejects_bad_input(db, signup, published_occurrence):
     """Une intention avec un type inconnu ou vers un non-participant est refusée (typée)."""

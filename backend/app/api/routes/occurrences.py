@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.schemas.participant import (
     MatchIntentRequest,
     MatchIntentResponse,
+    MatchSummary,
     ParticipantResponse,
 )
 from app.schemas.registration import (
@@ -22,7 +23,7 @@ from app.schemas.registration import (
     RegisterRequest,
     RegistrationResponse,
 )
-from app.services.matching import create_match_intent, list_participants
+from app.services.matching import create_match_intent, list_participants, list_user_matches
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -52,6 +53,14 @@ def register(
     reg = register_account(db, current_user, occurrence_id, match_opt_in=opt_in)
     track("occurrence_registered", {"occurrence_id": str(occurrence_id)})
     return RegistrationResponse.model_validate(reg, from_attributes=True)
+
+
+@router.get("/matches", response_model=list[MatchSummary])
+def my_matches(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[MatchSummary]:
+    return [MatchSummary(**m) for m in list_user_matches(db, current_user)]
 
 
 @router.get("/occurrences/{occurrence_id}/participants", response_model=list[ParticipantResponse])
