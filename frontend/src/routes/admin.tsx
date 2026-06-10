@@ -1,42 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import {
+  type Invite,
+  useAdminCities,
+  useAdminPartners,
+  useAdminScrapedEvents,
+  useCreatePartner,
+  useInvitePartner,
+  useReviewScrapedEvent,
+} from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
-
-interface ScrapedEvent {
-  id: string;
-  raw_title: string;
-  review_status: string;
-  duplicate_status: string;
-  similarity_score: number | null;
-}
-interface City {
-  id: string;
-  slug: string;
-  name: string;
-}
-interface PartnerMember {
-  email: string;
-  display_name: string;
-  role: string;
-  joined_at: string;
-}
-interface Partner {
-  id: string;
-  name: string;
-  city_id: string;
-  status: string;
-  members: PartnerMember[];
-  pending_invites: number;
-}
-interface Invite {
-  url: string;
-  email: string | null;
-  emailed: boolean;
-}
 
 export default function AdminSurface() {
   return (
@@ -48,82 +25,41 @@ export default function AdminSurface() {
 
 function AdminPanel() {
   const { signOut } = useAuth();
-  const [queue, setQueue] = useState<ScrapedEvent[]>([]);
-  const [cities, setCities] = useState<City[]>([]);
-  const [partners, setPartners] = useState<Partner[]>([]);
+  const queue = useAdminScrapedEvents();
+  const cities = useAdminCities();
+  const partners = useAdminPartners();
+  const review = useReviewScrapedEvent();
+  const createPartner = useCreatePartner();
+  const invite = useInvitePartner();
   const [invites, setInvites] = useState<Record<string, Invite>>({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [q, c, p] = await Promise.all([
-        apiFetch<ScrapedEvent[]>("/admin/scraped-events"),
-        apiFetch<City[]>("/admin/cities"),
-        apiFetch<Partner[]>("/admin/partners"),
-      ]);
-      setQueue(q);
-      setCities(c);
-      setPartners(p);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    }
-  }, []);
+  const busy = review.isPending || createPartner.isPending || invite.isPending;
+  const error =
+    (queue.error as unknown) ??
+    (cities.error as unknown) ??
+    (partners.error as unknown) ??
+    review.error ??
+    createPartner.error ??
+    invite.error ??
+    null;
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function review(id: string, action: "approve" | "reject") {
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function createPartner(form: HTMLFormElement) {
+  function submitPartner(form: HTMLFormElement) {
     const data = new FormData(form);
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch("/admin/partners", {
-        method: "POST",
-        body: JSON.stringify({
-          name: data.get("name"),
-          city_id: data.get("city_id"),
-          organization_name: data.get("organization_name") || null,
-        }),
-      });
-      form.reset();
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setBusy(false);
-    }
+    createPartner.mutate(
+      {
+        name: data.get("name"),
+        city_id: data.get("city_id"),
+        organization_name: data.get("organization_name") || null,
+      },
+      { onSuccess: () => form.reset() },
+    );
   }
 
-  async function invite(partnerId: string, email: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await apiFetch<Invite>(`/admin/partners/${partnerId}/invite`, {
-        method: "POST",
-        body: JSON.stringify({ email: email || null }),
-      });
-      setInvites((prev) => ({ ...prev, [partnerId]: res }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setBusy(false);
-    }
+  function submitInvite(partnerId: string, email: string) {
+    invite.mutate(
+      { partnerId, email: email || null },
+      { onSuccess: (res) => setInvites((prev) => ({ ...prev, [partnerId]: res })) },
+    );
   }
 
   return (
@@ -140,7 +76,11 @@ function AdminPanel() {
         </div>
       </header>
 
-      {error && <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+          {errorMessage(error)}
+        </p>
+      )}
 
       {/* Partners */}
       <section className="space-y-3">
@@ -149,10 +89,15 @@ function AdminPanel() {
           className="flex flex-wrap items-end gap-2 rounded-md border p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            void createPartner(e.currentTarget);
+            submitPartner(e.currentTarget);
           }}
         >
-          <input name="name" placeholder="Nom du partenaire" required className="rounded-md border p-2 text-sm" />
+          <input
+            name="name"
+            placeholder="Nom du partenaire"
+            required
+            className="rounded-md border p-2 text-sm"
+          />
           <input
             name="organization_name"
             placeholder="Organisation (option.)"
@@ -160,7 +105,7 @@ function AdminPanel() {
           />
           <select name="city_id" required className="rounded-md border p-2 text-sm">
             <option value="">Ville…</option>
-            {cities.map((c) => (
+            {(cities.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -171,7 +116,7 @@ function AdminPanel() {
           </Button>
         </form>
 
-        {partners.map((p) => (
+        {(partners.data ?? []).map((p) => (
           <div key={p.id} className="space-y-2 rounded-md border p-2">
             <div className="text-sm font-medium">{p.name}</div>
 
@@ -181,7 +126,10 @@ function AdminPanel() {
                 <span className="text-muted-foreground">aucun</span>
               ) : (
                 p.members.map((m) => (
-                  <span key={m.email} className="mr-1 inline-block rounded bg-secondary px-1.5 py-0.5">
+                  <span
+                    key={m.email}
+                    className="mr-1 inline-block rounded bg-secondary px-1.5 py-0.5"
+                  >
                     {m.email} ({m.role})
                   </span>
                 ))
@@ -198,7 +146,7 @@ function AdminPanel() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const fd = new FormData(e.currentTarget);
-                void invite(p.id, String(fd.get("email") || ""));
+                submitInvite(p.id, String(fd.get("email") || ""));
               }}
             >
               <input
@@ -221,7 +169,7 @@ function AdminPanel() {
             )}
           </div>
         ))}
-        {partners.length === 0 && (
+        {(partners.data ?? []).length === 0 && (
           <p className="text-sm text-muted-foreground">Aucun partenaire. Crées-en un ci-dessus.</p>
         )}
       </section>
@@ -229,11 +177,14 @@ function AdminPanel() {
       {/* Scraped events review */}
       <section className="space-y-2">
         <h2 className="font-semibold">File de modération — événements scrappés</h2>
-        {queue.length === 0 ? (
+        {(queue.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">File vide.</p>
         ) : (
-          queue.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+          (queue.data ?? []).map((s) => (
+            <div
+              key={s.id}
+              className="flex items-center justify-between gap-2 rounded-md border p-2"
+            >
               <div className="text-sm">
                 <div className="font-medium">{s.raw_title}</div>
                 <div className="text-muted-foreground">
@@ -242,17 +193,26 @@ function AdminPanel() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" disabled={busy} onClick={() => void review(s.id, "approve")}>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => review.mutate({ id: s.id, action: "approve" })}
+                >
                   Approuver
                 </Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void review(s.id, "reject")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => review.mutate({ id: s.id, action: "reject" })}
+                >
                   Rejeter
                 </Button>
               </div>
             </div>
           ))
         )}
-        <Button size="sm" variant="ghost" onClick={() => void load()}>
+        <Button size="sm" variant="ghost" onClick={() => void queue.refetch()}>
           Recharger
         </Button>
       </section>

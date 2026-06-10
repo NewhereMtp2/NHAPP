@@ -837,9 +837,12 @@ Rationale:
 
 Consequences:
 
-- New dep `@tanstack/react-query`. `/app` and the check-in manage view are migrated as the pattern;
-  remaining surfaces (partner, admin, public-event, partner-accept, checkin-scan) migrate
-  incrementally (10-backlog) — `apiFetch` keeps working meanwhile.
+- New dep `@tanstack/react-query`. **All audience surfaces are now migrated** — `/app`, check-in
+  manage, partner, admin, public-event, partner-accept, checkin-scan. The only remaining raw
+  `apiFetch` calls are non-cacheable commands or RR `clientLoader` reads: the public-event widget's
+  initial load (RR framework loader, idiomatic for the iframe), the partner check-in occurrence
+  resolution (resolve + navigate), and the partner-accept token-consumption sequence (auth sync +
+  accept, with auth side effects). Reads through Query; commands stay imperative.
 - Query hook unit tests use a per-test `QueryClient` (see `frontend/src/lib/queries.test.tsx`).
 
 ## ADR-045: Error taxonomy — central code catalog; frontend maps codes to messages

@@ -34,6 +34,37 @@ export interface Category {
   slug: string;
   label: string;
 }
+export interface AdminCity {
+  id: string;
+  slug: string;
+  name: string;
+}
+export interface ScrapedEvent {
+  id: string;
+  raw_title: string;
+  review_status: string;
+  duplicate_status: string;
+  similarity_score: number | null;
+}
+export interface PartnerMember {
+  email: string;
+  display_name: string;
+  role: string;
+  joined_at: string;
+}
+export interface AdminPartner {
+  id: string;
+  name: string;
+  city_id: string;
+  status: string;
+  members: PartnerMember[];
+  pending_invites: number;
+}
+export interface Invite {
+  url: string;
+  email: string | null;
+  emailed: boolean;
+}
 export interface OfferSummary {
   id: string;
   partner_id: string;
@@ -103,6 +134,9 @@ export const qk = {
   partnerContext: ["partner", "context"] as const,
   partnerEvents: ["partner", "events"] as const,
   partnerOffers: ["partner", "offers"] as const,
+  adminScraped: ["admin", "scraped"] as const,
+  adminCities: ["admin", "cities"] as const,
+  adminPartners: ["admin", "partners"] as const,
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
@@ -220,6 +254,57 @@ export interface OfferCreateInput {
   starts_at?: string | null;
   ends_at?: string | null;
   status: "draft" | "published";
+}
+
+export function useAdminScrapedEvents() {
+  return useQuery({
+    queryKey: qk.adminScraped,
+    queryFn: () => apiFetch<ScrapedEvent[]>("/admin/scraped-events"),
+  });
+}
+
+export function useAdminCities() {
+  return useQuery({
+    queryKey: qk.adminCities,
+    queryFn: () => apiFetch<AdminCity[]>("/admin/cities"),
+  });
+}
+
+export function useAdminPartners() {
+  return useQuery({
+    queryKey: qk.adminPartners,
+    queryFn: () => apiFetch<AdminPartner[]>("/admin/partners"),
+  });
+}
+
+export function useReviewScrapedEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "approve" | "reject" }) =>
+      apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminScraped }),
+  });
+}
+
+export function useCreatePartner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiFetch("/admin/partners", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminPartners }),
+  });
+}
+
+export function useInvitePartner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ partnerId, email }: { partnerId: string; email: string | null }) =>
+      apiFetch<Invite>(`/admin/partners/${partnerId}/invite`, {
+        method: "POST",
+        body: JSON.stringify({ email: email || null }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminPartners }),
+  });
 }
 
 export function useCategories() {
