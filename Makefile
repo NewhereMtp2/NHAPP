@@ -2,7 +2,7 @@
 # Use bash (nvm.sh is bash/zsh only) and run each frontend recipe in ONE shell so `nvm use`
 # stays in effect for the command that follows (no subshell).
 SHELL := bash
-.PHONY: up up-full down migrate seed storage-init dev-admin mail \
+.PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
 	dev-partner front front-install backend-test stories backend-lint frontend-test ci
 
 up:
@@ -16,6 +16,17 @@ mail:
 
 down:
 	docker compose -f infra/docker-compose.yml down
+
+# Full reset to zero: wipe all volumes (Postgres incl. GoTrue users/tokens, MinIO, Qdrant),
+# recreate the stack, re-run migrations + seed + bucket. Destroys all local dev data.
+reset:
+	docker compose -f infra/docker-compose.yml down -v
+	docker compose -f infra/docker-compose.yml up -d postgres mailpit auth minio qdrant
+	@echo "waiting for postgres..."
+	@until docker compose -f infra/docker-compose.yml exec -T postgres pg_isready -U newhere >/dev/null 2>&1; do sleep 1; done
+	@sleep 2
+	$(MAKE) seed storage-init
+	@echo "reset done — fresh DB, no users/tokens. Register a new account at http://localhost:5273/register"
 
 storage-init:
 	cd backend && .venv/bin/python -c "from app.providers.storage import MinioStorageProvider; MinioStorageProvider().ensure_bucket(); print('bucket ready')"
