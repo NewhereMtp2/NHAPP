@@ -132,7 +132,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - ✅ Implement partner profile
 - ✅ Implement partner dashboard
 - ✅ Implement offer creation (model + migration + partner CRUD, ADR-046)
-- ⬜ Implement offer listing
+- ✅ Implement offer listing (GET /offers member-scoped + /app section via Query hook)
 - ⬜ Implement offer redemption
 - ⬜ Add offer usage metrics
 - ⬜ Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)

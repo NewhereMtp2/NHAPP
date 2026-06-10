@@ -64,3 +64,31 @@ def test_story_partner_cannot_create_offer_for_another_partner(
     )
     assert refused.status_code == 403
     assert refused.json()["code"] == "forbidden"
+
+
+def test_story_member_sees_published_offers_only(db, actor, make_city, make_user, make_partner):
+    """En tant que membre abonné, je vois les offres publiées de ma ville dans /offers, mais pas
+    les brouillons."""
+    city = make_city()
+    owner = make_user("owner3@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    p = actor(owner)
+
+    published = p.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "Café offert", "status": "published"},
+    ).json()
+    draft = p.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "Brouillon secret"},
+    ).json()
+
+    member = actor(make_user("member@newhere.io", city_id=city.id))
+    listed = member.get("/offers")
+    assert listed.status_code == 200
+    ids = {o["id"] for o in listed.json()}
+    assert published["id"] in ids
+    assert draft["id"] not in ids
+
+    # The draft detail is hidden from a plain member too.
+    assert member.get(f"/offers/{draft['id']}").status_code == 404

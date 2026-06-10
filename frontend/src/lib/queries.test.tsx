@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   ApiError: class extends Error {},
 }));
 
-import { useEvents } from "@/lib/queries";
+import { useEvents, useOffers } from "@/lib/queries";
 
 function wrapper() {
   // Fresh client per test; no retries so failures surface immediately.
@@ -36,5 +36,13 @@ describe("server-state hooks", () => {
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(apiFetch).toHaveBeenCalledWith("/events?status=published");
     expect(a.result.current.data?.[0].title).toBe("E");
+  });
+
+  it("useOffers fetches the member offer list", async () => {
+    apiFetch.mockResolvedValue([{ id: "o1", title: "Promo", offer_type: "local_promotion" }]);
+    const a = renderHook(() => useOffers(), { wrapper: wrapper() });
+    await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
+    expect(apiFetch).toHaveBeenCalledWith("/offers");
+    expect(a.result.current.data?.[0].title).toBe("Promo");
   });
 });

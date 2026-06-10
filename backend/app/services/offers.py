@@ -133,6 +133,37 @@ def _redemption_count(db: Session, offer_id: uuid.UUID) -> int:
     )
 
 
+def list_offers(
+    db: Session,
+    current_user: CurrentUser,
+    *,
+    status: str | None = None,
+    offer_type: str | None = None,
+    limit: int = 20,
+) -> list[Offer]:
+    """City-scoped offer listing. Members see only `published` offers within their active
+    window (starts_at ≤ now ≤ ends_at, nulls = open-ended). Staff/partner may filter by status."""
+    from app.core.authz import filter_by_city
+
+    stmt = filter_by_city(select(Offer), Offer, current_user)
+    is_staff = current_user.has_role("admin", "super_admin", "partner_admin", "partner_member")
+    if is_staff and status:
+        _validate_status(status)
+        stmt = stmt.where(Offer.status == status)
+    elif not is_staff:
+        now = datetime.now(UTC)
+        stmt = stmt.where(
+            Offer.status == "published",
+            (Offer.starts_at.is_(None)) | (Offer.starts_at <= now),
+            (Offer.ends_at.is_(None)) | (Offer.ends_at >= now),
+        )
+    if offer_type:
+        _validate_type(offer_type)
+        stmt = stmt.where(Offer.offer_type == offer_type)
+    stmt = stmt.order_by(Offer.created_at.desc()).limit(limit)
+    return list(db.execute(stmt).scalars())
+
+
 def list_partner_offers(db: Session, user_id: uuid.UUID) -> list[Offer]:
     """Offers across every partner the user manages (for the /partner surface)."""
     from app.services.partner import managed_partner_ids

@@ -22,6 +22,16 @@ export interface EventSummary {
   price_cents: number | null;
   next_occurrence_start: string | null;
 }
+export interface OfferSummary {
+  id: string;
+  partner_id: string;
+  city_id: string;
+  title: string;
+  offer_type: string;
+  status: string;
+  starts_at: string | null;
+  ends_at: string | null;
+}
 export interface MyRegistration {
   occurrence_id: string;
   event_id: string;
@@ -67,6 +77,7 @@ export interface ManageOccurrence {
 export const qk = {
   me: ["me"] as const,
   events: ["events"] as const,
+  offers: ["offers"] as const,
   registrations: ["registrations"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
@@ -84,6 +95,14 @@ export function useEvents() {
   return useQuery({
     queryKey: qk.events,
     queryFn: () => apiFetch<EventSummary[]>("/events?status=published"),
+  });
+}
+
+export function useOffers() {
+  // Member surface: the API already returns published, in-window, city-scoped offers.
+  return useQuery({
+    queryKey: qk.offers,
+    queryFn: () => apiFetch<OfferSummary[]>("/offers"),
   });
 }
 

@@ -10,11 +10,18 @@ import {
   useEvents,
   useMe,
   useMyRegistrations,
+  useOffers,
   useRecommendations,
   useRegisterToEvent,
   useSubscribe,
   useUpdateProfile,
 } from "@/lib/queries";
+
+const OFFER_TYPE_LABELS: Record<string, string> = {
+  local_promotion: "Promo locale",
+  partner_service: "Service partenaire",
+  affiliate_link: "Lien affilié",
+};
 import { useAuth } from "@/providers/auth";
 
 export default function AppSurface() {
@@ -31,6 +38,7 @@ function Dashboard() {
 
   const me = useMe();
   const events = useEvents();
+  const offers = useOffers();
   const registrations = useMyRegistrations();
   const recos = useRecommendations();
 
@@ -159,6 +167,27 @@ function Dashboard() {
                     S'inscrire
                   </Button>
                 )}
+              </div>
+            ))}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="font-semibold">Offres partenaires</h2>
+            {(offers.data ?? []).length === 0 && (
+              <p className="text-sm text-muted-foreground">Aucune offre pour le moment.</p>
+            )}
+            {(offers.data ?? []).map((o) => (
+              <div
+                key={o.id}
+                className="flex items-center justify-between gap-2 rounded-md border p-2"
+              >
+                <div className="text-sm">
+                  <div className="font-medium">{o.title}</div>
+                  <div className="text-muted-foreground">
+                    {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
+                    {o.ends_at ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}` : ""}
+                  </div>
+                </div>
               </div>
             ))}
           </section>

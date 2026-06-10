@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -14,12 +14,24 @@ from app.core.authz import require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.offer import Offer
-from app.schemas.offer import OfferCreate, OfferDetail, OfferUpdate
-from app.services.offers import build_detail, create_offer, update_offer
+from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
+from app.services.offers import build_detail, build_summary, create_offer, list_offers, update_offer
 
 router = APIRouter(tags=["offers"])
 
 _EDITOR_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
+
+
+@router.get("/offers", response_model=list[OfferSummary])
+def list_offers_route(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    status: str | None = Query(default=None),
+    offer_type: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[OfferSummary]:
+    offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
+    return [build_summary(o) for o in offers]
 
 
 @router.get("/offers/{offer_id}", response_model=OfferDetail)
