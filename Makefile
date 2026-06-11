@@ -3,7 +3,8 @@
 # stays in effect for the command that follows (no subshell).
 SHELL := bash
 .PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
-	dev-partner front front-install backend-test stories backend-lint frontend-test ci
+	dev-partner front front-install backend-test stories backend-lint frontend-test \
+	test-verbose ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -53,6 +54,12 @@ stories:
 
 backend-lint:
 	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy app
+
+# Detailed run: every backend test node id (story docstrings are the user stories) + every
+# frontend test name. Use to see exactly what's covered. `make ci` stays terse (CI_VERBOSE=1 to verbose it).
+test-verbose:
+	cd backend && .venv/bin/pytest -v
+	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm exec vitest run --reporter=verbose
 
 front-install:
 	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm install

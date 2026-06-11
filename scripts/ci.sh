@@ -6,6 +6,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
+# CI_VERBOSE=1 lists every test (pytest -v / vitest verbose) instead of the terse default.
+if [ -n "${CI_VERBOSE:-}" ]; then
+  PYTEST_FLAGS="-v"
+  VITEST_CMD="pnpm exec vitest run --reporter=verbose"
+else
+  PYTEST_FLAGS="-q"
+  VITEST_CMD="pnpm test"
+fi
+
 echo "== secret-scan =="
 bash scripts/secret-scan.sh
 
@@ -16,7 +25,7 @@ ruff check .
 ruff format --check .
 mypy app
 alembic upgrade head
-pytest -q
+pytest $PYTEST_FLAGS
 
 echo "== frontend =="
 cd "$ROOT/frontend"
@@ -26,7 +35,7 @@ export NVM_DIR="$HOME/.nvm"
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
-pnpm test
+$VITEST_CMD
 pnpm build
 
 echo "== CI OK =="
