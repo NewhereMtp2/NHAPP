@@ -1064,3 +1064,32 @@ Consequences:
 - The **cron/systemd wiring** is a deploy step (documented in `README.md`), not run in dev.
 - WhatsApp `match_prompt` / `match` approved templates remain to author for prod (ADR-020); dev sends
   everything as email to Mailpit (ADR-040).
+
+## ADR-051: Weekly recommendation digest — internal sweep pinged by a weekly cron
+
+Decision: The proactive **recommendation push** (specs describe a notification flow but never its
+frequency/trigger — same gap as ADR-050) is a **weekly email digest**, delivered by
+`recommendations.send_weekly_recommendations(db, index)` behind `POST /internal/recommendations/send`
+(`X-Internal-Key`, depends on the vector index like `/internal/embeddings/run`). It iterates eligible
+users (`active`, has `city_id`, email opt-in), computes each one's **top event** via the existing
+`recommend()` engine (Qdrant retrieval + cold-start), and sends it with `notify_recommendation`
+(already localized via `users.locale`, ADR-022, and opt-in-aware). **Anti-spam by recency**: a user
+who received an `event_recommendation` within `recommendation_min_interval_days` (default 6) is
+skipped — no extra column, just a `notifications` recency query. The scheduler is a **deploy-time
+weekly cron / systemd timer** (via Ansible, ADR-011) pinging the endpoint — **no in-process
+scheduler, no Redis** (ADR-028).
+
+Rationale:
+
+- Mirrors the ADR-050 pattern (idempotent internal sweep + deploy-time cron), the lightest
+  VPS-friendly mechanism consistent with ADR-004 (cron schedules the trigger; FastAPI holds logic).
+- Reuses `recommend()` + `notify_recommendation()` wholesale, so the digest works end-to-end **now**
+  in stub mode and its relevance improves with **zero digest changes** when the real BGE-M3 /
+  BGE-reranker / Mistral land (ADR-028 `TODO(real)`).
+
+Consequences:
+
+- New setting `recommendation_min_interval_days`; new endpoint `/internal/recommendations/send`. No
+  migration (recency derived from `notifications`). Channel is **email** at MVP — WhatsApp (approved
+  `recommendation` template, ADR-020) and native push are post-MVP.
+- The weekly **cron wiring** is a deploy step (documented in `README.md`), not run in dev.

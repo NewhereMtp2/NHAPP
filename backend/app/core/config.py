@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     match_prompt_delay_hours: int = 12
     match_prompt_window_days: int = 7  # only sweep recently-ended occurrences (bounds the scan)
 
+    # Weekly recommendation digest (ADR-051): skip a user who already got an event_recommendation
+    # within this many days (anti-spam). The digest is pinged by a deploy-time weekly cron.
+    recommendation_min_interval_days: int = 6
+
     # Shared secret for internal (machine-to-machine) endpoints, e.g. n8n ingestion.
     internal_api_key: str = "dev-internal-key"
 

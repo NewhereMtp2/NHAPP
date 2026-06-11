@@ -125,6 +125,13 @@ Event admin marks attendance manually for an occurrence (the only path for anony
 
 ## Recommendations
 
+### POST /internal/recommendations/send
+
+Internal (`X-Internal-Key`) **weekly recommendation digest** (ADR-051): for each eligible user
+(active, has a city, email opt-in) not digested within `recommendation_min_interval_days`, computes
+their top recommended event (same engine) and emails it via `notify_recommendation` (localized).
+Pinged weekly by a deploy-time cron/systemd timer. Returns `{ users, sent }`.
+
 ### GET /recommendations/events
 
 Returns recommended events for current user.

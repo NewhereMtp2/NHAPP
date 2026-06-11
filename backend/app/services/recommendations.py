@@ -8,17 +8,23 @@ Results are always city-scoped and published-only.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
+from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.models.category import Category, UserCategoryPreference
 from app.models.event import Event, EventOccurrence
+from app.models.notification import Notification, NotificationPreference
 from app.models.registration import EventRegistration
-from app.models.user import UserProfile
+from app.models.user import User, UserProfile
 from app.providers.embeddings import get_embedding_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
+
+logger = get_logger("app.recommendations")
 
 _PREF_REASON = {
     "fr": "Recommandé d'après vos centres d'intérêt : {cats}.",
@@ -99,3 +105,68 @@ def recommend(
     if not items:
         return _popular_events(db, current_user, limit)
     return items
+
+
+def send_weekly_recommendations(db: Session, index: VectorIndex) -> dict:
+    """Weekly digest (ADR-051): email each eligible user their top recommended event, reusing the
+    recommendation engine and `notify_recommendation`. Anti-spam: skip a user who already received
+    an `event_recommendation` within `recommendation_min_interval_days`. Pinged by a weekly cron."""
+    from app.services.notifications import notify_recommendation
+
+    settings = get_settings()
+    cutoff = datetime.now(UTC) - timedelta(days=settings.recommendation_min_interval_days)
+
+    # Eligible: active, has a city, and email opt-in (default true when no preference row yet).
+    users = list(
+        db.execute(
+            select(User)
+            .join(
+                NotificationPreference,
+                NotificationPreference.user_id == User.id,
+                isouter=True,
+            )
+            .where(
+                User.status == "active",
+                User.city_id.isnot(None),
+                # opted in if email_enabled is true, or no preference row yet (default true)
+                or_(
+                    NotificationPreference.email_enabled.is_(True),
+                    NotificationPreference.user_id.is_(None),
+                ),
+            )
+        ).scalars()
+    )
+
+    sent = 0
+    for u in users:
+        recent = db.execute(
+            select(Notification.id).where(
+                Notification.user_id == u.id,
+                Notification.type == "event_recommendation",
+                Notification.created_at > cutoff,
+            )
+        ).first()
+        if recent is not None:
+            continue  # already digested recently
+        cu = CurrentUser(
+            id=u.id,
+            auth_user_id=u.auth_user_id,
+            email=u.email,
+            display_name=u.display_name,
+            city_id=u.city_id,
+            locale=u.locale,
+        )
+        items = recommend(db, index, cu, limit=1)
+        if not items:
+            continue
+        event = db.get(Event, items[0]["event_id"])
+        if event is None:
+            continue
+        notify_recommendation(db, u, event.title)
+        sent += 1
+
+    logger.info(
+        "weekly_recommendations_sent",
+        extra={"extra_fields": {"users": len(users), "sent": sent}},
+    )
+    return {"users": len(users), "sent": sent}

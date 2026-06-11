@@ -98,6 +98,9 @@ FastAPI (ADR-004). À brancher au déploiement (cron système ou **systemd timer
 - **Prompt post-event « tu peux matcher »** (ADR-050), 1×/jour :
   `curl -fsS -XPOST localhost:8000/internal/match-prompts/run -H 'X-Internal-Key: <clé>'`
   (prompte les occurrences finies depuis ≥ `MATCH_PROMPT_DELAY_HOURS`, idempotent).
+- **Digest de recommandations** (ADR-051), 1×/semaine :
+  `curl -fsS -XPOST localhost:8000/internal/recommendations/send -H 'X-Internal-Key: <clé>'`
+  (top event recommandé par user éligible ; anti-spam `RECOMMENDATION_MIN_INTERVAL_DAYS`).
 - Envoi des notifications en attente : `/internal/notifications/send-pending`. Embeddings reco : `/internal/embeddings/run`.
 
 ## Aller plus loin

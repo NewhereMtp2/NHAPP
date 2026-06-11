@@ -158,6 +158,12 @@ User profile
   -> optional notification
 ```
 
+Recommendations are available **on demand** (`GET /recommendations/events`) and pushed as a **weekly
+email digest**: an internal sweep (`POST /internal/recommendations/send`) pinged by a deploy-time
+weekly cron emails each eligible user (active, has a city, email opt-in) their top recommended event,
+localized (ADR-022), skipping anyone digested within the last few days (ADR-051). WhatsApp (approved
+template, ADR-020) and native push are post-MVP.
+
 ### Rule
 
 The LLM can explain a recommendation but must not be the only matching engine.
