@@ -30,6 +30,14 @@ def test_stub_reranker_is_identity():
     assert StubReranker().rerank("q", []) == []
 
 
+def test_stub_structure_derives_title_and_description():
+    # Deterministic offline structuring (ADR-054): first line → title, rest → description.
+    out = StubLLMProvider().structure("Soirée Jazz\nUn concert au port.\nEntrée libre.")
+    assert out["title"] == "Soirée Jazz"
+    assert out["description"] == "Un concert au port. Entrée libre."
+    assert StubLLMProvider().structure("   ") == {}
+
+
 def test_real_mode_selects_real_classes(monkeypatch):
     # Flip ML to real and rebuild settings; classes are selected but never called (no network).
     import app.core.config as config

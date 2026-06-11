@@ -158,6 +158,14 @@ Auth:
 
 - internal API key or signed request
 
+### POST /internal/scraped-events/raw
+
+Ingestion entry point for **unstructured** source items (ADR-054): an adapter submits raw text
+(`source_url`, `raw_title`, `raw_content`, `city_slug`, optional category/start/venue), and the LLM
+`structure()` seam derives the normalized `title`/`description` before running the same pipeline
+(dedup + review queue). For sources that can't pre-normalize (scraped HTML). Internal API key. Returns
+the created `ScrapedEventResponse` rows.
+
 ### /admin/sources
 
 Back-office CRUD for the `sources` registry (ADR-036): create/list/update sources (name, type, adapter_key, config, schedule, `is_active`, `city_id`); enable/disable without redeploy.

@@ -30,6 +30,25 @@ class IngestRequest(BaseModel):
     candidates: list[NormalizedCandidate]
 
 
+class RawCandidate(BaseModel):
+    """Unstructured source item (ADR-054): raw text the LLM must structure into normalized fields.
+    The `structure()` step derives title/description; the rest of the pipeline is unchanged."""
+
+    source_url: str
+    raw_title: str
+    raw_content: str | None = None
+    city_slug: str
+    category_slugs: list[str] = Field(default_factory=list)
+    start_at: datetime | None = None
+    venue_name: str | None = None
+    address: str | None = None
+
+
+class IngestRawRequest(BaseModel):
+    source_id: uuid.UUID | None = None
+    items: list[RawCandidate]
+
+
 class ScrapedEventResponse(BaseModel):
     id: uuid.UUID
     raw_title: str

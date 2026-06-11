@@ -4,6 +4,7 @@ sole matching engine. Stub does no network call: translation marks the locale.
 
 from __future__ import annotations
 
+import json
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -15,12 +16,22 @@ class LLMProvider(Protocol):
 
     def translate(self, text: str, target_locale: str) -> str: ...
 
+    def structure(self, raw_text: str) -> dict: ...
+
 
 class StubLLMProvider:
     model = "stub-llm"
 
     def translate(self, text: str, target_locale: str) -> str:
         return f"[{target_locale}] {text}"
+
+    def structure(self, raw_text: str) -> dict:
+        # Deterministic, offline: first non-empty line is the title, the rest the description.
+        # Enough to exercise the structuring seam in stub/tests (real extraction = Mistral).
+        lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+        if not lines:
+            return {}
+        return {"title": lines[0], "description": " ".join(lines[1:]) or None}
 
 
 class MistralProvider:
@@ -58,6 +69,18 @@ class MistralProvider:
             f"Translate the text into locale '{target_locale}'. Return only the translation.",
             text,
         )
+
+    def structure(self, raw_text: str) -> dict:  # pragma: no cover - real mode (needs API key)
+        raw = self._chat(
+            'Extract event fields from the text as a strict JSON object with keys "title" and '
+            '"description" (string or null). Return only the JSON object, no prose.',
+            raw_text,
+        )
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
 
 
 def get_llm_provider() -> LLMProvider:

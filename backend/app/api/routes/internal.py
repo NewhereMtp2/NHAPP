@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_internal
 from app.db.session import get_db
 from app.providers.vectors import VectorIndex, get_vector_index
-from app.schemas.ingestion import IngestRequest, ScrapedEventResponse
-from app.services.ingestion import ingest_candidates
+from app.schemas.ingestion import IngestRawRequest, IngestRequest, ScrapedEventResponse
+from app.services.ingestion import ingest_candidates, structure_candidate
 from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.services.occurrences import extend_recurring_horizon
@@ -29,6 +29,19 @@ def post_scraped_events(
     index: VectorIndex = Depends(get_vector_index),
 ) -> list[ScrapedEventResponse]:
     rows = ingest_candidates(db, body.source_id, body.candidates, index)
+    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/internal/scraped-events/raw", response_model=list[ScrapedEventResponse])
+def post_raw_scraped_events(
+    body: IngestRawRequest,
+    db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
+) -> list[ScrapedEventResponse]:
+    """Structure unstructured source items via the LLM seam (ADR-054), then run the normal
+    ingestion pipeline (dedup + review queue). For sources that can't pre-normalize (HTML)."""
+    candidates = [structure_candidate(item) for item in body.items]
+    rows = ingest_candidates(db, body.source_id, candidates, index)
     return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
 
 

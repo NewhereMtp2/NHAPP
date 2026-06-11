@@ -1163,3 +1163,29 @@ Consequences:
   `account_already_anonymized` (409) + FR message. No new tables; no migration.
 - Frontend "Données & confidentialité" section on `/app` (export download + delete-with-confirm).
 - Hard delete / crypto-shredding and a downloadable archive job are post-MVP; the dump is returned inline.
+
+## ADR-054: LLM `structure()` seam — structure unstructured source items into normalized candidates
+
+Decision: The LLM provider port gains a **`structure(raw_text) -> dict`** method (anticipated by
+ADR-052/036) that extracts normalized event fields (title/description) from unstructured source text
+— the missing piece for sources that can't pre-normalize (scraped HTML, bloc C). Behind the same
+stub/real seam (ADR-028: the LLM structures/translates, never ranks):
+- **Stub** is deterministic and offline: first non-empty line → `title`, the rest → `description`
+  (enough to exercise the pipeline in tests without a model).
+- **Mistral** (`MistralProvider.structure`) prompts for a strict JSON object and parses it defensively
+  (bad JSON → `{}`), behind `ml_is_real`.
+
+Wiring: `ingestion.structure_candidate(RawCandidate) -> NormalizedCandidate` runs `structure()` then
+falls back to `raw_title` if it yields nothing (a candidate is never dropped here); a new
+**`POST /internal/scraped-events/raw`** structures a batch of raw items and feeds the existing
+`ingest_candidates` pipeline (dedup + review queue + translation-on-approve all unchanged).
+
+Rationale: keeps ingestion source-agnostic (ADR-036) — pre-normalized sources still POST to
+`/internal/scraped-events`; unstructured ones POST raw and the LLM normalizes. No business-logic
+branch on source type downstream.
+
+Consequences:
+- `LLMProvider.structure` + stub/Mistral impls; `RawCandidate`/`IngestRawRequest` schemas; one new
+  internal endpoint. No new model/migration.
+- The real scraper adapter (Crawl4AI/Playwright, bloc C) is now a thin producer of raw text → this
+  endpoint; it stays TODO (needs a browser + Mistral key) and is the only remaining ingestion gap.

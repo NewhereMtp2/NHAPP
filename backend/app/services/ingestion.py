@@ -22,11 +22,31 @@ from app.providers.embeddings import get_embedding_provider
 from app.providers.llm import get_llm_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
 from app.schemas.event import EventCreate
-from app.schemas.ingestion import NormalizedCandidate
+from app.schemas.ingestion import NormalizedCandidate, RawCandidate
 from app.services.events import create_event
 
 logger = get_logger("app.ingestion")
 TARGET_LOCALES = ("fr", "en", "es")
+
+
+def structure_candidate(raw: RawCandidate) -> NormalizedCandidate:
+    """Turn an unstructured source item into a normalized candidate via the LLM `structure()`
+    seam (ADR-054). Stub derives title/description deterministically; real mode = Mistral. Falls
+    back to `raw_title` if structuring yields nothing — the candidate is never dropped here."""
+    text = raw.raw_content or raw.raw_title
+    fields = get_llm_provider().structure(text)
+    return NormalizedCandidate(
+        source_url=raw.source_url,
+        raw_title=raw.raw_title,
+        raw_content=raw.raw_content,
+        title=(fields.get("title") or raw.raw_title).strip(),
+        description=fields.get("description"),
+        city_slug=raw.city_slug,
+        category_slugs=raw.category_slugs,
+        start_at=raw.start_at,
+        venue_name=raw.venue_name,
+        address=raw.address,
+    )
 
 
 def _candidate_text(candidate: NormalizedCandidate) -> str:
