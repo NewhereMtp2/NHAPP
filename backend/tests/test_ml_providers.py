@@ -31,10 +31,10 @@ def test_stub_reranker_is_identity():
 
 
 def test_real_mode_selects_real_classes(monkeypatch):
-    # Flip to real and rebuild settings; classes are selected but never called (no network).
+    # Flip ML to real and rebuild settings; classes are selected but never called (no network).
     import app.core.config as config
 
-    monkeypatch.setenv("INTEGRATIONS_MODE", "real")
+    monkeypatch.setenv("ML_MODE", "real")
     config.get_settings.cache_clear()
     try:
         assert isinstance(get_embedding_provider(), BGEEmbeddingProvider)

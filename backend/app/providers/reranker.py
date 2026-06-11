@@ -53,6 +53,6 @@ class BGEReranker:
 
 
 def get_reranker_provider() -> RerankerProvider:
-    if get_settings().is_stub:
-        return StubReranker()
-    return BGEReranker()
+    if get_settings().ml_is_real:
+        return BGEReranker()
+    return StubReranker()

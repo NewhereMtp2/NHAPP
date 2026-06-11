@@ -69,6 +69,6 @@ class BGEEmbeddingProvider:
 
 
 def get_embedding_provider() -> EmbeddingProvider:
-    if get_settings().is_stub:
-        return StubEmbeddingProvider()
-    return BGEEmbeddingProvider()
+    if get_settings().ml_is_real:
+        return BGEEmbeddingProvider()
+    return StubEmbeddingProvider()

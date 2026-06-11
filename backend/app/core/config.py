@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # auth / MinIO storage while payments/embeddings/llm stay stub (ADR-039).
     auth_mode: str = ""  # "" | "stub" | "real"
     storage_mode: str = ""  # "" | "stub" | "real"
+    ml_mode: str = ""  # "" | "stub" | "real" — embeddings/rerank/LLM only (ADR-052)
     # Browser origins allowed to call the API (SPA dev server). Comma-separated.
     cors_origins: str = "http://localhost:5273,http://localhost:5173"
     database_url: str = "postgresql+psycopg://newhere:newhere@localhost:5432/newhere"
@@ -117,6 +118,11 @@ class Settings(BaseSettings):
     @property
     def storage_is_real(self) -> bool:
         return (self.storage_mode or self.integrations_mode) == "real"
+
+    @property
+    def ml_is_real(self) -> bool:
+        # ML only — lets dev run real BGE/Mistral while payments/notifs stay stub.
+        return (self.ml_mode or self.integrations_mode) == "real"
 
     @property
     def cors_origins_list(self) -> list[str]:

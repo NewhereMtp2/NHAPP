@@ -12,6 +12,7 @@ import os
 # tests never open SMTP / MinIO even if a dev .env sets dev_email or STORAGE_MODE=real.
 os.environ["NOTIFICATION_TRANSPORT"] = "stub"
 os.environ["STORAGE_MODE"] = "stub"
+os.environ["ML_MODE"] = "stub"  # never call TEI/Mistral from tests
 
 import uuid
 from collections.abc import Iterator

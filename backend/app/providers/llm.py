@@ -61,6 +61,6 @@ class MistralProvider:
 
 
 def get_llm_provider() -> LLMProvider:
-    if get_settings().is_stub:
-        return StubLLMProvider()
-    return MistralProvider()
+    if get_settings().ml_is_real:
+        return MistralProvider()
+    return StubLLMProvider()
