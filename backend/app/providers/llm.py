@@ -24,11 +24,40 @@ class StubLLMProvider:
 
 
 class MistralProvider:
-    model = "mistral-small"
+    """Mistral Small via the chat-completions API (ADR-028/052). Typical example impl — set
+    MISTRAL_API_KEY and INTEGRATIONS_MODE=real to enable. Self-hosting (vLLM/Ollama) is the same
+    code with a different MISTRAL_BASE_URL."""
+
+    def __init__(self) -> None:
+        s = get_settings()
+        self._key = s.mistral_api_key
+        self._base = s.mistral_base_url.rstrip("/")
+        self.model = s.mistral_model
+
+    def _chat(self, system: str, user: str) -> str:  # pragma: no cover - real mode (needs API key)
+        import httpx
+
+        resp = httpx.post(
+            f"{self._base}/chat/completions",
+            headers={"Authorization": f"Bearer {self._key}"},
+            json={
+                "model": self.model,
+                "temperature": 0.2,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            },
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["choices"][0]["message"]["content"].strip()
 
     def translate(self, text: str, target_locale: str) -> str:  # pragma: no cover - real mode
-        # TODO(real): call Mistral Small for translation.
-        raise NotImplementedError("Mistral not enabled in stub mode")
+        return self._chat(
+            f"Translate the text into locale '{target_locale}'. Return only the translation.",
+            text,
+        )
 
 
 def get_llm_provider() -> LLMProvider:

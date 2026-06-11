@@ -22,6 +22,7 @@ from app.models.notification import Notification, NotificationPreference
 from app.models.registration import EventRegistration
 from app.models.user import User, UserProfile
 from app.providers.embeddings import get_embedding_provider
+from app.providers.reranker import get_reranker_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
 
 logger = get_logger("app.recommendations")
@@ -86,25 +87,32 @@ def recommend(
     query_text = " ".join(slugs + interests)
     vector = get_embedding_provider().embed(query_text)
     hits = index.search(EVENTS_COLLECTION, vector, city_id=current_user.city_id, limit=limit * 2)
-    # Reranker stub (BGE-reranker = identity): keep retrieval order. Real rerank = TODO.
-    items: list[dict] = []
+
+    candidates: list[tuple] = []
     for hit in hits:
-        event_id = uuid.UUID(hit.payload["event_id"])
-        event = db.get(Event, event_id)
+        event = db.get(Event, uuid.UUID(hit.payload["event_id"]))
         if event is None or event.status != "published":
             continue  # never recommend unpublished (ADR / acceptance)
-        items.append(
-            {
-                "event_id": event_id,
-                "score": round(float(hit.score), 4),
-                "reason": _explain(current_user.locale, slugs),
-            }
-        )
-        if len(items) >= limit:
-            break
-    if not items:
+        candidates.append((hit, event))
+    if not candidates:
         return _popular_events(db, current_user, limit)
-    return items
+
+    # Cross-encoder rerank against the query (BGE-reranker; stub = identity, ADR-028/052).
+    order = get_reranker_provider().rerank(query_text, [_rerank_text(e) for _, e in candidates])
+    ranked = [candidates[i] for i in order][:limit]
+    return [
+        {
+            "event_id": event.id,
+            "score": round(float(hit.score), 4),
+            "reason": _explain(current_user.locale, slugs),
+        }
+        for hit, event in ranked
+    ]
+
+
+def _rerank_text(event: Event) -> str:
+    """Document text shown to the cross-encoder for a candidate event."""
+    return " ".join(filter(None, [event.title, event.description or ""])).strip()
 
 
 def send_weekly_recommendations(db: Session, index: VectorIndex) -> dict:

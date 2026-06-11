@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-051). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-052). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -57,7 +57,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-051)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-052)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack
@@ -84,7 +84,7 @@ Keep the SPA componentized, but by judgment — **extract when there is real dup
 The walking skeleton (J1→J5, mode stub) is scaffolded. See `BUILD-RUNBOOK.md` and `NIGHT-REPORT.md`.
 
 - Env files are **per service**: `cp backend/.env.example backend/.env` (DB/GoTrue/SMTP/MinIO; loaded from `backend/.env` whatever the cwd) and `cp frontend/.env.example frontend/.env` (Vite `VITE_*`; defaults already work). No shared root `.env`.
-- `make up` — Postgres only. `make up-full` — Postgres + Mailpit + GoTrue (auth) + MinIO (storage) + Qdrant. `make down` to stop. `make mail` — Mailpit inbox URL.
+- `make up` — Postgres only. `make up-full` — Postgres + Mailpit + GoTrue (auth) + MinIO (storage) + Qdrant. `make up-ml` — TEI BGE-M3 + reranker (ADR-052; heavy, pair with `INTEGRATIONS_MODE=real`). `make down` to stop. `make mail` — Mailpit inbox URL.
 - **Notifications (ADR-040):** `NOTIFICATION_TRANSPORT` = `stub` (log, tests) | `dev_email` (every channel → email via Mailpit, http://localhost:8025) | `real` (TODO). WhatsApp/push are simulated as email in dev. All emails are MJML, compiled by `mrml` from flat templates in `backend/app/templates/email/<key>.<locale>.mjml`.
 - `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed`. `make storage-init` — create the MinIO bucket.
 - Real auth/storage: GoTrue on :9999 (owns the `auth` schema, pre-created via `infra/initdb`), MinIO on :9000 (console :9001). Frontend calls `POST /auth/sync` after a GoTrue login to provision `public.users` (ADR-039).

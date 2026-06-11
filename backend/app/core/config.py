@@ -91,6 +91,15 @@ class Settings(BaseSettings):
     newhere_brand_logo_url: str = ""  # e.g. a MinIO asset URL; empty = no logo
     newhere_brand_website_url: str = ""
 
+    # ML serving (ADR-052). In real mode embeddings/rerank are served by HuggingFace TEI
+    # containers (CPU); the LLM (Mistral Small) structures/translates/explains — never ranks
+    # alone (ADR-028). URLs/keys here; the providers call them over HTTP.
+    embeddings_url: str = "http://localhost:8080"  # TEI serving BAAI/bge-m3 (dim 1024)
+    reranker_url: str = "http://localhost:8081"  # TEI serving BAAI/bge-reranker-base
+    mistral_api_key: str = ""
+    mistral_base_url: str = "https://api.mistral.ai/v1"
+    mistral_model: str = "mistral-small-latest"
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
     stripe_secret_key: str = ""
     stripe_price_monthly: str = ""

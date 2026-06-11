@@ -12,6 +12,9 @@ up:
 up-full:
 	docker compose -f infra/docker-compose.yml up -d postgres mailpit auth minio qdrant
 
+up-ml:  # BGE-M3 + reranker via TEI (ADR-052); heavy first pull. Use with INTEGRATIONS_MODE=real.
+	docker compose -f infra/docker-compose.yml --profile ml up -d tei-embeddings tei-reranker
+
 mail:
 	@echo "Mailpit inbox: http://localhost:8025"
 

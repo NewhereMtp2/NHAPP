@@ -15,7 +15,7 @@ from app.core.logging import get_logger
 from app.models.category import Category
 from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
-from app.providers.embeddings import EMBEDDING_DIM, get_embedding_provider
+from app.providers.embeddings import get_embedding_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
 
 logger = get_logger("app.embedding")
@@ -37,7 +37,7 @@ def _category_slugs(db: Session, event_id) -> list[str]:
 
 def embed_event(db: Session, index: VectorIndex, event: Event) -> str:
     provider = get_embedding_provider()
-    index.ensure_collection(EVENTS_COLLECTION, EMBEDDING_DIM)
+    index.ensure_collection(EVENTS_COLLECTION, provider.dim)
 
     slugs = _category_slugs(db, event.id)
     vector = provider.embed(_event_text(db, event, slugs))

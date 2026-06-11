@@ -20,15 +20,22 @@ STUB_MODEL = "stub-hash-v1"
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
+BGE_DIM = 1024  # BAAI/bge-m3 output dimension
+
+
 class EmbeddingProvider(Protocol):
     @property
     def model(self) -> str: ...
+
+    @property
+    def dim(self) -> int: ...
 
     def embed(self, text: str) -> list[float]: ...
 
 
 class StubEmbeddingProvider:
     model = STUB_MODEL
+    dim = EMBEDDING_DIM
 
     def embed(self, text: str) -> list[float]:
         vec = [0.0] * EMBEDDING_DIM
@@ -45,11 +52,20 @@ class StubEmbeddingProvider:
 
 
 class BGEEmbeddingProvider:
-    model = "bge-m3"
+    """BAAI/bge-m3 served by a HuggingFace TEI container (ADR-052). Calls TEI's `/embed`."""
 
-    def embed(self, text: str) -> list[float]:  # pragma: no cover - real mode
-        # TODO(real): load BGE-M3 and return its embedding (dim 1024).
-        raise NotImplementedError("BGE-M3 not enabled in stub mode")
+    model = "bge-m3"
+    dim = BGE_DIM
+
+    def __init__(self) -> None:
+        self._url = get_settings().embeddings_url.rstrip("/")
+
+    def embed(self, text: str) -> list[float]:  # pragma: no cover - real mode (needs TEI)
+        import httpx
+
+        resp = httpx.post(f"{self._url}/embed", json={"inputs": text}, timeout=30.0)
+        resp.raise_for_status()
+        return resp.json()[0]  # TEI returns one vector per input
 
 
 def get_embedding_provider() -> EmbeddingProvider:

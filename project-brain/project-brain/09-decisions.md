@@ -1093,3 +1093,39 @@ Consequences:
   migration (recency derived from `notifications`). Channel is **email** at MVP — WhatsApp (approved
   `recommendation` template, ADR-020) and native push are post-MVP.
 - The weekly **cron wiring** is a deploy step (documented in `README.md`), not run in dev.
+
+## ADR-052: Serve embeddings/rerank via HuggingFace TEI containers; providers call them over HTTP
+
+Decision: In real mode the ranking models run as **HuggingFace Text-Embeddings-Inference (TEI)**
+containers (CPU), one per model, called over HTTP by the existing provider ports (ADR-028/004 — app
+workers as services, no in-process model load in the API):
+- `tei-embeddings` serves **BAAI/bge-m3** (dim **1024**) → `BGEEmbeddingProvider.embed()` posts to
+  TEI `/embed` (`EMBEDDINGS_URL`).
+- `tei-reranker` serves **BAAI/bge-reranker-base** → new **`RerankerProvider`** posts to TEI `/rerank`
+  (`RERANKER_URL`); `recommend()` now reranks the Qdrant candidates against the query (cross-encoder),
+  replacing the inline identity stub. Stub reranker = identity, so stub-mode behaviour is unchanged.
+- **Mistral Small** (LLM: structure/translate/explain, never ranks alone) via the chat-completions
+  API (`MISTRAL_*`); a typical example impl ships now but stays behind `INTEGRATIONS_MODE=real`
+  (kept **stub by default** until a key is set). Self-hosting (vLLM/Ollama) = same code, different
+  base URL.
+
+The embedding **dimension is carried by the provider** (`provider.dim`: stub 384 / BGE 1024); the
+Qdrant collection is created with it. Switching to real BGE-M3 therefore requires **recreating the
+`events` collection at 1024 + re-embedding** (`/internal/embeddings/run`) — safe, Qdrant is a derived
+index (ADR-006).
+
+Rationale:
+
+- TEI is the lightest way to serve BGE on CPU without bloating the FastAPI image with torch; it keeps
+  the model lifecycle out of the request process and is swappable (Infinity/self-host) behind the
+  same HTTP ports. The provider-port pattern means **no business-logic change** — only impls + config.
+- Heavy by nature (model pulls ~Go), so the TEI services live in a docker-compose **`ml` profile**
+  (`make up-ml`), not the default stack; dev stays stub unless explicitly switched.
+
+Consequences:
+
+- New `RerankerProvider` (`app/providers/reranker.py`); `provider.dim`; settings `EMBEDDINGS_URL` /
+  `RERANKER_URL` / `MISTRAL_*`; compose `tei-embeddings` + `tei-reranker` (profile `ml`) + `make up-ml`.
+- Real scraper structuring (Crawl4AI/Playwright + Mistral `structure()`) and i18n LLM translation are
+  the **next consumers** of these seams (bloc C / M3b) — the LLM port will gain `structure()` then.
+- Scraper Crawl4AI/Playwright + n8n orchestration remain TODO (separate increment).

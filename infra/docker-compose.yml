@@ -100,7 +100,31 @@ services:
       timeout: 5s
       retries: 10
 
+  # ML inference (ADR-052). HuggingFace TEI (CPU) serves BGE-M3 (embeddings) and BGE-reranker-base
+  # (rerank) over HTTP. Heavy (model download ~Go) → in the `ml` profile, started on demand with
+  # `make up-ml`, not part of the default stack. FastAPI calls them only when INTEGRATIONS_MODE=real.
+  tei-embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
+    container_name: newhere-tei-embeddings
+    profiles: ["ml"]
+    command: ["--model-id", "BAAI/bge-m3"]
+    ports:
+      - "8080:80"
+    volumes:
+      - teicache:/data
+
+  tei-reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
+    container_name: newhere-tei-reranker
+    profiles: ["ml"]
+    command: ["--model-id", "BAAI/bge-reranker-base"]
+    ports:
+      - "8081:80"
+    volumes:
+      - teicache:/data
+
 volumes:
   pgdata:
   qdrantdata:
   miniodata:
+  teicache:
