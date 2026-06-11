@@ -234,6 +234,10 @@ Post-event match list for one occurrence: checked-in participants (accounts + an
 
 Records the caller's intent toward another participant at that occurrence. Body `{ "to_participant_id": "uuid", "relationship_type": "friend|pro|romantic" }`. If the reverse intent already exists, a `matches` row is created and both are notified (ADR-024). Returns `{ matched, match_id }`. Typed errors `invalid_relationship_type`, `invalid_match_target`.
 
+### POST /occurrences/{id}/rate
+
+A checked-in participant rates the occurrence 1-5 (`rating`, optional `comment`), stored on their `event_participants` row (ADR-027). Matching opt-in is not required; a non-attendee → `not_a_participant`.
+
 ### GET /matches
 
 The caller's matches across every occurrence (newest first): the other person's `display_name`, the `event_title`/`start_at`, and `my_type`/`their_type` (each side's expressed relationship type).

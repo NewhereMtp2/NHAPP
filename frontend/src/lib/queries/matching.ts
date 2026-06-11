@@ -20,7 +20,8 @@ export interface MatchSummary {
 export function useParticipants(occurrenceId: string, enabled: boolean) {
   return useQuery({
     queryKey: qk.participants(occurrenceId),
-    queryFn: () => apiFetch<Participant[]>(`/occurrences/${occurrenceId}/participants`),
+    queryFn: () =>
+      apiFetch<Participant[]>(`/occurrences/${occurrenceId}/participants`),
     enabled,
     retry: false,
   });
@@ -33,10 +34,23 @@ export function useMatches() {
   });
 }
 
+export function useRateEvent(occurrenceId: string) {
+  return useMutation({
+    mutationFn: (body: { rating: number; comment?: string | null }) =>
+      apiFetch(`/occurrences/${occurrenceId}/rate`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+  });
+}
+
 export function useMatchIntent(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { to_participant_id: string; relationship_type: string }) =>
+    mutationFn: (body: {
+      to_participant_id: string;
+      relationship_type: string;
+    }) =>
       apiFetch<{ matched: boolean; match_id: string | null }>(
         `/occurrences/${occurrenceId}/match-intents`,
         { method: "POST", body: JSON.stringify(body) },

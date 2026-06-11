@@ -3,12 +3,23 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ParticipantResponse(BaseModel):
     participant_id: uuid.UUID
     display_name: str
+
+
+class EventRatingRequest(BaseModel):
+    rating: int = Field(ge=1, le=5)  # optional 1-5 (ADR-027)
+    comment: str | None = None
+
+
+class EventRatingResponse(BaseModel):
+    occurrence_id: uuid.UUID
+    rating: int
+    comment: str | None
 
 
 class MatchIntentRequest(BaseModel):

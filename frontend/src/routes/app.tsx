@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { EventCard } from "@/components/events/event-card";
+import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
 import { OfferCard } from "@/components/offers/offer-card";
 import { RoleGate } from "@/components/role-gate";
@@ -219,7 +220,10 @@ function Dashboard() {
                   </Button>
                 </div>
                 {r.attendance_status === "attended" && (
-                  <MatchPanel occurrenceId={r.occurrence_id} />
+                  <>
+                    <EventRating occurrenceId={r.occurrence_id} />
+                    <MatchPanel occurrenceId={r.occurrence_id} />
+                  </>
                 )}
               </div>
             ))}

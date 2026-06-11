@@ -12,6 +12,8 @@ from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.db.session import get_db
 from app.schemas.participant import (
+    EventRatingRequest,
+    EventRatingResponse,
     MatchIntentRequest,
     MatchIntentResponse,
     MatchSummary,
@@ -23,7 +25,12 @@ from app.schemas.registration import (
     RegisterRequest,
     RegistrationResponse,
 )
-from app.services.matching import create_match_intent, list_participants, list_user_matches
+from app.services.matching import (
+    create_match_intent,
+    list_participants,
+    list_user_matches,
+    rate_event,
+)
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -71,6 +78,22 @@ def participants(
 ) -> list[ParticipantResponse]:
     rows = list_participants(db, current_user, occurrence_id)
     return [ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in rows]
+
+
+@router.post("/occurrences/{occurrence_id}/rate", response_model=EventRatingResponse)
+def rate_occurrence(
+    occurrence_id: uuid.UUID,
+    body: EventRatingRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> EventRatingResponse:
+    participant = rate_event(db, current_user, occurrence_id, body.rating, body.comment)
+    track("event_rated", {"occurrence_id": str(occurrence_id), "rating": body.rating})
+    return EventRatingResponse(
+        occurrence_id=occurrence_id,
+        rating=participant.event_rating,
+        comment=participant.event_rating_comment,
+    )
 
 
 @router.post("/occurrences/{occurrence_id}/match-intents", response_model=MatchIntentResponse)

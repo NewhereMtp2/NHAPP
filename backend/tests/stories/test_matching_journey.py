@@ -61,6 +61,27 @@ def test_story_non_attendee_cannot_see_participants(signup, published_occurrence
     assert refused.json()["code"] == "not_a_participant"
 
 
+def test_story_attendee_rates_the_occurrence(signup, published_occurrence):
+    """Un participant pointé note l'occurrence 1-5 (ADR-027) ; un non-participant est refusé.
+    La note ne nécessite pas d'avoir opté pour le matching."""
+    occ = published_occurrence
+    member = _subscribed_member(signup, "rater@newhere.io")
+    member.post(f"/occurrences/{occ.id}/register", {"match_opt_in": False})  # pas de matching
+    member.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
+
+    rated = member.post(f"/occurrences/{occ.id}/rate", {"rating": 5, "comment": "Super soirée"})
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["rating"] == 5 and rated.json()["comment"] == "Super soirée"
+
+    # Une note hors bornes est rejetée (validation Pydantic).
+    assert member.post(f"/occurrences/{occ.id}/rate", {"rating": 9}).status_code == 422
+
+    # Un abonné qui n'a pas participé ne peut pas noter.
+    outsider = _subscribed_member(signup, "ghost@newhere.io")
+    refused = outsider.post(f"/occurrences/{occ.id}/rate", {"rating": 4})
+    assert refused.status_code == 403 and refused.json()["code"] == "not_a_participant"
+
+
 def _attend_opted_in(member, occ):
     member.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
     member.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})

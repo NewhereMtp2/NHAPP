@@ -124,6 +124,40 @@ def list_participants(
     )
 
 
+def rate_event(
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    rating: int,
+    comment: str | None = None,
+) -> EventParticipant:
+    """A checked-in participant rates the occurrence 1-5 (ADR-027). Stored on their
+    `event_participants` row; matching opt-in is not required to rate."""
+    me = db.execute(
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if me is None:
+        raise problem("not_a_participant", "You must have attended this occurrence to rate it.")
+    me.event_rating = rating
+    if comment is not None:
+        me.event_rating_comment = comment
+    db.flush()
+    logger.info(
+        "event_rated",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "participant_id": str(me.id),
+                "rating": rating,
+            }
+        },
+    )
+    return me
+
+
 def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
     """The current user's matches across every occurrence, newest first, with the other person's
     name, the event, and the relationship type each side expressed."""
