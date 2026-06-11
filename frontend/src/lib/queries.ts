@@ -317,6 +317,24 @@ export function useCreatePartner() {
   });
 }
 
+export function useCreateNewhereEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiFetch("/events", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.events }),
+  });
+}
+
+export function useCreateNewhereOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiFetch("/offers", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
+  });
+}
+
 export function useInvitePartner() {
   const qc = useQueryClient();
   return useMutation({
