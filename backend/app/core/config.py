@@ -94,8 +94,8 @@ class Settings(BaseSettings):
     # ML serving (ADR-052). In real mode embeddings/rerank are served by HuggingFace TEI
     # containers (CPU); the LLM (Mistral Small) structures/translates/explains — never ranks
     # alone (ADR-028). URLs/keys here; the providers call them over HTTP.
-    embeddings_url: str = "http://localhost:8080"  # TEI serving BAAI/bge-m3 (dim 1024)
-    reranker_url: str = "http://localhost:8081"  # TEI serving BAAI/bge-reranker-base
+    embeddings_url: str = "http://localhost:8085"  # TEI serving BAAI/bge-m3 (dim 1024)
+    reranker_url: str = "http://localhost:8086"  # TEI serving BAAI/bge-reranker-base
     mistral_api_key: str = ""
     mistral_base_url: str = "https://api.mistral.ai/v1"
     mistral_model: str = "mistral-small-latest"
