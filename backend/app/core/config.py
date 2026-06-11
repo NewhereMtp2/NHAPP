@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     # How far ahead recurring occurrences are generated (bounded horizon, ADR-031).
     occurrence_horizon_days: int = 56  # ~8 weeks in dev
 
+    # Scraped-event dedup (ADR-029): a candidate whose embedding cosine-similarity to an existing
+    # published event (same city) is ≥ this is flagged `duplicate_suggested` for admin review.
+    dedup_similarity_threshold: float = 0.92
+
     # Post-event match prompt (ADR-050): the auto sweep prompts occurrences ended at least this many
     # hours ago (≈ "the day after"). The sweep is pinged by a deploy-time cron/systemd timer.
     match_prompt_delay_hours: int = 12

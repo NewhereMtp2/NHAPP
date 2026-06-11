@@ -11,13 +11,16 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
+from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.city import City
 from app.models.event import Event
 from app.models.source import ScrapedEvent
 from app.models.translation import ContentTranslation
+from app.providers.embeddings import get_embedding_provider
 from app.providers.llm import get_llm_provider
+from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
 from app.schemas.event import EventCreate
 from app.schemas.ingestion import NormalizedCandidate
 from app.services.events import create_event
@@ -26,13 +29,42 @@ logger = get_logger("app.ingestion")
 TARGET_LOCALES = ("fr", "en", "es")
 
 
+def _candidate_text(candidate: NormalizedCandidate) -> str:
+    """Mirror the event embedding text (`workers.embedding._event_text`) so identical content
+    yields an identical vector (deterministic in stub; semantic in real mode)."""
+    return " ".join(
+        filter(
+            None,
+            [candidate.title, candidate.description or "", " ".join(candidate.category_slugs)],
+        )
+    )
+
+
 def _dedup(
-    db: Session, candidate: NormalizedCandidate
+    db: Session,
+    candidate: NormalizedCandidate,
+    index: VectorIndex | None = None,
 ) -> tuple[str, uuid.UUID | None, float | None]:
-    """Pre-filter on city + title; an exact title match suggests a duplicate (ADR-029)."""
+    """Flag likely duplicates for admin review (ADR-029): embedding similarity against published
+    events in the same city (primary), with an exact-title fallback. Auto-merge never happens —
+    a human confirms. In stub mode embeddings only catch exact-content repeats (deterministic
+    hash); semantic near-dups need real BGE-M3 (`ML_MODE=real`)."""
     city = db.execute(select(City).where(City.slug == candidate.city_slug)).scalar_one_or_none()
     if city is None:
         return "unique", None, None
+
+    # Primary: embedding cosine similarity over the city's published events (ADR-029).
+    text = _candidate_text(candidate)
+    if index is not None and text.strip():
+        vector = get_embedding_provider().embed(text)
+        hits = index.search(EVENTS_COLLECTION, vector, city_id=city.id, limit=3)
+        threshold = get_settings().dedup_similarity_threshold
+        if hits and hits[0].score >= threshold:
+            top = hits[0]
+            event_id = uuid.UUID(str(top.payload.get("event_id", top.point_id)))
+            return "duplicate_suggested", event_id, round(float(top.score), 4)
+
+    # Fallback: exact title match in the city (cheap; also covers the no-index path).
     existing = db.execute(
         select(Event).where(
             Event.city_id == city.id,
@@ -45,11 +77,14 @@ def _dedup(
 
 
 def ingest_candidates(
-    db: Session, source_id: uuid.UUID | None, candidates: list[NormalizedCandidate]
+    db: Session,
+    source_id: uuid.UUID | None,
+    candidates: list[NormalizedCandidate],
+    index: VectorIndex | None = None,
 ) -> list[ScrapedEvent]:
     rows: list[ScrapedEvent] = []
     for candidate in candidates:
-        dup_status, dup_of, score = _dedup(db, candidate)
+        dup_status, dup_of, score = _dedup(db, candidate, index)
         row = ScrapedEvent(
             source_id=source_id,
             source_url=candidate.source_url,

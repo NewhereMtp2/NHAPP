@@ -24,9 +24,11 @@ router = APIRouter(tags=["internal"], dependencies=[Depends(require_internal)])
 
 @router.post("/internal/scraped-events", response_model=list[ScrapedEventResponse])
 def post_scraped_events(
-    body: IngestRequest, db: Session = Depends(get_db)
+    body: IngestRequest,
+    db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
 ) -> list[ScrapedEventResponse]:
-    rows = ingest_candidates(db, body.source_id, body.candidates)
+    rows = ingest_candidates(db, body.source_id, body.candidates, index)
     return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
 
 
