@@ -7,6 +7,7 @@ export type { Publisher } from "./common";
 export * from "./account";
 export * from "./events";
 export * from "./offers";
+export * from "./images";
 export * from "./registrations";
 export * from "./recommendations";
 export * from "./partner";

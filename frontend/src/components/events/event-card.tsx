@@ -16,17 +16,27 @@ export function EventCard({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border p-2">
-      <div className="text-sm">
-        <div className="font-medium">{event.title}</div>
-        <div className="text-muted-foreground">
-          {event.is_free
-            ? "Gratuit"
-            : `${((event.price_cents ?? 0) / 100).toFixed(2)} €`}
-          {event.next_occurrence_start
-            ? ` · ${new Date(event.next_occurrence_start).toLocaleString()}`
-            : ""}
+      <div className="flex items-center gap-2 text-sm">
+        {event.cover_url && (
+          <img
+            src={event.cover_url}
+            alt=""
+            className="h-12 w-12 shrink-0 rounded-md object-cover"
+            loading="lazy"
+          />
+        )}
+        <div>
+          <div className="font-medium">{event.title}</div>
+          <div className="text-muted-foreground">
+            {event.is_free
+              ? "Gratuit"
+              : `${((event.price_cents ?? 0) / 100).toFixed(2)} €`}
+            {event.next_occurrence_start
+              ? ` · ${new Date(event.next_occurrence_start).toLocaleString()}`
+              : ""}
+          </div>
+          <PublisherBadge publisher={event.publisher} />
         </div>
-        <PublisherBadge publisher={event.publisher} />
       </div>
       {registered ? (
         <Button size="sm" variant="secondary" disabled>

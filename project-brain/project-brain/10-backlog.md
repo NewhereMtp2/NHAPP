@@ -16,7 +16,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - ✅ **M7 Offers/partners** — partner profile + dashboard + invitation onboarding (ADR-041) + admin members + **offers** (CRUD ADR-046, member listing, redemption ADR-027, partner usage counter, **back-office broadcast** ADR-026).
 - ✅ **M8 Matching** — participants au check-in + liste privacy-gated + intents typés + réciprocité + notify localisé (ADR-024/047) + UI membre + note 1-5 (ADR-027) + **match anonyme magic-link** (ADR-049) + block/report + modération admin + **prompt post-event « tu peux matcher »** (orga + balayage interne `/internal/match-prompts/run`, idempotent `prompted_at`) + **match-notif anonyme** (email/FR), ADR-050. (Reste optionnel : ticket-checkin anon, canal WhatsApp, landing front `/match?token=`, branchement cron au deploy.)
 - ⬜ **M9 Observability** (partial: structured logs/health), **M10 Backups**, **M11 Deploy** — todo.
-- **Object storage**: MinIO (ADR-039) + presigned uploads endpoint; image-attach UI ⬜.
+- ✅ **Object storage**: MinIO (ADR-039) + presigned uploads endpoint + **image-attach** (`POST/DELETE /images`, events & offres, cover sur cards) + UI (presign→PUT→attach) sur le surface partenaire.
 - ✅ **Frontend data layer (ADR-044)**: TanStack Query câblé sur **toutes** les surfaces (`/app`, check-in, `partner`, `admin`, `public-event`, `partner-accept`, `checkin-scan`). Restent en `apiFetch` brut uniquement les commandes non-cacheables / loaders RR (cf. ADR-044 consequences).
 
 ## Milestone 0 - Project foundation

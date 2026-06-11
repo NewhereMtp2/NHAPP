@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router";
 
 import { EventForm } from "@/components/events/event-form";
+import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
@@ -161,7 +162,8 @@ function PartnerDashboard() {
                       )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <ImageUpload entityType="event" entityId={e.id} />
                     <Button
                       size="sm"
                       variant="secondary"
@@ -248,7 +250,8 @@ function PartnerOffers({ partnerId }: { partnerId: string }) {
                 {` · ${o.redemption_count ?? 0} utilisation(s)`}
               </div>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 items-center gap-2">
+              <ImageUpload entityType="offer" entityId={o.id} />
               {o.status === "published" ? (
                 <Button
                   size="sm"

@@ -425,6 +425,7 @@ The sections above remain the canonical spec; these reflect endpoints added/chan
 
 ### Storage / workers
 - `POST /uploads/presign` — presigned PUT URL for direct-to-storage upload (MinIO/S3, ADR-039).
+- `POST /images` — attach an uploaded image to an event/offer (`{ entity_type, entity_id, url, is_cover?, sort_order? }`); admin/partner, ownership = the owning event/offer. `DELETE /images/{id}` removes it. Listings expose `cover_url`; details expose the full `images`.
 - `POST /internal/embeddings/run`, `POST /internal/notifications/send-pending` — internal-key worker triggers.
 
 ### Cross-cutting

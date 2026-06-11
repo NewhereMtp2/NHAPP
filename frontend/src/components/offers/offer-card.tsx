@@ -15,15 +15,25 @@ export function OfferCard({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border p-2">
-      <div className="text-sm">
-        <div className="font-medium">{offer.title}</div>
-        <div className="text-muted-foreground">
-          {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
-          {offer.ends_at
-            ? ` · jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
-            : ""}
+      <div className="flex items-center gap-2 text-sm">
+        {offer.cover_url && (
+          <img
+            src={offer.cover_url}
+            alt=""
+            className="h-12 w-12 shrink-0 rounded-md object-cover"
+            loading="lazy"
+          />
+        )}
+        <div>
+          <div className="font-medium">{offer.title}</div>
+          <div className="text-muted-foreground">
+            {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
+            {offer.ends_at
+              ? ` · jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
+              : ""}
+          </div>
+          <PublisherBadge publisher={offer.publisher} />
         </div>
-        <PublisherBadge publisher={offer.publisher} />
       </div>
       {offer.redeemed_by_me ? (
         <Button size="sm" variant="secondary" disabled>
