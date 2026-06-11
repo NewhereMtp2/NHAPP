@@ -47,7 +47,7 @@ def list_offers_route(
 ) -> list[OfferSummary]:
     offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
     redeemed = redeemed_offer_ids(db, current_user.id, [o.id for o in offers])
-    return [build_summary(o, redeemed=o.id in redeemed) for o in offers]
+    return [build_summary(db, o, redeemed=o.id in redeemed) for o in offers]
 
 
 @router.get("/offers/{offer_id}", response_model=OfferDetail)

@@ -5,6 +5,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.publisher import PublisherInfo
+
 
 class OfferSummary(BaseModel):
     id: uuid.UUID
@@ -15,6 +17,7 @@ class OfferSummary(BaseModel):
     status: str
     starts_at: datetime | None
     ends_at: datetime | None
+    publisher: PublisherInfo
     redeemed_by_me: bool = False
     redemption_count: int | None = None  # populated on the partner surface only
 
@@ -23,6 +26,7 @@ class OfferDetail(BaseModel):
     id: uuid.UUID
     partner_id: uuid.UUID | None  # None = NewHere first-party (ADR-048)
     partner_name: str
+    publisher: PublisherInfo
     city_id: uuid.UUID
     title: str
     description: str | None

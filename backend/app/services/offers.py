@@ -20,6 +20,7 @@ from app.core.logging import get_logger
 from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
 from app.models.organization import OrganizationMember, Partner
 from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
+from app.services.publisher import resolve_publisher
 
 logger = get_logger("app.offers")
 
@@ -280,7 +281,7 @@ def redemption_counts(db: Session, offer_ids: list[uuid.UUID]) -> dict[uuid.UUID
 
 
 def build_summary(
-    offer: Offer, *, redeemed: bool = False, redemption_count: int | None = None
+    db: Session, offer: Offer, *, redeemed: bool = False, redemption_count: int | None = None
 ) -> OfferSummary:
     return OfferSummary(
         id=offer.id,
@@ -291,6 +292,7 @@ def build_summary(
         status=offer.status,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
+        publisher=resolve_publisher(db, offer.partner_id),
         redeemed_by_me=redeemed,
         redemption_count=redemption_count,
     )
@@ -313,6 +315,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         id=offer.id,
         partner_id=offer.partner_id,
         partner_name=partner.name if partner else "NewHere",
+        publisher=resolve_publisher(db, offer.partner_id),
         city_id=offer.city_id,
         title=offer.title,
         description=offer.description,

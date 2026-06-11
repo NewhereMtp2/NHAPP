@@ -76,6 +76,12 @@ class Settings(BaseSettings):
     minio_bucket: str = "newhere"
     minio_public_url: str = "http://localhost:9000"
 
+    # NewHere first-party brand (ADR-048): the publisher identity shown for NULL-owned content
+    # (events/offers with no partner). Config-driven for MVP; a `brands` table can replace it later.
+    newhere_brand_name: str = "NewHere"
+    newhere_brand_logo_url: str = ""  # e.g. a MinIO asset URL; empty = no logo
+    newhere_brand_website_url: str = ""
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
     stripe_secret_key: str = ""
     stripe_price_monthly: str = ""

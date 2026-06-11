@@ -33,6 +33,7 @@ from app.services.occurrences import (
     generate_occurrence_starts,
     new_checkin_code,
 )
+from app.services.publisher import resolve_publisher
 
 logger = get_logger("app.events")
 
@@ -286,6 +287,7 @@ def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> Ev
         currency=event.currency,
         recurrence_type=event.recurrence_type,
         status=event.status,
+        publisher=resolve_publisher(db, event.partner_id),
         categories=_category_responses(db, event.id),
         images=[
             ImageResponse(url=i.url, is_cover=i.is_cover, sort_order=i.sort_order) for i in images
@@ -315,4 +317,5 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         price_cents=event.price_cents,
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,
+        publisher=resolve_publisher(db, event.partner_id),
     )

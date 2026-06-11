@@ -5,6 +5,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.publisher import PublisherInfo
+
 
 class OccurrenceResponse(BaseModel):
     id: uuid.UUID
@@ -38,6 +40,7 @@ class EventSummary(BaseModel):
     price_cents: int | None
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
+    publisher: PublisherInfo
 
 
 class EventDetail(BaseModel):
@@ -47,6 +50,7 @@ class EventDetail(BaseModel):
     description: str | None
     city_id: uuid.UUID
     partner_id: uuid.UUID | None
+    publisher: PublisherInfo
     source_locale: str
     languages: list[str]
     venue_name: str | None

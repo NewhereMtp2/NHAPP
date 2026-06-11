@@ -137,7 +137,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - ✅ Implement offer redemption (POST /offers/{id}/redeem, idempotent, optional rating ADR-027)
 - ✅ Add offer usage metrics (redemption_count + offer_redeemed analytics/log)
 - ✅ Implement back-office offer broadcast (email free-text + WhatsApp template, localized, audience filters, ADR-026)
-- 🟡 **NewHere first-party content (ADR-048)** — ✅ `offers.partner_id` nullable (`NULL = NewHere`) + admin can author a partnerless offer (`city_id` required ; partner omitting → `partner_required`). ⬜ computed `publisher` block (partner | NewHere brand) on events/offers, `assert_can_set_privileged` guard + first privileged option (`is_featured`), admin UI to author NewHere events/offers.
+- 🟡 **NewHere first-party content (ADR-048)** — ✅ `offers.partner_id` nullable (`NULL = NewHere`) + admin authors partnerless offers ; ✅ computed `publisher` block (partner | NewHere brand, config-driven) on events & offers + `PublisherBadge` UI. ⬜ `assert_can_set_privileged` guard + first privileged option (`is_featured`), admin UI to author NewHere events/offers.
 
 ## Milestone 8 - Social matching and moderation
 

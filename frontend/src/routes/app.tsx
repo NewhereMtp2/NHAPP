@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { PublisherBadge } from "@/components/publisher-badge";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -307,6 +308,7 @@ function Dashboard() {
                       ? ` · ${new Date(e.next_occurrence_start).toLocaleString()}`
                       : ""}
                   </div>
+                  <PublisherBadge publisher={e.publisher} />
                 </div>
                 {registeredEventIds.has(e.id) ? (
                   <Button size="sm" variant="secondary" disabled>
@@ -337,6 +339,7 @@ function Dashboard() {
                     {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
                     {o.ends_at ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}` : ""}
                   </div>
+                  <PublisherBadge publisher={o.publisher} />
                 </div>
                 {o.redeemed_by_me ? (
                   <Button size="sm" variant="secondary" disabled>

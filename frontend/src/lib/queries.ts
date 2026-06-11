@@ -14,6 +14,12 @@ export interface Me {
   city_id: string | null;
   roles: string[];
 }
+export interface Publisher {
+  name: string;
+  logo_url: string | null;
+  website_url: string | null;
+  is_first_party: boolean;
+}
 export interface EventSummary {
   id: string;
   slug: string;
@@ -22,6 +28,7 @@ export interface EventSummary {
   is_free: boolean;
   price_cents: number | null;
   next_occurrence_start: string | null;
+  publisher: Publisher;
 }
 export interface PartnerCtx {
   id: string;
@@ -74,6 +81,7 @@ export interface OfferSummary {
   status: string;
   starts_at: string | null;
   ends_at: string | null;
+  publisher: Publisher;
   redeemed_by_me: boolean;
   redemption_count: number | null;
 }

@@ -80,6 +80,10 @@ Returns the active controlled taxonomy (id, slug, label, sort_order) for onboard
 
 ## Events
 
+Event and offer read models (summary + detail) carry a computed **`publisher`** block
+`{ name, logo_url, website_url, is_first_party }` — the owning partner, or the NewHere brand when
+first-party (`partner_id NULL`, ADR-048). The UI renders both identically (name + logo).
+
 ### GET /events
 
 Query params:

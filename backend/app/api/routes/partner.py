@@ -55,4 +55,4 @@ def partner_offers(
 ) -> list[OfferSummary]:
     offers = list_partner_offers(db, current_user.id)
     counts = redemption_counts(db, [o.id for o in offers])
-    return [build_offer_summary(o, redemption_count=counts.get(o.id, 0)) for o in offers]
+    return [build_offer_summary(db, o, redemption_count=counts.get(o.id, 0)) for o in offers]

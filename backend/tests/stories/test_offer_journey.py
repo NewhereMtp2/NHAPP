@@ -33,6 +33,9 @@ def test_story_partner_creates_and_publishes_offer(db, actor, make_city, make_us
     assert offer["status"] == "draft"
     assert offer["partner_name"] == partner.name
     assert offer["city_id"] == str(city.id)
+    # A partner-owned offer's publisher is the partner (not first-party).
+    assert offer["publisher"]["is_first_party"] is False
+    assert offer["publisher"]["name"] == partner.name
 
     # En brouillon, elle est listée côté partenaire mais reste invisible publiquement.
     assert any(o["id"] == offer["id"] for o in p.get("/partner/offers").json())
@@ -66,6 +69,9 @@ def test_story_admin_creates_newhere_first_party_offer(
     assert offer["partner_id"] is None  # NULL = NewHere
     assert offer["partner_name"] == "NewHere"
     assert offer["city_id"] == str(city.id)
+    # The publisher block marks it first-party so the UI can show the NewHere brand (ADR-048).
+    assert offer["publisher"]["is_first_party"] is True
+    assert offer["publisher"]["name"] == "NewHere"
 
     # A member sees it and redeems it like any other offer.
     member = actor(make_user("nh-member@newhere.io", city_id=city.id))
