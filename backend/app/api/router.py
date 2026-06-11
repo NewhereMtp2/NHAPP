@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.routes import (
     account,
+    admin_backoffice,
     admin_moderation,
     admin_offers,
     admin_partners,
@@ -43,6 +44,7 @@ api_router.include_router(public.router)
 # Internal (own key) and admin review (own role guard) are not subscription-gated.
 api_router.include_router(internal.router)
 api_router.include_router(admin_scraped.router)
+api_router.include_router(admin_backoffice.router)
 api_router.include_router(admin_partners.router)
 api_router.include_router(admin_offers.router)
 api_router.include_router(admin_moderation.router)

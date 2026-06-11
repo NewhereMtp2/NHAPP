@@ -19,4 +19,13 @@ export const qk = {
   participants: (id: string) => ["occurrence", "participants", id] as const,
   invitation: (token: string) => ["invitation", token] as const,
   matchAccess: (token: string) => ["match-access", token] as const,
+  // Admin back-office (ADR-055)
+  adminDashboard: ["admin", "dashboard"] as const,
+  adminUsers: (q: string) => ["admin", "users", q] as const,
+  adminAuditLogs: ["admin", "audit-logs"] as const,
+  paymentSummary: ["admin", "payments", "summary"] as const,
+  eventRevenue: ["admin", "payments", "events"] as const,
+  subscriptions: ["admin", "payments", "subscriptions"] as const,
+  matchingOccurrences: ["admin", "matching", "occurrences"] as const,
+  memberMatches: ["admin", "matching", "matches"] as const,
 };

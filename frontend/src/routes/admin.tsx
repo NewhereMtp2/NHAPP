@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { AdminAuditLog } from "@/components/admin/audit-log";
+import { AdminDashboard } from "@/components/admin/dashboard";
+import { AdminMatching } from "@/components/admin/matching";
+import { AdminMembers } from "@/components/admin/members";
+import { AdminPayments } from "@/components/admin/payments";
 import { EventForm } from "@/components/events/event-form";
 import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
@@ -43,6 +48,9 @@ function AdminPanel() {
   const createPartner = useCreatePartner();
   const invite = useInvitePartner();
   const [invites, setInvites] = useState<Record<string, Invite>>({});
+  const [tab, setTab] = useState<
+    "dashboard" | "payments" | "matching" | "members" | "audit" | "gestion"
+  >("dashboard");
 
   const busy = review.isPending || createPartner.isPending || invite.isPending;
   const error =
@@ -99,7 +107,40 @@ function AdminPanel() {
         </p>
       )}
 
-      <NewhereContent cities={cities.data ?? []} />
+      <nav className="flex flex-wrap gap-1 border-b text-sm">
+        {(
+          [
+            ["dashboard", "Tableau de bord"],
+            ["payments", "Paiements"],
+            ["matching", "Rencontres"],
+            ["members", "Membres"],
+            ["audit", "Audit"],
+            ["gestion", "Gestion"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-3 py-2 ${
+              tab === key
+                ? "border-primary font-semibold"
+                : "border-transparent text-muted-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "dashboard" && <AdminDashboard />}
+      {tab === "payments" && <AdminPayments />}
+      {tab === "matching" && <AdminMatching />}
+      {tab === "members" && <AdminMembers />}
+      {tab === "audit" && <AdminAuditLog />}
+
+      {tab === "gestion" && (
+        <div className="space-y-8">
+          <NewhereContent cities={cities.data ?? []} />
 
       {/* Partners */}
       <section className="space-y-3">
@@ -269,6 +310,8 @@ function AdminPanel() {
           ))
         )}
       </section>
+        </div>
+      )}
     </main>
   );
 }

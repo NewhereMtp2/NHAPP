@@ -1189,3 +1189,31 @@ Consequences:
   internal endpoint. No new model/migration.
 - The real scraper adapter (Crawl4AI/Playwright, bloc C) is now a thin producer of raw text → this
   endpoint; it stays TODO (needs a browser + Mistral key) and is the only remaining ingestion gap.
+
+## ADR-055: Admin back-office — read-only pilotage (KPI / payments / matching / members / audit)
+
+Decision: A first admin **back-office** surface, intentionally **read-only** and **isolated** (one new
+router `admin_backoffice.py` + three services + one schema module; the rest of the app changes by one
+router-include line + an admin tab bar). All figures are computed **on the fly from Postgres**
+(no separate analytics store — distinct from the product `track()` of ADR-038) and **city-scoped**
+(super_admin = all cities; a scoped admin sees only their cities; platform-ops counters
+— ingestion/moderation/notifications — are global). Seven `GET /admin/*` endpoints
+(`require_roles("admin","super_admin")`):
+- **Pilotage** — `/admin/dashboard` (KPI bundle: members/subs, ticket revenue, events/attendance,
+  offers, matching, ingestion/moderation/notifications), `/admin/users` (members + email search),
+  `/admin/audit-logs` (reads `admin_audit_logs`).
+- **Payments** — `/admin/payments/summary`, `/admin/payments/events` (revenue per occurrence incl.
+  refunds from cancellation), `/admin/payments/subscriptions` (per user, + plan×status counts).
+- **Matching observability** — `/admin/matching/occurrences` (funnel participants→matchable→intents→
+  matches per event), `/admin/matching/matches` (member↔member typed matches).
+
+Rationale: gives operators real visibility (KPI, money, who-matched-whom, what-admins-did) without a
+BI stack, and without touching business logic. Read-only keeps it safe to ship and trivial to revert.
+Subscription **revenue** is reported as **active-sub counts** (not a € MRR) because plan prices live in
+config stub — only ticket amounts (`event_orders.amount_cents`) are real money.
+
+Consequences:
+- New isolated files only; revert = delete them + the router-include + the admin tab. No new
+  table/migration. `admin_audit_logs` (ADR-031) finally has a read surface.
+- Admin **actions** (suspend a member, real Stripe refunds), time-series/graphs and CSV export are
+  explicitly post-MVP — this is an observability amorce.

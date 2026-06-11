@@ -424,6 +424,16 @@ The sections above remain the canonical spec; these reflect endpoints added/chan
 - `POST /admin/partners/{id}/invite` — create an invitation magic link (optionally emailed via MJML/Mailpit, ADR-040/041).
 - `GET /admin/partners/{id}/invitations` — list a partner's invitations.
 
+### Admin back-office — read-only pilotage (admin/super_admin; city-scoped; ADR-055)
+- `GET /admin/dashboard` — KPI bundle (members/subs, ticket revenue, events/attendance, offers, matching, ingestion/moderation/notifications).
+- `GET /admin/users?q=&limit=` — members (email/city/plan+status/registrations/roles), email search.
+- `GET /admin/audit-logs?action=&limit=` — admin action log (reads `admin_audit_logs`).
+- `GET /admin/payments/summary` — ticket gross/refunded/net (+30j) + subscription counts by plan×status.
+- `GET /admin/payments/events?limit=` — revenue per occurrence (orders/tickets paid, refunded, gross/net).
+- `GET /admin/payments/subscriptions?plan=&status=&limit=` — subscriptions per user (+ promo if any).
+- `GET /admin/matching/occurrences?limit=` — per-event funnel (participants→matchable→intents→matches).
+- `GET /admin/matching/matches?type=&limit=` — member↔member typed matches (account/anonymous).
+
 ### Check-in (owner or admin; ADR-023)
 - `GET /occurrences/{id}/manage` — QR (SVG data-URL) + check-in URL/code + attendees (status + `checkin_method` qr|manual) + per-date occurrence picker for recurring events.
 - `POST /occurrences/{id}/attendance` — manual attendance (attended/no_show), ownership-enforced (replaces `POST /admin/occurrences/{id}/attendance`).
