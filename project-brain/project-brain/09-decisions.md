@@ -872,6 +872,9 @@ Consequences:
 
 ## ADR-046: Offers domain — partner-owned lifecycle, controlled types, one redemption per user
 
+> Amended by ADR-048: `offers.partner_id` becomes **nullable** (`NULL = NewHere`); offers are no
+> longer *always* partner-owned. The ownership/capability/presentation split lives in ADR-048.
+
 Decision: Partner **offers** (M7) follow the events conventions. An offer **always belongs to a
 partner** (`partner_id` mandatory, unlike events which may be platform-owned); the tenant `city_id`
 is **denormalized from the partner** (ADR-013) and never taken from the actor — so even a platform
@@ -936,3 +939,55 @@ Consequences:
 - Next slices: `match_intents` + `matches` tables, reciprocal intent → match + localized notify
   (ADR-026 notification layer), event ratings on `event_participants` (ADR-027), anonymous
   match-only token (ADR-024). Browser/UI for the match list follows.
+
+## ADR-048: NewHere first-party content — `NULL` owner + role-gated privileged options + computed `publisher`
+
+Decision: NewHere can author its own events **and** offers, with special options, without being
+modeled as a partner. Three concerns are kept **separate**:
+
+1. **Ownership (data)** — `partner_id NULL = NewHere`, the convention already used by `events` and
+   `promo_codes` (`owner_partner_id` null = NewHere). This **amends ADR-046**: `offers.partner_id`
+   becomes **nullable** so a NewHere-owned offer is `partner_id NULL` (no fake partner row). City
+   scoping is unchanged: a first-party row still carries its `city_id` (tenant, ADR-013).
+2. **Capabilities (permission)** — "special options" are **gated by platform role** in FastAPI, not
+   by ownership (ADR-014: roles → capabilities mapped in code, deny-by-default). Privileged fields
+   (e.g. `is_featured`, broadened offer types, priority in reco, broadcast — already admin-only,
+   ADR-026) live on the row but their **writeability** is guarded by a single helper
+   (`assert_can_set_privileged`, super_admin/admin only); partner users cannot set them (rejected or
+   stripped). New options later = a new role check, **no schema churn**.
+3. **Presentation (view)** — read models for events/offers always return a computed **`publisher`**
+   block `{ name, logo_url, website_url, is_first_party }`, resolved from the partner when
+   `partner_id` is set, else from the **NewHere brand**. The frontend renders both cases identically,
+   so a NewHere event/offer shows a name + logo exactly like a partner's. The NewHere brand is
+   **config-driven at MVP** (name + a `logo_url` asset in MinIO); a small `brands` table
+   (`id, name, logo_url, website_url, city_id?`) can replace the config later if the logo must be
+   back-office-editable or per-city — a trivial migration that only changes where `publisher` reads.
+
+Rejected alternative — a seeded **"NewHere" house partner** row. Its only real benefit (free
+name/logo) is delivered by the `publisher` view instead, while it would: contradict the `NULL =
+NewHere` convention (forcing `events`/`promo_codes` to migrate too, or living with two conventions);
+create a singleton to babysit (non-deletable, special seed, "one per city?"); drag along
+members/invitations/org-RBAC it doesn't need; and **still require role checks on top** (a
+`partner_member` of the house partner must not gain platform powers). Heavier model, same RBAC.
+
+Rationale:
+
+- Separating *who owns it* (data), *who may do what* (role), and *how it looks* (view) is exactly
+  the model already chosen (ADR-013 tenancy, ADR-014 code-mapped RBAC). "Options managed by role" is
+  literally the RBAC layer; encoding it as content ownership would conflate two axes.
+- `NULL = NewHere` keeps one ownership rule across events, offers and promo codes, and sidesteps the
+  per-city question a house partner would raise.
+- A `publisher` view-model is needed regardless of NewHere: partner events/offers don't expose a
+  logo today either, so this normalizes branding for **all** publishers at once.
+
+Consequences:
+
+- Migration: `offers.partner_id` → nullable (amends ADR-046; `05-data-model` updated). `create_offer`
+  allows a platform admin to omit `partner_id` (→ NewHere); partner users still must own their
+  partner. Member listing/redemption are unchanged (offers stay city-scoped).
+- New `publisher` block on event/offer read models (`06-api-contracts`), plus a frontend Publisher
+  component. NewHere brand surfaced from config (`NEWHERE_BRAND_*` / a logo in MinIO) for MVP.
+- New `assert_can_set_privileged` guard + a first privileged field (e.g. `is_featured`) to anchor the
+  pattern; partner write paths reject privileged fields. Each privileged option ships with a story
+  asserting a partner is denied and an admin is allowed.
+- `brands` table is explicitly deferred (config is enough until the logo must be editable/per-city).
