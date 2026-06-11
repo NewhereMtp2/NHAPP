@@ -64,6 +64,22 @@ export function useSendMatchPrompts(occurrenceId: string) {
   });
 }
 
+export function useCancelOccurrence(occurrenceId: string) {
+  // Admin: cancel this date — frees capacity, logs the refund list, notifies attendees (ADR-031).
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ status: string; refunds: unknown[]; notified: number }>(
+        `/occurrences/${occurrenceId}/cancel`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.occurrenceManage(occurrenceId) });
+      void qc.invalidateQueries({ queryKey: qk.events });
+    },
+  });
+}
+
 export function useMarkAttendance(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({

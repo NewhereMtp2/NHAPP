@@ -4,10 +4,12 @@ import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import {
+  useCancelOccurrence,
   useMarkAttendance,
   useOccurrenceManage,
   useSendMatchPrompts,
 } from "@/lib/queries";
+import { useAuth } from "@/providers/auth";
 
 export default function CheckinManage() {
   return (
@@ -22,13 +24,27 @@ export default function CheckinManage() {
 function ManagePanel() {
   const { occurrenceId = "" } = useParams();
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
   const manage = useOccurrenceManage(occurrenceId);
   const mark = useMarkAttendance(occurrenceId);
   const prompts = useSendMatchPrompts(occurrenceId);
+  const cancelOccurrence = useCancelOccurrence(occurrenceId);
+  const isAdmin = hasRole("admin") || hasRole("super_admin");
 
   const data = manage.data;
-  const failure = manage.error ?? mark.error ?? prompts.error;
+  const failure =
+    manage.error ?? mark.error ?? prompts.error ?? cancelOccurrence.error;
   const error = failure ? errorMessage(failure) : null;
+
+  function doCancelOccurrence() {
+    if (
+      !window.confirm(
+        "Annuler définitivement cette date ? Les inscrits seront notifiés et les billets payés marqués remboursables.",
+      )
+    )
+      return;
+    cancelOccurrence.mutate();
+  }
 
   if (!data) {
     return (
@@ -84,6 +100,21 @@ function ManagePanel() {
           {prompts.isSuccess && (
             <span className="text-xs text-muted-foreground">
               {prompts.data.sent} participant(s) prévenu(s)
+            </span>
+          )}
+          {isAdmin && (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={cancelOccurrence.isPending}
+              onClick={doCancelOccurrence}
+            >
+              Annuler cette date
+            </Button>
+          )}
+          {cancelOccurrence.isSuccess && (
+            <span className="text-xs text-muted-foreground">
+              Date annulée ({cancelOccurrence.data.notified} prévenu(s))
             </span>
           )}
         </div>

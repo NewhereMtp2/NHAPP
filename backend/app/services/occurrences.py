@@ -8,11 +8,38 @@ occurrences from `start_at` up to min(recurrence_until, horizon). The extension 
 from __future__ import annotations
 
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser
+from app.core.authz import assert_same_city
 from app.core.config import get_settings
+from app.core.errors import problem
+from app.core.logging import get_logger
+from app.models.event import Event, EventOccurrence
+from app.models.payment import EventOrder, EventTicket
+from app.models.registration import EventRegistration
+from app.models.user import User
+from app.services.audit import record_audit
+
+logger = get_logger("app.occurrences")
 
 RECURRENCE_TYPES = ("none", "weekly", "monthly")
+
+_CANCEL_TITLE = {
+    "fr": "Événement annulé",
+    "en": "Event cancelled",
+    "es": "Evento cancelado",
+}
+_CANCEL_BODY = {
+    "fr": "« {title} » prévu le {date} a été annulé. Si tu as payé, tu seras remboursé.",
+    "en": "“{title}” scheduled on {date} has been cancelled. Paid tickets will be refunded.",
+    "es": "«{title}» previsto el {date} ha sido cancelado. Si pagaste, se te reembolsará.",
+}
 
 
 def _add_months(dt: datetime, months: int) -> datetime:
@@ -64,3 +91,140 @@ def generate_occurrence_starts(
 def new_checkin_code() -> str:
     """Opaque per-occurrence code encoded in the check-in QR (ADR-023)."""
     return secrets.token_urlsafe(9)
+
+
+def cancel_occurrence(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+) -> dict[str, Any]:
+    """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, build the refund
+    list, log it to admin_audit_logs, and notify registrants. No real Stripe refund at MVP
+    (the list is recorded for the operator to action)."""
+    occ = db.get(EventOccurrence, occurrence_id)
+    if occ is None:
+        raise problem("occurrence_not_found")
+    event = db.get(Event, occ.event_id)
+    if event is None:
+        raise problem("event_not_found")
+    assert_same_city(current_user, event.city_id)
+    if occ.status == "cancelled":
+        raise problem("occurrence_cancelled")
+
+    occ.status = "cancelled"
+
+    # Refund list: paid tickets for this occurrence. Mark them refunded (frees capacity).
+    paid_tickets = list(
+        db.execute(
+            select(EventTicket).where(
+                EventTicket.occurrence_id == occurrence_id, EventTicket.status == "paid"
+            )
+        ).scalars()
+    )
+    refunds: list[dict[str, Any]] = []
+    for ticket in paid_tickets:
+        order = db.get(EventOrder, ticket.event_order_id)
+        refunds.append(
+            {
+                "ticket_id": str(ticket.id),
+                "order_id": str(ticket.event_order_id),
+                "user_id": str(ticket.user_id) if ticket.user_id else None,
+                "email": order.email if order else None,
+                "amount_cents": order.amount_cents if order else None,
+            }
+        )
+        ticket.status = "refunded"
+
+    # Cancel active registrations (frees free-event capacity).
+    regs = list(
+        db.execute(
+            select(EventRegistration).where(
+                EventRegistration.occurrence_id == occurrence_id,
+                EventRegistration.status == "registered",
+            )
+        ).scalars()
+    )
+    for reg in regs:
+        reg.status = "cancelled"
+
+    notified = _notify_cancellation(db, event, occ, regs, paid_tickets)
+
+    record_audit(
+        db,
+        admin_user_id=current_user.id,
+        action="cancel_occurrence",
+        entity_type="event_occurrence",
+        entity_id=occ.id,
+        meta={"refunds": refunds, "notified": notified, "event_id": str(event.id)},
+    )
+    db.flush()
+    logger.info(
+        "occurrence_cancelled",
+        extra={
+            "extra_fields": {
+                "occurrence_id": str(occ.id),
+                "refunds": len(refunds),
+                "notified": notified,
+            }
+        },
+    )
+    return {
+        "occurrence_id": str(occ.id),
+        "status": "cancelled",
+        "refunds": refunds,
+        "notified": notified,
+    }
+
+
+def _notify_cancellation(
+    db: Session,
+    event: Event,
+    occ: EventOccurrence,
+    regs: list[EventRegistration],
+    paid_tickets: list[EventTicket],
+) -> int:
+    """Notify affected attendees. Accounts via the notification layer (localized, opt-in
+    respected); anonymous attendees via a direct FR email (no user-keyed notifications row)."""
+    from app.providers.notifications import get_notification_provider
+    from app.services.email_render import render_email
+    from app.services.notifications import create_notification, dispatch
+
+    date = occ.start_at.date().isoformat()
+
+    # Account recipients: union of registration + paid-ticket holders.
+    account_ids: set[uuid.UUID] = {r.user_id for r in regs if r.user_id is not None}
+    account_ids |= {t.user_id for t in paid_tickets if t.user_id is not None}
+    notified = 0
+    for user_id in account_ids:
+        user = db.get(User, user_id)
+        if user is None:
+            continue
+        locale = user.locale if user.locale in _CANCEL_TITLE else "fr"
+        notif = create_notification(
+            db,
+            user.id,
+            type="occurrence_cancelled",
+            channel="email",
+            title=_CANCEL_TITLE[locale],
+            body=_CANCEL_BODY[locale].format(title=event.title, date=date),
+            payload={"event_title": event.title, "date": date},
+        )
+        dispatch(db, notif, user)
+        notified += 1
+
+    # Anonymous recipients: registration emails + anon paid-order emails (user_id null).
+    anon_emails: set[str] = {r.email for r in regs if r.user_id is None and r.email}
+    for ticket in paid_tickets:
+        if ticket.user_id is None:
+            order = db.get(EventOrder, ticket.event_order_id)
+            if order and order.email:
+                anon_emails.add(order.email)
+    body = _CANCEL_BODY["fr"].format(title=event.title, date=date)
+    for email in anon_emails:
+        html = render_email(
+            "occurrence_cancelled", "fr", {"title": _CANCEL_TITLE["fr"], "body": body}
+        )
+        get_notification_provider().send(
+            channel="email", to=email, title=_CANCEL_TITLE["fr"], body=body, html=html
+        )
+        notified += 1
+
+    return notified

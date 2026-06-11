@@ -623,6 +623,10 @@ Generic image storage so events/offers can carry several images (cover + gallery
 
 ### admin_audit_logs
 
+Implemented (ADR-031). Append-only; the ORM attribute is `meta` (the DB column stays `metadata`,
+which is reserved by SQLAlchemy's declarative base). First writer: occurrence cancellation (the
+refund list is stored in `metadata`).
+
 - id uuid pk
 - admin_user_id uuid fk users
 - action text

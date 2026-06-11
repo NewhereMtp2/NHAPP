@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
+from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.participant import (
     EventRatingRequest,
@@ -33,6 +35,7 @@ from app.services.matching import (
     rate_event,
 )
 from app.services.moderation import block_participant, report_participant
+from app.services.occurrences import cancel_occurrence
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -145,6 +148,21 @@ def cancel(
 ) -> RegistrationResponse:
     reg = cancel_registration(db, current_user, occurrence_id)
     return RegistrationResponse.model_validate(reg, from_attributes=True)
+
+
+@router.post("/occurrences/{occurrence_id}/cancel")
+def cancel_occurrence_endpoint(
+    occurrence_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031)."""
+    result = cancel_occurrence(db, current_user, occurrence_id)
+    track(
+        "occurrence_cancelled",
+        {"occurrence_id": str(occurrence_id), "refunds": len(result["refunds"])},
+    )
+    return result
 
 
 @router.post("/occurrences/{occurrence_id}/check-in", response_model=RegistrationResponse)

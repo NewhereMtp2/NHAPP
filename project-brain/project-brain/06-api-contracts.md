@@ -117,6 +117,10 @@ Self check-in for the authenticated attendee by scanning the occurrence QR. Body
 
 Event admin marks attendance manually for an occurrence (the only path for anonymous ticket holders). Body references a registration or a ticket and sets `attended`/`no_show` (ADR-023).
 
+### POST /occurrences/{id}/cancel
+
+Admin-only (admin/super_admin, city-scoped). Cancels one occurrence (ADR-031): marks it `cancelled`, cancels active registrations and marks paid tickets `refunded` (frees capacity), **logs the refund list to `admin_audit_logs`** (`action='cancel_occurrence'`), and notifies attendees (accounts via the notification layer; anonymous via FR email). No real Stripe refund at MVP — the list is recorded for the operator. Re-cancelling returns 409 `occurrence_cancelled`. Returns `{ status, refunds: [{ ticket_id, order_id, user_id, email, amount_cents }], notified }`.
+
 ## Recommendations
 
 ### POST /internal/recommendations/send
