@@ -70,7 +70,10 @@ export function useCreateNewhereOffer() {
   return useMutation({
     mutationFn: (body: object) =>
       apiFetch("/offers", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.offers }); // member /app list
+      void qc.invalidateQueries({ queryKey: qk.newhereOffers }); // admin NewHere list
+    },
   });
 }
 

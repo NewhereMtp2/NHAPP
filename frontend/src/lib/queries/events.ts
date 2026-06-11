@@ -85,7 +85,10 @@ export function useCreateNewhereEvent() {
   return useMutation({
     mutationFn: (body: object) =>
       apiFetch("/events", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.events }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events }); // member /app list
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents }); // admin NewHere list
+    },
   });
 }
 
