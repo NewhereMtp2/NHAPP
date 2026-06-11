@@ -25,13 +25,22 @@ make migrate && make seed
 # Le bucket MinIO (+ policy de lecture publique) est créé automatiquement au démarrage du backend
 # quand STORAGE_MODE=real (lifespan). `make storage-init` reste dispo pour le forcer à la main.
 
-# 4. Lancer (2 terminaux)
-cd backend && .venv/bin/uvicorn app.main:app --reload    # API :8000
-make front                                               # SPA :5273
+# 4. Frontend : install des deps (1re fois seulement)
+make front-install
 
-# 5. (optionnel) indexer les events pour la reco
+# 5. Lancer — UN service par terminal :
+
+#   ── Terminal 1 : API (FastAPI) sur :8000
+cd backend && .venv/bin/uvicorn app.main:app --reload
+
+#   ── Terminal 2 : SPA (React Router) sur :5273
+make front           # fait `nvm use 20` + `pnpm dev` (le shell charge Node 12 par défaut)
+
+# 6. (optionnel) indexer les events pour la reco (embeddings stub par défaut)
 curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-internal-key'
 ```
+> Reco en **stub** par défaut (le pipeline marche, la *pertinence* reste faible). Pour la reco
+> **réelle** (BGE-M3 + reranker), voir [Reco réelle (ML)](#reco-réelle-ml-adr-052) ci-dessous.
 
 ## Services & UIs
 
@@ -78,6 +87,27 @@ explorer les données et afficher un **diagramme ER**. Connexion :
 - `INTEGRATIONS_MODE=stub` (défaut) : tout en stub. Overrides par domaine : `AUTH_MODE=real` (GoTrue), `STORAGE_MODE=real` (MinIO).
 - `NOTIFICATION_TRANSPORT=dev_email` (défaut de l'exemple) : tout message sortant → email dans Mailpit (templates MJML).
 - **Logs** (ADR-043) : `LOG_FORMAT=console` (dev, lisible/coloré) | `json` (prod, exportable Loki/ELK/Datadog) ; `LOG_LEVEL=DEBUG` en dev ; `LOG_SQL=true` pour les requêtes SQL. Chaque requête a un `X-Request-ID` (corrélation).
+
+## Reco réelle (ML, ADR-052)
+La reco tourne en **stub** par défaut (le pipeline est branché, la *pertinence* est faible). Pour la
+reco **réelle**, les embeddings (BGE-M3, dim 1024) et le reranker (BGE-reranker-base) sont servis par
+deux conteneurs **HuggingFace TEI** (CPU) — **lourds et opt-in**, donc une cible Docker séparée (pas
+dans `up-full`) :
+```bash
+make up-ml                 # démarre tei-embeddings (:8085) + tei-reranker (:8086)
+# ⚠️ ~80 s de warm-up au 1er lancement (download du modèle + chargement). Vérifier :
+curl -sf localhost:8085/health && curl -sf localhost:8086/health   # 200 quand prêt
+```
+Puis dans `backend/.env` : **`ML_MODE=real`** (active BGE/reranker/Mistral *uniquement* — paiements
+et notifs restent stub), et redémarrer le backend. La dimension passe de 384 (stub) à 1024 → **recréer
+la collection Qdrant** avant de ré-indexer :
+```bash
+curl -X DELETE localhost:6333/collections/events                      # repart de zéro (index dérivé, ADR-006)
+curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-internal-key'
+# GET /recommendations/events utilise alors BGE-M3 + reranker réels
+```
+> **Mistral** (LLM : structuration/traduction/explication, jamais le ranking seul — ADR-028) reste
+> stub tant que `MISTRAL_API_KEY` n'est pas renseigné ; sans impact sur la reco. `make down` arrête tout.
 
 ## Tests & qualité
 ```bash
