@@ -1,0 +1,17 @@
+// Server-state hooks (ADR-044). Thin wrappers over apiFetch via TanStack Query: cached, deduped
+// by key, with mutations that invalidate precise keys. Split per domain; this barrel re-exports
+// everything so consumers keep importing from "@/lib/queries".
+
+export { qk } from "./keys";
+export type { Publisher } from "./common";
+export * from "./account";
+export * from "./events";
+export * from "./offers";
+export * from "./registrations";
+export * from "./recommendations";
+export * from "./partner";
+export * from "./admin";
+export * from "./invitations";
+export * from "./checkin";
+export * from "./matching";
+export * from "./public";
