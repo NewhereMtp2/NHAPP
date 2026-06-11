@@ -32,6 +32,10 @@ class MatchIntentResponse(BaseModel):
     match_id: uuid.UUID | None = None
 
 
+class MatchInvitesResponse(BaseModel):
+    sent: int  # number of anonymous attendees emailed a match-only magic link (ADR-024)
+
+
 class MatchSummary(BaseModel):
     match_id: uuid.UUID
     display_name: str

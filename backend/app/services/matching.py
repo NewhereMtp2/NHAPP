@@ -9,20 +9,31 @@ a matchable participant of that occurrence (you must be in the room and opted in
 
 from __future__ import annotations
 
+import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
+from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
-from app.models.match import RELATIONSHIP_TYPES, Match, MatchIntent
+from app.models.match import RELATIONSHIP_TYPES, Match, MatchAccessToken, MatchIntent
 from app.models.participant import EventParticipant
 from app.models.registration import EventRegistration
 from app.models.user import User
 
 logger = get_logger("app.matching")
+
+# Post-event window during which an anonymous attendee can reach the matching surface (ADR-024).
+MATCH_TOKEN_TTL = timedelta(days=30)
+
+
+def match_access_url(token: str) -> str:
+    return f"{get_settings().app_url}/match?token={token}"
+
 
 _MATCH_TITLE = {
     "fr": "Nouvelle connexion !",
@@ -122,6 +133,77 @@ def list_participants(
             .order_by(EventParticipant.created_at)
         ).scalars()
     )
+
+
+def _participant_email(db: Session, participant: EventParticipant) -> str | None:
+    """The contact email for an anonymous participant — from their registration (ticket later)."""
+    if participant.source == "registration":
+        reg = db.get(EventRegistration, participant.source_id)
+        return reg.email if reg else None
+    return None
+
+
+def issue_match_invites(db: Session, occurrence_id: uuid.UUID) -> int:
+    """For each anonymous matchable participant of the occurrence without an active token, issue a
+    scoped match-only magic-link token and email it (dev_email → Mailpit). Returns the count sent.
+    Account participants reach matching through the app, so they are skipped here (ADR-024)."""
+    from app.providers.notifications import get_notification_provider
+    from app.services.email_render import render_email
+
+    now = datetime.now(UTC)
+    participants = db.execute(
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id.is_(None),
+            EventParticipant.is_matchable.is_(True),
+        )
+    ).scalars()
+
+    sent = 0
+    for p in participants:
+        active = db.execute(
+            select(MatchAccessToken.id).where(
+                MatchAccessToken.event_participant_id == p.id,
+                MatchAccessToken.expires_at > now,
+            )
+        ).first()
+        if active is not None:
+            continue
+        email = _participant_email(db, p)
+        if not email:
+            continue
+        tok = MatchAccessToken(
+            token=secrets.token_urlsafe(24),
+            event_participant_id=p.id,
+            email=email,
+            expires_at=now + MATCH_TOKEN_TTL,
+        )
+        db.add(tok)
+        db.flush()
+        url = match_access_url(tok.token)
+        html = render_email(
+            "match_invitation",
+            "fr",
+            {
+                "title": "Vos rencontres NewHere",
+                "body": f"Retrouvez les participants de l'événement : {url}",
+                "match_url": url,
+            },
+        )
+        get_notification_provider().send(
+            channel="email",
+            to=email,
+            title="Vos rencontres NewHere",
+            body=f"Retrouvez les participants de l'événement : {url}",
+            html=html,
+        )
+        sent += 1
+
+    logger.info(
+        "match_invites_issued",
+        extra={"extra_fields": {"occurrence_id": str(occurrence_id), "count": sent}},
+    )
+    return sent
 
 
 def rate_event(

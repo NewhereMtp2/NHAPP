@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select
 
+from app.models.match import MatchAccessToken
 from app.models.notification import Notification
 
 pytestmark = pytest.mark.story
@@ -80,6 +81,39 @@ def test_story_attendee_rates_the_occurrence(signup, published_occurrence):
     outsider = _subscribed_member(signup, "ghost@newhere.io")
     refused = outsider.post(f"/occurrences/{occ.id}/rate", {"rating": 4})
     assert refused.status_code == 403 and refused.json()["code"] == "not_a_participant"
+
+
+def test_story_anonymous_attendee_gets_match_invite(
+    db, client, actor, make_user, grant_role, published_occurrence
+):
+    """Un participant anonyme (iframe, opté pour le matching) reçoit, après l'événement, un
+    magic-link scopé par email pour rejoindre les rencontres sans compte (ADR-024)."""
+    occ = published_occurrence
+
+    # Inscription anonyme (opt-in matching) via l'iframe public.
+    reg = client.post(
+        f"/public/occurrences/{occ.id}/register",
+        json={"name": "Guest", "email": "guest@ex.com", "match_opt_in": True},
+    )
+    reg_id = reg.json()["id"]
+
+    # L'organisateur le pointe présent → participant anonyme matchable.
+    admin = make_user("mgr@newhere.io")
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    marked = a.post(
+        f"/occurrences/{occ.id}/attendance", {"registration_id": reg_id, "status": "attended"}
+    )
+    assert marked.status_code == 200
+
+    # L'organisateur envoie les magic-links aux anonymes → 1 token créé, portant son email.
+    invites = a.post(f"/occurrences/{occ.id}/match-invites")
+    assert invites.status_code == 200 and invites.json()["sent"] == 1
+    tokens = db.execute(select(MatchAccessToken)).scalars().all()
+    assert len(tokens) == 1 and tokens[0].email == "guest@ex.com"
+
+    # Idempotent : un token actif existe déjà → 0 nouvel envoi.
+    assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] == 0
 
 
 def _attend_opted_in(member, occ):

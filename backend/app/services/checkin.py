@@ -119,6 +119,16 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
     }
 
 
+def trigger_match_invites(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID) -> int:
+    """Organizer/admin emails scoped match-only magic links to the occurrence's anonymous,
+    matchable attendees (ADR-024). Ownership-enforced like the rest of the manage surface."""
+    _occ, event = _load(db, occurrence_id)
+    assert_can_manage(db, current_user, event)
+    from app.services.matching import issue_match_invites
+
+    return issue_match_invites(db, occurrence_id)
+
+
 def mark_attendance(
     db: Session,
     current_user: CurrentUser,

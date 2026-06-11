@@ -38,6 +38,24 @@ class MatchIntent(Base):
     )
 
 
+class MatchAccessToken(Base):
+    """Scoped, expiring magic-link token letting an anonymous attendee reach the matching
+    surface only — bypasses the subscription gate, never exposes full app data (ADR-024)."""
+
+    __tablename__ = "match_access_tokens"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    token: Mapped[str] = mapped_column(String, unique=True, index=True)
+    event_participant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("event_participants.id"), index=True
+    )
+    email: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class Match(Base):
     __tablename__ = "matches"
     __table_args__ = (UniqueConstraint("occurrence_id", "participant_a_id", "participant_b_id"),)
