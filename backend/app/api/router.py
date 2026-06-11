@@ -16,6 +16,7 @@ from app.api.routes import (
     health,
     internal,
     invitations,
+    match_access,
     notifications,
     occurrences,
     offers,
@@ -43,6 +44,8 @@ api_router.include_router(admin_offers.router)
 api_router.include_router(partner.router)
 api_router.include_router(invitations.router)
 api_router.include_router(checkin.router)
+# Match-only magic-link access for anonymous attendees — token is the credential, gate bypassed.
+api_router.include_router(match_access.router)
 
 # Gated app surfaces — require an active subscription (staff/partner bypass in the dep).
 _gated = [Depends(require_subscription)]

@@ -1,0 +1,60 @@
+"""Token-scoped matching surface for anonymous attendees (ADR-024).
+
+A scoped, expiring magic-link token (emailed post-event) is the only credential here — no account,
+and the subscription gate is bypassed (ADR-016 exception). The surface is limited to: see the
+occurrence's other matchable participants, and express a typed match intent. Nothing else of the
+app/user data is exposed.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core.analytics import track
+from app.db.session import get_db
+from app.schemas.participant import (
+    MatchAccessView,
+    MatchIntentRequest,
+    MatchIntentResponse,
+    ParticipantResponse,
+)
+from app.services.matching import (
+    create_intent_for_participant,
+    participants_for_token,
+    resolve_match_token,
+)
+
+router = APIRouter(tags=["match-access"])
+
+
+@router.get("/match/access", response_model=MatchAccessView)
+def match_access(
+    token: str = Query(...),
+    db: Session = Depends(get_db),
+) -> MatchAccessView:
+    me, others = participants_for_token(db, token)
+    return MatchAccessView(
+        participant_id=me.id,
+        display_name=me.display_name,
+        occurrence_id=me.occurrence_id,
+        participants=[
+            ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in others
+        ],
+    )
+
+
+@router.post("/match/access/match-intents", response_model=MatchIntentResponse)
+def match_access_intent(
+    body: MatchIntentRequest,
+    token: str = Query(...),
+    db: Session = Depends(get_db),
+) -> MatchIntentResponse:
+    me = resolve_match_token(db, token)
+    matched, match = create_intent_for_participant(
+        db, me, body.to_participant_id, body.relationship_type
+    )
+    track(
+        "match_intent", {"occurrence_id": str(me.occurrence_id), "matched": matched, "anon": True}
+    )
+    return MatchIntentResponse(matched=matched, match_id=match.id if match else None)

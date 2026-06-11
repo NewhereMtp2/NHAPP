@@ -116,6 +116,56 @@ def test_story_anonymous_attendee_gets_match_invite(
     assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] == 0
 
 
+def test_story_anonymous_matches_via_magic_link(
+    db, client, signup, actor, make_user, grant_role, published_occurrence
+):
+    """Via son magic-link scopé (sans compte, hors gate), un participant anonyme voit les autres
+    et matche avec un membre qui a réciproqué (ADR-024)."""
+    occ = published_occurrence
+
+    # Un membre (compte) opté + présent.
+    member = _subscribed_member(signup, "acct@newhere.io")
+    _attend_opted_in(member, occ)
+
+    # Un anonyme opté + pointé présent par l'organisateur, qui lui envoie son magic-link.
+    anon_reg = client.post(
+        f"/public/occurrences/{occ.id}/register",
+        json={"name": "Guest", "email": "g@ex.com", "match_opt_in": True},
+    ).json()["id"]
+    admin = make_user("mgr2@newhere.io")
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    a.post(f"/occurrences/{occ.id}/attendance", {"registration_id": anon_reg, "status": "attended"})
+    a.post(f"/occurrences/{occ.id}/match-invites")
+    token = db.execute(select(MatchAccessToken.token)).scalar_one()
+
+    # L'anonyme ouvre le lien → voit le membre (et seulement lui).
+    view = client.get(f"/match/access?token={token}")
+    assert view.status_code == 200
+    others = view.json()["participants"]
+    assert len(others) == 1
+    member_pid = others[0]["participant_id"]
+    my_pid = view.json()["participant_id"]
+
+    # Le membre exprime une intention vers l'anonyme : pas encore réciproque.
+    first = member.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": my_pid, "relationship_type": "friend"},
+    )
+    assert first.json()["matched"] is False
+
+    # L'anonyme réciproque via la surface token → match créé.
+    second = client.post(
+        f"/match/access/match-intents?token={token}",
+        json={"to_participant_id": member_pid, "relationship_type": "pro"},
+    )
+    assert second.status_code == 200 and second.json()["matched"] is True
+
+    # Un token invalide est rejeté (typé).
+    bad = client.get("/match/access?token=nope")
+    assert bad.status_code == 401 and bad.json()["code"] == "invalid_match_token"
+
+
 def _attend_opted_in(member, occ):
     member.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
     member.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})

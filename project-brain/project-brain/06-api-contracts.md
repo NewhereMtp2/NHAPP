@@ -238,6 +238,14 @@ Records the caller's intent toward another participant at that occurrence. Body 
 
 A checked-in participant rates the occurrence 1-5 (`rating`, optional `comment`), stored on their `event_participants` row (ADR-027). Matching opt-in is not required; a non-attendee → `not_a_participant`.
 
+### POST /occurrences/{id}/match-invites
+
+Organizer/admin emails a scoped match-only magic link to each anonymous, matchable attendee of the occurrence (issues a `match_access_tokens` row, 30-day expiry; idempotent). Returns `{ sent }` (ADR-024/049).
+
+### GET /match/access?token=… · POST /match/access/match-intents?token=…
+
+Token-scoped anonymous matching surface (ADR-049). **No account / no subscription gate** — the magic-link token is the only credential. `GET` returns the holder's `participant_id`/`display_name` + the occurrence's other matchable `participants`; `POST` records a typed intent (same reciprocity/match as the account surface). Invalid/expired token → `invalid_match_token` (401).
+
 ### GET /matches
 
 The caller's matches across every occurrence (newest first): the other person's `display_name`, the `event_title`/`start_at`, and `my_type`/`their_type` (each side's expressed relationship type).

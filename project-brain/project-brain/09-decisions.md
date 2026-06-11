@@ -991,3 +991,38 @@ Consequences:
   pattern; partner write paths reject privileged fields. Each privileged option ships with a story
   asserting a partner is denied and an admin is allowed.
 - `brands` table is explicitly deferred (config is enough until the logo must be editable/per-city).
+
+## ADR-049: Anonymous match-only access — scoped magic-link token, separate ungated surface
+
+Decision: Implement the anonymous matching access seam decided in ADR-024. After an occurrence, the
+organizer/admin triggers `POST /occurrences/{id}/match-invites`: for each **anonymous, matchable**
+participant (no `user_id`, `is_matchable=true`) lacking an active token, a `match_access_tokens` row
+is issued (`secrets.token_urlsafe`, **30-day expiry**) and a magic link
+(`{app_url}/match?token=…`) is emailed via the notification layer (dev_email → Mailpit). The link
+opens a **separate, non-subscription-gated router** `routes/match_access.py` whose **only credential
+is the token** (query param): `GET /match/access` returns the holder's participant + the
+occurrence's other matchable participants; `POST /match/access/match-intents` records a typed intent.
+The matching core was refactored to be **participant-based** (`create_intent_for_participant`,
+`participants_for_token`, `_others_of`) so the token surface and the account surface share the exact
+same reciprocity/match logic. Invalid/expired token → typed `invalid_match_token` (401). Issuing is
+idempotent (an active token is not re-sent).
+
+Rationale:
+
+- Anonymous attendees must reach matching without an account or subscription (ADR-016 exception),
+  but nothing else of the app/user data may leak — a dedicated, minimal, token-only router is the
+  smallest safe surface (ADR-024's "tightly scoped, expiring" requirement).
+- Sharing the participant-based core avoids duplicating the intent/reciprocity/notify logic between
+  the account and anonymous paths.
+
+Consequences:
+
+- New table `match_access_tokens`; new module path `routes/match_access.py`; `checkin.py` gains the
+  organizer trigger. The token is the auth — it must stay scoped and expiring (no escalation).
+- **Anonymous match-notification is deferred** (open question in ADR-024): `_notify_match` still only
+  emails account-linked sides; an anonymous matched attendee sees the match on revisiting their link.
+  Proactive anonymous notify (email/WhatsApp) is future work.
+- Ticket-sourced anonymous participants are not yet wired (`_participant_email` handles the
+  `registration` source; `ticket` returns None) — to add with paid anonymous tickets.
+- Frontend `/match?token=` landing page is future work; the backend surface is complete and
+  story-covered.

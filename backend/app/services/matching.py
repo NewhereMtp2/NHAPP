@@ -117,22 +117,48 @@ def _caller_participant(
     return me
 
 
-def list_participants(
-    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
-) -> list[EventParticipant]:
-    """Other matchable participants of the occurrence, for the caller (who must be one too)."""
-    me = _caller_participant(db, current_user, occurrence_id)
+def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
+    """Other matchable participants of `me`'s occurrence (excluding `me`)."""
     return list(
         db.execute(
             select(EventParticipant)
             .where(
-                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.occurrence_id == me.occurrence_id,
                 EventParticipant.is_matchable.is_(True),
                 EventParticipant.id != me.id,
             )
             .order_by(EventParticipant.created_at)
         ).scalars()
     )
+
+
+def list_participants(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+) -> list[EventParticipant]:
+    """Other matchable participants of the occurrence, for the caller (who must be one too)."""
+    return _others_of(db, _caller_participant(db, current_user, occurrence_id))
+
+
+def participants_for_token(
+    db: Session, token: str
+) -> tuple[EventParticipant, list[EventParticipant]]:
+    """The token holder's participant + the other matchable participants of their occurrence."""
+    me = resolve_match_token(db, token)
+    return me, _others_of(db, me)
+
+
+def resolve_match_token(db: Session, token: str) -> EventParticipant:
+    """Resolve a scoped match-only magic-link token to its participant (ADR-024). Rejects an
+    unknown/expired token or a participant that is no longer matchable."""
+    row = db.execute(
+        select(MatchAccessToken).where(MatchAccessToken.token == token)
+    ).scalar_one_or_none()
+    if row is None or row.expires_at <= datetime.now(UTC):
+        raise problem("invalid_match_token")
+    me = db.get(EventParticipant, row.event_participant_id)
+    if me is None or not me.is_matchable:
+        raise problem("invalid_match_token")
+    return me
 
 
 def _participant_email(db: Session, participant: EventParticipant) -> str | None:
@@ -314,11 +340,23 @@ def create_match_intent(
     to_participant_id: uuid.UUID,
     relationship_type: str,
 ) -> tuple[bool, Match | None]:
-    """Record the caller's intent toward another participant. If the reverse intent already
-    exists, create the reciprocal match and notify both sides. Returns (matched, match)."""
+    """Account caller: resolve the caller's participant, then record the intent."""
+    me = _caller_participant(db, current_user, occurrence_id)
+    return create_intent_for_participant(db, me, to_participant_id, relationship_type)
+
+
+def create_intent_for_participant(
+    db: Session,
+    me: EventParticipant,
+    to_participant_id: uuid.UUID,
+    relationship_type: str,
+) -> tuple[bool, Match | None]:
+    """Record `me`'s typed intent toward another participant of the same occurrence. If the reverse
+    intent exists, create the reciprocal match and notify both sides. Returns (matched, match).
+    Shared by the account surface and the token-scoped anonymous surface (ADR-024)."""
     if relationship_type not in RELATIONSHIP_TYPES:
         raise problem("invalid_relationship_type")
-    me = _caller_participant(db, current_user, occurrence_id)
+    occurrence_id = me.occurrence_id
 
     target = db.get(EventParticipant, to_participant_id)
     if (

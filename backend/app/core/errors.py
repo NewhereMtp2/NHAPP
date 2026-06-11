@@ -16,6 +16,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     # 401 — authentication
     "unauthorized": (401, "Unauthorized", "Authentication is required."),
     "invalid_token": (401, "Unauthorized", "Invalid or expired token."),
+    "invalid_match_token": (401, "Unauthorized", "Invalid or expired match link."),
     # 402 — subscription gate (ADR-016)
     "subscription_required": (402, "Payment Required", "An active subscription is required."),
     # 403 — authorization

@@ -22,6 +22,15 @@ class EventRatingResponse(BaseModel):
     comment: str | None
 
 
+class MatchAccessView(BaseModel):
+    """What an anonymous attendee sees through their match-only magic link (ADR-024)."""
+
+    participant_id: uuid.UUID
+    display_name: str
+    occurrence_id: uuid.UUID
+    participants: list[ParticipantResponse]
+
+
 class MatchIntentRequest(BaseModel):
     to_participant_id: uuid.UUID
     relationship_type: str  # friend | pro | romantic
