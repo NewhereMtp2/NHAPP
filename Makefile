@@ -3,8 +3,8 @@
 # stays in effect for the command that follows (no subshell).
 SHELL := bash
 .PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
-	dev-partner front front-install backend-test stories backend-lint frontend-test \
-	test-verbose ci
+	dev-partner front front-install backend-test stories stories-spec backend-lint \
+	frontend-test test-verbose ci
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -51,6 +51,11 @@ backend-test:
 
 stories:
 	cd backend && .venv/bin/pytest -m story -q
+
+# Same stories, but printed as readable spec lines (each test's French user-story docstring,
+# via pytest-pspec). For humans; `make stories`/`make ci` stay terse.
+stories-spec:
+	cd backend && .venv/bin/pytest -m story --pspec
 
 backend-lint:
 	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy app
