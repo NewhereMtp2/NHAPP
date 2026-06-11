@@ -107,7 +107,16 @@ services:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.7
     container_name: newhere-tei-embeddings
     profiles: ["ml"]
-    command: ["--model-id", "BAAI/bge-m3"]
+    # bge-m3 has an 8192 context; the default max-batch-tokens (16384) makes warm-up spike memory
+    # and OOM-kill on CPU. Cap the batch (queries are short) + auto-truncate long inputs (ADR-052).
+    command:
+      - "--model-id"
+      - "BAAI/bge-m3"
+      - "--max-batch-tokens"
+      - "4096"
+      - "--max-client-batch-size"
+      - "8"
+      - "--auto-truncate"
     ports:
       - "8085:80"
     volumes:
