@@ -19,9 +19,11 @@ cp frontend/.env.example frontend/.env
 # 2. Services Docker (postgres + mailpit + gotrue + minio + qdrant)
 make up-full
 
-# 3. Backend : venv + deps (1re fois), migrations, seed, bucket MinIO
+# 3. Backend : venv + deps (1re fois), migrations, seed
 cd backend && uv venv && uv pip install -e ".[dev]" && cd ..
-make migrate && make seed && make storage-init
+make migrate && make seed
+# Le bucket MinIO (+ policy de lecture publique) est créé automatiquement au démarrage du backend
+# quand STORAGE_MODE=real (lifespan). `make storage-init` reste dispo pour le forcer à la main.
 
 # 4. Lancer (2 terminaux)
 cd backend && .venv/bin/uvicorn app.main:app --reload    # API :8000

@@ -37,6 +37,17 @@ export function useCategories() {
   });
 }
 
+export function useNewhereEvents() {
+  // Staff call (no status filter → all statuses), kept to first-party (NewHere) events.
+  return useQuery({
+    queryKey: qk.newhereEvents,
+    queryFn: async () =>
+      (await apiFetch<EventSummary[]>("/events")).filter(
+        (e) => e.publisher.is_first_party,
+      ),
+  });
+}
+
 export function usePartnerEvents(enabled: boolean) {
   return useQuery({
     queryKey: qk.partnerEvents,

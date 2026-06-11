@@ -71,12 +71,32 @@ class MinioStorageProvider:
         )
 
     def ensure_bucket(self) -> None:
+        import json
+
         from botocore.exceptions import ClientError
 
         try:
             self._client.head_bucket(Bucket=self._bucket)
         except ClientError:
             self._client.create_bucket(Bucket=self._bucket)
+        # Public read for objects: event/offer covers are served via unsigned `public_url`, so the
+        # bucket must allow anonymous GET (idempotent; safe to re-apply on every startup).
+        self._client.put_bucket_policy(
+            Bucket=self._bucket,
+            Policy=json.dumps(
+                {
+                    "Version": "2012-10-17",
+                    "Statement": [
+                        {
+                            "Effect": "Allow",
+                            "Principal": {"AWS": ["*"]},
+                            "Action": ["s3:GetObject"],
+                            "Resource": [f"arn:aws:s3:::{self._bucket}/*"],
+                        }
+                    ],
+                }
+            ),
+        )
 
     def object_key(self, entity_type: str, filename: str) -> str:
         return _key(entity_type, filename)

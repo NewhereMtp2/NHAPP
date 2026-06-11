@@ -37,6 +37,17 @@ export function useOffers() {
   });
 }
 
+export function useNewhereOffers() {
+  // Staff call (all statuses), kept to first-party (NewHere) offers.
+  return useQuery({
+    queryKey: qk.newhereOffers,
+    queryFn: async () =>
+      (await apiFetch<OfferSummary[]>("/offers")).filter(
+        (o) => o.publisher.is_first_party,
+      ),
+  });
+}
+
 export function usePartnerOffers(enabled: boolean) {
   return useQuery({
     queryKey: qk.partnerOffers,

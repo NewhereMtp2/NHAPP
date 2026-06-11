@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { EventForm } from "@/components/events/event-form";
+import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ import {
   useCreateNewhereOffer,
   useCreatePartner,
   useInvitePartner,
+  useNewhereEvents,
+  useNewhereOffers,
   useReviewScrapedEvent,
 } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -272,6 +275,8 @@ function AdminPanel() {
 
 function NewhereContent({ cities }: { cities: AdminCity[] }) {
   const categories = useCategories();
+  const newhereEvents = useNewhereEvents();
+  const newhereOffers = useNewhereOffers();
   const createEvent = useCreateNewhereEvent();
   const createOffer = useCreateNewhereOffer();
   const busy = createEvent.isPending || createOffer.isPending;
@@ -317,6 +322,64 @@ function NewhereContent({ cities }: { cities: AdminCity[] }) {
             createOffer.mutate(values, { onSuccess: reset })
           }
         />
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium">Events NewHere (image)</h3>
+        {(newhereEvents.data ?? []).length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun event NewHere.</p>
+        )}
+        {(newhereEvents.data ?? []).map((e) => (
+          <div
+            key={e.id}
+            className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm"
+          >
+            <div className="flex items-center gap-2">
+              {e.cover_url && (
+                <img
+                  src={e.cover_url}
+                  alt=""
+                  className="h-10 w-10 rounded object-cover"
+                  loading="lazy"
+                />
+              )}
+              <span className="font-medium">{e.title}</span>
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
+                {e.status}
+              </span>
+            </div>
+            <ImageUpload entityType="event" entityId={e.id} />
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium">Offres NewHere (image)</h3>
+        {(newhereOffers.data ?? []).length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucune offre NewHere.</p>
+        )}
+        {(newhereOffers.data ?? []).map((o) => (
+          <div
+            key={o.id}
+            className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm"
+          >
+            <div className="flex items-center gap-2">
+              {o.cover_url && (
+                <img
+                  src={o.cover_url}
+                  alt=""
+                  className="h-10 w-10 rounded object-cover"
+                  loading="lazy"
+                />
+              )}
+              <span className="font-medium">{o.title}</span>
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
+                {o.status}
+              </span>
+            </div>
+            <ImageUpload entityType="offer" entityId={o.id} />
+          </div>
+        ))}
       </div>
     </section>
   );

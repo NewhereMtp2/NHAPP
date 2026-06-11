@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import os
 
-# Force the offline notification transport before any app/settings import (settings are
-# lru_cached). Guarantees tests never open SMTP even if a dev .env sets dev_email.
+# Force offline transports before any app/settings import (settings are lru_cached). Guarantees
+# tests never open SMTP / MinIO even if a dev .env sets dev_email or STORAGE_MODE=real.
 os.environ["NOTIFICATION_TRANSPORT"] = "stub"
+os.environ["STORAGE_MODE"] = "stub"
 
 import uuid
 from collections.abc import Iterator

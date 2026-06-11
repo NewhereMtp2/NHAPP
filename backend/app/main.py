@@ -6,6 +6,9 @@ Details (ADR-035), structured logging, and (in real mode) Sentry for client erro
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,10 +25,30 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging()
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # Ensure the object-storage bucket exists (+ public-read policy) on startup, so image
+        # uploads work without a manual `make storage-init`. Idempotent; real storage only.
+        if settings.storage_is_real:
+            try:
+                from app.providers.storage import get_storage_provider
+
+                get_storage_provider().ensure_bucket()
+                logger.info(
+                    "storage_bucket_ready",
+                    extra={"extra_fields": {"bucket": settings.minio_bucket}},
+                )
+            except Exception as exc:  # MinIO down / misconfigured — don't block the app
+                logger.warning(
+                    "storage_bucket_init_failed", extra={"extra_fields": {"error": str(exc)}}
+                )
+        yield
+
     app = FastAPI(
         title="NewHere API",
         version="0.1.0",
         description="NewHere business core — FastAPI (ADR-003).",
+        lifespan=lifespan,
     )
 
     app.add_middleware(APIVersionMiddleware)

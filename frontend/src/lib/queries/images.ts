@@ -54,9 +54,11 @@ export function useUploadImage() {
       if (entityType === "event") {
         void qc.invalidateQueries({ queryKey: qk.events });
         void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+        void qc.invalidateQueries({ queryKey: qk.newhereEvents });
       } else {
         void qc.invalidateQueries({ queryKey: qk.offers });
         void qc.invalidateQueries({ queryKey: qk.partnerOffers });
+        void qc.invalidateQueries({ queryKey: qk.newhereOffers });
       }
     },
   });
