@@ -27,8 +27,11 @@ class Offer(Base, TimestampMixin):
     __tablename__ = "offers"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("partners.id"), index=True)
-    city_id: Mapped[uuid.UUID] = mapped_column(  # tenant, denormalized from partner (ADR-013)
+    # NULL = NewHere first-party offer (ADR-048); otherwise the owning partner (ADR-046).
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True, index=True
+    )
+    city_id: Mapped[uuid.UUID] = mapped_column(  # tenant (ADR-013); from the partner, or explicit
         ForeignKey("cities.id"), index=True
     )
     title: Mapped[str] = mapped_column(String)

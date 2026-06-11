@@ -48,6 +48,37 @@ def test_story_partner_creates_and_publishes_offer(db, actor, make_city, make_us
     assert detail.json()["status"] == "published"
 
 
+def test_story_admin_creates_newhere_first_party_offer(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant qu'admin, je crée une offre NewHere (sans partenaire, ADR-048) ; un membre la voit
+    et l'utilise comme n'importe quelle offre. Un partenaire qui omet le partenaire est refusé."""
+    city = make_city()
+    admin = make_user("nh-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+
+    created = actor(admin).post(
+        "/offers",
+        {"city_id": str(city.id), "title": "Pass découverte NewHere", "status": "published"},
+    )
+    assert created.status_code == 201, created.text
+    offer = created.json()
+    assert offer["partner_id"] is None  # NULL = NewHere
+    assert offer["partner_name"] == "NewHere"
+    assert offer["city_id"] == str(city.id)
+
+    # A member sees it and redeems it like any other offer.
+    member = actor(make_user("nh-member@newhere.io", city_id=city.id))
+    assert any(o["id"] == offer["id"] for o in member.get("/offers").json())
+    assert member.post(f"/offers/{offer['id']}/redeem").status_code == 200
+
+    # A partner user omitting partner_id is refused (only NewHere admins own partnerless offers).
+    powner = make_user("p-owner@acme.io", city_id=city.id)
+    make_partner(city.id, powner)
+    refused = actor(powner).post("/offers", {"title": "Sans partenaire", "city_id": str(city.id)})
+    assert refused.status_code == 422 and refused.json()["code"] == "partner_required"
+
+
 def test_story_partner_cannot_create_offer_for_another_partner(
     db, actor, make_city, make_user, make_partner, grant_role
 ):

@@ -339,8 +339,8 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 ### offers
 
 - id uuid pk
-- partner_id uuid fk
-- city_id uuid fk cities             # tenant, denormalized from partner for scoping
+- partner_id uuid fk partners nullable   # NULL = NewHere first-party offer (ADR-048)
+- city_id uuid fk cities             # tenant; from the partner, or explicit for a NewHere offer
 - title text
 - description text
 - source_locale text                 # authored language; other locales in content_translations (ADR-022)
@@ -352,7 +352,8 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 - created_at timestamp
 - updated_at timestamp
 
-partner_id is mandatory; city_id is denormalized from the partner and is the tenant scope (ADR-046).
+partner_id is the owning partner, or NULL for a NewHere first-party offer (ADR-048); city_id is the
+tenant scope — denormalized from the partner, or supplied explicitly for a NewHere offer.
 
 ### offer_redemptions
 

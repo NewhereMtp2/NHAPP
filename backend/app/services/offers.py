@@ -58,15 +58,26 @@ def _validate_status(status: str) -> None:
 
 
 def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> Offer:
-    partner = _resolve_partner(db, current_user, body.partner_id)
+    if body.partner_id is not None:
+        partner = _resolve_partner(db, current_user, body.partner_id)
+        city_id = partner.city_id  # tenant denormalized from the partner (ADR-013)
+    else:
+        # NewHere first-party offer (NULL owner, ADR-048): platform admin only, explicit city.
+        if not current_user.has_role("admin", "super_admin"):
+            raise problem("partner_required")
+        if body.city_id is None:
+            raise problem("invalid_city", "city_id is required for a NewHere offer.")
+        assert_same_city(current_user, body.city_id)
+        city_id = body.city_id
+
     _validate_type(body.offer_type)
     _validate_status(body.status)
     if body.status == "archived":
         raise problem("invalid_status", "Cannot create an archived offer.")
 
     offer = Offer(
-        partner_id=partner.id,
-        city_id=partner.city_id,  # tenant denormalized from the partner (ADR-013)
+        partner_id=body.partner_id,
+        city_id=city_id,
         title=body.title,
         description=body.description,
         source_locale=body.source_locale,
@@ -98,7 +109,13 @@ def update_offer(
     offer = db.get(Offer, offer_id)
     if offer is None:
         raise problem("offer_not_found")
-    _resolve_partner(db, current_user, offer.partner_id)
+    if offer.partner_id is not None:
+        _resolve_partner(db, current_user, offer.partner_id)
+    else:
+        # NewHere offer (NULL owner, ADR-048): only a platform admin in its city may edit it.
+        if not current_user.has_role("admin", "super_admin"):
+            raise problem("forbidden")
+        assert_same_city(current_user, offer.city_id)
 
     if body.offer_type is not None:
         _validate_type(body.offer_type)
@@ -280,7 +297,8 @@ def build_summary(
 
 
 def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None) -> OfferDetail:
-    partner = db.get(Partner, offer.partner_id)
+    # NULL partner = NewHere (ADR-048); the proper publisher block (name+logo) lands next slice.
+    partner = db.get(Partner, offer.partner_id) if offer.partner_id else None
     redeemed_by_me = False
     if user_id is not None:
         redeemed_by_me = (
@@ -294,7 +312,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
     return OfferDetail(
         id=offer.id,
         partner_id=offer.partner_id,
-        partner_name=partner.name if partner else "",
+        partner_name=partner.name if partner else "NewHere",
         city_id=offer.city_id,
         title=offer.title,
         description=offer.description,

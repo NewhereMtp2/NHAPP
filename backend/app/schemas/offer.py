@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 class OfferSummary(BaseModel):
     id: uuid.UUID
-    partner_id: uuid.UUID
+    partner_id: uuid.UUID | None  # None = NewHere first-party (ADR-048)
     city_id: uuid.UUID
     title: str
     offer_type: str
@@ -21,7 +21,7 @@ class OfferSummary(BaseModel):
 
 class OfferDetail(BaseModel):
     id: uuid.UUID
-    partner_id: uuid.UUID
+    partner_id: uuid.UUID | None  # None = NewHere first-party (ADR-048)
     partner_name: str
     city_id: uuid.UUID
     title: str
@@ -36,7 +36,8 @@ class OfferDetail(BaseModel):
 
 
 class OfferCreate(BaseModel):
-    partner_id: uuid.UUID
+    partner_id: uuid.UUID | None = None  # omit → NewHere first-party offer (admin only, ADR-048)
+    city_id: uuid.UUID | None = None  # required when partner_id is omitted (no partner to derive)
     title: str
     description: str | None = None
     source_locale: str = "fr"

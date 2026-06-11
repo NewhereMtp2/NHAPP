@@ -67,7 +67,7 @@ export interface Invite {
 }
 export interface OfferSummary {
   id: string;
-  partner_id: string;
+  partner_id: string | null; // null = NewHere first-party (ADR-048)
   city_id: string;
   title: string;
   offer_type: string;

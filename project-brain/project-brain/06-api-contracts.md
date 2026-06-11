@@ -192,9 +192,11 @@ Offer detail. Members see published only; staff/partner see their own at any sta
 
 ### POST /offers
 
-Create an offer (admin/partner roles). Body: `partner_id` (mandatory), `title`, `description`,
-`offer_type`, `source_locale`, `starts_at`, `ends_at`, `status` (`draft`|`published`). City is
-taken from the partner; ownership enforced server-side (ADR-046).
+Create an offer (admin/partner roles). Body: `partner_id`, `city_id`, `title`, `description`,
+`offer_type`, `source_locale`, `starts_at`, `ends_at`, `status` (`draft`|`published`). With a
+`partner_id`, city is taken from the partner and ownership is enforced (ADR-046). **Omitting
+`partner_id` creates a NewHere first-party offer** (`partner_id NULL`) — platform admins only, and
+`city_id` is then required (ADR-048). A partner user who omits `partner_id` → `partner_required`.
 
 ### PATCH /offers/{id}
 
