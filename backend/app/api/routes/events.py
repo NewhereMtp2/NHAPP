@@ -53,7 +53,8 @@ def list_events(
             EventOccurrence.start_at >= start_after
         )
 
-    stmt = stmt.distinct().order_by(Event.created_at.desc()).limit(limit)
+    # Featured first (ADR-048), then most recent.
+    stmt = stmt.distinct().order_by(Event.is_featured.desc(), Event.created_at.desc()).limit(limit)
     events = list(db.execute(stmt).scalars())
     covers = cover_urls(db, "event", [e.id for e in events])
     summaries = [build_summary(db, e) for e in events]

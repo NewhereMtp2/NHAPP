@@ -990,6 +990,9 @@ Consequences:
 - New `assert_can_set_privileged` guard + a first privileged field (e.g. `is_featured`) to anchor the
   pattern; partner write paths reject privileged fields. Each privileged option ships with a story
   asserting a partner is denied and an admin is allowed.
+  **Done:** `assert_can_set_privileged` (`core/authz.py`, staff-only → 403) guards `is_featured` on
+  events & offers (create + update); featured rows sort first in the member listings and carry an
+  « À la une » badge; the admin NewHere forms expose the toggle. Story `test_featured_journey`.
 - `brands` table is explicitly deferred (config is enough until the logo must be editable/per-city).
 
 ## ADR-049: Anonymous match-only access — scoped magic-link token, separate ungated surface

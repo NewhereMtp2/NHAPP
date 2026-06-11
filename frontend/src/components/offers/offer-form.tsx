@@ -12,15 +12,18 @@ export interface OfferFormValues {
   ends_at: string | null; // ISO
   status: "draft" | "published";
   city_id?: string; // set only when a city selector is shown
+  is_featured?: boolean; // set only when the featured toggle is shown (staff)
 }
 
 export function OfferForm({
   cities,
+  withFeatured = false,
   submitting,
   submitLabel = "Créer l'offre",
   onSubmit,
 }: {
   cities?: AdminCity[]; // provided → render a city selector
+  withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   submitting: boolean;
   submitLabel?: string;
   onSubmit: (values: OfferFormValues, reset: () => void) => void;
@@ -36,6 +39,7 @@ export function OfferForm({
         ends_at: endsLocal ? new Date(endsLocal).toISOString() : null,
         status: data.get("status") === "published" ? "published" : "draft",
         city_id: cities ? String(data.get("city_id")) : undefined,
+        is_featured: withFeatured ? data.get("featured") === "on" : undefined,
       },
       () => form.reset(),
     );
@@ -96,6 +100,11 @@ export function OfferForm({
             <option value="published">Publié</option>
           </select>
         </label>
+        {withFeatured && (
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="featured" /> À la une
+          </label>
+        )}
       </div>
       <Button type="submit" disabled={submitting}>
         {submitLabel}

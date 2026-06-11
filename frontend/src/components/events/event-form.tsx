@@ -18,12 +18,14 @@ export interface EventFormValues {
   status: string;
   recurrence_type: string;
   city_id?: string; // set only when a city selector is shown
+  is_featured?: boolean; // set only when the featured toggle is shown (staff)
 }
 
 export function EventForm({
   categories,
   cities,
   withRecurrence = false,
+  withFeatured = false,
   submitting,
   submitLabel = "Créer",
   onSubmit,
@@ -31,6 +33,7 @@ export function EventForm({
   categories: Category[];
   cities?: AdminCity[]; // provided → render a city selector
   withRecurrence?: boolean;
+  withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   submitting: boolean;
   submitLabel?: string;
   onSubmit: (values: EventFormValues, reset: () => void) => void;
@@ -58,6 +61,7 @@ export function EventForm({
           ? String(data.get("recurrence_type"))
           : "none",
         city_id: cities ? String(data.get("city_id")) : undefined,
+        is_featured: withFeatured ? data.get("featured") === "on" : undefined,
       },
       () => form.reset(),
     );
@@ -154,6 +158,11 @@ export function EventForm({
             <option value="published">Publié</option>
           </select>
         </label>
+        {withFeatured && (
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="featured" /> À la une
+          </label>
+        )}
       </div>
       <Button type="submit" disabled={submitting}>
         {submitLabel}

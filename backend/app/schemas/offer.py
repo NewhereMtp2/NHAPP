@@ -19,6 +19,7 @@ class OfferSummary(BaseModel):
     starts_at: datetime | None
     ends_at: datetime | None
     publisher: PublisherInfo
+    is_featured: bool = False
     cover_url: str | None = None
     redeemed_by_me: bool = False
     redemption_count: int | None = None  # populated on the partner surface only
@@ -37,6 +38,7 @@ class OfferDetail(BaseModel):
     status: str
     starts_at: datetime | None
     ends_at: datetime | None
+    is_featured: bool = False
     images: list[ImageResponse] = []
     redemption_count: int = 0
     redeemed_by_me: bool = False
@@ -52,6 +54,7 @@ class OfferCreate(BaseModel):
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     status: str = "draft"  # draft | published
+    is_featured: bool = False  # privileged (ADR-048): staff-only, guarded in the service
 
 
 class OfferUpdate(BaseModel):
@@ -61,6 +64,7 @@ class OfferUpdate(BaseModel):
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     status: str | None = None  # draft | published | archived
+    is_featured: bool | None = None  # privileged (ADR-048): staff-only, guarded in the service
 
 
 class OfferRedeemRequest(BaseModel):

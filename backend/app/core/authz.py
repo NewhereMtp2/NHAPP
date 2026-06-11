@@ -67,6 +67,14 @@ def filter_by_city(stmt: Select, model: Any, current_user: CurrentUser) -> Selec
     return stmt.where(model.city_id.in_(allowed))
 
 
+def assert_can_set_privileged(current_user: CurrentUser) -> None:
+    """Guard privileged first-party fields (e.g. `is_featured`, ADR-048): only platform staff
+    (admin/super_admin) may set them. Partner users are rejected — they author content but can't
+    grant themselves platform-level prominence."""
+    if not current_user.has_role("admin", "super_admin"):
+        raise problem("forbidden", "Only platform staff can set this field.")
+
+
 def assert_same_city(current_user: CurrentUser, city_id) -> None:
     """Guard a write/read against a specific row's city_id."""
     if current_user.can_access_all_cities:

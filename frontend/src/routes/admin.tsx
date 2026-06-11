@@ -305,6 +305,7 @@ function NewhereContent({ cities }: { cities: AdminCity[] }) {
         <EventForm
           categories={categories.data ?? []}
           cities={cities}
+          withFeatured
           submitting={busy}
           submitLabel="Créer l'événement"
           onSubmit={(values, reset) =>
@@ -317,6 +318,7 @@ function NewhereContent({ cities }: { cities: AdminCity[] }) {
         <h3 className="text-sm font-medium">Créer une offre NewHere</h3>
         <OfferForm
           cities={cities}
+          withFeatured
           submitting={busy}
           onSubmit={(values, reset) =>
             createOffer.mutate(values, { onSuccess: reset })

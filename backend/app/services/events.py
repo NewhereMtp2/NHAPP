@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
-from app.core.authz import assert_same_city
+from app.core.authz import assert_can_set_privileged, assert_same_city
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.category import Category
@@ -117,6 +117,8 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         raise problem("invalid_recurrence")
     cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
     primary_slug = body.primary_category_slug or body.category_slugs[0]
+    if body.is_featured:
+        assert_can_set_privileged(current_user)
 
     event = Event(
         city_id=body.city_id,
@@ -136,6 +138,7 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         recurrence_type=body.recurrence_type,
         recurrence_until=body.recurrence_until,
         status=body.status,
+        is_featured=body.is_featured,
         source_type="manual",
         published_at=datetime.now(UTC) if body.status == "published" else None,
     )
@@ -203,6 +206,10 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
         if body.status == "published" and event.published_at is None:
             event.published_at = datetime.now(UTC)
         event.status = body.status
+
+    if body.is_featured is not None:
+        assert_can_set_privileged(current_user)
+        event.is_featured = body.is_featured
 
     if body.category_slugs is not None:
         cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
@@ -292,6 +299,7 @@ def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> Ev
         currency=event.currency,
         recurrence_type=event.recurrence_type,
         status=event.status,
+        is_featured=event.is_featured,
         publisher=resolve_publisher(db, event.partner_id),
         categories=_category_responses(db, event.id),
         images=[
@@ -324,4 +332,5 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,
         publisher=resolve_publisher(db, event.partner_id),
+        is_featured=event.is_featured,
     )

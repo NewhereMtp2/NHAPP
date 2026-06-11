@@ -15,6 +15,7 @@ export interface OfferSummary {
   starts_at: string | null;
   ends_at: string | null;
   publisher: Publisher;
+  is_featured?: boolean;
   cover_url: string | null;
   redeemed_by_me: boolean;
   redemption_count: number | null;

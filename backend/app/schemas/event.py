@@ -50,6 +50,7 @@ class EventSummary(BaseModel):
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
     publisher: PublisherInfo
+    is_featured: bool = False
     cover_url: str | None = None
 
 
@@ -71,6 +72,7 @@ class EventDetail(BaseModel):
     currency: str | None
     recurrence_type: str
     status: str
+    is_featured: bool = False
     categories: list[EventCategoryResponse]
     images: list[ImageResponse]
     occurrences: list[OccurrenceResponse]
@@ -98,6 +100,7 @@ class EventCreate(BaseModel):
     end_at: datetime | None = None
     capacity: int | None = None
     status: str = "draft"  # draft | published
+    is_featured: bool = False  # privileged (ADR-048): staff-only, guarded in the service
 
 
 class EventUpdate(BaseModel):
@@ -113,3 +116,4 @@ class EventUpdate(BaseModel):
     status: str | None = None
     category_slugs: list[str] | None = None
     primary_category_slug: str | None = None
+    is_featured: bool | None = None  # privileged (ADR-048): staff-only, guarded in the service

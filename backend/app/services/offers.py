@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
-from app.core.authz import assert_same_city
+from app.core.authz import assert_can_set_privileged, assert_same_city
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
@@ -77,6 +77,8 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
     _validate_status(body.status)
     if body.status == "archived":
         raise problem("invalid_status", "Cannot create an archived offer.")
+    if body.is_featured:
+        assert_can_set_privileged(current_user)
 
     offer = Offer(
         partner_id=body.partner_id,
@@ -86,6 +88,7 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         source_locale=body.source_locale,
         offer_type=body.offer_type,
         status=body.status,
+        is_featured=body.is_featured,
         starts_at=body.starts_at,
         ends_at=body.ends_at,
         published_at=datetime.now(UTC) if body.status == "published" else None,
@@ -137,6 +140,9 @@ def update_offer(
         if body.status == "published" and offer.published_at is None:
             offer.published_at = datetime.now(UTC)
         offer.status = body.status
+    if body.is_featured is not None:
+        assert_can_set_privileged(current_user)
+        offer.is_featured = body.is_featured
     db.flush()
     logger.info(
         "offer_updated",
@@ -241,7 +247,8 @@ def list_offers(
     if offer_type:
         _validate_type(offer_type)
         stmt = stmt.where(Offer.offer_type == offer_type)
-    stmt = stmt.order_by(Offer.created_at.desc()).limit(limit)
+    # Featured first (ADR-048), then most recent.
+    stmt = stmt.order_by(Offer.is_featured.desc(), Offer.created_at.desc()).limit(limit)
     return list(db.execute(stmt).scalars())
 
 
@@ -300,6 +307,7 @@ def build_summary(
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         publisher=resolve_publisher(db, offer.partner_id),
+        is_featured=offer.is_featured,
         redeemed_by_me=redeemed,
         redemption_count=redemption_count,
     )
@@ -331,6 +339,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         status=offer.status,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
+        is_featured=offer.is_featured,
         images=[
             ImageResponse(id=i.id, url=i.url, is_cover=i.is_cover, sort_order=i.sort_order)
             for i in list_images(db, "offer", offer.id)

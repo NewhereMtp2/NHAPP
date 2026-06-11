@@ -26,7 +26,14 @@ export function EventCard({
           />
         )}
         <div>
-          <div className="font-medium">{event.title}</div>
+          <div className="flex items-center gap-1.5 font-medium">
+            {event.title}
+            {event.is_featured && (
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-normal text-primary">
+                À la une
+              </span>
+            )}
+          </div>
           <div className="text-muted-foreground">
             {event.is_free
               ? "Gratuit"

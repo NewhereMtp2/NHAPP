@@ -179,6 +179,7 @@ Definition / shared data. Venue and pricing default here; date and capacity live
 - recurrence_type text               # 'none' | 'weekly' | 'monthly' (ADR-031)
 - recurrence_until timestamp nullable # generate occurrences up to this date (capped by the horizon)
 - status text                        # definition lifecycle: draft | pending_review | published | rejected | archived
+- is_featured boolean                 # privileged first-party prominence (ADR-048); staff-only
 - source_type text
 - source_url text nullable
 - created_at timestamp
@@ -347,6 +348,7 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 - source_locale text                 # authored language; other locales in content_translations (ADR-022)
 - offer_type text                    # local_promotion | partner_service | affiliate_link (ADR-046)
 - status text                        # draft | published | archived (ADR-046)
+- is_featured boolean                 # privileged first-party prominence (ADR-048); staff-only
 - starts_at timestamp nullable
 - ends_at timestamp nullable
 - published_at timestamp nullable    # stamped on first publish (ADR-046)

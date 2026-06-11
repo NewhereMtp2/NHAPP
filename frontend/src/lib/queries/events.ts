@@ -14,6 +14,7 @@ export interface EventSummary {
   price_cents: number | null;
   next_occurrence_start: string | null;
   publisher: Publisher;
+  is_featured?: boolean;
   cover_url: string | null;
 }
 export interface Category {

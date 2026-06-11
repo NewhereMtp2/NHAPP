@@ -25,7 +25,14 @@ export function OfferCard({
           />
         )}
         <div>
-          <div className="font-medium">{offer.title}</div>
+          <div className="flex items-center gap-1.5 font-medium">
+            {offer.title}
+            {offer.is_featured && (
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-normal text-primary">
+                À la une
+              </span>
+            )}
+          </div>
           <div className="text-muted-foreground">
             {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
             {offer.ends_at

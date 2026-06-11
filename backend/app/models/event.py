@@ -52,6 +52,8 @@ class Event(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
+    # Privileged first-party prominence (ADR-048); only platform staff may set it.
+    is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     source_type: Mapped[str] = mapped_column(String, default="manual")
     source_url: Mapped[str | None] = mapped_column(String, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
