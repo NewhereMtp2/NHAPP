@@ -56,6 +56,11 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_offer_type": (422, "Unprocessable Entity", "Unknown offer_type."),
     "invalid_relationship_type": (422, "Unprocessable Entity", "Unknown relationship_type."),
     "invalid_match_target": (422, "Unprocessable Entity", "Invalid match target."),
+    "cannot_moderate_anonymous": (
+        422,
+        "Unprocessable Entity",
+        "Anonymous attendees can't be blocked or reported.",
+    ),
     "invalid_channel": (422, "Unprocessable Entity", "channel must be email|whatsapp."),
     "broadcast_body_required": (422, "Unprocessable Entity", "An email body is required."),
     "broadcast_template_required": (422, "Unprocessable Entity", "A template is required."),

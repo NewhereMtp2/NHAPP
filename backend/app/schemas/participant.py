@@ -45,6 +45,21 @@ class MatchInvitesResponse(BaseModel):
     sent: int  # number of anonymous attendees emailed a match-only magic link (ADR-024)
 
 
+class ReportRequest(BaseModel):
+    reason: str
+    details: str | None = None
+
+
+class AdminReport(BaseModel):
+    id: uuid.UUID
+    reporter_email: str
+    reported_email: str
+    reason: str
+    details: str | None
+    status: str
+    created_at: datetime
+
+
 class MatchSummary(BaseModel):
     match_id: uuid.UUID
     display_name: str

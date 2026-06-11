@@ -48,7 +48,9 @@ export function useRegisterToEvent() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (slug: string) => {
-      const detail = await apiFetch<{ occurrences: { id: string }[] }>(`/events/${slug}`);
+      const detail = await apiFetch<{ occurrences: { id: string }[] }>(
+        `/events/${slug}`,
+      );
       const occ = detail.occurrences[0];
       if (!occ) throw new Error("Aucune date disponible");
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
@@ -78,8 +80,17 @@ export function useCreateNewhereEvent() {
 export function useSetEventStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" }) =>
-      apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "draft" | "published";
+    }) =>
+      apiFetch(`/events/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerEvents }),
   });
 }

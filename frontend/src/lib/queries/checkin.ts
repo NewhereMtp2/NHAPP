@@ -33,13 +33,20 @@ export interface ManageOccurrence {
 export function useOccurrenceManage(occurrenceId: string) {
   return useQuery({
     queryKey: qk.occurrenceManage(occurrenceId),
-    queryFn: () => apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
+    queryFn: () =>
+      apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
   });
 }
 
 export function useSelfCheckin() {
   return useMutation({
-    mutationFn: ({ occurrenceId, code }: { occurrenceId: string; code: string }) =>
+    mutationFn: ({
+      occurrenceId,
+      code,
+    }: {
+      occurrenceId: string;
+      code: string;
+    }) =>
       apiFetch(`/occurrences/${occurrenceId}/check-in`, {
         method: "POST",
         body: JSON.stringify({ checkin_code: code }),
@@ -50,11 +57,17 @@ export function useSelfCheckin() {
 export function useMarkAttendance(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { registration_id: string; status: "attended" | "no_show" }) =>
+    mutationFn: (body: {
+      registration_id: string;
+      status: "attended" | "no_show";
+    }) =>
       apiFetch(`/occurrences/${occurrenceId}/attendance`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.occurrenceManage(occurrenceId) }),
+    onSuccess: () =>
+      void qc.invalidateQueries({
+        queryKey: qk.occurrenceManage(occurrenceId),
+      }),
   });
 }

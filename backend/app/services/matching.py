@@ -118,8 +118,10 @@ def _caller_participant(
 
 
 def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
-    """Other matchable participants of `me`'s occurrence (excluding `me`)."""
-    return list(
+    """Other matchable participants of `me`'s occurrence (excluding `me` and blocked users)."""
+    from app.services.moderation import blocked_user_ids
+
+    others = list(
         db.execute(
             select(EventParticipant)
             .where(
@@ -130,6 +132,10 @@ def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
             .order_by(EventParticipant.created_at)
         ).scalars()
     )
+    if me.user_id is not None:
+        blocked = blocked_user_ids(db, me.user_id)
+        others = [p for p in others if p.user_id not in blocked]
+    return others
 
 
 def list_participants(
@@ -366,6 +372,12 @@ def create_intent_for_participant(
         or target.id == me.id
     ):
         raise problem("invalid_match_target")
+    # Can't act on someone in a block relationship with you (either direction).
+    if me.user_id is not None and target.user_id is not None:
+        from app.services.moderation import blocked_user_ids
+
+        if target.user_id in blocked_user_ids(db, me.user_id):
+            raise problem("invalid_match_target", "This participant is unavailable.")
 
     intent = db.execute(
         select(MatchIntent).where(

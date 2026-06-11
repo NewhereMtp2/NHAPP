@@ -13,6 +13,7 @@ export interface Reco {
 export function useRecommendations() {
   return useQuery({
     queryKey: qk.recommendations,
-    queryFn: async () => (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
+    queryFn: async () =>
+      (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
   });
 }

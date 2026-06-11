@@ -25,7 +25,9 @@ export function useCancelRegistration() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (occurrenceId: string) =>
-      apiFetch(`/occurrences/${occurrenceId}/cancel-registration`, { method: "POST" }),
+      apiFetch(`/occurrences/${occurrenceId}/cancel-registration`, {
+        method: "POST",
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
   });
 }

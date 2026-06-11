@@ -246,6 +246,14 @@ Organizer/admin emails a scoped match-only magic link to each anonymous, matchab
 
 Token-scoped anonymous matching surface (ADR-049). **No account / no subscription gate** — the magic-link token is the only credential. `GET` returns the holder's `participant_id`/`display_name` + the occurrence's other matchable `participants`; `POST` records a typed intent (same reciprocity/match as the account surface). Invalid/expired token → `invalid_match_token` (401).
 
+### POST /occurrences/{id}/participants/{pid}/block · …/report
+
+Account-to-account moderation (ADR-024). `block` hides both directions from the match list and blocks intents; `report` (`{ reason, details? }`) feeds the admin queue. The participant's `user_id` is resolved server-side (never exposed); an anonymous target → `cannot_moderate_anonymous`. Both `204`.
+
+### GET /admin/reports
+
+Admin moderation queue: open `user_reports` newest-first with reporter/reported emails (ADR-024).
+
 ### GET /matches
 
 The caller's matches across every occurrence (newest first): the other person's `display_name`, the `event_title`/`start_at`, and `my_type`/`their_type` (each side's expressed relationship type).

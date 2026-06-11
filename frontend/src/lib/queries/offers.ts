@@ -65,8 +65,17 @@ export function useCreateNewhereOffer() {
 export function useSetOfferStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" | "archived" }) =>
-      apiFetch(`/offers/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "draft" | "published" | "archived";
+    }) =>
+      apiFetch(`/offers/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerOffers }),
   });
 }

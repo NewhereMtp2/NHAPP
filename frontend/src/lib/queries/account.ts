@@ -39,7 +39,10 @@ export function useSubscribe() {
       );
       await apiFetch("/dev/stripe/complete", {
         method: "POST",
-        body: JSON.stringify({ kind: "subscription", id: checkout.subscription_id }),
+        body: JSON.stringify({
+          kind: "subscription",
+          id: checkout.subscription_id,
+        }),
       });
     },
     onSuccess: () => {

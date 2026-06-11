@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.routes import (
+    admin_moderation,
     admin_offers,
     admin_partners,
     admin_scraped,
@@ -41,6 +42,7 @@ api_router.include_router(internal.router)
 api_router.include_router(admin_scraped.router)
 api_router.include_router(admin_partners.router)
 api_router.include_router(admin_offers.router)
+api_router.include_router(admin_moderation.router)
 api_router.include_router(partner.router)
 api_router.include_router(invitations.router)
 api_router.include_router(checkin.router)

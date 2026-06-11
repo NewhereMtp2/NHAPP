@@ -35,6 +35,15 @@ export interface Invite {
   email: string | null;
   emailed: boolean;
 }
+export interface AdminReport {
+  id: string;
+  reporter_email: string;
+  reported_email: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  created_at: string;
+}
 
 export function useAdminScrapedEvents() {
   return useQuery({
@@ -57,11 +66,23 @@ export function useAdminPartners() {
   });
 }
 
+export function useAdminReports() {
+  return useQuery({
+    queryKey: ["admin", "reports"],
+    queryFn: () => apiFetch<AdminReport[]>("/admin/reports"),
+  });
+}
+
 export function useReviewScrapedEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "approve" | "reject" }) =>
-      apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" }),
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: "approve" | "reject";
+    }) => apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminScraped }),
   });
 }
@@ -70,7 +91,10 @@ export function useCreatePartner() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: object) =>
-      apiFetch("/admin/partners", { method: "POST", body: JSON.stringify(body) }),
+      apiFetch("/admin/partners", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminPartners }),
   });
 }
@@ -78,7 +102,13 @@ export function useCreatePartner() {
 export function useInvitePartner() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ partnerId, email }: { partnerId: string; email: string | null }) =>
+    mutationFn: ({
+      partnerId,
+      email,
+    }: {
+      partnerId: string;
+      email: string | null;
+    }) =>
       apiFetch<Invite>(`/admin/partners/${partnerId}/invite`, {
         method: "POST",
         body: JSON.stringify({ email: email || null }),

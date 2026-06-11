@@ -18,6 +18,7 @@ from app.schemas.participant import (
     MatchIntentResponse,
     MatchSummary,
     ParticipantResponse,
+    ReportRequest,
 )
 from app.schemas.registration import (
     CheckInRequest,
@@ -31,6 +32,7 @@ from app.services.matching import (
     list_user_matches,
     rate_event,
 )
+from app.services.moderation import block_participant, report_participant
 from app.services.registration import (
     cancel_registration,
     list_user_registrations,
@@ -60,6 +62,29 @@ def register(
     reg = register_account(db, current_user, occurrence_id, match_opt_in=opt_in)
     track("occurrence_registered", {"occurrence_id": str(occurrence_id)})
     return RegistrationResponse.model_validate(reg, from_attributes=True)
+
+
+@router.post("/occurrences/{occurrence_id}/participants/{participant_id}/block", status_code=204)
+def block(
+    occurrence_id: uuid.UUID,
+    participant_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    block_participant(db, current_user, occurrence_id, participant_id)
+    track("user_blocked", {"occurrence_id": str(occurrence_id)})
+
+
+@router.post("/occurrences/{occurrence_id}/participants/{participant_id}/report", status_code=204)
+def report(
+    occurrence_id: uuid.UUID,
+    participant_id: uuid.UUID,
+    body: ReportRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    report_participant(db, current_user, occurrence_id, participant_id, body.reason, body.details)
+    track("user_reported", {"occurrence_id": str(occurrence_id), "reason": body.reason})
 
 
 @router.get("/matches", response_model=list[MatchSummary])

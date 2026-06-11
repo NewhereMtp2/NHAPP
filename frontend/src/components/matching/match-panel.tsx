@@ -3,7 +3,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
-import { useMatchIntent, useParticipants } from "@/lib/queries";
+import {
+  useBlockParticipant,
+  useMatchIntent,
+  useParticipants,
+} from "@/lib/queries";
 
 // Post-event matching panel under an attended registration: lists the other matchable
 // participants and lets the member express a typed intent. Opt-out (403) shows a hint.
@@ -11,6 +15,7 @@ export function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
   const [open, setOpen] = useState(false);
   const participants = useParticipants(occurrenceId, open);
   const intent = useMatchIntent(occurrenceId);
+  const block = useBlockParticipant(occurrenceId);
   // Per-participant outcome: "sent" (intent recorded) or "matched" (reciprocal).
   const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>(
     {},
@@ -58,29 +63,40 @@ export function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
             className="flex items-center justify-between gap-2 text-sm"
           >
             <span className="font-medium">{p.display_name}</span>
-            {outcome[p.participant_id] === "matched" ? (
-              <span className="text-xs font-medium text-primary">
-                Connecté ✓
-              </span>
-            ) : outcome[p.participant_id] === "sent" ? (
-              <span className="text-xs text-muted-foreground">
-                Demande envoyée
-              </span>
-            ) : (
-              <div className="flex gap-1">
-                {RELATIONSHIP_TYPES.map((t) => (
-                  <Button
-                    key={t.value}
-                    size="sm"
-                    variant="outline"
-                    disabled={intent.isPending}
-                    onClick={() => express(p.participant_id, t.value)}
-                  >
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              {outcome[p.participant_id] === "matched" ? (
+                <span className="text-xs font-medium text-primary">
+                  Connecté ✓
+                </span>
+              ) : outcome[p.participant_id] === "sent" ? (
+                <span className="text-xs text-muted-foreground">
+                  Demande envoyée
+                </span>
+              ) : (
+                <div className="flex gap-1">
+                  {RELATIONSHIP_TYPES.map((t) => (
+                    <Button
+                      key={t.value}
+                      size="sm"
+                      variant="outline"
+                      disabled={intent.isPending}
+                      onClick={() => express(p.participant_id, t.value)}
+                    >
+                      {t.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={block.isPending}
+                title="Bloquer"
+                onClick={() => block.mutate(p.participant_id)}
+              >
+                Bloquer
+              </Button>
+            </div>
           </div>
         ))
       )}

@@ -13,6 +13,7 @@ from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence, Image
 from app.models.invitation import PartnerInvitation
 from app.models.match import Match, MatchAccessToken, MatchIntent
+from app.models.moderation import UserBlock, UserReport
 from app.models.notification import (
     MessageTemplate,
     Notification,
@@ -67,7 +68,9 @@ __all__ = [
     "Subscription",
     "SubscriptionEvent",
     "User",
+    "UserBlock",
     "UserCategoryPreference",
+    "UserReport",
     "UserProfile",
     "UserRole",
 ]

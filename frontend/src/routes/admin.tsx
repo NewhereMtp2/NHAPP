@@ -11,6 +11,7 @@ import {
   type Invite,
   useAdminCities,
   useAdminPartners,
+  useAdminReports,
   useAdminScrapedEvents,
   useCategories,
   useCreateNewhereEvent,
@@ -34,6 +35,7 @@ function AdminPanel() {
   const queue = useAdminScrapedEvents();
   const cities = useAdminCities();
   const partners = useAdminPartners();
+  const reports = useAdminReports();
   const review = useReviewScrapedEvent();
   const createPartner = useCreatePartner();
   const invite = useInvitePartner();
@@ -240,6 +242,29 @@ function AdminPanel() {
         <Button size="sm" variant="ghost" onClick={() => void queue.refetch()}>
           Recharger
         </Button>
+      </section>
+
+      {/* Moderation queue */}
+      <section className="space-y-2">
+        <h2 className="font-semibold">Modération — signalements</h2>
+        {(reports.data ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun signalement.</p>
+        ) : (
+          (reports.data ?? []).map((r) => (
+            <div key={r.id} className="rounded-md border p-2 text-sm">
+              <div className="font-medium">
+                {r.reported_email}{" "}
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
+                  {r.reason}
+                </span>
+              </div>
+              <div className="text-muted-foreground">
+                signalé par {r.reporter_email}
+                {r.details ? ` · ${r.details}` : ""}
+              </div>
+            </div>
+          ))
+        )}
       </section>
     </main>
   );

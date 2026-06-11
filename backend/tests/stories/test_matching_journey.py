@@ -166,6 +166,44 @@ def test_story_anonymous_matches_via_magic_link(
     assert bad.status_code == 401 and bad.json()["code"] == "invalid_match_token"
 
 
+def test_story_member_blocks_and_reports(
+    db, signup, actor, make_user, grant_role, published_occurrence
+):
+    """En tant que membre, je peux bloquer un participant (il disparaît du matching dans les deux
+    sens) et le signaler ; le signalement apparaît dans la file de modération admin (ADR-024)."""
+    occ = published_occurrence
+    a = _subscribed_member(signup, "alice-x@newhere.io")
+    _attend_opted_in(a, occ)
+    b = _subscribed_member(signup, "bob-x@newhere.io")
+    _attend_opted_in(b, occ)
+
+    b_pid = a.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    # A bloque B → B disparaît de la liste de A, et A de celle de B.
+    assert a.post(f"/occurrences/{occ.id}/participants/{b_pid}/block").status_code == 204
+    assert a.get(f"/occurrences/{occ.id}/participants").json() == []
+    assert b.get(f"/occurrences/{occ.id}/participants").json() == []
+
+    # A ne peut plus exprimer d'intention vers B.
+    blocked = a.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": b_pid, "relationship_type": "friend"},
+    )
+    assert blocked.status_code == 422 and blocked.json()["code"] == "invalid_match_target"
+
+    # A signale B → ça remonte dans la file de modération admin.
+    assert (
+        a.post(f"/occurrences/{occ.id}/participants/{b_pid}/report", {"reason": "spam"}).status_code
+        == 204
+    )
+    admin = make_user("mod@newhere.io")
+    grant_role(admin, "super_admin")
+    reports = actor(admin).get("/admin/reports")
+    assert reports.status_code == 200 and len(reports.json()) == 1
+    assert reports.json()[0]["reported_email"] == "bob-x@newhere.io"
+    assert reports.json()[0]["reason"] == "spam"
+
+
 def _attend_opted_in(member, occ):
     member.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
     member.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})

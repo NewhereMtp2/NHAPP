@@ -12,7 +12,12 @@ export interface PublicRegisterInput {
 export function usePublicRegister() {
   // Anonymous iframe registration (ADR-017): no cached list to invalidate.
   return useMutation({
-    mutationFn: ({ occurrenceId, name, email, match_opt_in }: PublicRegisterInput) =>
+    mutationFn: ({
+      occurrenceId,
+      name,
+      email,
+      match_opt_in,
+    }: PublicRegisterInput) =>
       apiFetch(`/public/occurrences/${occurrenceId}/register`, {
         method: "POST",
         body: JSON.stringify({ name, email, match_opt_in }),

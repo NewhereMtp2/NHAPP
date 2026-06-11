@@ -34,6 +34,21 @@ export function useMatches() {
   });
 }
 
+export function useBlockParticipant(occurrenceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (participantId: string) =>
+      apiFetch(
+        `/occurrences/${occurrenceId}/participants/${participantId}/block`,
+        {
+          method: "POST",
+        },
+      ),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: qk.participants(occurrenceId) }),
+  });
+}
+
 export function useRateEvent(occurrenceId: string) {
   return useMutation({
     mutationFn: (body: { rating: number; comment?: string | null }) =>
