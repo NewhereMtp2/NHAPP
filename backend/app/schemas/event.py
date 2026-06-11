@@ -25,9 +25,18 @@ class EventCategoryResponse(BaseModel):
 
 
 class ImageResponse(BaseModel):
+    id: uuid.UUID
     url: str
     is_cover: bool
     sort_order: int
+
+
+class ImageAttachRequest(BaseModel):
+    entity_type: str  # 'event' | 'offer'
+    entity_id: uuid.UUID
+    url: str
+    is_cover: bool = False
+    sort_order: int = 0
 
 
 class EventSummary(BaseModel):
@@ -41,6 +50,7 @@ class EventSummary(BaseModel):
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
     publisher: PublisherInfo
+    cover_url: str | None = None
 
 
 class EventDetail(BaseModel):

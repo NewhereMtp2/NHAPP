@@ -205,6 +205,9 @@ class Actor:
     def patch(self, path: str, json: dict | None = None):
         return self._client.patch(path, json=json, headers=self._headers)
 
+    def delete(self, path: str):
+        return self._client.delete(path, headers=self._headers)
+
 
 @pytest.fixture
 def actor(client, auth_headers):

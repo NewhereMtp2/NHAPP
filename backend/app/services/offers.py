@@ -19,7 +19,9 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
 from app.models.organization import OrganizationMember, Partner
+from app.schemas.event import ImageResponse
 from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
+from app.services.images import list_images
 from app.services.publisher import resolve_publisher
 
 logger = get_logger("app.offers")
@@ -104,19 +106,24 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
     return offer
 
 
+def authorize_offer_edit(db: Session, current_user: CurrentUser, offer: Offer) -> None:
+    """Can the user edit this offer (status, images…)? Partner offers → org membership; NewHere
+    offers (NULL owner, ADR-048) → a platform admin in its city."""
+    if offer.partner_id is not None:
+        _resolve_partner(db, current_user, offer.partner_id)
+    else:
+        if not current_user.has_role("admin", "super_admin"):
+            raise problem("forbidden")
+        assert_same_city(current_user, offer.city_id)
+
+
 def update_offer(
     db: Session, current_user: CurrentUser, offer_id: uuid.UUID, body: OfferUpdate
 ) -> Offer:
     offer = db.get(Offer, offer_id)
     if offer is None:
         raise problem("offer_not_found")
-    if offer.partner_id is not None:
-        _resolve_partner(db, current_user, offer.partner_id)
-    else:
-        # NewHere offer (NULL owner, ADR-048): only a platform admin in its city may edit it.
-        if not current_user.has_role("admin", "super_admin"):
-            raise problem("forbidden")
-        assert_same_city(current_user, offer.city_id)
+    authorize_offer_edit(db, current_user, offer)
 
     if body.offer_type is not None:
         _validate_type(body.offer_type)
@@ -324,6 +331,10 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         status=offer.status,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
+        images=[
+            ImageResponse(id=i.id, url=i.url, is_cover=i.is_cover, sort_order=i.sort_order)
+            for i in list_images(db, "offer", offer.id)
+        ],
         redemption_count=_redemption_count(db, offer.id),
         redeemed_by_me=redeemed_by_me,
     )

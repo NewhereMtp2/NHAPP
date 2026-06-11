@@ -31,6 +31,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "registration_not_found": (404, "Not Found", "No matching registration."),
     "partner_not_found": (404, "Not Found", "Partner not found."),
     "offer_not_found": (404, "Not Found", "Offer not found."),
+    "image_not_found": (404, "Not Found", "Image not found."),
     "invitation_not_found": (404, "Not Found", "Invitation not found."),
     "scraped_event_not_found": (404, "Not Found", "Scraped event not found."),
     "subscription_not_found": (404, "Not Found", "Subscription not found."),
@@ -54,6 +55,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_category": (422, "Unprocessable Entity", "Invalid category."),
     "invalid_recurrence": (422, "Unprocessable Entity", "Unknown recurrence_type."),
     "invalid_offer_type": (422, "Unprocessable Entity", "Unknown offer_type."),
+    "invalid_entity_type": (422, "Unprocessable Entity", "entity_type must be event|offer."),
     "invalid_relationship_type": (422, "Unprocessable Entity", "Unknown relationship_type."),
     "invalid_match_target": (422, "Unprocessable Entity", "Invalid match target."),
     "cannot_moderate_anonymous": (

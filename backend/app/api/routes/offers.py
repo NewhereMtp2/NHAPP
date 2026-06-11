@@ -22,6 +22,7 @@ from app.schemas.offer import (
     OfferSummary,
     OfferUpdate,
 )
+from app.services.images import cover_urls
 from app.services.offers import (
     build_detail,
     build_summary,
@@ -47,7 +48,11 @@ def list_offers_route(
 ) -> list[OfferSummary]:
     offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
     redeemed = redeemed_offer_ids(db, current_user.id, [o.id for o in offers])
-    return [build_summary(db, o, redeemed=o.id in redeemed) for o in offers]
+    covers = cover_urls(db, "offer", [o.id for o in offers])
+    summaries = [build_summary(db, o, redeemed=o.id in redeemed) for o in offers]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return summaries
 
 
 @router.get("/offers/{offer_id}", response_model=OfferDetail)

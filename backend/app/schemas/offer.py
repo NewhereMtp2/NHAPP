@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.event import ImageResponse
 from app.schemas.publisher import PublisherInfo
 
 
@@ -18,6 +19,7 @@ class OfferSummary(BaseModel):
     starts_at: datetime | None
     ends_at: datetime | None
     publisher: PublisherInfo
+    cover_url: str | None = None
     redeemed_by_me: bool = False
     redemption_count: int | None = None  # populated on the partner surface only
 
@@ -35,6 +37,7 @@ class OfferDetail(BaseModel):
     status: str
     starts_at: datetime | None
     ends_at: datetime | None
+    images: list[ImageResponse] = []
     redemption_count: int = 0
     redeemed_by_me: bool = False
 

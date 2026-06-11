@@ -14,6 +14,7 @@ from app.schemas.event import EventSummary
 from app.schemas.offer import OfferSummary
 from app.schemas.partner import PartnerContext
 from app.services.events import build_summary
+from app.services.images import cover_urls
 from app.services.offers import build_summary as build_offer_summary
 from app.services.offers import list_partner_offers, redemption_counts
 from app.services.partner import list_partner_events, managed_partners
@@ -45,7 +46,12 @@ def partner_events(
     current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
     db: Session = Depends(get_db),
 ) -> list[EventSummary]:
-    return [build_summary(db, e) for e in list_partner_events(db, current_user.id)]
+    events = list_partner_events(db, current_user.id)
+    covers = cover_urls(db, "event", [e.id for e in events])
+    summaries = [build_summary(db, e) for e in events]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return summaries
 
 
 @router.get("/partner/offers", response_model=list[OfferSummary])
@@ -55,4 +61,8 @@ def partner_offers(
 ) -> list[OfferSummary]:
     offers = list_partner_offers(db, current_user.id)
     counts = redemption_counts(db, [o.id for o in offers])
-    return [build_offer_summary(db, o, redemption_count=counts.get(o.id, 0)) for o in offers]
+    covers = cover_urls(db, "offer", [o.id for o in offers])
+    summaries = [build_offer_summary(db, o, redemption_count=counts.get(o.id, 0)) for o in offers]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return summaries

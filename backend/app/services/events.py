@@ -106,6 +106,11 @@ def _authorize_event_city(
         raise problem("city_mismatch")
 
 
+def authorize_event_edit(db: Session, current_user: CurrentUser, event: Event) -> None:
+    """Can the user edit this event (its images, etc.)? Same rule as create/update ownership."""
+    _authorize_event_city(db, current_user, event.city_id, event.partner_id)
+
+
 def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
     _authorize_event_city(db, current_user, body.city_id, body.partner_id)
     if body.recurrence_type not in RECURRENCE_TYPES:
@@ -290,7 +295,8 @@ def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> Ev
         publisher=resolve_publisher(db, event.partner_id),
         categories=_category_responses(db, event.id),
         images=[
-            ImageResponse(url=i.url, is_cover=i.is_cover, sort_order=i.sort_order) for i in images
+            ImageResponse(id=i.id, url=i.url, is_cover=i.is_cover, sort_order=i.sort_order)
+            for i in images
         ],
         occurrences=_occurrence_responses(db, event.id, upcoming_only=upcoming_only),
     )

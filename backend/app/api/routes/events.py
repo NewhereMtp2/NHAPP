@@ -18,6 +18,7 @@ from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.schemas.event import EventCreate, EventDetail, EventSummary, EventUpdate
 from app.services.events import build_detail, build_summary, create_event, update_event
+from app.services.images import cover_urls
 
 router = APIRouter(tags=["events"])
 
@@ -53,7 +54,12 @@ def list_events(
         )
 
     stmt = stmt.distinct().order_by(Event.created_at.desc()).limit(limit)
-    return [build_summary(db, e) for e in db.execute(stmt).scalars()]
+    events = list(db.execute(stmt).scalars())
+    covers = cover_urls(db, "event", [e.id for e in events])
+    summaries = [build_summary(db, e) for e in events]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return summaries
 
 
 @router.get("/events/{slug}", response_model=EventDetail)
