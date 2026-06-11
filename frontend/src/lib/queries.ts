@@ -198,7 +198,8 @@ export function useMyRegistrations() {
 export function useRecommendations() {
   return useQuery({
     queryKey: qk.recommendations,
-    queryFn: async () => (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
+    queryFn: async () =>
+      (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
   });
 }
 
@@ -214,7 +215,8 @@ export function useInvitation(token: string) {
 export function useOccurrenceManage(occurrenceId: string) {
   return useQuery({
     queryKey: qk.occurrenceManage(occurrenceId),
-    queryFn: () => apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
+    queryFn: () =>
+      apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
   });
 }
 
@@ -223,7 +225,7 @@ export function useOccurrenceManage(occurrenceId: string) {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
+    mutationFn: (body: object) =>
       apiFetch("/profile", { method: "PATCH", body: JSON.stringify(body) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.me });
@@ -243,7 +245,10 @@ export function useSubscribe() {
       );
       await apiFetch("/dev/stripe/complete", {
         method: "POST",
-        body: JSON.stringify({ kind: "subscription", id: checkout.subscription_id }),
+        body: JSON.stringify({
+          kind: "subscription",
+          id: checkout.subscription_id,
+        }),
       });
     },
     onSuccess: () => {
@@ -259,7 +264,9 @@ export function useRegisterToEvent() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (slug: string) => {
-      const detail = await apiFetch<{ occurrences: { id: string }[] }>(`/events/${slug}`);
+      const detail = await apiFetch<{ occurrences: { id: string }[] }>(
+        `/events/${slug}`,
+      );
       const occ = detail.occurrences[0];
       if (!occ) throw new Error("Aucune date disponible");
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
@@ -302,8 +309,13 @@ export function useAdminPartners() {
 export function useReviewScrapedEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "approve" | "reject" }) =>
-      apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" }),
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: "approve" | "reject";
+    }) => apiFetch(`/admin/scraped-events/${id}/${action}`, { method: "POST" }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminScraped }),
   });
 }
@@ -311,8 +323,11 @@ export function useReviewScrapedEvent() {
 export function useCreatePartner() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      apiFetch("/admin/partners", { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: (body: object) =>
+      apiFetch("/admin/partners", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminPartners }),
   });
 }
@@ -320,7 +335,7 @@ export function useCreatePartner() {
 export function useCreateNewhereEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
+    mutationFn: (body: object) =>
       apiFetch("/events", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.events }),
   });
@@ -329,7 +344,7 @@ export function useCreateNewhereEvent() {
 export function useCreateNewhereOffer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
+    mutationFn: (body: object) =>
       apiFetch("/offers", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
   });
@@ -338,7 +353,13 @@ export function useCreateNewhereOffer() {
 export function useInvitePartner() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ partnerId, email }: { partnerId: string; email: string | null }) =>
+    mutationFn: ({
+      partnerId,
+      email,
+    }: {
+      partnerId: string;
+      email: string | null;
+    }) =>
       apiFetch<Invite>(`/admin/partners/${partnerId}/invite`, {
         method: "POST",
         body: JSON.stringify({ email: email || null }),
@@ -372,7 +393,7 @@ export function usePartnerEvents(enabled: boolean) {
 export function useCreateEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
+    mutationFn: (body: object) =>
       apiFetch("/events", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerEvents }),
   });
@@ -381,8 +402,17 @@ export function useCreateEvent() {
 export function useSetEventStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" }) =>
-      apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "draft" | "published";
+    }) =>
+      apiFetch(`/events/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerEvents }),
   });
 }
@@ -407,8 +437,17 @@ export function useCreateOffer() {
 export function useSetOfferStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "draft" | "published" | "archived" }) =>
-      apiFetch(`/offers/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "draft" | "published" | "archived";
+    }) =>
+      apiFetch(`/offers/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerOffers }),
   });
 }
@@ -423,7 +462,12 @@ export interface PublicRegisterInput {
 export function usePublicRegister() {
   // Anonymous iframe registration (ADR-017): no cached list to invalidate.
   return useMutation({
-    mutationFn: ({ occurrenceId, name, email, match_opt_in }: PublicRegisterInput) =>
+    mutationFn: ({
+      occurrenceId,
+      name,
+      email,
+      match_opt_in,
+    }: PublicRegisterInput) =>
       apiFetch(`/public/occurrences/${occurrenceId}/register`, {
         method: "POST",
         body: JSON.stringify({ name, email, match_opt_in }),
@@ -433,7 +477,13 @@ export function usePublicRegister() {
 
 export function useSelfCheckin() {
   return useMutation({
-    mutationFn: ({ occurrenceId, code }: { occurrenceId: string; code: string }) =>
+    mutationFn: ({
+      occurrenceId,
+      code,
+    }: {
+      occurrenceId: string;
+      code: string;
+    }) =>
       apiFetch(`/occurrences/${occurrenceId}/check-in`, {
         method: "POST",
         body: JSON.stringify({ checkin_code: code }),
@@ -444,7 +494,8 @@ export function useSelfCheckin() {
 export function useParticipants(occurrenceId: string, enabled: boolean) {
   return useQuery({
     queryKey: qk.participants(occurrenceId),
-    queryFn: () => apiFetch<Participant[]>(`/occurrences/${occurrenceId}/participants`),
+    queryFn: () =>
+      apiFetch<Participant[]>(`/occurrences/${occurrenceId}/participants`),
     enabled,
     retry: false,
   });
@@ -460,7 +511,10 @@ export function useMatches() {
 export function useMatchIntent(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { to_participant_id: string; relationship_type: string }) =>
+    mutationFn: (body: {
+      to_participant_id: string;
+      relationship_type: string;
+    }) =>
       apiFetch<{ matched: boolean; match_id: string | null }>(
         `/occurrences/${occurrenceId}/match-intents`,
         { method: "POST", body: JSON.stringify(body) },
@@ -475,7 +529,9 @@ export function useCancelRegistration() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (occurrenceId: string) =>
-      apiFetch(`/occurrences/${occurrenceId}/cancel-registration`, { method: "POST" }),
+      apiFetch(`/occurrences/${occurrenceId}/cancel-registration`, {
+        method: "POST",
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
   });
 }
@@ -492,12 +548,17 @@ export function useRedeemOffer() {
 export function useMarkAttendance(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { registration_id: string; status: "attended" | "no_show" }) =>
+    mutationFn: (body: {
+      registration_id: string;
+      status: "attended" | "no_show";
+    }) =>
       apiFetch(`/occurrences/${occurrenceId}/attendance`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: () =>
-      void qc.invalidateQueries({ queryKey: qk.occurrenceManage(occurrenceId) }),
+      void qc.invalidateQueries({
+        queryKey: qk.occurrenceManage(occurrenceId),
+      }),
   });
 }

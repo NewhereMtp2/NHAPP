@@ -7,7 +7,9 @@ import { useMarkAttendance, useOccurrenceManage } from "@/lib/queries";
 
 export default function CheckinManage() {
   return (
-    <RoleGate allow={["partner_admin", "partner_member", "admin", "super_admin"]}>
+    <RoleGate
+      allow={["partner_admin", "partner_member", "admin", "super_admin"]}
+    >
       <ManagePanel />
     </RoleGate>
   );
@@ -26,7 +28,11 @@ function ManagePanel() {
   if (!data) {
     return (
       <main className="mx-auto max-w-2xl p-6">
-        {error ? <p className="text-sm text-destructive">{error}</p> : <p>Chargement…</p>}
+        {error ? (
+          <p className="text-sm text-destructive">{error}</p>
+        ) : (
+          <p>Chargement…</p>
+        )}
       </main>
     );
   }
@@ -40,12 +46,15 @@ function ManagePanel() {
             Date
             <select
               value={data.occurrence_id}
-              onChange={(e) => navigate(`/occurrence/${e.target.value}/checkin`)}
+              onChange={(e) =>
+                navigate(`/occurrence/${e.target.value}/checkin`)
+              }
               className="rounded-md border p-1"
             >
               {data.occurrences.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {new Date(o.start_at).toLocaleString()} — {o.registered_count} inscrit(s)
+                  {new Date(o.start_at).toLocaleString()} — {o.registered_count}{" "}
+                  inscrit(s)
                 </option>
               ))}
             </select>
@@ -61,9 +70,13 @@ function ManagePanel() {
       </header>
 
       <section className="flex flex-col items-center gap-2 rounded-md border p-4">
-        <p className="text-sm font-medium">QR de check-in (à afficher à l'entrée)</p>
+        <p className="text-sm font-medium">
+          QR de check-in (à afficher à l'entrée)
+        </p>
         <img src={data.qr_svg} alt="QR check-in" className="h-48 w-48" />
-        <p className="break-all text-xs text-muted-foreground">{data.checkin_url}</p>
+        <p className="break-all text-xs text-muted-foreground">
+          {data.checkin_url}
+        </p>
       </section>
 
       <section className="space-y-2">
@@ -82,7 +95,9 @@ function ManagePanel() {
                 {a.email} ·{" "}
                 <span
                   className={
-                    a.attendance_status === "attended" ? "text-primary" : "text-muted-foreground"
+                    a.attendance_status === "attended"
+                      ? "text-primary"
+                      : "text-muted-foreground"
                   }
                 >
                   {a.attendance_status}
@@ -99,7 +114,10 @@ function ManagePanel() {
                 size="sm"
                 disabled={mark.isPending || a.attendance_status === "attended"}
                 onClick={() =>
-                  mark.mutate({ registration_id: a.registration_id, status: "attended" })
+                  mark.mutate({
+                    registration_id: a.registration_id,
+                    status: "attended",
+                  })
                 }
               >
                 Présent
@@ -109,7 +127,10 @@ function ManagePanel() {
                 variant="outline"
                 disabled={mark.isPending}
                 onClick={() =>
-                  mark.mutate({ registration_id: a.registration_id, status: "no_show" })
+                  mark.mutate({
+                    registration_id: a.registration_id,
+                    status: "no_show",
+                  })
                 }
               >
                 Absent

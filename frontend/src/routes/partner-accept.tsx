@@ -78,18 +78,27 @@ export default function PartnerAccept() {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
       <h1 className="text-2xl font-semibold">Invitation partenaire</h1>
 
-      {!token && <p className="text-sm text-destructive">Lien invalide (token manquant).</p>}
+      {!token && (
+        <p className="text-sm text-destructive">
+          Lien invalide (token manquant).
+        </p>
+      )}
 
       {info && (
         <p className="text-sm text-muted-foreground">
           Créez votre compte pour gérer{" "}
-          <span className="font-medium text-foreground">{info.partner_name}</span> sur NewHere.
+          <span className="font-medium text-foreground">
+            {info.partner_name}
+          </span>{" "}
+          sur NewHere.
         </p>
       )}
 
       {unusable && (
         <p className="text-sm text-destructive">
-          {info?.expired ? "Cette invitation a expiré." : "Cette invitation a déjà été utilisée."}
+          {info?.expired
+            ? "Cette invitation a expiré."
+            : "Cette invitation a déjà été utilisée."}
         </p>
       )}
 
@@ -133,7 +142,10 @@ export default function PartnerAccept() {
           </form>
           <p className="text-xs text-muted-foreground">
             Déjà un compte ?{" "}
-            <Link to={loginHref} className="text-primary underline-offset-4 hover:underline">
+            <Link
+              to={loginHref}
+              className="text-primary underline-offset-4 hover:underline"
+            >
               Se connecter
             </Link>
           </p>

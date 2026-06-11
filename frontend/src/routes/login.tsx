@@ -17,7 +17,10 @@ export default function Login() {
     setPending(true);
     setError(null);
     const data = new FormData(form);
-    const { error } = await signIn(String(data.get("email")), String(data.get("password")));
+    const { error } = await signIn(
+      String(data.get("email")),
+      String(data.get("password")),
+    );
     if (error) {
       setPending(false);
       setError(error);
@@ -27,14 +30,20 @@ export default function Login() {
     const roles = await refreshRoles();
     setPending(false);
     if (roles.every((r) => r === "anonymous")) {
-      setError("Connecté à GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?");
+      setError(
+        "Connecté à GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?",
+      );
       return;
     }
     if (next) {
       navigate(next);
       return;
     }
-    navigate(roles.some((r) => r === "admin" || r === "super_admin") ? "/admin" : "/app");
+    navigate(
+      roles.some((r) => r === "admin" || r === "super_admin")
+        ? "/admin"
+        : "/app",
+    );
   }
 
   return (
@@ -68,7 +77,10 @@ export default function Login() {
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground">
         Pas de compte ?{" "}
-        <Link to="/register" className="text-primary underline-offset-4 hover:underline">
+        <Link
+          to="/register"
+          className="text-primary underline-offset-4 hover:underline"
+        >
           Créer un compte
         </Link>
       </p>

@@ -13,7 +13,11 @@ export function PublisherBadge({ publisher }: { publisher: Publisher }) {
           loading="lazy"
         />
       ) : null}
-      <span className={publisher.is_first_party ? "font-medium text-foreground" : undefined}>
+      <span
+        className={
+          publisher.is_first_party ? "font-medium text-foreground" : undefined
+        }
+      >
         {publisher.name}
       </span>
     </span>

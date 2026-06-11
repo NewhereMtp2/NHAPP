@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Capture the onAuthStateChange callback so the test can emit auth events deterministically,
 // and count POST /auth/sync calls.
-let emit: ((event: string, session: { access_token: string } | null) => void) | null = null;
+let emit:
+  | ((event: string, session: { access_token: string } | null) => void)
+  | null = null;
 const syncCalls = { n: 0 };
 
 vi.mock("@/lib/auth-client", () => ({

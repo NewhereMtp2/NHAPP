@@ -1,0 +1,19 @@
+// Shared display vocabularies (kept in sync with the backend controlled lists).
+
+export const OFFER_TYPES: { value: string; label: string }[] = [
+  { value: "local_promotion", label: "Promo locale" },
+  { value: "partner_service", label: "Service partenaire" },
+  { value: "affiliate_link", label: "Lien affilié" },
+];
+export const OFFER_TYPE_LABELS: Record<string, string> = Object.fromEntries(
+  OFFER_TYPES.map((t) => [t.value, t.label]),
+);
+
+export const RELATIONSHIP_TYPES: { value: string; label: string }[] = [
+  { value: "friend", label: "Ami" },
+  { value: "pro", label: "Pro" },
+  { value: "romantic", label: "Romantique" },
+];
+export const RELATIONSHIP_LABELS: Record<string, string> = Object.fromEntries(
+  RELATIONSHIP_TYPES.map((t) => [t.value, t.label]),
+);

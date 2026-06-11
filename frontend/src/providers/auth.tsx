@@ -6,7 +6,13 @@ import { apiFetch } from "@/lib/api";
 // Real auth = self-hosted GoTrue session (ADR-039). After login we call POST /auth/sync,
 // which provisions the local user and returns the authoritative roles. The server remains
 // the source of truth for access (ADR-014/037); these roles only drive UI gating.
-export type Role = "anonymous" | "user" | "partner_admin" | "partner_member" | "admin" | "super_admin";
+export type Role =
+  | "anonymous"
+  | "user"
+  | "partner_admin"
+  | "partner_member"
+  | "admin"
+  | "super_admin";
 
 interface SyncResponse {
   roles: string[];
@@ -16,8 +22,14 @@ export interface AuthState {
   roles: Role[];
   loading: boolean;
   hasRole: (role: Role) => boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshRoles: () => Promise<Role[]>;
 }
@@ -67,7 +79,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       hasRole: (role) => roles.includes(role),
       signIn: async (email, password) => {
-        const { error } = await authClient.signInWithPassword({ email, password });
+        const { error } = await authClient.signInWithPassword({
+          email,
+          password,
+        });
         return { error: error?.message ?? null };
       },
       signUp: async (email, password) => {

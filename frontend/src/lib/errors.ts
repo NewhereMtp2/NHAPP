@@ -8,7 +8,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_token: "Session invalide ou expirée, reconnecte-toi.",
   subscription_required: "Un abonnement actif est requis pour accéder à l'app.",
   forbidden: "Tu n'as pas accès à cette ressource.",
-  invite_email_mismatch: "Cette invitation est destinée à une autre adresse e-mail.",
+  invite_email_mismatch:
+    "Cette invitation est destinée à une autre adresse e-mail.",
   not_found: "Ressource introuvable.",
   event_not_found: "Événement introuvable.",
   event_not_published: "Cet événement n'est pas encore publié.",
@@ -38,7 +39,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_offer_type: "Type d'offre inconnu.",
   invalid_locale: "Langue non supportée.",
   partner_required: "Un partenaire est requis.",
-  city_mismatch: "La ville de l'événement doit correspondre à celle du partenaire.",
+  city_mismatch:
+    "La ville de l'événement doit correspondre à celle du partenaire.",
   missing_start: "Date de début manquante.",
   event_is_free: "Cet événement est gratuit ; utilise l'inscription.",
   event_not_free: "Événement payant ; passe par le paiement.",
@@ -51,7 +53,11 @@ const ERROR_MESSAGES: Record<string, string> = {
 /** Human message for any thrown value, preferring the typed backend code. */
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    return ERROR_MESSAGES[err.problem.code] ?? err.problem.detail ?? err.problem.title;
+    return (
+      ERROR_MESSAGES[err.problem.code] ??
+      err.problem.detail ??
+      err.problem.title
+    );
   }
   if (err instanceof Error) return err.message;
   return "Une erreur est survenue.";

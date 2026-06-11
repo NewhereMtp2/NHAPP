@@ -8,7 +8,12 @@ vi.mock("@/lib/api", () => ({
   ApiError: class extends Error {},
 }));
 
-import { useEvents, useInvitation, useOffers, useParticipants } from "@/lib/queries";
+import {
+  useEvents,
+  useInvitation,
+  useOffers,
+  useParticipants,
+} from "@/lib/queries";
 
 function wrapper() {
   // Fresh client per test; no retries so failures surface immediately.
@@ -39,7 +44,9 @@ describe("server-state hooks", () => {
   });
 
   it("useOffers fetches the member offer list", async () => {
-    apiFetch.mockResolvedValue([{ id: "o1", title: "Promo", offer_type: "local_promotion" }]);
+    apiFetch.mockResolvedValue([
+      { id: "o1", title: "Promo", offer_type: "local_promotion" },
+    ]);
     const a = renderHook(() => useOffers(), { wrapper: wrapper() });
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/offers");
@@ -53,7 +60,11 @@ describe("server-state hooks", () => {
   });
 
   it("useInvitation fetches by token when present", async () => {
-    apiFetch.mockResolvedValue({ partner_name: "Acme", status: "pending", expired: false });
+    apiFetch.mockResolvedValue({
+      partner_name: "Acme",
+      status: "pending",
+      expired: false,
+    });
     const a = renderHook(() => useInvitation("tok123"), { wrapper: wrapper() });
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/partner/invitations/tok123");
@@ -61,12 +72,16 @@ describe("server-state hooks", () => {
   });
 
   it("useParticipants only fetches when enabled (post-event panel opened)", async () => {
-    const off = renderHook(() => useParticipants("occ1", false), { wrapper: wrapper() });
+    const off = renderHook(() => useParticipants("occ1", false), {
+      wrapper: wrapper(),
+    });
     expect(off.result.current.fetchStatus).toBe("idle");
     expect(apiFetch).not.toHaveBeenCalled();
 
     apiFetch.mockResolvedValue([{ participant_id: "p1", display_name: "Bob" }]);
-    const on = renderHook(() => useParticipants("occ1", true), { wrapper: wrapper() });
+    const on = renderHook(() => useParticipants("occ1", true), {
+      wrapper: wrapper(),
+    });
     await waitFor(() => expect(on.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/occurrences/occ1/participants");
   });

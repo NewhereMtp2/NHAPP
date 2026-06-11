@@ -14,7 +14,8 @@ export const translations = {
     "home.partner": "Espace partenaire",
     "home.admin": "Admin",
     "gate.title": "Accès restreint",
-    "gate.detail": "Connectez-vous avec un compte autorisé pour accéder à cette section.",
+    "gate.detail":
+      "Connectez-vous avec un compte autorisé pour accéder à cette section.",
   },
   en: {
     "app.name": "NewHere",
@@ -34,7 +35,8 @@ export const translations = {
     "home.partner": "Área de socios",
     "home.admin": "Admin",
     "gate.title": "Acceso restringido",
-    "gate.detail": "Inicia sesión con una cuenta autorizada para acceder a esta sección.",
+    "gate.detail":
+      "Inicia sesión con una cuenta autorizada para acceder a esta sección.",
   },
 } as const;
 

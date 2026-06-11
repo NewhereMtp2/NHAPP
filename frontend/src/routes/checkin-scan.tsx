@@ -32,14 +32,21 @@ export default function CheckinScan() {
       ) : !loading && isAnon ? (
         <p className="text-sm">
           Connecte-toi pour valider ta présence.{" "}
-          <Link to={loginHref} className="text-primary underline-offset-4 hover:underline">
+          <Link
+            to={loginHref}
+            className="text-primary underline-offset-4 hover:underline"
+          >
             Se connecter
           </Link>
         </p>
       ) : checkin.isSuccess ? (
-        <p className="text-sm font-medium text-primary">Check-in confirmé. Bon événement !</p>
+        <p className="text-sm font-medium text-primary">
+          Check-in confirmé. Bon événement !
+        </p>
       ) : checkin.isError ? (
-        <p className="text-sm text-destructive">{errorMessage(checkin.error)}</p>
+        <p className="text-sm text-destructive">
+          {errorMessage(checkin.error)}
+        </p>
       ) : (
         <p className="text-sm text-muted-foreground">Validation…</p>
       )}

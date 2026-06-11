@@ -30,7 +30,9 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return apiFetch<PublicEvent>(`/public/events/${params.slug}`);
 }
 
-export default function PublicEventWidget({ loaderData }: Route.ComponentProps) {
+export default function PublicEventWidget({
+  loaderData,
+}: Route.ComponentProps) {
   const event = loaderData;
   const [selected, setSelected] = useState<string | null>(null);
   const registerMut = usePublicRegister();
@@ -51,7 +53,9 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
   return (
     <main className="mx-auto max-w-lg space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{event.title}</h1>
-      {event.description && <p className="text-muted-foreground">{event.description}</p>}
+      {event.description && (
+        <p className="text-muted-foreground">{event.description}</p>
+      )}
       <p className="text-sm">
         {event.is_free
           ? "Gratuit"
@@ -60,7 +64,10 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
 
       <ul className="space-y-2">
         {event.occurrences.map((o) => (
-          <li key={o.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+          <li
+            key={o.id}
+            className="flex items-center justify-between gap-2 rounded-md border p-2"
+          >
             <span>{new Date(o.start_at).toLocaleString()}</span>
             <Button
               size="sm"
@@ -82,7 +89,12 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
             register(e.currentTarget);
           }}
         >
-          <input name="name" placeholder="Nom" required className="w-full rounded-md border p-2" />
+          <input
+            name="name"
+            placeholder="Nom"
+            required
+            className="w-full rounded-md border p-2"
+          />
           <input
             name="email"
             type="email"
@@ -91,7 +103,8 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
             className="w-full rounded-md border p-2"
           />
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="match_opt_in" /> Apparaître dans la liste de rencontres
+            <input type="checkbox" name="match_opt_in" /> Apparaître dans la
+            liste de rencontres
           </label>
           <Button type="submit" disabled={registerMut.isPending}>
             S'inscrire
@@ -99,7 +112,11 @@ export default function PublicEventWidget({ loaderData }: Route.ComponentProps) 
         </form>
       )}
 
-      {done && <p className="text-sm font-medium text-primary">Inscription confirmée !</p>}
+      {done && (
+        <p className="text-sm font-medium text-primary">
+          Inscription confirmée !
+        </p>
+      )}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </main>
   );

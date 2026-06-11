@@ -32,7 +32,8 @@ export function I18nProvider({
     () => ({
       locale,
       setLocale,
-      t: (key) => translations[locale][key] ?? translations[DEFAULT_LOCALE][key] ?? key,
+      t: (key) =>
+        translations[locale][key] ?? translations[DEFAULT_LOCALE][key] ?? key,
     }),
     [locale],
   );
@@ -41,7 +42,8 @@ export function I18nProvider({
 
 export function useTranslation(): I18nState {
   const ctx = React.useContext(I18nContext);
-  if (!ctx) throw new Error("useTranslation must be used within <I18nProvider>");
+  if (!ctx)
+    throw new Error("useTranslation must be used within <I18nProvider>");
   return ctx;
 }
 

@@ -22,28 +22,20 @@ import {
   useSubscribe,
   useUpdateProfile,
 } from "@/lib/queries";
-
-const OFFER_TYPE_LABELS: Record<string, string> = {
-  local_promotion: "Promo locale",
-  partner_service: "Service partenaire",
-  affiliate_link: "Lien affilié",
-};
-
-const RELATIONSHIP_TYPES: { value: string; label: string }[] = [
-  { value: "friend", label: "Ami" },
-  { value: "pro", label: "Pro" },
-  { value: "romantic", label: "Romantique" },
-];
-const RELATIONSHIP_LABELS: Record<string, string> = Object.fromEntries(
-  RELATIONSHIP_TYPES.map((t) => [t.value, t.label]),
-);
+import {
+  OFFER_TYPE_LABELS,
+  RELATIONSHIP_LABELS,
+  RELATIONSHIP_TYPES,
+} from "@/lib/constants";
 
 function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
   const [open, setOpen] = useState(false);
   const participants = useParticipants(occurrenceId, open);
   const intent = useMatchIntent(occurrenceId);
   // Per-participant outcome: "sent" (intent recorded) or "matched" (reciprocal).
-  const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>({});
+  const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>(
+    {},
+  );
 
   function express(participantId: string, relationshipType: string) {
     intent.mutate(
@@ -66,7 +58,9 @@ function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
     );
   }
 
-  const gated = participants.error instanceof ApiError && participants.error.problem.status === 403;
+  const gated =
+    participants.error instanceof ApiError &&
+    participants.error.problem.status === 403;
 
   return (
     <div className="space-y-2 rounded-md bg-secondary/40 p-2">
@@ -75,15 +69,24 @@ function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
           Active le matching à l'inscription pour voir les autres participants.
         </p>
       ) : (participants.data ?? []).length === 0 ? (
-        <p className="text-xs text-muted-foreground">Aucun autre participant pour le moment.</p>
+        <p className="text-xs text-muted-foreground">
+          Aucun autre participant pour le moment.
+        </p>
       ) : (
         (participants.data ?? []).map((p) => (
-          <div key={p.participant_id} className="flex items-center justify-between gap-2 text-sm">
+          <div
+            key={p.participant_id}
+            className="flex items-center justify-between gap-2 text-sm"
+          >
             <span className="font-medium">{p.display_name}</span>
             {outcome[p.participant_id] === "matched" ? (
-              <span className="text-xs font-medium text-primary">Connecté ✓</span>
+              <span className="text-xs font-medium text-primary">
+                Connecté ✓
+              </span>
             ) : outcome[p.participant_id] === "sent" ? (
-              <span className="text-xs text-muted-foreground">Demande envoyée</span>
+              <span className="text-xs text-muted-foreground">
+                Demande envoyée
+              </span>
             ) : (
               <div className="flex gap-1">
                 {RELATIONSHIP_TYPES.map((t) => (
@@ -127,7 +130,8 @@ function Dashboard() {
   const recos = useRecommendations();
 
   // Subscription gate: /events returns 402 until the user is subscribed (ADR-016).
-  const gated = events.error instanceof ApiError && events.error.problem.status === 402;
+  const gated =
+    events.error instanceof ApiError && events.error.problem.status === 402;
 
   const subscribe = useSubscribe();
   const updateProfile = useUpdateProfile();
@@ -163,22 +167,34 @@ function Dashboard() {
 
   function doSubscribe() {
     setMsg(null);
-    subscribe.mutate("monthly", { onSuccess: () => setMsg("Abonnement activé (test).") });
+    subscribe.mutate("monthly", {
+      onSuccess: () => setMsg("Abonnement activé (test)."),
+    });
   }
   function doSetCity() {
     setMsg(null);
     updateProfile.mutate(
-      { city_slug: "montpellier", preferred_category_slugs: ["concert", "outdoor", "sport"] },
-      { onSuccess: () => setMsg("Ville et centres d'intérêt définis (Montpellier).") },
+      {
+        city_slug: "montpellier",
+        preferred_category_slugs: ["concert", "outdoor", "sport"],
+      },
+      {
+        onSuccess: () =>
+          setMsg("Ville et centres d'intérêt définis (Montpellier)."),
+      },
     );
   }
   function doRegister(ev: EventSummary) {
     setMsg(null);
-    register.mutate(ev.slug, { onSuccess: () => setMsg(`Inscription confirmée : ${ev.title}.`) });
+    register.mutate(ev.slug, {
+      onSuccess: () => setMsg(`Inscription confirmée : ${ev.title}.`),
+    });
   }
   function doRedeem(id: string, title: string) {
     setMsg(null);
-    redeem.mutate(id, { onSuccess: () => setMsg(`Offre utilisée : ${title}.`) });
+    redeem.mutate(id, {
+      onSuccess: () => setMsg(`Offre utilisée : ${title}.`),
+    });
   }
   function doCancel(occurrenceId: string, title: string) {
     setMsg(null);
@@ -194,12 +210,18 @@ function Dashboard() {
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground">{me.data?.email}</span>
           {hasRole("partner_admin") || hasRole("partner_member") ? (
-            <Link to="/partner" className="text-primary underline-offset-4 hover:underline">
+            <Link
+              to="/partner"
+              className="text-primary underline-offset-4 hover:underline"
+            >
               Partenaire
             </Link>
           ) : null}
           {hasRole("admin") || hasRole("super_admin") ? (
-            <Link to="/admin" className="text-primary underline-offset-4 hover:underline">
+            <Link
+              to="/admin"
+              className="text-primary underline-offset-4 hover:underline"
+            >
               Admin
             </Link>
           ) : null}
@@ -210,13 +232,18 @@ function Dashboard() {
       </header>
 
       {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
-      {error && <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {gated ? (
         <section className="space-y-3 rounded-md border p-4 text-center">
           <h2 className="font-semibold">Abonnement requis</h2>
           <p className="text-sm text-muted-foreground">
-            L'app est réservée aux abonnés. Active un abonnement de test pour débloquer.
+            L'app est réservée aux abonnés. Active un abonnement de test pour
+            débloquer.
           </p>
           <Button onClick={doSubscribe} disabled={busy}>
             S'abonner (test)
@@ -239,7 +266,9 @@ function Dashboard() {
             )}
             {(recos.data ?? []).map((r) => (
               <div key={r.event_id} className="rounded-md border p-2 text-sm">
-                <div className="font-medium">{titleById[r.event_id] ?? r.event_id}</div>
+                <div className="font-medium">
+                  {titleById[r.event_id] ?? r.event_id}
+                </div>
                 <div className="text-muted-foreground">{r.reason}</div>
               </div>
             ))}
@@ -248,10 +277,15 @@ function Dashboard() {
           <section className="space-y-2">
             <h2 className="font-semibold">Mes inscriptions</h2>
             {(registrations.data ?? []).length === 0 && (
-              <p className="text-sm text-muted-foreground">Aucune inscription.</p>
+              <p className="text-sm text-muted-foreground">
+                Aucune inscription.
+              </p>
             )}
             {(registrations.data ?? []).map((r) => (
-              <div key={r.occurrence_id} className="space-y-2 rounded-md border p-2">
+              <div
+                key={r.occurrence_id}
+                className="space-y-2 rounded-md border p-2"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-sm">
                     <div className="font-medium">{r.event_title}</div>
@@ -283,7 +317,8 @@ function Dashboard() {
                 <div key={m.match_id} className="rounded-md border p-2 text-sm">
                   <div className="font-medium">{m.display_name}</div>
                   <div className="text-muted-foreground">
-                    {m.event_title} · {new Date(m.start_at).toLocaleDateString()} ·{" "}
+                    {m.event_title} ·{" "}
+                    {new Date(m.start_at).toLocaleDateString()} ·{" "}
                     {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
                     {" / "}
                     {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
@@ -303,7 +338,9 @@ function Dashboard() {
                 <div className="text-sm">
                   <div className="font-medium">{e.title}</div>
                   <div className="text-muted-foreground">
-                    {e.is_free ? "Gratuit" : `${((e.price_cents ?? 0) / 100).toFixed(2)} €`}
+                    {e.is_free
+                      ? "Gratuit"
+                      : `${((e.price_cents ?? 0) / 100).toFixed(2)} €`}
                     {e.next_occurrence_start
                       ? ` · ${new Date(e.next_occurrence_start).toLocaleString()}`
                       : ""}
@@ -315,7 +352,11 @@ function Dashboard() {
                     Inscrit ✓
                   </Button>
                 ) : (
-                  <Button size="sm" disabled={busy} onClick={() => doRegister(e)}>
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => doRegister(e)}
+                  >
                     S'inscrire
                   </Button>
                 )}
@@ -326,7 +367,9 @@ function Dashboard() {
           <section className="space-y-2">
             <h2 className="font-semibold">Offres partenaires</h2>
             {(offers.data ?? []).length === 0 && (
-              <p className="text-sm text-muted-foreground">Aucune offre pour le moment.</p>
+              <p className="text-sm text-muted-foreground">
+                Aucune offre pour le moment.
+              </p>
             )}
             {(offers.data ?? []).map((o) => (
               <div
@@ -337,7 +380,9 @@ function Dashboard() {
                   <div className="font-medium">{o.title}</div>
                   <div className="text-muted-foreground">
                     {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
-                    {o.ends_at ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}` : ""}
+                    {o.ends_at
+                      ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}`
+                      : ""}
                   </div>
                   <PublisherBadge publisher={o.publisher} />
                 </div>
