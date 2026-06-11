@@ -306,10 +306,10 @@ See ADR-023.
 
 Post-event matching replaces the older friend-request model. See ADR-024.
 
-- After an event, each attendee gets the list of checked-in participants (ADR-023), excluding those whose privacy settings make them non-matchable and anyone they have blocked.
+- After an event, each attendee is **prompted** (« you can match now ») and gets the list of checked-in participants (ADR-023), excluding those whose privacy settings make them non-matchable and anyone they have blocked. **The prompt is triggered** either by the organizer (manage button) or automatically by a daily internal sweep of occurrences ended ≥ a delay (default 12h ≈ "the day after"); idempotent via `event_participants.prompted_at` (ADR-050).
 - The attendee selects people to connect with and picks a relationship type per person: friend, pro, or romantic.
 - A match is created when two participants selected each other (reciprocal, regardless of type); each then sees the type the other chose. A match triggers a WhatsApp + email notification to both, in each one's locale.
-- Anonymous attendees (no account) appear in the list **only if they opted in** via a checkbox at registration/checkout (`match_opt_in`); when opted in they appear by name and can match through a post-event email magic link giving match-only access (scoped, bypasses the subscription gate). Match-notification channel/language for anonymous is an open question (`question-to-newhere.md`).
+- Anonymous attendees (no account) appear in the list **only if they opted in** via a checkbox at registration/checkout (`match_opt_in`); when opted in they appear by name and can match through a post-event email magic link giving match-only access (scoped, bypasses the subscription gate). Anonymous match-notification = **email, FR** at MVP (ADR-050; channel/language refinement still open, `question-to-newhere.md`).
 - Users can choose whether their attendance/profile is visible and whether they are matchable.
 
 ### Safety features

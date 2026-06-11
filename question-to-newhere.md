@@ -13,10 +13,14 @@ Impacts si tranché : ADR paiements, `02` Payments, `05` (champ commission/part 
 
 ## 2. Notifications de match pour les attendees anonymes
 
+> **Tranché pour le MVP (ADR-050)** : notif de match anonyme = **email uniquement**, **langue FR par défaut**,
+> base légale = la **checkbox de consentement matching** à l'inscription anonyme. Reste à confirmer/affiner :
+> langue (déduire de l'iframe ? choisir à l'inscription ?) et canal WhatsApp éventuel — non bloquant.
+
 Un anonyme inscrit à un event a un **email** mais **pas de `locale`, pas de téléphone, pas de `notification_preferences`**.
-- Le notifie-t-on quand un match se produit ? (a priori **email uniquement** — pas de WhatsApp sans numéro/opt-in.)
-- **Dans quelle langue ?** (pas de `locale` ; déduire de la langue de l'iframe WordPress ? défaut FR ? choisir à l'inscription ?)
-- La **checkbox de consentement matching** à l'inscription anonyme suffit-elle comme base légale pour cet email, ou faut-il un opt-in distinct ?
+- ~~Le notifie-t-on quand un match se produit ?~~ → **oui, email** (`_notify_match` étendu, ADR-050).
+- **Dans quelle langue ?** MVP = **FR** ; à raffiner (langue iframe ? choix à l'inscription ?).
+- La **checkbox de consentement matching** à l'inscription anonyme sert de base légale (MVP) ; à valider juridiquement.
 
 ## 3. Liaison anonyme → compte créé plus tard
 

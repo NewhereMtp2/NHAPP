@@ -54,6 +54,16 @@ export function useSelfCheckin() {
   });
 }
 
+export function useSendMatchPrompts(occurrenceId: string) {
+  // Post-event "you can match" prompt to all matchable attendees (accounts + anonymous, ADR-050).
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ sent: number }>(`/occurrences/${occurrenceId}/match-invites`, {
+        method: "POST",
+      }),
+  });
+}
+
 export function useMarkAttendance(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({

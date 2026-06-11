@@ -124,9 +124,9 @@ def trigger_match_invites(db: Session, current_user: CurrentUser, occurrence_id:
     matchable attendees (ADR-024). Ownership-enforced like the rest of the manage surface."""
     _occ, event = _load(db, occurrence_id)
     assert_can_manage(db, current_user, event)
-    from app.services.matching import issue_match_invites
+    from app.services.matching import send_match_prompts
 
-    return issue_match_invites(db, occurrence_id)
+    return send_match_prompts(db, occurrence_id)
 
 
 def mark_attendance(

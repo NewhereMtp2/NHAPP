@@ -3,7 +3,11 @@ import { useNavigate, useParams } from "react-router";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
-import { useMarkAttendance, useOccurrenceManage } from "@/lib/queries";
+import {
+  useMarkAttendance,
+  useOccurrenceManage,
+  useSendMatchPrompts,
+} from "@/lib/queries";
 
 export default function CheckinManage() {
   return (
@@ -20,9 +24,10 @@ function ManagePanel() {
   const navigate = useNavigate();
   const manage = useOccurrenceManage(occurrenceId);
   const mark = useMarkAttendance(occurrenceId);
+  const prompts = useSendMatchPrompts(occurrenceId);
 
   const data = manage.data;
-  const failure = manage.error ?? mark.error;
+  const failure = manage.error ?? mark.error ?? prompts.error;
   const error = failure ? errorMessage(failure) : null;
 
   if (!data) {
@@ -67,6 +72,21 @@ function ManagePanel() {
         <p className="text-sm text-muted-foreground">
           {data.attended_count}/{data.registered_count} présents
         </p>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={prompts.isPending}
+            onClick={() => prompts.mutate()}
+          >
+            Lancer les rencontres
+          </Button>
+          {prompts.isSuccess && (
+            <span className="text-xs text-muted-foreground">
+              {prompts.data.sent} participant(s) prévenu(s)
+            </span>
+          )}
+        </div>
       </header>
 
       <section className="flex flex-col items-center gap-2 rounded-md border p-4">

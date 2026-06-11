@@ -1,0 +1,16 @@
+<mjml>
+  <mj-head>
+    <mj-attributes><mj-all font-family="Helvetica, Arial, sans-serif" /></mj-attributes>
+    <mj-preview>{{ title }}</mj-preview>
+  </mj-head>
+  <mj-body background-color="#f4f4f5">
+    <mj-section padding-bottom="0"><mj-column>
+      <mj-text font-size="22px" font-weight="bold" color="#2563eb">NewHere</mj-text>
+    </mj-column></mj-section>
+    <mj-section background-color="#ffffff" border-radius="8px"><mj-column>
+      <mj-text font-size="18px" font-weight="bold" color="#0f172a">{{ title }}</mj-text>
+      <mj-text font-size="15px" color="#334155">{{ body }}</mj-text>
+      {% if match_url %}<mj-button background-color="#2563eb" border-radius="6px" href="{{ match_url }}">Voir les participants</mj-button>{% endif %}
+    </mj-column></mj-section>
+  </mj-body>
+</mjml>

@@ -25,6 +25,8 @@ class EventParticipant(Base):
     source: Mapped[str] = mapped_column(String)  # 'registration' | 'ticket'
     source_id: Mapped[uuid.UUID] = mapped_column()
     is_matchable: Mapped[bool] = mapped_column(Boolean, default=False)
+    # When the post-event "you can match" prompt was sent — dedup for the trigger (ADR-050).
+    prompted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     event_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     event_rating_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

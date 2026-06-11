@@ -91,6 +91,15 @@ make ci               # tout + secret-scan
 `project-brain/project-brain/08-acceptance-tests.md`. Helpers : `signup()`, `actor()`,
 `published_occurrence` (voir `backend/tests/conftest.py`).
 
+## Tâches planifiées (déploiement)
+Les déclencheurs « cron » pingent des endpoints internes (`X-Internal-Key`) ; la logique reste dans
+FastAPI (ADR-004). À brancher au déploiement (cron système ou **systemd timer** via Ansible) —
+**ne tournent pas en dev** :
+- **Prompt post-event « tu peux matcher »** (ADR-050), 1×/jour :
+  `curl -fsS -XPOST localhost:8000/internal/match-prompts/run -H 'X-Internal-Key: <clé>'`
+  (prompte les occurrences finies depuis ≥ `MATCH_PROMPT_DELAY_HOURS`, idempotent).
+- Envoi des notifications en attente : `/internal/notifications/send-pending`. Embeddings reco : `/internal/embeddings/run`.
+
 ## Aller plus loin
 - `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).
 - `CLAUDE.md` + `project-brain/project-brain/` — invariants, ADRs, data model, contrats d'API.

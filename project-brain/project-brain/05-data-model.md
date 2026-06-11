@@ -274,6 +274,7 @@ Canonical attendee identity for an occurrence, one row per checked-in attendee, 
 - source text                         # 'registration' | 'ticket'
 - source_id uuid                      # event_registrations.id or event_tickets.id
 - is_matchable boolean                # accounts: from privacy settings; anonymous: from the registration/ticket match_opt_in checkbox (ADR-024)
+- prompted_at timestamp nullable      # when the post-event "you can match" prompt was sent — dedup for the orga/auto trigger (ADR-050)
 - event_rating int nullable           # optional 1-5 rating of the occurrence, after the post-event prompt (ADR-027)
 - event_rating_comment text nullable
 - created_at timestamp

@@ -1026,3 +1026,41 @@ Consequences:
   `registration` source; `ticket` returns None) — to add with paid anonymous tickets.
 - Frontend `/match?token=` landing page is future work; the backend surface is complete and
   story-covered.
+
+## ADR-050: Post-event match prompt — organizer-triggered + idempotent internal sweep, unified accounts+anonymous
+
+Decision: The post-event « you can match » **prompt** (step 1, distinct from the « you have a match »
+notification of step 2) is sent by a single function `matching.send_match_prompts(occurrence_id)` to
+**every matchable participant** of an occurrence not yet prompted: **accounts** via the notification
+layer (`create_notification(type="match_prompt")` + `dispatch`, → app link), **anonymous** via a
+scoped magic-link email (`match_access_tokens`, ADR-049). Idempotency is a DB invariant:
+`event_participants.prompted_at` is stamped, so re-runs send nothing. Two triggers, same function:
+- **Organizer** — `POST /occurrences/{id}/match-invites` (manage surface, ownership-enforced).
+- **Auto** — `POST /internal/match-prompts/run` (`X-Internal-Key`) **sweeps** occurrences whose
+  effective end (`coalesce(end_at, start_at)`) is older than `match_prompt_delay_hours` (default 12h
+  → "the day after") within a recent window, calling `send_match_prompts` for each. The scheduler is
+  a **deploy-time** cron / systemd timer (via Ansible, ADR-011) pinging that endpoint daily — **no
+  in-process scheduler, no Redis** (ADR-028). **Sweep, not pre-scheduled jobs**: stateless, so a date
+  change just changes the WHERE clause.
+
+Step 2 (« you have a match ») is extended here to **anonymous**: `_notify_match` now emails an
+anonymous matched participant directly (no `notifications` row — that table is user-keyed),
+**email-only, FR** at MVP (the anonymous has no `locale`/prefs). This **resolves for the MVP** the
+ADR-024 open question (channel=email, language=FR); WhatsApp/locale refinement stays future.
+
+Rationale:
+
+- A periodic idempotent sweep behind an internal endpoint is the lightest VPS-friendly mechanism that
+  matches ADR-004 (cron/n8n schedules the trigger; FastAPI holds the logic) without standing up n8n
+  (not deployed) or a job queue. Idempotency makes missed/duplicate runs harmless.
+- One `send_match_prompts` for both triggers and both audiences avoids divergence; `prompted_at` is a
+  cleaner dedup than per-channel checks.
+
+Consequences:
+
+- New column `event_participants.prompted_at`; new setting `match_prompt_delay_hours` /
+  `match_prompt_window_days`; new endpoint `/internal/match-prompts/run`; the orga endpoint keeps its
+  URL but now prompts accounts too. New `match_prompt` / `match` email templates (fr; `_default` fallback).
+- The **cron/systemd wiring** is a deploy step (documented in `README.md`), not run in dev.
+- WhatsApp `match_prompt` / `match` approved templates remain to author for prod (ADR-020); dev sends
+  everything as email to Mailpit (ADR-040).

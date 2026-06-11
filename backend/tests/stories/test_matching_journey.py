@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy import select
 
+from app.core.config import get_settings
+from app.models.event import EventOccurrence
 from app.models.match import MatchAccessToken
 from app.models.notification import Notification
 
@@ -161,6 +166,13 @@ def test_story_anonymous_matches_via_magic_link(
     )
     assert second.status_code == 200 and second.json()["matched"] is True
 
+    # Étape 2 : le compte a une notif `match` en base ; l'anonyme est notifié par email direct
+    # (pas de row `notifications`, car user-keyed) → exactement 1 row de type 'match'.
+    match_rows = (
+        db.execute(select(Notification).where(Notification.type == "match")).scalars().all()
+    )
+    assert len(match_rows) == 1
+
     # Un token invalide est rejeté (typé).
     bad = client.get("/match/access?token=nope")
     assert bad.status_code == 401 and bad.json()["code"] == "invalid_match_token"
@@ -266,10 +278,66 @@ def test_story_match_intent_rejects_bad_input(db, signup, published_occurrence):
     )
     assert bad_type.status_code == 422 and bad_type.json()["code"] == "invalid_relationship_type"
 
-    import uuid
-
     bad_target = alice.post(
         f"/occurrences/{occ.id}/match-intents",
         {"to_participant_id": str(uuid.uuid4()), "relationship_type": "friend"},
     )
     assert bad_target.status_code == 422 and bad_target.json()["code"] == "invalid_match_target"
+
+
+def test_story_match_prompt_notifies_account_and_anonymous(
+    db, client, signup, actor, make_user, grant_role, published_occurrence
+):
+    """L'organisateur déclenche le prompt post-event « tu peux matcher » : le compte reçoit une
+    notif `match_prompt`, l'anonyme son magic-link ; re-déclencher ne renvoie rien (ADR-050)."""
+    occ = published_occurrence
+    member = _subscribed_member(signup, "prompted@newhere.io")
+    _attend_opted_in(member, occ)  # compte matchable
+    anon_reg = client.post(
+        f"/public/occurrences/{occ.id}/register",
+        json={"name": "Guest", "email": "g2@ex.com", "match_opt_in": True},
+    ).json()["id"]
+    admin = make_user("orga@newhere.io")
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    a.post(f"/occurrences/{occ.id}/attendance", {"registration_id": anon_reg, "status": "attended"})
+
+    resp = a.post(f"/occurrences/{occ.id}/match-invites")
+    assert resp.status_code == 200 and resp.json()["sent"] == 2
+
+    me_id = uuid.UUID(member.get("/me").json()["id"])
+    prompts = (
+        db.execute(
+            select(Notification).where(
+                Notification.type == "match_prompt", Notification.user_id == me_id
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(prompts) == 1  # compte prompté
+    assert db.execute(select(MatchAccessToken)).scalars().first() is not None  # anonyme prompté
+
+    assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] == 0  # idempotent
+
+
+def test_story_match_prompt_auto_sweep(db, client, signup, published_occurrence):
+    """Le balayage interne (cron du lendemain) prompte les occurrences finies depuis ≥ délai
+    et ignore celles encore à venir ; idempotent (ADR-050)."""
+    occ = published_occurrence
+    member = _subscribed_member(signup, "sweep@newhere.io")
+    _attend_opted_in(member, occ)  # compte matchable, non encore prompté
+
+    # On bascule l'occurrence « hier » (sinon publiée dans le futur → pas due).
+    occ_row = db.get(EventOccurrence, uuid.UUID(occ.id))
+    occ_row.start_at = datetime.now(UTC) - timedelta(days=2)
+    occ_row.end_at = datetime.now(UTC) - timedelta(days=2)
+    db.flush()
+
+    headers = {"X-Internal-Key": get_settings().internal_api_key}
+    run = client.post("/internal/match-prompts/run", headers=headers)
+    assert run.status_code == 200
+    assert run.json() == {"occurrences": 1, "sent": 1}
+
+    # Re-run : déjà prompté → rien.
+    assert client.post("/internal/match-prompts/run", headers=headers).json()["sent"] == 0

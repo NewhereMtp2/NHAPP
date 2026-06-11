@@ -13,7 +13,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -175,67 +175,127 @@ def _participant_email(db: Session, participant: EventParticipant) -> str | None
     return None
 
 
-def issue_match_invites(db: Session, occurrence_id: uuid.UUID) -> int:
-    """For each anonymous matchable participant of the occurrence without an active token, issue a
-    scoped match-only magic-link token and email it (dev_email → Mailpit). Returns the count sent.
-    Account participants reach matching through the app, so they are skipped here (ADR-024)."""
+_PROMPT_TITLE = {
+    "fr": "Les rencontres sont ouvertes",
+    "en": "Matching is open",
+    "es": "Las conexiones están abiertas",
+}
+_PROMPT_BODY = {
+    "fr": "L'événement est terminé — découvrez les participants et connectez-vous : {url}",
+    "en": "The event is over — see the attendees and connect: {url}",
+    "es": "El evento terminó — descubre a los asistentes y conéctate: {url}",
+}
+
+
+def _prompt_account(db: Session, participant: EventParticipant) -> bool:
+    """Send the 'you can match' prompt to an account participant via the notification layer."""
+    from app.services.notifications import create_notification, dispatch
+
+    user = db.get(User, participant.user_id)
+    if user is None:
+        return False
+    locale = user.locale if user.locale in _PROMPT_TITLE else "fr"
+    url = f"{get_settings().app_url}/app"
+    notif = create_notification(
+        db,
+        user.id,
+        type="match_prompt",
+        channel="email",
+        title=_PROMPT_TITLE[locale],
+        body=_PROMPT_BODY[locale].format(url=url),
+        payload={"occurrence_id": str(participant.occurrence_id)},
+    )
+    dispatch(db, notif, user)
+    return True
+
+
+def _prompt_anonymous(db: Session, participant: EventParticipant) -> bool:
+    """Issue a scoped magic-link token and email it to an anonymous participant (ADR-024)."""
     from app.providers.notifications import get_notification_provider
     from app.services.email_render import render_email
 
-    now = datetime.now(UTC)
+    email = _participant_email(db, participant)
+    if not email:
+        return False
+    tok = MatchAccessToken(
+        token=secrets.token_urlsafe(24),
+        event_participant_id=participant.id,
+        email=email,
+        expires_at=datetime.now(UTC) + MATCH_TOKEN_TTL,
+    )
+    db.add(tok)
+    db.flush()
+    url = match_access_url(tok.token)
+    body = f"Retrouvez les participants de l'événement : {url}"
+    html = render_email(
+        "match_prompt", "fr", {"title": "Vos rencontres NewHere", "body": body, "match_url": url}
+    )
+    get_notification_provider().send(
+        channel="email", to=email, title="Vos rencontres NewHere", body=body, html=html
+    )
+    return True
+
+
+def send_match_prompts(db: Session, occurrence_id: uuid.UUID) -> int:
+    """Send the post-event "you can match" prompt to every matchable participant of the occurrence
+    not yet prompted — accounts via the notification layer, anonymous via a magic-link email
+    (ADR-050). Idempotent: `prompted_at` is stamped, so re-runs send nothing. Returns the count."""
     participants = db.execute(
         select(EventParticipant).where(
             EventParticipant.occurrence_id == occurrence_id,
-            EventParticipant.user_id.is_(None),
             EventParticipant.is_matchable.is_(True),
+            EventParticipant.prompted_at.is_(None),
         )
     ).scalars()
 
     sent = 0
     for p in participants:
-        active = db.execute(
-            select(MatchAccessToken.id).where(
-                MatchAccessToken.event_participant_id == p.id,
-                MatchAccessToken.expires_at > now,
-            )
-        ).first()
-        if active is not None:
-            continue
-        email = _participant_email(db, p)
-        if not email:
-            continue
-        tok = MatchAccessToken(
-            token=secrets.token_urlsafe(24),
-            event_participant_id=p.id,
-            email=email,
-            expires_at=now + MATCH_TOKEN_TTL,
-        )
-        db.add(tok)
-        db.flush()
-        url = match_access_url(tok.token)
-        html = render_email(
-            "match_invitation",
-            "fr",
-            {
-                "title": "Vos rencontres NewHere",
-                "body": f"Retrouvez les participants de l'événement : {url}",
-                "match_url": url,
-            },
-        )
-        get_notification_provider().send(
-            channel="email",
-            to=email,
-            title="Vos rencontres NewHere",
-            body=f"Retrouvez les participants de l'événement : {url}",
-            html=html,
-        )
-        sent += 1
+        ok = _prompt_account(db, p) if p.user_id is not None else _prompt_anonymous(db, p)
+        if ok:
+            p.prompted_at = datetime.now(UTC)
+            db.flush()
+            sent += 1
 
     logger.info(
-        "match_invites_issued",
+        "match_prompts_sent",
         extra={"extra_fields": {"occurrence_id": str(occurrence_id), "count": sent}},
     )
     return sent
+
+
+def due_occurrences_for_prompt(db: Session) -> list[uuid.UUID]:
+    """Occurrences that ended at least `match_prompt_delay_hours` ago (within a recent window) and
+    still have matchable participants not yet prompted (ADR-050). Drives the auto sweep."""
+    from app.models.event import EventOccurrence
+
+    settings = get_settings()
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(hours=settings.match_prompt_delay_hours)
+    window_start = now - timedelta(days=settings.match_prompt_window_days)
+    effective_end = func.coalesce(EventOccurrence.end_at, EventOccurrence.start_at)
+    rows = db.execute(
+        select(EventParticipant.occurrence_id)
+        .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
+        .where(
+            EventParticipant.is_matchable.is_(True),
+            EventParticipant.prompted_at.is_(None),
+            effective_end <= cutoff,
+            effective_end >= window_start,
+        )
+        .distinct()
+    ).scalars()
+    return list(rows)
+
+
+def run_match_prompt_sweep(db: Session) -> dict:
+    """Auto trigger (ADR-050): prompt every occurrence due for it. Idempotent via `prompted_at`."""
+    occ_ids = due_occurrences_for_prompt(db)
+    sent = sum(send_match_prompts(db, oid) for oid in occ_ids)
+    logger.info(
+        "match_prompt_sweep",
+        extra={"extra_fields": {"occurrences": len(occ_ids), "sent": sent}},
+    )
+    return {"occurrences": len(occ_ids), "sent": sent}
 
 
 def rate_event(
@@ -317,9 +377,10 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
 
 
 def _notify_match(db: Session, participant: EventParticipant, other_name: str) -> None:
-    """Notify an account-linked participant of a new match (localized). Anonymous holders are
-    reached via the match-only magic link instead (deferred slice)."""
+    """Notify a participant of a new match (localized). Accounts go through the notification layer;
+    anonymous holders get a direct FR email (no account row, no locale — ADR-024/050)."""
     if participant.user_id is None:
+        _notify_match_anonymous(db, participant, other_name)
         return
     user = db.get(User, participant.user_id)
     if user is None:
@@ -337,6 +398,33 @@ def _notify_match(db: Session, participant: EventParticipant, other_name: str) -
         payload={"match_with": other_name},
     )
     dispatch(db, notif, user)
+
+
+def _notify_match_anonymous(db: Session, participant: EventParticipant, other_name: str) -> None:
+    """Email an anonymous matched participant (email-only, FR at MVP — ADR-050). Includes their
+    active match-link to reopen the matching surface. No `notifications` row (it's user-keyed)."""
+    from app.providers.notifications import get_notification_provider
+    from app.services.email_render import render_email
+
+    email = _participant_email(db, participant)
+    if not email:
+        return
+    body = _MATCH_BODY["fr"].format(name=other_name)
+    context: dict = {"title": _MATCH_TITLE["fr"], "body": body}
+    token = db.execute(
+        select(MatchAccessToken.token)
+        .where(
+            MatchAccessToken.event_participant_id == participant.id,
+            MatchAccessToken.expires_at > datetime.now(UTC),
+        )
+        .order_by(MatchAccessToken.created_at.desc())
+    ).scalar_one_or_none()
+    if token is not None:
+        context["match_url"] = match_access_url(token)
+    html = render_email("match", "fr", context)
+    get_notification_provider().send(
+        channel="email", to=email, title=_MATCH_TITLE["fr"], body=body, html=html
+    )
 
 
 def create_match_intent(

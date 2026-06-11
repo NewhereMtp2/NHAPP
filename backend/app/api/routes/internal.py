@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.ingestion import IngestRequest, ScrapedEventResponse
 from app.services.ingestion import ingest_candidates
+from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.workers.embedding import embed_published_events
 
@@ -38,3 +39,9 @@ def run_embeddings(
 @router.post("/internal/notifications/send-pending")
 def run_send_pending(db: Session = Depends(get_db)) -> dict[str, int]:
     return {"sent": send_pending(db)}
+
+
+@router.post("/internal/match-prompts/run")
+def run_match_prompts(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Auto post-event match prompt sweep (ADR-050). Pinged daily by a deploy-time cron/systemd."""
+    return run_match_prompt_sweep(db)

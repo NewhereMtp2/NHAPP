@@ -234,6 +234,18 @@ Post-event match list for one occurrence: checked-in participants (accounts + an
 
 Records the caller's intent toward another participant at that occurrence. Body `{ "to_participant_id": "uuid", "relationship_type": "friend|pro|romantic" }`. If the reverse intent already exists, a `matches` row is created and both are notified (ADR-024). Returns `{ matched, match_id }`. Typed errors `invalid_relationship_type`, `invalid_match_target`.
 
+### POST /occurrences/{id}/match-invites
+
+Organizer/admin sends the post-event « you can match » **prompt** to **every matchable participant**
+not yet prompted — accounts via an in-app/email `match_prompt` notification, anonymous via a scoped
+magic-link email (ADR-050). Idempotent (`event_participants.prompted_at`). Returns `{ sent }`.
+
+### POST /internal/match-prompts/run
+
+Internal (`X-Internal-Key`) **auto sweep** (ADR-050): prompts every occurrence ended ≥
+`match_prompt_delay_hours` ago (recent window) with un-prompted matchable participants — same logic
+as the organizer endpoint. Pinged daily by a deploy-time cron/systemd timer. Returns `{ occurrences, sent }`.
+
 ### POST /occurrences/{id}/rate
 
 A checked-in participant rates the occurrence 1-5 (`rating`, optional `comment`), stored on their `event_participants` row (ADR-027). Matching opt-in is not required; a non-attendee → `not_a_participant`.
