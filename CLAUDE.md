@@ -62,12 +62,22 @@ These are hard rules. Each links to its ADR for the full reasoning.
 
 ## Planned stack
 
-- **Frontend:** React Router v7 (SPA, Framework Mode), Vite, Tailwind + shadcn/ui (CSS-variable tokens). Server state via TanStack Query (`src/lib/queries.ts`); client state via React Context/Zustand, not Redux (ADR-044).
+- **Frontend:** React Router v7 (SPA, Framework Mode), Vite, Tailwind + shadcn/ui (CSS-variable tokens). Server state via TanStack Query (`src/lib/queries/` per-domain hooks); client state via React Context/Zustand, not Redux (ADR-044).
 - **Backend:** FastAPI (Python), SQLAlchemy + Alembic.
 - **Data:** PostgreSQL (source of truth, self-hosted) + self-hosted GoTrue (auth) + MinIO/S3 (object storage); Qdrant (vectors). (ADR-039)
 - **ML:** BGE-M3 (embeddings), BGE-reranker-base (rerank), Mistral Small (LLM); Crawl4AI + Playwright (scraping).
 - **Automation:** n8n. **Payments:** Stripe. **Notifications:** Twilio (WhatsApp) + Brevo (email).
 - **Infra:** Docker Compose; VPS via Ansible; environments local → staging → production. Monitoring: Sentry (client)
+
+## Frontend conventions
+
+Keep the SPA componentized, but by judgment — **extract when there is real duplication or a clear reuse boundary, not speculatively** (no component-per-`<div>`; premature abstraction is as bad as duplication).
+
+- **Routes (`src/routes/*`) are thin containers**: data via TanStack Query hooks + layout/wiring only. No business logic in the client — it lives in FastAPI (ADR-003).
+- **Shared feature components** live in `src/components/<domain>/` (e.g. `offers/offer-form.tsx`, `events/event-card.tsx`); design-system **primitives** in `src/components/ui/` (shadcn).
+- **Forms are uncontrolled (FormData on submit) and presentational**: the form component owns its fields and calls `onSubmit(values, reset)`; the parent owns the mutation + query invalidation. Reuse one form across surfaces via props (e.g. an optional city selector) rather than copy-pasting it.
+- **Server state only via TanStack Query hooks** in `src/lib/queries/` (per-domain modules + an `index.ts` barrel; ADR-044). Non-cacheable commands and RR `clientLoader` reads may use `apiFetch` directly.
+- **Typed errors** are surfaced via `errorMessage(err)` (`src/lib/errors.ts`, ADR-045); shared display vocab lives in `src/lib/constants.ts` (don't re-declare label maps per route).
 
 ## Commands
 
