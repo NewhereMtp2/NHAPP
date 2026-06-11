@@ -133,6 +133,9 @@ FastAPI (ADR-004). À brancher au déploiement (cron système ou **systemd timer
 - **Digest de recommandations** (ADR-051), 1×/semaine :
   `curl -fsS -XPOST localhost:8000/internal/recommendations/send -H 'X-Internal-Key: <clé>'`
   (top event recommandé par user éligible ; anti-spam `RECOMMENDATION_MIN_INTERVAL_DAYS`).
+- **Extension de l'horizon des occurrences récurrentes** (ADR-031), 1×/semaine :
+  `curl -fsS -XPOST localhost:8000/internal/occurrences/extend-horizon -H 'X-Internal-Key: <clé>'`
+  (recrée les dates futures manquantes jusqu'à `OCCURRENCE_HORIZON_DAYS`, idempotent).
 - Envoi des notifications en attente : `/internal/notifications/send-pending`. Embeddings reco : `/internal/embeddings/run`.
 
 ## Aller plus loin

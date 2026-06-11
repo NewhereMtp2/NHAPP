@@ -93,6 +93,45 @@ def new_checkin_code() -> str:
     return secrets.token_urlsafe(9)
 
 
+def extend_recurring_horizon(db: Session) -> dict[str, int]:
+    """Roll the bounded occurrence horizon forward (ADR-031). For every recurring event, regenerate
+    occurrence starts up to the current horizon and insert the ones that don't exist yet — so a
+    long-running weekly event keeps having future dates. Idempotent: existing starts are skipped.
+    Pinged by a deploy-time cron (no in-process scheduler)."""
+    created = 0
+    events = list(db.execute(select(Event).where(Event.recurrence_type != "none")).scalars())
+    for event in events:
+        occ_rows = list(
+            db.execute(
+                select(EventOccurrence).where(EventOccurrence.event_id == event.id)
+            ).scalars()
+        )
+        if not occ_rows:
+            continue
+        anchor = min(occ_rows, key=lambda o: o.start_at)
+        duration = anchor.end_at - anchor.start_at if anchor.end_at is not None else None
+        existing_starts = {o.start_at for o in occ_rows}
+        for start in generate_occurrence_starts(
+            anchor.start_at, event.recurrence_type, event.recurrence_until
+        ):
+            if start in existing_starts:
+                continue
+            db.add(
+                EventOccurrence(
+                    event_id=event.id,
+                    start_at=start,
+                    end_at=start + duration if duration is not None else None,
+                    capacity=anchor.capacity,
+                    checkin_code=new_checkin_code(),
+                    status="scheduled",
+                )
+            )
+            created += 1
+    db.flush()
+    logger.info("occurrence_horizon_extended", extra={"extra_fields": {"created": created}})
+    return {"created": created}
+
+
 def cancel_occurrence(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
 ) -> dict[str, Any]:

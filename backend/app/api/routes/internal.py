@@ -15,6 +15,7 @@ from app.schemas.ingestion import IngestRequest, ScrapedEventResponse
 from app.services.ingestion import ingest_candidates
 from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
+from app.services.occurrences import extend_recurring_horizon
 from app.services.recommendations import send_weekly_recommendations
 from app.workers.embedding import embed_published_events
 
@@ -46,6 +47,12 @@ def run_send_pending(db: Session = Depends(get_db)) -> dict[str, int]:
 def run_match_prompts(db: Session = Depends(get_db)) -> dict[str, int]:
     """Auto post-event match prompt sweep (ADR-050). Pinged daily by a deploy-time cron/systemd."""
     return run_match_prompt_sweep(db)
+
+
+@router.post("/internal/occurrences/extend-horizon")
+def run_extend_horizon(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Roll the recurring-occurrence horizon forward (ADR-031). Pinged weekly by a cron."""
+    return extend_recurring_horizon(db)
 
 
 @router.post("/internal/recommendations/send")
