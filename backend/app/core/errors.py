@@ -43,6 +43,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_checkin_code": (409, "Conflict", "Invalid check-in code."),
     "already_reviewed": (409, "Conflict", "This item was already reviewed."),
     "invite_not_pending": (409, "Conflict", "Invitation already used."),
+    "account_already_anonymized": (409, "Conflict", "This account is already deleted."),
     # 410 — gone
     "invite_expired": (410, "Gone", "Invitation has expired."),
     # 422 — unprocessable

@@ -24,7 +24,7 @@
 EU product. The following user rights must be supported:
 
 - Right of access/portability: `GET /account/export` returns the user's personal data as JSON.
-- Right to erasure: `POST /account/delete` immediately anonymizes the account (ADR-015). Hard deletion is not used because payment records carry a legal retention obligation.
+- Right to erasure: `POST /account/delete` immediately anonymizes the account (ADR-015/053) — the `users` row is kept as a scrubbed tombstone that stays the anonymized link for retained accounting records. Hard deletion is not used because payment records carry a legal retention obligation.
 - Consent history is recorded append-only in `consent_records`, with policy version and source.
 - A legal basis and a privacy policy version are tracked for consent.
 

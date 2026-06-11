@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.routes import (
+    account,
     admin_moderation,
     admin_offers,
     admin_partners,
@@ -36,6 +37,7 @@ api_router = APIRouter()
 # Exempt surfaces (ADR-016): auth, billing/checkout, account, health, /public/*.
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(account.router)
 api_router.include_router(billing.router)
 api_router.include_router(public.router)
 # Internal (own key) and admin review (own role guard) are not subscription-gated.

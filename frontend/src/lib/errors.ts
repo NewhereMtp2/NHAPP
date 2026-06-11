@@ -36,6 +36,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_checkin_code: "Code de check-in invalide.",
   already_reviewed: "Cet élément a déjà été traité.",
   invite_not_pending: "Cette invitation a déjà été utilisée.",
+  account_already_anonymized: "Ce compte est déjà supprimé.",
   invite_expired: "Cette invitation a expiré.",
   validation_error: "Certains champs sont invalides.",
   invalid_role: "Rôle inconnu.",

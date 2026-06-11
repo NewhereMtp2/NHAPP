@@ -29,6 +29,20 @@ export function useUpdateProfile() {
   });
 }
 
+/** RGPD: download a full JSON export of the account's data (ADR-015/053). */
+export function useExportAccount() {
+  return useMutation({
+    mutationFn: () => apiFetch<Record<string, unknown>>("/account/export"),
+  });
+}
+
+/** RGPD: immediate account anonymization (ADR-015/053). Irreversible. */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: () => apiFetch("/account/delete", { method: "POST" }),
+  });
+}
+
 export function useSubscribe() {
   const qc = useQueryClient();
   return useMutation({

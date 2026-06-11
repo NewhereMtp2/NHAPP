@@ -1129,3 +1129,34 @@ Consequences:
 - Real scraper structuring (Crawl4AI/Playwright + Mistral `structure()`) and i18n LLM translation are
   the **next consumers** of these seams (bloc C / M3b) — the LLM port will gain `structure()` then.
 - Scraper Crawl4AI/Playwright + n8n orchestration remain TODO (separate increment).
+
+## ADR-053: RGPD self-service — data export + account deletion as immediate anonymization
+
+Decision: Two account-management endpoints (subscription-exempt, ADR-016), realizing the
+long-standing ADR-015 promise that was never implemented:
+- **`GET /account/export`** — returns a full JSON dump of everything the account owns (profile,
+  category prefs, registrations, participations, subscriptions, orders, offer redemptions,
+  notifications…). RGPD right of access.
+- **`POST /account/delete`** — **immediate anonymization, not a hard delete**. The `users` row is
+  **kept as a scrubbed tombstone** (`status='anonymized'`, `deleted_at` set; email/display_name/phone/
+  avatar/bio scrubbed). It remains the **anonymized link target** for retained accounting records —
+  which elegantly satisfies the non-null `subscriptions.user_id` FK without schema change.
+
+Disposition per data class (in `app/services/account.py::anonymize_account`, idempotent):
+- **Scrub** the tombstone + empty `user_profiles` (interests/spoken_languages).
+- **Delete** personal non-accounting data: `notifications` (+ deliveries), `notification_preferences`,
+  `user_category_preferences`, the user's `user_blocks`.
+- **Anonymize & keep** attendance rows (`event_registrations`/`event_participants`/`event_tickets`
+  holder_name/email) for capacity/history.
+- **Retain as-is** (link = `user_id`→tombstone): `subscriptions`, `event_orders`/`event_tickets`
+  amounts, `promo_code_redemptions`, `user_reports` (legitimate-interest moderation history).
+
+Rationale: ADR-015 mandates anonymization with retained-but-anonymized payment/accounting records.
+A scrubbed tombstone is the simplest correct realization — no FK gymnastics, login is already blocked
+by the `status != 'active'` check in `get_current_user`, and accounting integrity is preserved.
+
+Consequences:
+- New `app/services/account.py` + `app/api/routes/account.py` (exempt router); error code
+  `account_already_anonymized` (409) + FR message. No new tables; no migration.
+- Frontend "Données & confidentialité" section on `/app` (export download + delete-with-confirm).
+- Hard delete / crypto-shredding and a downloadable archive job are post-MVP; the dump is returned inline.

@@ -58,19 +58,13 @@ Body:
 
 ### GET /account/export
 
-Right of access/portability. Returns the current user's personal data as JSON (profile, registrations, consents, notification preferences). Excludes other users' data.
+Right of access/portability. Returns the current user's personal data as JSON (account, profile, category preferences, registrations, participations, subscriptions, orders, offer redemptions, notifications). Excludes other users' data. (ADR-053)
 
 ### POST /account/delete
 
-Right to erasure. Immediately anonymizes the account (ADR-015): scrubs PII, removes the profile vector from Qdrant, cancels pending notifications, drops social edges. Payment and accounting records are retained with an anonymized link for the legal retention period. Records an `account_deletion_requests` row.
+Right to erasure. Immediately anonymizes the account (ADR-015/053): the `users` row is kept as a **scrubbed tombstone** (`status='anonymized'`, PII cleared) so it stays the anonymized link target for retained accounting records. Deletes personal non-accounting data (notifications + deliveries, notification preferences, category preferences, the user's blocks); anonymizes attendance rows (registrations/participants/tickets PII); retains `subscriptions`, order/ticket amounts, `promo_code_redemptions`, `user_reports`. Idempotent — a second call returns `account_already_anonymized` (409). No request body. Returns `{ "status": "anonymized" }`.
 
-Body:
-
-```json
-{
-  "reason": "optional free text"
-}
-```
+> No persistent per-user Qdrant vector exists at MVP (recommendation embeds user signals ad-hoc), and there is no `account_deletion_requests` table — the tombstone + `deleted_at` are the record.
 
 ## Categories
 

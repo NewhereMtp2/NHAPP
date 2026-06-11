@@ -13,7 +13,9 @@ import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   useCancelRegistration,
+  useDeleteAccount,
   useEvents,
+  useExportAccount,
   useMatches,
   useMe,
   useMyRegistrations,
@@ -54,12 +56,16 @@ function Dashboard() {
   const register = useRegisterToEvent();
   const redeem = useRedeemOffer();
   const cancelReg = useCancelRegistration();
+  const exportAccount = useExportAccount();
+  const deleteAccount = useDeleteAccount();
   const busy =
     subscribe.isPending ||
     updateProfile.isPending ||
     register.isPending ||
     redeem.isPending ||
-    cancelReg.isPending;
+    cancelReg.isPending ||
+    exportAccount.isPending ||
+    deleteAccount.isPending;
 
   const registeredEventIds = useMemo(
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
@@ -78,6 +84,8 @@ function Dashboard() {
     register.error ??
     redeem.error ??
     cancelReg.error ??
+    exportAccount.error ??
+    deleteAccount.error ??
     null;
   const error = firstError ? errorMessage(firstError) : null;
 
@@ -117,6 +125,33 @@ function Dashboard() {
     cancelReg.mutate(occurrenceId, {
       onSuccess: () => setMsg(`Inscription annulée : ${title}.`),
     });
+  }
+  function doExport() {
+    setMsg(null);
+    exportAccount.mutate(undefined, {
+      onSuccess: (data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "newhere-mes-donnees.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        setMsg("Tes données ont été exportées (JSON téléchargé).");
+      },
+    });
+  }
+  function doDeleteAccount() {
+    setMsg(null);
+    if (
+      !window.confirm(
+        "Supprimer définitivement ton compte ? Tes données personnelles seront anonymisées. Cette action est irréversible.",
+      )
+    )
+      return;
+    deleteAccount.mutate(undefined, { onSuccess: () => void signOut() });
   }
 
   return (
@@ -273,6 +308,26 @@ function Dashboard() {
           </section>
         </>
       )}
+
+      <section className="space-y-2 border-t pt-4">
+        <h2 className="font-semibold">Données &amp; confidentialité</h2>
+        <p className="text-sm text-muted-foreground">
+          Exporte une copie de tes données, ou supprime ton compte (anonymisation
+          immédiate, irréversible).
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={doExport} disabled={busy}>
+            Exporter mes données
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={doDeleteAccount}
+            disabled={busy}
+          >
+            Supprimer mon compte
+          </Button>
+        </div>
+      </section>
     </main>
   );
 }
