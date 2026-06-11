@@ -1,113 +1,28 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { PublisherBadge } from "@/components/publisher-badge";
+import { EventCard } from "@/components/events/event-card";
+import { MatchPanel } from "@/components/matching/match-panel";
+import { OfferCard } from "@/components/offers/offer-card";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
+import { RELATIONSHIP_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   useCancelRegistration,
   useEvents,
   useMatches,
-  useMatchIntent,
   useMe,
   useMyRegistrations,
   useOffers,
-  useParticipants,
   useRecommendations,
   useRedeemOffer,
   useRegisterToEvent,
   useSubscribe,
   useUpdateProfile,
 } from "@/lib/queries";
-import {
-  OFFER_TYPE_LABELS,
-  RELATIONSHIP_LABELS,
-  RELATIONSHIP_TYPES,
-} from "@/lib/constants";
-
-function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
-  const [open, setOpen] = useState(false);
-  const participants = useParticipants(occurrenceId, open);
-  const intent = useMatchIntent(occurrenceId);
-  // Per-participant outcome: "sent" (intent recorded) or "matched" (reciprocal).
-  const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>(
-    {},
-  );
-
-  function express(participantId: string, relationshipType: string) {
-    intent.mutate(
-      { to_participant_id: participantId, relationship_type: relationshipType },
-      {
-        onSuccess: (res) =>
-          setOutcome((prev) => ({
-            ...prev,
-            [participantId]: res.matched ? "matched" : "sent",
-          })),
-      },
-    );
-  }
-
-  if (!open) {
-    return (
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        Rencontres
-      </Button>
-    );
-  }
-
-  const gated =
-    participants.error instanceof ApiError &&
-    participants.error.problem.status === 403;
-
-  return (
-    <div className="space-y-2 rounded-md bg-secondary/40 p-2">
-      {gated ? (
-        <p className="text-xs text-muted-foreground">
-          Active le matching à l'inscription pour voir les autres participants.
-        </p>
-      ) : (participants.data ?? []).length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Aucun autre participant pour le moment.
-        </p>
-      ) : (
-        (participants.data ?? []).map((p) => (
-          <div
-            key={p.participant_id}
-            className="flex items-center justify-between gap-2 text-sm"
-          >
-            <span className="font-medium">{p.display_name}</span>
-            {outcome[p.participant_id] === "matched" ? (
-              <span className="text-xs font-medium text-primary">
-                Connecté ✓
-              </span>
-            ) : outcome[p.participant_id] === "sent" ? (
-              <span className="text-xs text-muted-foreground">
-                Demande envoyée
-              </span>
-            ) : (
-              <div className="flex gap-1">
-                {RELATIONSHIP_TYPES.map((t) => (
-                  <Button
-                    key={t.value}
-                    size="sm"
-                    variant="outline"
-                    disabled={intent.isPending}
-                    onClick={() => express(p.participant_id, t.value)}
-                  >
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
 import { useAuth } from "@/providers/auth";
 
 export default function AppSurface() {
@@ -331,36 +246,13 @@ function Dashboard() {
           <section className="space-y-2">
             <h2 className="font-semibold">Événements</h2>
             {(events.data ?? []).map((e) => (
-              <div
+              <EventCard
                 key={e.id}
-                className="flex items-center justify-between gap-2 rounded-md border p-2"
-              >
-                <div className="text-sm">
-                  <div className="font-medium">{e.title}</div>
-                  <div className="text-muted-foreground">
-                    {e.is_free
-                      ? "Gratuit"
-                      : `${((e.price_cents ?? 0) / 100).toFixed(2)} €`}
-                    {e.next_occurrence_start
-                      ? ` · ${new Date(e.next_occurrence_start).toLocaleString()}`
-                      : ""}
-                  </div>
-                  <PublisherBadge publisher={e.publisher} />
-                </div>
-                {registeredEventIds.has(e.id) ? (
-                  <Button size="sm" variant="secondary" disabled>
-                    Inscrit ✓
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => doRegister(e)}
-                  >
-                    S'inscrire
-                  </Button>
-                )}
-              </div>
+                event={e}
+                registered={registeredEventIds.has(e.id)}
+                busy={busy}
+                onRegister={doRegister}
+              />
             ))}
           </section>
 
@@ -372,35 +264,7 @@ function Dashboard() {
               </p>
             )}
             {(offers.data ?? []).map((o) => (
-              <div
-                key={o.id}
-                className="flex items-center justify-between gap-2 rounded-md border p-2"
-              >
-                <div className="text-sm">
-                  <div className="font-medium">{o.title}</div>
-                  <div className="text-muted-foreground">
-                    {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
-                    {o.ends_at
-                      ? ` · jusqu'au ${new Date(o.ends_at).toLocaleDateString()}`
-                      : ""}
-                  </div>
-                  <PublisherBadge publisher={o.publisher} />
-                </div>
-                {o.redeemed_by_me ? (
-                  <Button size="sm" variant="secondary" disabled>
-                    Utilisée ✓
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => doRedeem(o.id, o.title)}
-                  >
-                    Marquer utilisée
-                  </Button>
-                )}
-              </div>
+              <OfferCard key={o.id} offer={o} busy={busy} onRedeem={doRedeem} />
             ))}
           </section>
         </>

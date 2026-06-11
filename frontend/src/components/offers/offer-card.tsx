@@ -1,0 +1,44 @@
+import { PublisherBadge } from "@/components/publisher-badge";
+import { Button } from "@/components/ui/button";
+import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import type { OfferSummary } from "@/lib/queries";
+
+// Member-facing offer row (browse + mark as used), used on the /app dashboard.
+export function OfferCard({
+  offer,
+  busy,
+  onRedeem,
+}: {
+  offer: OfferSummary;
+  busy: boolean;
+  onRedeem: (id: string, title: string) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-md border p-2">
+      <div className="text-sm">
+        <div className="font-medium">{offer.title}</div>
+        <div className="text-muted-foreground">
+          {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
+          {offer.ends_at
+            ? ` · jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
+            : ""}
+        </div>
+        <PublisherBadge publisher={offer.publisher} />
+      </div>
+      {offer.redeemed_by_me ? (
+        <Button size="sm" variant="secondary" disabled>
+          Utilisée ✓
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => onRedeem(offer.id, offer.title)}
+        >
+          Marquer utilisée
+        </Button>
+      )}
+    </div>
+  );
+}
