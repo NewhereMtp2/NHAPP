@@ -1,0 +1,125 @@
+{
+  // Raccourcis dev NewHere — Terminal > Run Task… (ou Ctrl/Cmd+Shift+P → "Run Task").
+  // Tout passe par les cibles `make` (cf. Makefile/README) pour rester cohérent.
+  "version": "2.0.0",
+  "tasks": [
+    // ── Lancer (serveurs : tournent en fond, un panneau dédié chacun) ───────────
+    {
+      "label": "▶ API (FastAPI :8000)",
+      "type": "shell",
+      "command": ".venv/bin/uvicorn app.main:app --reload",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      "label": "▶ Front (SPA :5273)",
+      "type": "shell",
+      "command": "make front",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      "label": "▶ Dev : API + Front",
+      "dependsOn": ["▶ API (FastAPI :8000)", "▶ Front (SPA :5273)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+
+    // ── Infra Docker ───────────────────────────────────────────────────────────
+    {
+      "label": "Docker : up-full (pg+mailpit+auth+minio+qdrant)",
+      "type": "shell",
+      "command": "make up-full",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker : up-ml (BGE + reranker, lourd)",
+      "type": "shell",
+      "command": "make up-ml",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker : down",
+      "type": "shell",
+      "command": "make down",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker : reset (⚠ efface toutes les données locales)",
+      "type": "shell",
+      "command": "make reset",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+
+    // ── Base de données & reco ──────────────────────────────────────────────────
+    {
+      "label": "DB : migrate",
+      "type": "shell",
+      "command": "make migrate",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "DB : seed (migrate + données)",
+      "type": "shell",
+      "command": "make seed",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Reco : indexer les embeddings",
+      "type": "shell",
+      "command": "curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-internal-key'",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+
+    // ── Tests & qualité ─────────────────────────────────────────────────────────
+    {
+      "label": "Test : backend (pytest)",
+      "type": "shell",
+      "command": "make backend-test",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Test : stories (spec lisible)",
+      "type": "shell",
+      "command": "make stories-spec",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Test : CI complet",
+      "type": "shell",
+      "command": "make ci",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "Lint : backend (ruff + mypy)",
+      "type": "shell",
+      "command": "make backend-lint",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Front : install deps (1re fois)",
+      "type": "shell",
+      "command": "make front-install",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}
