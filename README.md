@@ -43,6 +43,26 @@ curl -XPOST localhost:8000/internal/embeddings/run -H 'X-Internal-Key: dev-inter
 | Qdrant (vecteurs) | http://localhost:6333/dashboard | |
 | PostgreSQL | localhost:5432 | `newhere` / `newhere`, db `newhere` |
 
+### Inspecter la base (DBeaver / pgAdmin)
+
+Postgres est exposé sur l'hôte, donc un client GUI peut s'y connecter pour naviguer les tables,
+explorer les données et afficher un **diagramme ER**. Connexion :
+
+| Champ | Valeur |
+|---|---|
+| Host / Port | `localhost` / `5432` |
+| Database | `newhere` |
+| Username / Password | `newhere` / `newhere` |
+
+- **Piège SCRAM** : renseigne bien le **mot de passe** (`newhere`) et coche *Save password* — un champ
+  vide donne l'erreur `The server requested SCRAM-based authentication, but no password was provided`.
+- **Schémas** : `public` = tables métier (possédées par Alembic) ; `auth` = GoTrue (comptes/sessions).
+  La base `newhere_test` sert aux tests — à ignorer.
+- **Diagramme ER** : DBeaver → clic droit sur le schéma `public` → **View Diagram** (tables
+  déplaçables, FK suivables, double-clic pour voir les données). pgAdmin → *ERD Tool*.
+- Source de vérité **textuelle** du modèle : `project-brain/project-brain/05-data-model.md` (le
+  diagramme n'est qu'une vue de la base réelle).
+
 ## Comptes & helpers dev
 - **Se connecter** : créer un compte sur http://localhost:5273/register (GoTrue, auto-confirmé en dev).
 - **Devenir admin / partenaire** (après s'être connecté une fois) :
