@@ -18,4 +18,5 @@ export const qk = {
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
   participants: (id: string) => ["occurrence", "participants", id] as const,
   invitation: (token: string) => ["invitation", token] as const,
+  matchAccess: (token: string) => ["match-access", token] as const,
 };

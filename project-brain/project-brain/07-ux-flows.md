@@ -61,7 +61,7 @@ Event ended (attendance from check-in)
   -> Both notified by WhatsApp + email; each sees the other's chosen type
 ```
 
-Anonymous attendees get a post-event email magic link opening a match-only access (scoped, no subscription gate) to the same flow.
+Anonymous attendees get a post-event email magic link opening a match-only access (scoped, no subscription gate) to the same flow. The link points to the frontend `/match?token=…` landing (`routes/match-landing.tsx`), which calls `GET /match/access` to list co-attendees and `POST /match/access/match-intents` to express a typed intent — the token is the only credential (ADR-024/049).
 
 ## Partner onboarding
 

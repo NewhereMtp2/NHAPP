@@ -15,4 +15,5 @@ export * from "./admin";
 export * from "./invitations";
 export * from "./checkin";
 export * from "./matching";
+export * from "./match-access";
 export * from "./public";

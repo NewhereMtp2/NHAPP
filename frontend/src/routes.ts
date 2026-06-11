@@ -11,6 +11,7 @@ export default [
   route("occurrence/:occurrenceId/checkin", "routes/checkin-manage.tsx"),
   route("public/events/:slug", "routes/public-event.tsx"),
   route("partner/accept", "routes/partner-accept.tsx"),
+  route("match", "routes/match-landing.tsx"),
   route("app/*", "routes/app.tsx"),
   route("partner/*", "routes/partner.tsx"),
   route("admin/*", "routes/admin.tsx"),

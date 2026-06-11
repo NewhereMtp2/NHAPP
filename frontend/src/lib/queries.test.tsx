@@ -11,6 +11,7 @@ vi.mock("@/lib/api", () => ({
 import {
   useEvents,
   useInvitation,
+  useMatchAccess,
   useOffers,
   useParticipants,
 } from "@/lib/queries";
@@ -69,6 +70,25 @@ describe("server-state hooks", () => {
     await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
     expect(apiFetch).toHaveBeenCalledWith("/partner/invitations/tok123");
     expect(a.result.current.data?.partner_name).toBe("Acme");
+  });
+
+  it("useMatchAccess is disabled without a token", () => {
+    const a = renderHook(() => useMatchAccess(""), { wrapper: wrapper() });
+    expect(a.result.current.fetchStatus).toBe("idle");
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("useMatchAccess fetches the scoped view by token", async () => {
+    apiFetch.mockResolvedValue({
+      participant_id: "me",
+      display_name: "Anon",
+      occurrence_id: "occ1",
+      participants: [{ participant_id: "p1", display_name: "Bob" }],
+    });
+    const a = renderHook(() => useMatchAccess("tok42"), { wrapper: wrapper() });
+    await waitFor(() => expect(a.result.current.isSuccess).toBe(true));
+    expect(apiFetch).toHaveBeenCalledWith("/match/access?token=tok42");
+    expect(a.result.current.data?.participants[0].display_name).toBe("Bob");
   });
 
   it("useParticipants only fetches when enabled (post-event panel opened)", async () => {
