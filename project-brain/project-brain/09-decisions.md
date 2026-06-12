@@ -460,6 +460,18 @@ Consequences:
 - `used_count` is enforced NewHere-side and should reconcile with Stripe usage to avoid drift.
 - Partner-created codes need back-office limits/approval to prevent abuse (deferred policy detail).
 
+### ADR-025 wiring (real Stripe prepared offline, ADR-058)
+
+- `create_promo` (`services/promo.py`) creates the code **disabled**, mirrors a Stripe coupon
+  (`create_coupon` on the payment provider), stores `stripe_coupon_id`, then activates — a failed
+  mirror leaves it disabled (activation blocked). `disable_promo` deletes the coupon. Seam route
+  `POST/DELETE /admin/promos` (admin UI deferred).
+- At checkout the promo is applied **by Stripe** via `discounts=[{coupon: stripe_coupon_id}]`. Key
+  subtlety for tickets: the **member discount is NewHere-local** (goes into the Stripe line-item
+  `unit_amount`), the **promo is the coupon** — so we send the *member-discounted base* to Stripe and
+  let the coupon apply the promo, never pre-discounting twice. The order still records the final
+  amount paid. Subscriptions have no local pre-discount, so the coupon applies to the Price directly.
+
 ## ADR-026: Back-office offer broadcast — email free-text, WhatsApp templated, localized, audience-filtered
 
 Decision: NewHere admins can push an offer to a selected audience from the back-office. The audience is all users, a manual subset, or filtered (city, preferred categories, language). On email the admin's free text is sent, translated per recipient; on WhatsApp an approved template is used with a translated offer variable. The send reuses the notification abstraction (one `notifications` row per recipient) and is audited in `offer_broadcasts`.
@@ -1324,3 +1336,37 @@ Deferred (recorded, not built):
   listing = `city_id ∈ allowed OR is_global`; future cities inherit automatically). NOT the
   back-office broadcast (ADR-026), which is notification fan-out, not a visibility scope.
 - **Admin multi-city switching**: a selectable active city for staff once a 2nd city launches.
+
+## ADR-058: Stripe wired offline behind the seam; VAT via manual Tax Rates (not Stripe Tax)
+
+Decision (realizes ADR-008/016/025): write **all** the real Stripe code behind the existing
+`PaymentProvider` seam — checkout sessions, the signed webhook, coupon mirroring, customer capture —
+fully testable offline by mocking the `stripe` SDK, so going live is only a matter of credentials.
+
+- **Per-domain mode** `PAYMENT_MODE` (`payment_is_real`, like `AUTH_MODE`/`ML_MODE`, ADR-039) selects
+  `StripePaymentProvider` vs the stub; the dev simulator `/dev/stripe/complete` is disabled in real
+  mode. Stub stays the default.
+- **Checkout (hosted)**: subscriptions use a static Stripe **Price id** (`mode='subscription'`);
+  event tickets use **dynamic `price_data.unit_amount`** (the amount computed by `pricing.py`,
+  `mode='payment'`) — no pre-created Price per event. `client_reference_id` carries our
+  subscription/order id for webhook correlation; `success_url`/`cancel_url` from `app_url`.
+- **Webhook** `/webhooks/stripe`: `construct_event` verifies the signature (`STRIPE_WEBHOOK_SECRET`);
+  idempotency via the unique `stripe_event_id` on `payment_events`/`subscription_events`;
+  `checkout.session.completed` **reuses** `complete_subscription()` / `complete_order()` (the same
+  functions the stub dev-webhook calls) and captures `stripe_customer_id`. Renewal/cancellation
+  events deferred.
+- **VAT = manual Stripe Tax Rates** (`STRIPE_TAX_RATE_ID`), attached to line items — **explicitly NOT
+  Stripe Tax** (per-transaction surcharge). Rates are **inclusive (TTC)**: our `amount_cents` and the
+  subscription Price are TTC, Stripe back-computes the VAT share for display/reporting/invoices — **no
+  change to the pricing math**, no HT/TTC engine, no custom invoicing. A reduced rate (e.g. cultural
+  events 5.5%) is an easy extension via a per-product tax-rate selection (deferred).
+
+Rationale: the seam + reuse of `complete_*` mean almost no net-new state logic; mocking the SDK proves
+the real paths without an account; manual Tax Rates give compliant EU VAT display without Stripe Tax's
+cost. Test-mode keys (free, immediate, no business verification) enable real end-to-end later.
+
+Consequences / deferred:
+- Frontend must redirect to the hosted `checkout_url` (instead of calling `/dev/stripe/complete`) in
+  real mode — small change gated on the API, not done in this backend pass.
+- Subscription renewals/cancellations, `used_count`↔Stripe reconciliation, per-product reduced VAT,
+  and the admin promo UI are deferred.

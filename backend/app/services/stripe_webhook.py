@@ -1,0 +1,98 @@
+"""Real Stripe webhook handling (ADR-008).
+
+Verifies the signature, dedupes by `stripe_event_id` (the *_events tables), and on
+`checkout.session.completed` finalizes the subscription or ticket order by REUSING the same
+`complete_subscription()` / `complete_order()` the stub dev-webhook calls. Renewal/cancellation
+events are deferred.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import problem
+from app.core.logging import get_logger
+from app.models.payment import PaymentEvent
+from app.models.subscription import SubscriptionEvent
+from app.services.subscriptions import complete_subscription
+from app.services.tickets import complete_order
+
+logger = get_logger("app.stripe_webhook")
+
+
+def verify_event(payload: bytes, signature: str) -> Any:
+    """Verify and parse a Stripe webhook payload; raise a 400 problem on a bad signature."""
+    import stripe
+
+    secret = get_settings().stripe_webhook_secret
+    try:
+        return stripe.Webhook.construct_event(payload, signature, secret)
+    except (ValueError, stripe.SignatureVerificationError) as exc:
+        raise problem("invalid_webhook_signature") from exc
+
+
+def handle_event(db: Session, event: Any) -> None:
+    """Process a verified Stripe event. Idempotent: a replayed event id is a no-op."""
+    event_id = str(event["id"])
+    event_type = str(event["type"])
+    if event_type != "checkout.session.completed":
+        return  # renewal/cancellation deferred
+
+    session = event["data"]["object"]
+    reference = session.get("client_reference_id")
+    if not reference:
+        return
+    payload = {
+        "session_id": session.get("id"),
+        "mode": session.get("mode"),
+        "client_reference_id": reference,
+        "customer": session.get("customer"),
+        "subscription": session.get("subscription"),
+    }
+
+    if session.get("mode") == "subscription":
+        if _seen(db, SubscriptionEvent, event_id):
+            return
+        sub = complete_subscription(db, uuid.UUID(reference))
+        if session.get("customer"):
+            sub.stripe_customer_id = session["customer"]
+        if session.get("subscription"):
+            sub.stripe_subscription_id = session["subscription"]
+        db.add(
+            SubscriptionEvent(
+                subscription_id=sub.id,
+                stripe_event_id=event_id,
+                event_type=event_type,
+                payload=payload,
+            )
+        )
+    else:
+        if _seen(db, PaymentEvent, event_id):
+            return
+        complete_order(db, uuid.UUID(reference))
+        db.add(
+            PaymentEvent(
+                stripe_event_id=event_id,
+                event_type=event_type,
+                payload=payload,
+                processed_at=datetime.now(UTC),
+            )
+        )
+    db.flush()
+    logger.info(
+        "stripe_event_processed",
+        extra={"extra_fields": {"event_id": event_id, "type": event_type, "reference": reference}},
+    )
+
+
+def _seen(db: Session, model: type[PaymentEvent] | type[SubscriptionEvent], event_id: str) -> bool:
+    return (
+        db.execute(select(model).where(model.stripe_event_id == event_id)).scalar_one_or_none()
+        is not None
+    )

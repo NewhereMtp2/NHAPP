@@ -462,7 +462,12 @@ Back-office push of an offer to a selected audience (ADR-026). Email carries the
 
 ### promo_codes
 
-Partner- or NewHere-owned discount codes. NewHere owns attribution/usage; the discount is applied at Stripe Checkout via a mirrored coupon (ADR-025).
+Partner- or NewHere-owned discount codes. NewHere owns attribution/usage; the discount is applied at Stripe Checkout via a mirrored coupon (ADR-025). `stripe_coupon_id` is populated by `create_promo` (a failed mirror blocks activation, ADR-058).
+
+> **VAT (ADR-058):** no tax columns. VAT is applied at Checkout via a **manual Stripe Tax Rate** (id in
+> `STRIPE_TAX_RATE_ID`, inclusive/TTC) attached to line items — not Stripe Tax, no HT/TTC fields, no
+> custom invoicing. Amounts (`events.price_cents`, `event_orders.amount_cents`, subscription Price)
+> stay TTC; Stripe back-computes the VAT share. A reduced rate per product is a deferred extension.
 
 - id uuid pk
 - code text unique

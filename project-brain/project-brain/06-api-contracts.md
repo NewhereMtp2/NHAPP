@@ -342,7 +342,16 @@ Creates Stripe Checkout session for a ticket to one occurrence. Accepts an optio
 
 ### POST /webhooks/stripe
 
-Receives Stripe webhook.
+Receives Stripe events (no auth; verified by `Stripe-Signature` via `STRIPE_WEBHOOK_SECRET`).
+Idempotent per `stripe_event_id`; on `checkout.session.completed` activates the subscription or
+issues the ticket (reuses `complete_subscription`/`complete_order`). Real mode only — the stub uses
+`/dev/stripe/complete`. (ADR-058)
+
+### POST /admin/promos · DELETE /admin/promos/{id}
+
+Admin-only (not gated). Create a promo code (mirrors a Stripe coupon — a failed mirror blocks
+activation, ADR-025) / disable it (deletes the coupon). Body: `code`, `kind`, `discount_type`
+(percent|amount), `discount_value`, optional `currency`/`event_id`/`city_id`/`max_uses`/validity.
 
 ## Public embeddable (iframe)
 

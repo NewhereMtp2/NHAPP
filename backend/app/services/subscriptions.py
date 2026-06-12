@@ -12,10 +12,12 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.subscription import Subscription
-from app.providers.payments import CheckoutSession, get_payment_provider
+from app.models.user import User
+from app.providers.payments import CheckoutIntent, CheckoutSession, get_payment_provider
 from app.services.promo import record_redemption, validate_promo
 
 logger = get_logger("app.subscriptions")
@@ -47,8 +49,24 @@ def create_subscription_checkout(
     sub = Subscription(user_id=user_id, plan=plan, status="incomplete")
     db.add(sub)
     db.flush()
+
+    settings = get_settings()
+    user = db.get(User, user_id)
+    price_id = (
+        settings.stripe_price_monthly if plan == "monthly" else settings.stripe_price_semiannual
+    )
+    # The promo coupon is applied by Stripe (no local pre-discount on a subscription, ADR-025).
     session = get_payment_provider().create_checkout_session(
-        reference=str(sub.id), mode="subscription"
+        CheckoutIntent(
+            mode="subscription",
+            reference=str(sub.id),
+            success_url=f"{settings.app_url}/app?checkout=success",
+            cancel_url=f"{settings.app_url}/app?checkout=cancelled",
+            price_id=price_id or None,
+            customer_email=user.email if user else None,
+            stripe_coupon_id=promo.stripe_coupon_id if promo else None,
+            tax_rate_id=settings.stripe_tax_rate_id or None,
+        )
     )
     sub.stripe_subscription_id = session.session_id
     if promo is not None:

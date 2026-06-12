@@ -19,6 +19,7 @@ dependencies = [
     "mrml>=0.2",
     "qrcode>=7.4",
     "structlog>=24.1",
+    "stripe>=11.1",
 ]
 
 [project.optional-dependencies]

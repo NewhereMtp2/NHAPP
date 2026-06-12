@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -23,6 +23,7 @@ from app.schemas.billing import (
     SubscriptionCheckoutRequest,
     TicketCheckoutRequest,
 )
+from app.services.stripe_webhook import handle_event, verify_event
 from app.services.subscriptions import (
     complete_subscription,
     create_subscription_checkout,
@@ -78,7 +79,7 @@ def dev_stripe_complete(
     body: DevStripeCompleteRequest, db: Session = Depends(get_db)
 ) -> dict[str, str]:
     """Stub-only: simulate the Stripe webhook to activate a subscription or issue a ticket."""
-    if not get_settings().is_stub:
+    if get_settings().payment_is_real:
         raise problem("not_found")
     if body.kind == "subscription":
         sub = complete_subscription(db, body.id)
@@ -90,7 +91,12 @@ def dev_stripe_complete(
 
 
 @router.post("/webhooks/stripe")
-def stripe_webhook() -> dict[str, str]:
-    # TODO(real): verify Stripe signature, persist payment_events/subscription_events,
-    # update subscription/order/ticket state idempotently.
-    return {"status": "ignored_in_stub"}
+async def stripe_webhook(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Real Stripe events (no auth; verified by signature). Idempotent per event id.
+
+    The stub path uses /dev/stripe/complete instead; in real mode Stripe calls this endpoint.
+    """
+    payload = await request.body()
+    event = verify_event(payload, request.headers.get("Stripe-Signature", ""))
+    handle_event(db, event)
+    return {"status": "ok"}

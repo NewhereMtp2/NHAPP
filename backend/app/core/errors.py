@@ -17,6 +17,8 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "unauthorized": (401, "Unauthorized", "Authentication is required."),
     "invalid_token": (401, "Unauthorized", "Invalid or expired token."),
     "invalid_match_token": (401, "Unauthorized", "Invalid or expired match link."),
+    # 400 — bad request
+    "invalid_webhook_signature": (400, "Bad Request", "Invalid webhook signature."),
     # 402 — subscription gate (ADR-016)
     "subscription_required": (402, "Payment Required", "An active subscription is required."),
     # 403 — authorization
@@ -79,6 +81,8 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     # 500 — server/config
     "internal_error": (500, "Internal Server Error", "An unexpected error occurred."),
     "no_active_city": (500, "Internal Server Error", "No active city is configured."),
+    # 502 — upstream provider
+    "payment_provider_error": (502, "Bad Gateway", "The payment provider rejected the request."),
 }
 
 

@@ -13,11 +13,12 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.payment import EventOrder, EventTicket
-from app.providers.payments import CheckoutSession, get_payment_provider
+from app.providers.payments import CheckoutIntent, CheckoutSession, get_payment_provider
 from app.services.capacity import is_sold_out
 from app.services.pricing import compute_ticket_amount
 from app.services.promo import record_redemption, validate_promo
@@ -60,19 +61,38 @@ def create_ticket_order(
     if promo_code:
         promo = validate_promo(db, promo_code, "event_payment", event_id=event.id)
 
-    amount = compute_ticket_amount(event, is_subscriber=is_subscriber, promo=promo)
+    # The member discount is NewHere-specific (goes into the Stripe line item), but the promo is
+    # applied by Stripe via its mirrored coupon (ADR-025). So the line item carries the
+    # member-discounted base (no promo) and we record the final amount the buyer pays on the order.
+    base_amount = compute_ticket_amount(event, is_subscriber=is_subscriber, promo=None)
+    final_amount = compute_ticket_amount(event, is_subscriber=is_subscriber, promo=promo)
+    currency = event.currency or "eur"
     order = EventOrder(
         user_id=user_id,
         email=email,
         occurrence_id=occurrence_id,
         status="pending",
-        amount_cents=amount,
-        currency=event.currency or "eur",
+        amount_cents=final_amount,
+        currency=currency,
     )
     db.add(order)
     db.flush()
 
-    session = get_payment_provider().create_checkout_session(reference=str(order.id), mode="ticket")
+    settings = get_settings()
+    session = get_payment_provider().create_checkout_session(
+        CheckoutIntent(
+            mode="payment",
+            reference=str(order.id),
+            success_url=f"{settings.app_url}/app?checkout=success",
+            cancel_url=f"{settings.app_url}/app?checkout=cancelled",
+            amount_cents=base_amount,
+            currency=currency,
+            product_name=event.title,
+            customer_email=email,
+            stripe_coupon_id=promo.stripe_coupon_id if promo else None,
+            tax_rate_id=settings.stripe_tax_rate_id or None,
+        )
+    )
     order.stripe_checkout_session_id = session.session_id
 
     if promo is not None:
@@ -95,7 +115,7 @@ def create_ticket_order(
             "extra_fields": {
                 "order_id": str(order.id),
                 "occurrence_id": str(occurrence_id),
-                "amount_cents": amount,
+                "amount_cents": final_amount,
                 "user_id": str(user_id) if user_id else None,
             }
         },

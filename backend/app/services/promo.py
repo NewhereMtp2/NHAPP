@@ -9,8 +9,19 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.deps import CurrentUser
+from app.core.authz import assert_same_city
 from app.core.errors import problem
+from app.core.logging import get_logger
+from app.core.tenancy import resolve_current_city
 from app.models.promo import PromoCode, PromoCodeRedemption
+from app.providers.payments import get_payment_provider
+from app.schemas.promo import PromoCreate
+
+logger = get_logger("app.promo")
+
+PROMO_KINDS = ("account_signup", "event_payment")
+DISCOUNT_TYPES = ("percent", "amount")
 
 
 def validate_promo(
@@ -33,6 +44,71 @@ def validate_promo(
         raise problem("promo_exhausted")
     if kind == "event_payment" and promo.event_id is not None and promo.event_id != event_id:
         raise problem("promo_invalid", "Promo not valid for this event.")
+    return promo
+
+
+def create_promo(db: Session, current_user: CurrentUser, data: PromoCreate) -> PromoCode:
+    """Create a NewHere promo and mirror it as a Stripe coupon (ADR-025).
+
+    The coupon is created first; only then is the promo activated — a failed mirror leaves the
+    promo `disabled` and raises, so an un-mirrored promo is never usable.
+    """
+    if data.kind not in PROMO_KINDS:
+        raise problem("validation_error", "Unknown promo kind.")
+    if data.discount_type not in DISCOUNT_TYPES:
+        raise problem("validation_error", "discount_type must be percent|amount.")
+    if data.discount_type == "amount" and not data.currency:
+        raise problem("validation_error", "currency is required for an amount discount.")
+    if db.execute(select(PromoCode).where(PromoCode.code == data.code)).scalar_one_or_none():
+        raise problem("validation_error", "A promo with this code already exists.")
+
+    city_id = data.city_id or resolve_current_city(db).id
+    assert_same_city(current_user, city_id)
+
+    promo = PromoCode(
+        code=data.code,
+        kind=data.kind,
+        city_id=city_id,
+        discount_type=data.discount_type,
+        discount_value=data.discount_value,
+        currency=data.currency,
+        event_id=data.event_id,
+        max_uses=data.max_uses,
+        valid_from=data.valid_from,
+        valid_until=data.valid_until,
+        status="disabled",
+        created_by=current_user.id,
+    )
+    db.add(promo)
+    db.flush()
+
+    # Mirror to Stripe BEFORE activating (ADR-025): a failed mirror blocks activation.
+    coupon_id = get_payment_provider().create_coupon(
+        name=promo.code,
+        percent_off=promo.discount_value if promo.discount_type == "percent" else None,
+        amount_off_cents=promo.discount_value if promo.discount_type == "amount" else None,
+        currency=promo.currency,
+        max_redemptions=promo.max_uses,
+    )
+    promo.stripe_coupon_id = coupon_id
+    promo.status = "active"
+    db.flush()
+    logger.info(
+        "promo_created",
+        extra={"extra_fields": {"code": promo.code, "kind": promo.kind, "coupon": coupon_id}},
+    )
+    return promo
+
+
+def disable_promo(db: Session, current_user: CurrentUser, promo_id: uuid.UUID) -> PromoCode:
+    promo = db.get(PromoCode, promo_id)
+    if promo is None:
+        raise problem("promo_invalid", "Promo not found.")
+    assert_same_city(current_user, promo.city_id)
+    if promo.stripe_coupon_id:
+        get_payment_provider().delete_coupon(promo.stripe_coupon_id)
+    promo.status = "disabled"
+    db.flush()
     return promo
 
 

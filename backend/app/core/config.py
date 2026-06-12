@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     auth_mode: str = ""  # "" | "stub" | "real"
     storage_mode: str = ""  # "" | "stub" | "real"
     ml_mode: str = ""  # "" | "stub" | "real" — embeddings/rerank/LLM only (ADR-052)
+    payment_mode: str = ""  # "" | "stub" | "real" — Stripe checkout/webhook/coupons (ADR-008)
     # Browser origins allowed to call the API (SPA dev server). Comma-separated.
     cors_origins: str = "http://localhost:5273,http://localhost:5173"
     database_url: str = "postgresql+psycopg://newhere:newhere@localhost:5432/newhere"
@@ -112,8 +113,12 @@ class Settings(BaseSettings):
 
     # Real-mode placeholders (unused while integrations_mode == "stub").
     stripe_secret_key: str = ""
-    stripe_price_monthly: str = ""
-    stripe_price_semiannual: str = ""
+    stripe_price_monthly: str = ""  # static Stripe Price id (monthly plan)
+    stripe_price_semiannual: str = ""  # static Stripe Price id (6-month plan)
+    stripe_webhook_secret: str = ""  # signs /webhooks/stripe payloads
+    # Manual VAT TaxRate id (inclusive/TTC, ADR-058) attached to checkout line items. A reduced
+    # rate (e.g. cultural events 5.5%) can be added later as a per-product selection.
+    stripe_tax_rate_id: str = ""
     brevo_api_key: str = ""
 
     @property
@@ -132,6 +137,11 @@ class Settings(BaseSettings):
     def ml_is_real(self) -> bool:
         # ML only — lets dev run real BGE/Mistral while payments/notifs stay stub.
         return (self.ml_mode or self.integrations_mode) == "real"
+
+    @property
+    def payment_is_real(self) -> bool:
+        # Payments only — real Stripe checkout/webhook/coupons (ADR-008/058).
+        return (self.payment_mode or self.integrations_mode) == "real"
 
     @property
     def cors_origins_list(self) -> list[str]:

@@ -10,6 +10,7 @@ from app.api.routes import (
     admin_moderation,
     admin_offers,
     admin_partners,
+    admin_promos,
     admin_scraped,
     auth,
     billing,
@@ -47,6 +48,7 @@ api_router.include_router(admin_scraped.router)
 api_router.include_router(admin_backoffice.router)
 api_router.include_router(admin_partners.router)
 api_router.include_router(admin_offers.router)
+api_router.include_router(admin_promos.router)
 api_router.include_router(admin_moderation.router)
 api_router.include_router(partner.router)
 api_router.include_router(invitations.router)
