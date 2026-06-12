@@ -8,6 +8,9 @@ import json
 from typing import Protocol
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
+
+logger = get_logger("app.llm")
 
 
 class LLMProvider(Protocol):
@@ -84,6 +87,19 @@ class MistralProvider:
 
 
 def get_llm_provider() -> LLMProvider:
-    if get_settings().ml_is_real:
+    s = get_settings()
+    if not s.ml_is_real:
+        return StubLLMProvider()
+    if s.mistral_api_key:
         return MistralProvider()
-    return StubLLMProvider()
+    # ML_MODE=real but no Mistral key. In local dev this is common — ML_MODE=real is often set just
+    # for the self-hosted TEI embeddings/rerank (which need no key) — so degrade the LLM to the stub
+    # instead of sending an empty `Authorization: Bearer` (httpx rejects it, 500-ing event create).
+    # Anywhere else, a missing key is a real misconfiguration: fail loudly rather than silently
+    # writing stub `[xx] ...` text into production content.
+    if s.environment == "local":
+        logger.warning("llm_real_without_mistral_key_using_stub")
+        return StubLLMProvider()
+    raise RuntimeError(
+        "ML_MODE=real requires MISTRAL_API_KEY; set the key or use ML_MODE=stub for the LLM."
+    )

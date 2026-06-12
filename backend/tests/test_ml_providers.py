@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.providers.embeddings import (
     BGE_DIM,
     EMBEDDING_DIM,
@@ -43,10 +45,43 @@ def test_real_mode_selects_real_classes(monkeypatch):
     import app.core.config as config
 
     monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key")  # real LLM requires a key (else stub)
     config.get_settings.cache_clear()
     try:
         assert isinstance(get_embedding_provider(), BGEEmbeddingProvider)
         assert isinstance(get_reranker_provider(), BGEReranker)
         assert isinstance(get_llm_provider(), MistralProvider)
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_real_ml_without_mistral_key_falls_back_to_stub_llm_in_local(monkeypatch):
+    # Local dev: ML_MODE=real for TEI embeddings/rerank (no key) but no Mistral key → the LLM
+    # degrades to the stub rather than sending an empty `Authorization: Bearer` (would 500).
+    import app.core.config as config
+
+    monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("MISTRAL_API_KEY", "")
+    monkeypatch.setenv("ENVIRONMENT", "local")
+    config.get_settings.cache_clear()
+    try:
+        assert isinstance(get_embedding_provider(), BGEEmbeddingProvider)  # real (no key needed)
+        assert isinstance(get_llm_provider(), StubLLMProvider)  # degraded
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_real_ml_without_mistral_key_raises_outside_local(monkeypatch):
+    # Production/staging: a missing key with ML_MODE=real is a misconfiguration — fail loudly
+    # rather than silently writing stub translations into real content.
+    import app.core.config as config
+
+    monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("MISTRAL_API_KEY", "")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    config.get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="MISTRAL_API_KEY"):
+            get_llm_provider()
     finally:
         config.get_settings.cache_clear()
