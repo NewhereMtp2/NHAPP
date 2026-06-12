@@ -18,6 +18,7 @@ import {
   useDeleteAccount,
   useEvents,
   useExportAccount,
+  useBuyTicket,
   useMatches,
   useMe,
   useMyRegistrations,
@@ -57,6 +58,7 @@ function Dashboard() {
   const subscribe = useSubscribe();
   const updateProfile = useUpdateProfile();
   const register = useRegisterToEvent();
+  const buyTicket = useBuyTicket();
   const redeem = useRedeemOffer();
   const cancelReg = useCancelRegistration();
   const exportAccount = useExportAccount();
@@ -65,6 +67,7 @@ function Dashboard() {
     subscribe.isPending ||
     updateProfile.isPending ||
     register.isPending ||
+    buyTicket.isPending ||
     redeem.isPending ||
     cancelReg.isPending ||
     exportAccount.isPending ||
@@ -85,6 +88,7 @@ function Dashboard() {
     subscribe.error ??
     updateProfile.error ??
     register.error ??
+    buyTicket.error ??
     redeem.error ??
     cancelReg.error ??
     exportAccount.error ??
@@ -92,9 +96,9 @@ function Dashboard() {
     null;
   const error = firstError ? errorMessage(firstError) : null;
 
-  function doSubscribe() {
+  function doSubscribe(plan: "monthly" | "semiannual") {
     setMsg(null);
-    subscribe.mutate("monthly", {
+    subscribe.mutate(plan, {
       onSuccess: () => setMsg("Abonnement activé (test)."),
     });
   }
@@ -102,6 +106,12 @@ function Dashboard() {
     setMsg(null);
     register.mutate(ev.slug, {
       onSuccess: () => setMsg(`Inscription confirmée : ${ev.title}.`),
+    });
+  }
+  function doBuyTicket(ev: EventSummary) {
+    setMsg(null);
+    buyTicket.mutate(ev.slug, {
+      onSuccess: () => setMsg(`Billet acheté (test) : ${ev.title}.`),
     });
   }
   function doRedeem(id: string, title: string) {
@@ -189,9 +199,18 @@ function Dashboard() {
             L'app est réservée aux abonnés. Active un abonnement de test pour
             débloquer.
           </p>
-          <Button onClick={doSubscribe} disabled={busy}>
-            S'abonner (test)
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => doSubscribe("monthly")} disabled={busy}>
+              Mensuel (test)
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => doSubscribe("semiannual")}
+              disabled={busy}
+            >
+              6 mois (test)
+            </Button>
+          </div>
         </section>
       ) : (
         <>
@@ -278,6 +297,7 @@ function Dashboard() {
                 registered={registeredEventIds.has(e.id)}
                 busy={busy}
                 onRegister={doRegister}
+                onBuy={doBuyTicket}
               />
             ))}
           </section>

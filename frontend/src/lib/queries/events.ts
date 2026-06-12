@@ -72,6 +72,31 @@ export function useRegisterToEvent() {
   });
 }
 
+// Buy a paid-event ticket. Resolves the next occurrence from the slug, creates a checkout order,
+// then completes it (stub flow via /dev/stripe/complete). In real Stripe mode the order would be
+// paid via the hosted Checkout redirect instead (ADR-008/058).
+export function useBuyTicket() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (slug: string) => {
+      const detail = await apiFetch<{ occurrences: { id: string }[] }>(
+        `/events/${slug}`,
+      );
+      const occ = detail.occurrences[0];
+      if (!occ) throw new Error("Aucune date disponible");
+      const order = await apiFetch<{ order_id: string }>(
+        `/occurrences/${occ.id}/checkout`,
+        { method: "POST", body: JSON.stringify({}) },
+      );
+      await apiFetch("/dev/stripe/complete", {
+        method: "POST",
+        body: JSON.stringify({ kind: "order", id: order.order_id }),
+      });
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+  });
+}
+
 export function useCreateEvent() {
   const qc = useQueryClient();
   return useMutation({

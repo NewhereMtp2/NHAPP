@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { usePublicRegister } from "@/lib/queries";
+import { usePublicCheckout, usePublicRegister } from "@/lib/queries";
 import type { Route } from "./+types/public-event";
 
 // Minimal embeddable widget (ADR-017): unauthenticated public event detail + anonymous
@@ -36,13 +36,15 @@ export default function PublicEventWidget({
   const event = loaderData;
   const [selected, setSelected] = useState<string | null>(null);
   const registerMut = usePublicRegister();
-  const done = registerMut.isSuccess;
-  const error = registerMut.error ? errorMessage(registerMut.error) : null;
+  const checkoutMut = usePublicCheckout();
+  const action = event.is_free ? registerMut : checkoutMut;
+  const done = action.isSuccess;
+  const error = action.error ? errorMessage(action.error) : null;
 
-  function register(form: HTMLFormElement) {
+  function submit(form: HTMLFormElement) {
     if (!selected) return;
     const data = new FormData(form);
-    registerMut.mutate({
+    action.mutate({
       occurrenceId: selected,
       name: String(data.get("name")),
       email: String(data.get("email")),
@@ -86,7 +88,7 @@ export default function PublicEventWidget({
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            register(e.currentTarget);
+            submit(e.currentTarget);
           }}
         >
           <input
@@ -106,15 +108,15 @@ export default function PublicEventWidget({
             <input type="checkbox" name="match_opt_in" /> Apparaître dans la
             liste de rencontres
           </label>
-          <Button type="submit" disabled={registerMut.isPending}>
-            S'inscrire
+          <Button type="submit" disabled={action.isPending}>
+            {event.is_free ? "S'inscrire" : "Acheter (test)"}
           </Button>
         </form>
       )}
 
       {done && (
         <p className="text-sm font-medium text-primary">
-          Inscription confirmée !
+          {event.is_free ? "Inscription confirmée !" : "Billet réservé !"}
         </p>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}

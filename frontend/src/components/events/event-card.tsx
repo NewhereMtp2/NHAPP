@@ -8,11 +8,13 @@ export function EventCard({
   registered,
   busy,
   onRegister,
+  onBuy,
 }: {
   event: EventSummary;
   registered: boolean;
   busy: boolean;
   onRegister: (event: EventSummary) => void;
+  onBuy: (event: EventSummary) => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border p-2">
@@ -49,9 +51,13 @@ export function EventCard({
         <Button size="sm" variant="secondary" disabled>
           Inscrit ✓
         </Button>
-      ) : (
+      ) : event.is_free ? (
         <Button size="sm" disabled={busy} onClick={() => onRegister(event)}>
           S'inscrire
+        </Button>
+      ) : (
+        <Button size="sm" disabled={busy} onClick={() => onBuy(event)}>
+          Acheter (test)
         </Button>
       )}
     </div>
