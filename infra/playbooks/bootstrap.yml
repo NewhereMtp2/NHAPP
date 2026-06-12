@@ -1,0 +1,33 @@
+---
+# Provision a bare Ubuntu host: Docker engine + compose plugin + prerequisites (ADR-011).
+# Idempotent — safe to re-run. Works the same on a Multipass VM or a real VPS.
+- name: Bootstrap host (Docker + prerequisites)
+  hosts: newhere
+  become: true
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, rsync]
+        state: present
+
+    - name: Install Docker (official convenience script)
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Ensure Docker is running and enabled at boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add the deploy user to the docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user | default('ubuntu') }}"
+        groups: docker
+        append: true

@@ -1217,3 +1217,35 @@ Consequences:
   table/migration. `admin_audit_logs` (ADR-031) finally has a read surface.
 - Admin **actions** (suspend a member, real Stripe refunds), time-series/graphs and CSV export are
   explicitly post-MVP — this is an observability amorce.
+
+## ADR-056: Deployment v1 — containerize the app + Ansible to a single host; Multipass for local test
+
+Decision (realizes ADR-010/011): the app is now **containerized** and deployed by **Ansible** to a
+single Docker host.
+- **`backend/Dockerfile`** (python:3.12-slim + uv; runs `alembic upgrade head` then uvicorn on boot —
+  idempotent, single-instance MVP). **`infra/compose.prod.yml`** runs the stack (postgres + qdrant +
+  backend) with config from an env file.
+- **Build-on-host, no registry** at MVP: Ansible rsyncs the source to the host and `docker compose up
+  -d --build` builds there. A registry (push/pull) is the natural next step once images stabilize.
+- **Stub-first**: the first deploy runs `INTEGRATIONS_MODE=stub` so it validates the *pipeline*
+  (provisioning → migration → boot → health) **before** the real integrations (Stripe/Brevo/Twilio)
+  and the frontend/Traefik/TLS layer. De-risks: no external credentials needed to prove the deploy.
+- **Local validation via Multipass**: an Ubuntu VM (`multipass launch`) is the throwaway target to make
+  the playbooks idempotent before pointing them at a real EU VPS. KVM-backed, free, no cloud account.
+- **Playbooks**: `infra/playbooks/{bootstrap,deploy}.yml`, `infra/inventory/`, `infra/ansible.cfg`.
+  Secrets via `--extra-vars` (lab) → Ansible Vault (staging/prod, ADR-033); the prod env file is
+  rendered on the host, never committed.
+
+Rationale: the app was host-run in dev (uvicorn/pnpm), so containerizing was the real prerequisite —
+no Dockerfiles existed. Ansible + compose matches the self-hosted/no-managed-cloud stance (ADR-039)
+and keeps one repeatable path local→staging→prod. Packer/immutable images and Kamal/Coolify were
+considered and deferred (premature for one VPS; would change ADR-011).
+
+Consequences / still TODO:
+- **Frontend container** (nginx + built SPA) + **Traefik host-routing** (api/auth subdomains via
+  sslip.io locally, real domain + Let's Encrypt in prod) + **GoTrue/MinIO prod config** + CORS — the
+  next deploy increment (the API routes share prefixes like `/admin`,`/partner`,`/match` with SPA
+  routes, so a same-origin path split is out; subdomains are required).
+- **Backups (M10)**: `backup.yml`/`restore.yml` (pg_dump + Qdrant snapshot + MinIO mirror + restore
+  drill) come once the host is stable.
+- A container registry, zero-downtime rollout, and monitoring (M9) are later.

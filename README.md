@@ -138,6 +138,33 @@ FastAPI (ADR-004). À brancher au déploiement (cron système ou **systemd timer
   (recrée les dates futures manquantes jusqu'à `OCCURRENCE_HORIZON_DAYS`, idempotent).
 - Envoi des notifications en attente : `/internal/notifications/send-pending`. Embeddings reco : `/internal/embeddings/run`.
 
+## Déploiement — test sur VM locale (ADR-056)
+Le back est conteneurisé (`backend/Dockerfile`) et déployé par **Ansible** sur un hôte Docker.
+La stack `infra/compose.prod.yml` tourne en **mode stub** (valide le pipeline avant le réel).
+Test bout-en-bout sur une **VM Multipass** locale (KVM, gratuit) :
+```bash
+# 1. Outils : multipass (sudo) + ansible (déjà via pip)
+sudo snap install multipass
+
+# 2. Créer la VM + lui donner accès SSH (clé dédiée)
+multipass launch 22.04 --name newhere --cpus 2 --memory 4G --disk 20G
+multipass info newhere | grep IPv4            # → mettre l'IP dans infra/inventory/local.ini
+ssh-keygen -t ed25519 -f ~/.ssh/id_newhere_vm -N ""
+multipass exec newhere -- bash -c "mkdir -p ~/.ssh; echo '$(cat ~/.ssh/id_newhere_vm.pub)' >> ~/.ssh/authorized_keys"
+
+# 3. Provisionner + déployer
+cd infra
+ansible-playbook playbooks/bootstrap.yml      # installe Docker sur la VM (idempotent)
+ansible-playbook playbooks/deploy.yml \        # rsync + build + alembic + up + healthcheck
+  --extra-vars "jwt_secret=$(openssl rand -hex 16) internal_api_key=$(openssl rand -hex 16)"
+
+# 4. Vérifier
+curl http://<IP-VM>:8000/health               # {"status":"ok"}
+```
+Secrets : `--extra-vars` en lab → **Ansible Vault** en staging/prod (ADR-033) ; le `.env` est rendu
+sur l'hôte, jamais committé. **À venir** (ADR-056) : front (nginx) + **Traefik**/TLS + GoTrue/MinIO
+prod + **backups** (`backup.yml`/`restore.yml`). Un vrai VPS EU = même playbook, autre inventory.
+
 ## Aller plus loin
 - `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).
 - `CLAUDE.md` + `project-brain/project-brain/` — invariants, ADRs, data model, contrats d'API.
