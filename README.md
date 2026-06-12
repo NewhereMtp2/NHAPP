@@ -139,6 +139,9 @@ FastAPI (ADR-004). À brancher au déploiement (cron système ou **systemd timer
 - Envoi des notifications en attente : `/internal/notifications/send-pending`. Embeddings reco : `/internal/embeddings/run`.
 
 ## Déploiement — test sur VM locale (ADR-056)
+> **Doc complète** : [`infra/DEPLOY.md`](infra/DEPLOY.md) — architecture, cycle de vie des secrets,
+> et **checklist de mise en prod** (sécurité). Résumé ci-dessous.
+
 Le back est conteneurisé (`backend/Dockerfile`) et déployé par **Ansible** sur un hôte Docker.
 La stack `infra/compose.prod.yml` tourne en **mode stub** (valide le pipeline avant le réel).
 Test bout-en-bout sur une **VM Multipass** locale (KVM, gratuit) :
