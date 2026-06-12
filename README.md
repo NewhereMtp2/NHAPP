@@ -170,8 +170,11 @@ auth validé (signup GoTrue → `/auth/sync` → `/me`). Traefik utilise le **fi
 docker-provider, incompatible avec Docker récent) — routes dans `infra/traefik-dynamic.yml`.
 Secrets : `--extra-vars` en lab → **Ansible Vault** en staging/prod (ADR-033). **TLS** : off en local
 (sslip.io) ; en prod = entrypoint `:443` + certresolver ACME Traefik sur un vrai domaine.
-**À venir** : backups (`backup.yml`/`restore.yml`), make-real (SMTP/Stripe/Twilio), registry. Vrai VPS
-EU = même playbook, autre inventory.
+**Backups (M10)** : `ansible-playbook playbooks/backup.yml` (dump Postgres + tar MinIO dans
+`/opt/newhere/backups`, rétention 7j ; Qdrant rebuildable donc skippé) ; `playbooks/restore.yml` =
+**drill non destructif** (restaure le dernier dump dans une DB scratch + vérifie). À planifier en
+**cron/systemd timer** quotidien (+ copie off-site rclone/S3 pour le vrai DR).
+**À venir** : make-real (SMTP/Stripe/Twilio), TLS prod, registry. Vrai VPS EU = même playbook, autre inventory.
 
 ## Aller plus loin
 - `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).

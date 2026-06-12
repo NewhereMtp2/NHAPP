@@ -1,0 +1,52 @@
+---
+# Restore drill (M10): restore the latest Postgres dump into a **scratch** database and verify it —
+# non-destructive, never touches the live DB. Run on staging regularly to prove backups are good
+# (ADR-056). A real recovery would restore into `newhere` after stopping the app.
+- name: Restore drill (Postgres → scratch DB, non-destructive)
+  hosts: newhere
+  become: true
+  vars:
+    compose_project: newhere-prod
+    backup_dir: /opt/newhere/backups
+    scratch_db: newhere_restore_test
+  tasks:
+    - name: Find the latest dump
+      ansible.builtin.command: bash -c "ls -1t {{ backup_dir }}/db-*.dump | head -1"
+      register: latest
+      changed_when: false
+
+    - name: Recreate the scratch database
+      ansible.builtin.shell: |
+        docker exec {{ compose_project }}-postgres-1 psql -U newhere -d postgres \
+          -c "DROP DATABASE IF EXISTS {{ scratch_db }} WITH (FORCE);"
+        docker exec {{ compose_project }}-postgres-1 psql -U newhere -d postgres \
+          -c "CREATE DATABASE {{ scratch_db }};"
+
+    - name: Restore the dump into the scratch DB
+      ansible.builtin.shell: >
+        cat {{ latest.stdout }} |
+        docker exec -i {{ compose_project }}-postgres-1
+        pg_restore -U newhere -d {{ scratch_db }} --no-owner
+      args:
+        executable: /bin/bash
+      register: restore
+      failed_when: false   # pg_restore warns on owners/extensions; we assert on the result instead
+
+    - name: Count restored public tables
+      ansible.builtin.command: >
+        docker exec {{ compose_project }}-postgres-1
+        psql -U newhere -d {{ scratch_db }} -tAc
+        "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';"
+      register: tablecount
+      changed_when: false
+
+    - name: The restore must yield a populated schema
+      ansible.builtin.assert:
+        that: tablecount.stdout | int > 0
+        success_msg: "Restore OK — {{ tablecount.stdout | trim }} public tables in {{ scratch_db }}."
+        fail_msg: "Restore drill FAILED — no tables restored."
+
+    - name: Drop the scratch DB (cleanup)
+      ansible.builtin.command: >
+        docker exec {{ compose_project }}-postgres-1
+        psql -U newhere -d postgres -c "DROP DATABASE IF EXISTS {{ scratch_db }} WITH (FORCE);"

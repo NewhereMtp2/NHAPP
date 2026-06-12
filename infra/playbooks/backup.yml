@@ -1,0 +1,46 @@
+---
+# Daily backup (M10): a logical Postgres dump (the source of truth — public + auth schemas) and a
+# tar of the MinIO object volume (assets aren't rebuildable). Qdrant is skipped on purpose — it is a
+# derived index, rebuildable from Postgres via /internal/embeddings/run (ADR-006).
+# Schedule with a systemd timer / cron calling this playbook daily (see README). Off-site copy
+# (rclone/S3) is the next step for real DR.
+- name: Backup NewHere (Postgres + MinIO)
+  hosts: newhere
+  become: true
+  vars:
+    compose_project: newhere-prod
+    backup_dir: /opt/newhere/backups
+    retention_days: 7
+  tasks:
+    - name: Ensure backup dir exists
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Postgres logical dump (custom format)
+      ansible.builtin.shell: >
+        set -o pipefail;
+        docker exec {{ compose_project }}-postgres-1 pg_dump -U newhere -Fc newhere
+        > {{ backup_dir }}/db-$(date -u +%Y%m%dT%H%M%SZ).dump
+      args:
+        executable: /bin/bash
+
+    - name: MinIO assets snapshot (tar of the object volume)
+      ansible.builtin.shell: >
+        docker run --rm -v {{ compose_project }}_miniodata:/data:ro -v {{ backup_dir }}:/backup alpine
+        tar czf /backup/minio-$(date -u +%Y%m%dT%H%M%SZ).tar.gz -C /data .
+      args:
+        executable: /bin/bash
+
+    - name: Prune backups older than the retention window
+      ansible.builtin.command: find {{ backup_dir }} -type f -mtime +{{ retention_days }} -delete
+      changed_when: false
+
+    - name: List current backups
+      ansible.builtin.command: ls -lh {{ backup_dir }}
+      register: backups
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: backups.stdout_lines
