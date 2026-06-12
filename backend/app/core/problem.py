@@ -7,6 +7,7 @@ Every API error is rendered as `application/problem+json` with a stable machine-
 from __future__ import annotations
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -90,7 +91,9 @@ def register_problem_handlers(app: FastAPI) -> None:
             "validation_error",
             "Validation Error",
             "One or more fields are invalid.",
-            {"errors": exc.errors()},
+            # jsonable_encoder keeps it serializable — a model_validator ValueError lands in
+            # `ctx` as a raw exception, which json.dumps can't handle.
+            {"errors": jsonable_encoder(exc.errors())},
         )
 
     @app.exception_handler(Exception)
