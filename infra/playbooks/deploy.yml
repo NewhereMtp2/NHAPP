@@ -6,12 +6,17 @@
   hosts: newhere
   become: true
   # Defaults are dev-only; override per env via --extra-vars or Ansible Vault (ADR-033).
+  # DOMAIN auto-derives from the host IP via sslip.io (api.<ip>.sslip.io → <ip>); pass
+  # domain=<real-domain> for a real VPS.
   vars:
     app_dir: /opt/newhere
+    domain: "{{ ansible_host }}.sslip.io"
     postgres_password: newhere
     jwt_secret: CHANGE_ME_dev_only
+    gotrue_jwt_secret: CHANGE_ME_dev_only
     internal_api_key: dev-internal-key
-    cors_origins: "*"
+    minio_access_key: minioadmin
+    minio_secret_key: minioadmin
     backend_port: 8000
   tasks:
     - name: Ensure app dir exists (owned by the deploy user)
@@ -36,6 +41,7 @@
           - "--exclude=.env"
       loop:
         - "{{ playbook_dir }}/../../backend"
+        - "{{ playbook_dir }}/../../frontend"
         - "{{ playbook_dir }}/../../infra"
       become: false
 
@@ -44,6 +50,12 @@
         src: prod.env.j2
         dest: "{{ app_dir }}/infra/.env"
         mode: "0600"
+
+    - name: Render the Traefik routing config
+      ansible.builtin.template:
+        src: traefik-dynamic.yml.j2
+        dest: "{{ app_dir }}/infra/traefik-dynamic.yml"
+        mode: "0644"
 
     - name: Build and (re)start the stack
       ansible.builtin.command:

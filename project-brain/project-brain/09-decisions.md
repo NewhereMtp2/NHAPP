@@ -1249,3 +1249,22 @@ Consequences / still TODO:
 - **Backups (M10)**: `backup.yml`/`restore.yml` (pg_dump + Qdrant snapshot + MinIO mirror + restore
   drill) come once the host is stable.
 - A container registry, zero-downtime rollout, and monitoring (M9) are later.
+
+### ADR-056 update — full stack on the host (front + Traefik + real auth/storage)
+
+The deploy is now the **full app**, validated end-to-end on the Multipass VM (browser-usable):
+- **`frontend/Dockerfile`** (node 20 + pnpm 9 → `react-router build` static → nginx). VITE_* baked at
+  build per env (api/auth base URLs as build args).
+- **Traefik** routes by Host to subdomains: `${DOMAIN}` → frontend, `api.` → backend, `auth.` → GoTrue,
+  `s3.` → MinIO, `mail.` → Mailpit. Locally `DOMAIN=<vm-ip>.sslip.io` over HTTP.
+- **Real auth (GoTrue) + storage (MinIO)** alongside stub payments/notifications/ML (per-domain modes,
+  ADR-039). Verified: GoTrue signup → real JWT → `/auth/sync` provisions `public.users` → `/me` OK.
+- **Traefik uses the file provider, not the docker provider**: recent Docker Engine (min API ≥ 1.40)
+  rejects Traefik's docker client (it negotiates down to 1.24 and is refused). The file provider
+  (`infra/traefik-dynamic.yml`, rendered by Ansible) targets services by compose DNS name — no socket
+  mount needed (also more secure). This was the one real snag; documented so prod doesn't re-hit it.
+- **TLS** stays off locally (sslip.io + private IP can't get Let's Encrypt). Prod toggle: add a
+  `websecure` :443 entrypoint + an ACME certresolver in the Traefik command and `tls.certResolver` on
+  the routers, with a real public domain. Not wired here (unverifiable locally).
+
+Still TODO: backups (M10), real SMTP/Stripe/Twilio (make-real), a registry + zero-downtime, monitoring.

@@ -1,10 +1,29 @@
-# NewHere production-ish stack (ADR-011). Single VPS, all containers. This v1 runs the
-# backend in **stub mode** (no external calls) so a deploy validates the pipeline before the
-# real integrations (Stripe/Brevo/Twilio) and the frontend/Traefik layer land.
-# Bring up on the host: docker compose -f infra/compose.prod.yml up -d --build
+# NewHere full prod-ish stack (ADR-056). Single host, all containers, fronted by Traefik with
+# Host-based routing (the API shares path prefixes like /admin,/partner,/match with the SPA, so a
+# same-origin split is impossible → subdomains). Auth (GoTrue) + storage (MinIO) run real; payments/
+# notifications/ML stay stub. TLS is off here (local sslip.io over HTTP); flip on Let's Encrypt for a
+# real domain. Env (DOMAIN + secrets) comes from infra/.env (rendered by Ansible, never committed).
+#
+# Traefik uses the **file provider** (not the docker provider): routes are in traefik-dynamic.yml
+# (rendered by Ansible) and target services by their compose DNS name. This avoids the docker-socket
+# API-version incompatibility with recent Docker Engine — and needs no socket mount (more secure).
+#
+#   docker compose --env-file .env -f compose.prod.yml up -d --build
 name: newhere-prod
 
 services:
+  traefik:
+    image: traefik:v3.1
+    command:
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+    ports:
+      - "80:80"
+    volumes:
+      - ./traefik-dynamic.yml:/etc/traefik/dynamic.yml:ro
+    restart: unless-stopped
+
   postgres:
     image: postgres:16
     environment:
@@ -13,7 +32,7 @@ services:
       POSTGRES_DB: newhere
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro   # pre-creates the `auth` schema for GoTrue
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U newhere -d newhere"]
       interval: 5s
@@ -27,26 +46,100 @@ services:
       - qdrantdata:/qdrant/storage
     restart: unless-stopped
 
-  backend:
-    build:
-      context: ../backend
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
     environment:
-      DATABASE_URL: postgresql+psycopg://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere
-      INTEGRATIONS_MODE: stub
-      NOTIFICATION_TRANSPORT: stub
-      QDRANT_URL: http://qdrant:6333
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
-      CORS_ORIGINS: ${CORS_ORIGINS:-*}
-      LOG_FORMAT: json
-      ENVIRONMENT: staging
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    restart: unless-stopped
+
+  auth:
+    image: supabase/auth:v2.177.0
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://auth.${DOMAIN}
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere?search_path=auth&sslmode=disable
+      GOTRUE_DB_DATABASE_URL: postgres://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere?search_path=auth&sslmode=disable
+      GOTRUE_SITE_URL: http://${DOMAIN}
+      GOTRUE_URI_ALLOW_LIST: http://${DOMAIN},http://${DOMAIN}/*
+      GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_SMTP_HOST: mailpit
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@newhere.local
+      GOTRUE_SMTP_SENDER_NAME: NewHere
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere
+      INTEGRATIONS_MODE: stub          # payments / ML stay stub
+      AUTH_MODE: real                  # GoTrue (ADR-039)
+      STORAGE_MODE: real               # MinIO
+      NOTIFICATION_TRANSPORT: dev_email
+      QDRANT_URL: http://qdrant:6333
+      GOTRUE_URL: http://auth:9999
+      GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
+      CORS_ORIGINS: http://${DOMAIN}
+      APP_URL: http://${DOMAIN}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: http://s3.${DOMAIN}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: newhere
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      LOG_FORMAT: json
+      ENVIRONMENT: staging
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_PORT:-8000}:8000"   # kept for the deploy healthcheck / debugging
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        VITE_API_BASE: http://api.${DOMAIN}
+        VITE_GOTRUE_URL: http://auth.${DOMAIN}
     restart: unless-stopped
 
 volumes:
   pgdata:
   qdrantdata:
+  miniodata:

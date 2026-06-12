@@ -158,12 +158,20 @@ ansible-playbook playbooks/bootstrap.yml      # installe Docker sur la VM (idemp
 ansible-playbook playbooks/deploy.yml \        # rsync + build + alembic + up + healthcheck
   --extra-vars "jwt_secret=$(openssl rand -hex 16) internal_api_key=$(openssl rand -hex 16)"
 
-# 4. Vérifier
-curl http://<IP-VM>:8000/health               # {"status":"ok"}
+# 4. Vérifier (stack complète, routée par Traefik via sslip.io — D=<IP-VM>.sslip.io)
+curl -H "Host: $D"       http://<IP-VM>/        # SPA (200, <title>NewHere</title>)
+curl -H "Host: api.$D"   http://<IP-VM>/health  # backend {"status":"ok"}
+curl -H "Host: auth.$D"  http://<IP-VM>/health  # GoTrue 200
+# (depuis un navigateur : http://<IP-VM>.sslip.io — front, api.* , auth.* résolvent via sslip.io)
 ```
-Secrets : `--extra-vars` en lab → **Ansible Vault** en staging/prod (ADR-033) ; le `.env` est rendu
-sur l'hôte, jamais committé. **À venir** (ADR-056) : front (nginx) + **Traefik**/TLS + GoTrue/MinIO
-prod + **backups** (`backup.yml`/`restore.yml`). Un vrai VPS EU = même playbook, autre inventory.
+Stack déployée : **Traefik** (routage par sous-domaine : `D`→front, `api.`→back, `auth.`→GoTrue,
+`s3.`→MinIO, `mail.`→Mailpit) + **GoTrue/MinIO réels** + back (paiements/notifs/ML en stub). Parcours
+auth validé (signup GoTrue → `/auth/sync` → `/me`). Traefik utilise le **file-provider** (pas le
+docker-provider, incompatible avec Docker récent) — routes dans `infra/traefik-dynamic.yml`.
+Secrets : `--extra-vars` en lab → **Ansible Vault** en staging/prod (ADR-033). **TLS** : off en local
+(sslip.io) ; en prod = entrypoint `:443` + certresolver ACME Traefik sur un vrai domaine.
+**À venir** : backups (`backup.yml`/`restore.yml`), make-real (SMTP/Stripe/Twilio), registry. Vrai VPS
+EU = même playbook, autre inventory.
 
 ## Aller plus loin
 - `EXPLORATION.md` — scénarios pas-à-pas (user, partenaire, admin, check-in, invitations).
