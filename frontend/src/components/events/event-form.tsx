@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import type { AdminCity, Category } from "@/lib/queries";
 
@@ -38,10 +40,16 @@ export function EventForm({
   submitLabel?: string;
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
+  const [error, setError] = useState<string | null>(null);
+
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
     const slugs = data.getAll("cat").map(String);
-    if (slugs.length === 0) return;
+    if (slugs.length === 0) {
+      setError("Sélectionne au moins une catégorie.");
+      return;
+    }
+    setError(null);
     const isFree = data.get("is_free") === "on";
     onSubmit(
       {
@@ -87,6 +95,11 @@ export function EventForm({
         className="w-full rounded-md border p-2"
       />
       <div className="flex flex-wrap gap-2 text-sm">
+        {categories.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Aucune catégorie disponible (lancer le seed ?).
+          </p>
+        )}
         {categories.map((c) => (
           <label
             key={c.slug}
@@ -96,6 +109,7 @@ export function EventForm({
           </label>
         ))}
       </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {cities && (
           <select name="city_id" required className="rounded-md border p-1">
