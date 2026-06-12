@@ -52,6 +52,8 @@ export function useAdminScrapedEvents() {
   });
 }
 
+// Kept for the deferred admin multi-city switcher (ADR-057). Unused at single-city launch:
+// the city is resolved server-side and hidden from the UI.
 export function useAdminCities() {
   return useQuery({
     queryKey: qk.adminCities,

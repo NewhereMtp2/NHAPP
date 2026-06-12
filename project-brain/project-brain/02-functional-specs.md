@@ -49,7 +49,7 @@ Users can define:
 - Preferred categories (from the controlled taxonomy; drives filtering and recommendations)
 - Interests (free-text tags; personalization signal feeding the embedding only, see ADR-019)
 - Spoken languages (languages the user practices; a recommendation signal, distinct from the display language, see ADR-030)
-- Location or city
+- Location or city — at single-city launch the city is **not** user-chosen: it is the active city, auto-assigned and hidden from the UI (ADR-057). Per-domain selection comes with multi-city.
 - Notification preferences
 - Social visibility preferences
 - Optional profile image

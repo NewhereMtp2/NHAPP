@@ -95,7 +95,7 @@ Returns published event detail, its images, its categories (primary flagged) and
 
 ### POST /events
 
-Admin or partner endpoint. Creates the event definition and its occurrences (one for a non-recurring event, or generated from the recurrence preset over the horizon — ADR-031).
+Admin or partner endpoint. Creates the event definition and its occurrences (one for a non-recurring event, or generated from the recurrence preset over the horizon — ADR-031). `city_id` is **optional**: a partner event derives its city from the partner; an admin event defaults to the active city (ADR-057).
 
 ### PATCH /events/{id}
 
@@ -407,7 +407,7 @@ Admin-only dependency health check:
 The sections above remain the canonical spec; these reflect endpoints added/changed in the current build.
 
 ### Auth / dev
-- `POST /auth/sync` — after a GoTrue login, provisions the local `public.users` row (+ profile + notification prefs) and returns `/me` (ADR-039). Idempotent.
+- `POST /auth/sync` — after a GoTrue login, provisions the local `public.users` row (+ profile + notification prefs) **auto-assigned to the active city** (ADR-057) and returns `/me` (ADR-039). Idempotent.
 - `POST /dev/login` — stub-only: issues a local JWT for a seeded user (offline tests/dev).
 - `POST /dev/stripe/complete` — stub-only: simulates the Stripe webhook (activate subscription / issue ticket).
 

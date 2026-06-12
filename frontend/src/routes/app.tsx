@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { EventCard } from "@/components/events/event-card";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { useTranslation } from "@/i18n";
 import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
 import { OfferCard } from "@/components/offers/offer-card";
@@ -38,6 +40,7 @@ export default function AppSurface() {
 
 function Dashboard() {
   const { hasRole, signOut } = useAuth();
+  const { t } = useTranslation();
   const [msg, setMsg] = useState<string | null>(null);
 
   const me = useMe();
@@ -95,19 +98,6 @@ function Dashboard() {
       onSuccess: () => setMsg("Abonnement activé (test)."),
     });
   }
-  function doSetCity() {
-    setMsg(null);
-    updateProfile.mutate(
-      {
-        city_slug: "montpellier",
-        preferred_category_slugs: ["concert", "outdoor", "sport"],
-      },
-      {
-        onSuccess: () =>
-          setMsg("Ville et centres d'intérêt définis (Montpellier)."),
-      },
-    );
-  }
   function doRegister(ev: EventSummary) {
     setMsg(null);
     register.mutate(ev.slug, {
@@ -160,12 +150,15 @@ function Dashboard() {
         <h1 className="text-xl font-bold">NewHere</h1>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground">{me.data?.email}</span>
+          <LanguageSwitcher
+            onChange={(locale) => updateProfile.mutate({ locale })}
+          />
           {hasRole("partner_admin") || hasRole("partner_member") ? (
             <Link
               to="/partner"
               className="text-primary underline-offset-4 hover:underline"
             >
-              Partenaire
+              {t("nav.partner")}
             </Link>
           ) : null}
           {hasRole("admin") || hasRole("super_admin") ? (
@@ -173,11 +166,11 @@ function Dashboard() {
               to="/admin"
               className="text-primary underline-offset-4 hover:underline"
             >
-              Admin
+              {t("nav.admin")}
             </Link>
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => void signOut()}>
-            Se déconnecter
+            {t("nav.signout")}
           </Button>
         </div>
       </header>
@@ -202,12 +195,6 @@ function Dashboard() {
         </section>
       ) : (
         <>
-          {me.data && !me.data.city_id && (
-            <Button variant="outline" onClick={doSetCity} disabled={busy}>
-              Définir ma ville (Montpellier)
-            </Button>
-          )}
-
           <section className="space-y-2">
             <h2 className="font-semibold">Recommandés pour vous</h2>
             {(recos.data ?? []).length === 0 && (

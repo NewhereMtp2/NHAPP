@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict
 
 class PartnerCreate(BaseModel):
     name: str
-    city_id: uuid.UUID
+    # Optional: defaults to the active city server-side (ADR-057).
+    city_id: uuid.UUID | None = None
     organization_name: str | None = None
     description: str | None = None
     website_url: str | None = None

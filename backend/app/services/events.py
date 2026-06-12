@@ -15,6 +15,7 @@ from app.api.deps import CurrentUser
 from app.core.authz import assert_can_set_privileged, assert_same_city
 from app.core.errors import problem
 from app.core.logging import get_logger
+from app.core.tenancy import resolve_current_city
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence, Image
 from app.models.organization import OrganizationMember, Partner
@@ -34,6 +35,7 @@ from app.services.occurrences import (
     new_checkin_code,
 )
 from app.services.publisher import resolve_publisher
+from app.services.translations import regenerate_translations
 
 logger = get_logger("app.events")
 
@@ -112,7 +114,15 @@ def authorize_event_edit(db: Session, current_user: CurrentUser, event: Event) -
 
 
 def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
-    _authorize_event_city(db, current_user, body.city_id, body.partner_id)
+    # City resolution (ADR-013/057): a partner event derives its city from the partner; a
+    # platform-admin event defaults to the active city when omitted. _check_partner also does the
+    # membership authorization (raises forbidden if the user can't act for this partner).
+    partner = _check_partner(db, current_user, body.partner_id)
+    if partner is not None:
+        city_id = partner.city_id
+    else:
+        city_id = body.city_id or resolve_current_city(db).id
+        assert_same_city(current_user, city_id)
     if body.recurrence_type not in RECURRENCE_TYPES:
         raise problem("invalid_recurrence")
     cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
@@ -121,7 +131,7 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         assert_can_set_privileged(current_user)
 
     event = Event(
-        city_id=body.city_id,
+        city_id=city_id,
         partner_id=body.partner_id,
         title=body.title,
         slug=_unique_slug(db, body.title),
@@ -166,6 +176,13 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
             )
         )
     db.flush()
+    regenerate_translations(
+        db,
+        "event",
+        event.id,
+        {"title": event.title, "description": event.description or ""},
+        event.source_locale,
+    )
     logger.info(
         "event_created",
         extra={
@@ -187,6 +204,7 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
         raise problem("event_not_found")
     _authorize_event_city(db, current_user, event.city_id, event.partner_id)
 
+    retranslate: dict[str, str] = {}
     for field in (
         "title",
         "description",
@@ -200,6 +218,8 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
     ):
         value = getattr(body, field)
         if value is not None:
+            if field in ("title", "description") and value != getattr(event, field):
+                retranslate[field] = value or ""
             setattr(event, field, value)
 
     if body.status is not None:
@@ -224,6 +244,9 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
                 )
             )
     db.flush()
+    if retranslate:
+        # Source content changed → invalidate & regenerate the affected translations (ADR-022).
+        regenerate_translations(db, "event", event.id, retranslate, event.source_locale)
     logger.info(
         "event_updated",
         extra={"extra_fields": {"event_id": str(event.id), "status": event.status}},

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import problem
 from app.core.logging import get_logger
+from app.core.tenancy import resolve_current_city
 from app.models.notification import NotificationPreference
 from app.models.user import User, UserProfile
 
@@ -31,6 +32,10 @@ def provision_user(db: Session, claims: dict) -> User:
     email = str(claims.get("email") or "").strip()
     display_name = email.split("@")[0] if email else "Membre"
 
+    # Single-active-city tenancy (ADR-057): every account auto-assigns to the active city; no
+    # city picker. LATER the active city is resolved from the request host (per-domain).
+    city = resolve_current_city(db)
+
     # Idempotent + race-safe insert of the user (column defaults fill id/timestamps).
     db.execute(
         pg_insert(User)
@@ -38,6 +43,7 @@ def provision_user(db: Session, claims: dict) -> User:
             auth_user_id=auth_user_id,
             email=email,
             display_name=display_name,
+            city_id=city.id,
             locale="fr",
             status="active",
         )
@@ -47,6 +53,9 @@ def provision_user(db: Session, claims: dict) -> User:
 
     if email and user.email != email:
         user.email = email
+    # Self-heal accounts provisioned before auto-assignment existed.
+    if user.city_id is None:
+        user.city_id = city.id
 
     # Profile + notification prefs (PK = user_id), same idempotent pattern.
     db.execute(

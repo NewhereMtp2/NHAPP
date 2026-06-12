@@ -9,6 +9,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 
+import { LocaleSync } from "@/components/i18n/locale-sync";
 import { I18nProvider } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { queryClient } from "@/lib/query-client";
@@ -39,6 +40,7 @@ export default function App() {
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <LocaleSync />
           <Outlet />
         </AuthProvider>
       </QueryClientProvider>

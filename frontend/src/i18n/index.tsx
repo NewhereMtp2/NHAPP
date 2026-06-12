@@ -16,8 +16,16 @@ interface I18nState {
 
 const I18nContext = React.createContext<I18nState | null>(null);
 
+const STORAGE_KEY = "newhere.locale";
+
 function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
+}
+
+function readStoredLocale(): Locale | null {
+  if (typeof window === "undefined") return null;
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  return stored && isLocale(stored) ? stored : null;
 }
 
 export function I18nProvider({
@@ -27,7 +35,25 @@ export function I18nProvider({
   children: React.ReactNode;
   initialLocale?: Locale;
 }) {
-  const [locale, setLocale] = React.useState<Locale>(initialLocale);
+  // Guest persistence: a previously chosen locale survives reloads via localStorage; for a
+  // signed-in user, <LocaleSync> later overrides this from users.locale (ADR-022).
+  const [locale, setLocaleState] = React.useState<Locale>(
+    () => readStoredLocale() ?? initialLocale,
+  );
+
+  const setLocale = React.useCallback((next: Locale) => {
+    setLocaleState(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   const value = React.useMemo<I18nState>(
     () => ({
       locale,
@@ -35,7 +61,7 @@ export function I18nProvider({
       t: (key) =>
         translations[locale][key] ?? translations[DEFAULT_LOCALE][key] ?? key,
     }),
-    [locale],
+    [locale, setLocale],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -47,4 +73,4 @@ export function useTranslation(): I18nState {
   return ctx;
 }
 
-export { type Locale, isLocale };
+export { LOCALES, type Locale, isLocale };

@@ -58,6 +58,24 @@ def test_non_recurring_has_one_occurrence(
     assert len(resp.json()["occurrences"]) == 1
 
 
+def test_patch_event_updates_definition(client, db, make_city, make_user, grant_role, auth_headers):
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin@example.com", city_id=city.id)
+    grant_role(admin, "admin", city_id=city.id)
+    event_id = _create_event(client, auth_headers(admin), city.id, title="Old title").json()["id"]
+
+    resp = client.patch(
+        f"/events/{event_id}",
+        headers=auth_headers(admin),
+        json={"title": "New title", "description": "Updated"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["title"] == "New title"
+    assert body["description"] == "Updated"
+
+
 def test_plain_user_cannot_create_event(client, db, make_city, make_user, auth_headers):
     seed_categories(db)
     city = make_city()

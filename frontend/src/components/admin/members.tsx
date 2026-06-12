@@ -22,7 +22,6 @@ export function AdminMembers() {
           <thead className="text-left text-muted-foreground">
             <tr>
               <th className="p-2">Email</th>
-              <th className="p-2">Ville</th>
               <th className="p-2">Abonnement</th>
               <th className="p-2">Inscriptions</th>
               <th className="p-2">Rôles</th>
@@ -32,7 +31,6 @@ export function AdminMembers() {
             {(data ?? []).map((u) => (
               <tr key={u.id} className="border-t">
                 <td className="p-2 font-medium">{u.email}</td>
-                <td className="p-2">{u.city_name ?? "—"}</td>
                 <td className="p-2">
                   {u.plan ? `${u.plan} · ${u.subscription_status}` : "—"}
                 </td>
@@ -44,7 +42,7 @@ export function AdminMembers() {
             ))}
             {(data ?? []).length === 0 && !isLoading && (
               <tr>
-                <td colSpan={5} className="p-2 text-muted-foreground">
+                <td colSpan={4} className="p-2 text-muted-foreground">
                   Aucun membre.
                 </td>
               </tr>

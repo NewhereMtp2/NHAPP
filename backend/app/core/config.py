@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     # Shared secret for internal (machine-to-machine) endpoints, e.g. n8n ingestion.
     internal_api_key: str = "dev-internal-key"
 
+    # Single-active-city tenancy (ADR-013/057). The slug of THE city this deployment serves;
+    # resolved by app/core/tenancy.get_current_city(). Empty → fall back to the only is_active
+    # city (dev/test convenience). LATER: per-domain tenancy resolves the city from the host.
+    active_city_slug: str = ""
+
     # Notification transport (ADR-040). 'stub' = log only (tests); 'dev_email' = send every
     # channel as email via local SMTP (Mailpit); 'real' = Brevo/Twilio (TODO). Emails are
     # always generated via MJML templates. App URL is used in email CTAs.

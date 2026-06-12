@@ -16,6 +16,10 @@ export const translations = {
     "gate.title": "Accès restreint",
     "gate.detail":
       "Connectez-vous avec un compte autorisé pour accéder à cette section.",
+    "language.label": "Langue",
+    "nav.partner": "Partenaire",
+    "nav.admin": "Admin",
+    "nav.signout": "Se déconnecter",
   },
   en: {
     "app.name": "NewHere",
@@ -26,6 +30,10 @@ export const translations = {
     "home.admin": "Admin",
     "gate.title": "Restricted access",
     "gate.detail": "Sign in with an authorized account to access this section.",
+    "language.label": "Language",
+    "nav.partner": "Partner",
+    "nav.admin": "Admin",
+    "nav.signout": "Sign out",
   },
   es: {
     "app.name": "NewHere",
@@ -37,6 +45,10 @@ export const translations = {
     "gate.title": "Acceso restringido",
     "gate.detail":
       "Inicia sesión con una cuenta autorizada para acceder a esta sección.",
+    "language.label": "Idioma",
+    "nav.partner": "Socio",
+    "nav.admin": "Admin",
+    "nav.signout": "Cerrar sesión",
   },
 } as const;
 

@@ -13,9 +13,7 @@ import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import {
-  type AdminCity,
   type Invite,
-  useAdminCities,
   useAdminPartners,
   useAdminReports,
   useAdminScrapedEvents,
@@ -41,7 +39,6 @@ export default function AdminSurface() {
 function AdminPanel() {
   const { signOut } = useAuth();
   const queue = useAdminScrapedEvents();
-  const cities = useAdminCities();
   const partners = useAdminPartners();
   const reports = useAdminReports();
   const review = useReviewScrapedEvent();
@@ -55,7 +52,6 @@ function AdminPanel() {
   const busy = review.isPending || createPartner.isPending || invite.isPending;
   const error =
     (queue.error as unknown) ??
-    (cities.error as unknown) ??
     (partners.error as unknown) ??
     review.error ??
     createPartner.error ??
@@ -67,7 +63,6 @@ function AdminPanel() {
     createPartner.mutate(
       {
         name: data.get("name"),
-        city_id: data.get("city_id"),
         organization_name: data.get("organization_name") || null,
       },
       { onSuccess: () => form.reset() },
@@ -140,7 +135,7 @@ function AdminPanel() {
 
       {tab === "gestion" && (
         <div className="space-y-8">
-          <NewhereContent cities={cities.data ?? []} />
+          <NewhereContent />
 
       {/* Partners */}
       <section className="space-y-3">
@@ -163,18 +158,6 @@ function AdminPanel() {
             placeholder="Organisation (option.)"
             className="rounded-md border p-2 text-sm"
           />
-          <select
-            name="city_id"
-            required
-            className="rounded-md border p-2 text-sm"
-          >
-            <option value="">Ville…</option>
-            {(cities.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
           <Button type="submit" size="sm" disabled={busy}>
             Créer
           </Button>
@@ -316,7 +299,7 @@ function AdminPanel() {
   );
 }
 
-function NewhereContent({ cities }: { cities: AdminCity[] }) {
+function NewhereContent() {
   const categories = useCategories();
   const newhereEvents = useNewhereEvents();
   const newhereOffers = useNewhereOffers();
@@ -347,7 +330,6 @@ function NewhereContent({ cities }: { cities: AdminCity[] }) {
         <h3 className="text-sm font-medium">Créer un événement NewHere</h3>
         <EventForm
           categories={categories.data ?? []}
-          cities={cities}
           withFeatured
           submitting={busy}
           submitLabel="Créer l'événement"
@@ -360,7 +342,6 @@ function NewhereContent({ cities }: { cities: AdminCity[] }) {
       <div className="space-y-3 rounded-md border p-3">
         <h3 className="text-sm font-medium">Créer une offre NewHere</h3>
         <OfferForm
-          cities={cities}
           withFeatured
           submitting={busy}
           onSubmit={(values, reset) =>

@@ -76,8 +76,9 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "promo_invalid": (422, "Unprocessable Entity", "Invalid promo code."),
     "promo_expired": (422, "Unprocessable Entity", "Promo has expired."),
     "promo_exhausted": (422, "Unprocessable Entity", "Promo exhausted."),
-    # 500
+    # 500 — server/config
     "internal_error": (500, "Internal Server Error", "An unexpected error occurred."),
+    "no_active_city": (500, "Internal Server Error", "No active city is configured."),
 }
 
 

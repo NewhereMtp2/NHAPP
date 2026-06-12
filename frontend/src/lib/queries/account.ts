@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { Locale } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 
 import { qk } from "./keys";
@@ -9,11 +10,16 @@ export interface Me {
   email: string;
   display_name: string;
   city_id: string | null;
+  locale: Locale;
   roles: string[];
 }
 
-export function useMe() {
-  return useQuery({ queryKey: qk.me, queryFn: () => apiFetch<Me>("/me") });
+export function useMe(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: qk.me,
+    queryFn: () => apiFetch<Me>("/me"),
+    enabled: options?.enabled ?? true,
+  });
 }
 
 export function useUpdateProfile() {

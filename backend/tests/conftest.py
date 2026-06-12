@@ -13,6 +13,9 @@ import os
 os.environ["NOTIFICATION_TRANSPORT"] = "stub"
 os.environ["STORAGE_MODE"] = "stub"
 os.environ["ML_MODE"] = "stub"  # never call TEI/Mistral from tests
+# Single-active-city tenancy (ADR-057): the seam resolves this slug. make_city() defaults to it,
+# so provisioning/create flows auto-assign deterministically.
+os.environ["ACTIVE_CITY_SLUG"] = "montpellier"
 
 import uuid
 from collections.abc import Iterator
@@ -106,6 +109,11 @@ def client(db: Session, vector_index: VectorIndex) -> Iterator[TestClient]:
 @pytest.fixture
 def make_city(db: Session):
     def _make(slug: str = "montpellier", name: str = "Montpellier") -> City:
+        # Get-or-create by slug: the active-city seam (ADR-057) may have already ensured the
+        # default city, and explicit re-creation must not violate the unique slug.
+        existing = db.execute(select(City).where(City.slug == slug)).scalar_one_or_none()
+        if existing is not None:
+            return existing
         city = City(slug=slug, name=name, country_code="FR", timezone="Europe/Paris")
         db.add(city)
         db.flush()
@@ -218,11 +226,14 @@ def actor(client, auth_headers):
 
 
 @pytest.fixture
-def signup(client):
+def signup(client, make_city):
     """Story entry point: a brand-new identity signs up. Mints a token (the GoTrue seam)
-    and calls POST /auth/sync to provision the local account, returning an Actor."""
+    and calls POST /auth/sync to provision the local account, returning an Actor.
+
+    Ensures the active city exists so provisioning can auto-assign it (ADR-057)."""
 
     def _signup(email: str) -> Actor:
+        make_city()  # ensure the ACTIVE_CITY_SLUG city exists (get-or-create)
         token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), email)
         actor = Actor(client, {"Authorization": f"Bearer {token}"})
         resp = actor.post("/auth/sync")

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser
 from app.core.authz import assert_same_city
 from app.core.logging import get_logger
+from app.core.tenancy import resolve_current_city
 from app.models.event import Event
 from app.models.invitation import PartnerInvitation
 from app.models.organization import Organization, OrganizationMember, Partner
@@ -24,13 +25,15 @@ logger = get_logger("app.partner")
 
 
 def create_partner(db: Session, current_user: CurrentUser, body: PartnerCreate) -> Partner:
-    assert_same_city(current_user, body.city_id)
+    # Defaults to the active city when omitted (ADR-057); explicit city still honored.
+    city_id = body.city_id or resolve_current_city(db).id
+    assert_same_city(current_user, city_id)
     org = Organization(name=body.organization_name or body.name)
     db.add(org)
     db.flush()
     partner = Partner(
         organization_id=org.id,
-        city_id=body.city_id,
+        city_id=city_id,
         name=body.name,
         description=body.description,
         website_url=body.website_url,

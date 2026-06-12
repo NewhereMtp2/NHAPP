@@ -81,7 +81,9 @@ class EventDetail(BaseModel):
 class EventCreate(BaseModel):
     title: str
     description: str | None = None
-    city_id: uuid.UUID
+    # Optional: defaults to the active city server-side (ADR-057); for partner events the city
+    # is derived from the partner.
+    city_id: uuid.UUID | None = None
     partner_id: uuid.UUID | None = None
     category_slugs: list[str] = Field(default_factory=list)
     primary_category_slug: str | None = None

@@ -34,8 +34,10 @@ def test_gotrue_provider_rejects_wrong_audience() -> None:
         provider.verify_token(token)
 
 
-def test_auth_sync_provisions_user(client: TestClient) -> None:
+def test_auth_sync_provisions_user(client: TestClient, make_city) -> None:
     from app.core.config import get_settings
+
+    city = make_city()  # the active city (ADR-057) provisioning auto-assigns to
 
     # A token for an identity that has no public.users row yet (as after a GoTrue signup).
     token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), "new@ex.io")
@@ -47,6 +49,7 @@ def test_auth_sync_provisions_user(client: TestClient) -> None:
     assert body["email"] == "new@ex.io"
     assert body["display_name"] == "new"  # local part of the email
     assert body["roles"] == ["user"]
+    assert body["city_id"] == str(city.id)  # auto-assigned to the active city
 
     # Idempotent + the user is now usable via /me.
     again = client.post("/auth/sync", headers=headers)

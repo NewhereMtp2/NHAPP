@@ -1268,3 +1268,42 @@ The deploy is now the **full app**, validated end-to-end on the Multipass VM (br
   the routers, with a real public domain. Not wired here (unverifiable locally).
 
 Still TODO: backups (M10), real SMTP/Stripe/Twilio (make-real), a registry + zero-downtime, monitoring.
+
+## ADR-057: Single-active-city tenancy seam — config-resolved active city, hidden from UI, auto-assignment
+
+Decision (realizes ADR-013 "city is the tenant" for a single-city launch): the active city is
+resolved **server-side through one seam**, hidden from the UI, and everything auto-assigns to it.
+- **The seam** — `app/core/tenancy.py`: `resolve_current_city(db)` (callable directly, e.g. from
+  provisioning which has a `Session` but no `Request`) and `get_current_city()` (FastAPI dependency
+  for routes). Resolution **today** = config `ACTIVE_CITY_SLUG` (fallback: the only `is_active` city,
+  for dev/test). **Later** = the request host (a future `cities.domain` column) — one domain per city.
+  Swapping to host-based touches only this function; callers are unchanged.
+- **Auto-assignment**: `provision_user` (`/auth/sync`) sets `users.city_id` to the active city (no more
+  NULL, + self-heal of pre-existing NULL rows). `EventCreate.city_id` / `PartnerCreate.city_id` are now
+  **optional** and default to the active city server-side when omitted; a **partner event derives its
+  city from the partner** (removed the `city_mismatch` foot-gun on create). Offer creation unchanged.
+- **UI hidden**: all city selectors removed — event/offer/partner forms keep their optional `cities`
+  prop but it's no longer passed; the "Définir ma ville (Montpellier)" demo button and the admin
+  members city column are gone. `GET /admin/cities` + `useAdminCities` are **kept but unused** (the seam
+  for the deferred admin multi-city switcher).
+- **Retention**: every `city_id` column stays (RLS-ready, ADR-013/021). Future RLS = `city_id =
+  <current> OR …`. No column dropped.
+
+Rationale: the tenant today is derived from `user.city_id`, but the target model is the **domain**.
+This seam is the cheapest path to a clean single-tenant launch that's a no-restructure swap away from
+per-domain multi-tenancy, without exposing a city concept the user never needs at launch.
+
+**Alternative rejected — city in the JWT** (to "skip a DB lookup"): (1) saves nothing for
+`user.city_id`, already loaded with the `User` row every request (`deps.py`); (2) wrong source for the
+*active* city, which must follow the **host** (anonymous/public-iframe requests carry no JWT); (3) would
+couple FastAPI↔GoTrue via `app_metadata`, breaking schema ownership (ADR-039); (4) token staleness /
+invalidation. If the active-city lookup ever shows up in profiling, cache it in-process by host/slug —
+never the token.
+
+Deferred (recorded, not built):
+- **Cross-city / global offers**: an offer visible in **all** present and future cities, created by a
+  special capability (NewHere admin, or a "national" partner role). Agreed representation = an
+  `is_global: bool` flag on offers (`city_id` stays = the origin city → preserves the tenant invariant;
+  listing = `city_id ∈ allowed OR is_global`; future cities inherit automatically). NOT the
+  back-office broadcast (ADR-026), which is notification fan-out, not a visibility scope.
+- **Admin multi-city switching**: a selectable active city for staff once a 2nd city launches.

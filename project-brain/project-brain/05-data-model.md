@@ -16,6 +16,11 @@
 
 A city is the tenant. This table only holds launched cities, not a national gazetteer.
 
+> The **active city** for a request is resolved server-side via `app/core/tenancy.get_current_city()` —
+> config `ACTIVE_CITY_SLUG` today, the request **host** later (a future `cities.domain` column, one
+> domain per city). At launch there is one active city, hidden from the UI; users/partners/content
+> auto-assign to it (ADR-013/057).
+
 - id uuid pk
 - slug text unique            # "montpellier"
 - name text                   # "Montpellier"
@@ -357,6 +362,11 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 
 partner_id is the owning partner, or NULL for a NewHere first-party offer (ADR-048); city_id is the
 tenant scope — denormalized from the partner, or supplied explicitly for a NewHere offer.
+
+> **Deferred — cross-city / global offers (ADR-057):** an offer visible in all present *and future*
+> cities will be expressed by an `is_global boolean` flag (city_id stays = the origin city, so the
+> tenant invariant holds; listing = `city_id ∈ allowed OR is_global`), gated by a special capability
+> (NewHere admin / a "national" partner role). Not built yet.
 
 ### offer_redemptions
 
