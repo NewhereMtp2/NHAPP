@@ -95,7 +95,7 @@ Returns published event detail, its images, its categories (primary flagged) and
 
 ### POST /events
 
-Admin or partner endpoint. Creates the event definition and its occurrences (one for a non-recurring event, or generated from the recurrence preset over the horizon — ADR-031). `city_id` is **optional**: a partner event derives its city from the partner; an admin event defaults to the active city (ADR-057).
+Admin or partner endpoint. Creates the event definition and its occurrences (ADR-031). Dates are given **either** as a single `start_at` (+ optional `recurrence_type` weekly/monthly preset over the horizon) **or** as an explicit `occurrences: [{start_at, end_at?}]` list of arbitrary dates (custom mode → stored non-recurring); exactly one is required. `city_id` is **optional**: a partner event derives its city from the partner; an admin event defaults to the active city (ADR-057).
 
 ### PATCH /events/{id}
 

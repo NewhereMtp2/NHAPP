@@ -5,14 +5,15 @@ import type { AdminCity, Category } from "@/lib/queries";
 
 // Uncontrolled, presentational event-creation form. Owns its fields, parses FormData and calls
 // onSubmit(values, reset); the parent owns the mutation + query invalidation. Reused by the
-// partner dashboard (with recurrence, partner's own city) and the admin NewHere surface (with a
-// city selector, no recurrence).
+// partner dashboard and the admin NewHere surface. Two date modes (ADR-031): a single date with an
+// optional weekly/monthly recurrence, or "custom dates" — an explicit list of arbitrary dates.
 export interface EventFormValues {
   title: string;
   description: string | null;
   category_slugs: string[];
   primary_category_slug: string;
-  start_at: string; // ISO
+  start_at?: string; // ISO — single-date mode (with optional recurrence)
+  occurrences?: { start_at: string }[]; // custom-dates mode: arbitrary dates (ADR-031)
   is_free: boolean;
   price_cents: number | null;
   currency: string | null;
@@ -41,6 +42,8 @@ export function EventForm({
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [customDates, setCustomDates] = useState(false);
+  const [dates, setDates] = useState<string[]>([""]);
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -49,7 +52,21 @@ export function EventForm({
       setError("Sélectionne au moins une catégorie.");
       return;
     }
+
+    let start_at: string | undefined;
+    let occurrences: { start_at: string }[] | undefined;
+    if (customDates) {
+      const picked = dates.map((d) => d.trim()).filter(Boolean);
+      if (picked.length === 0) {
+        setError("Ajoute au moins une date.");
+        return;
+      }
+      occurrences = picked.map((d) => ({ start_at: new Date(d).toISOString() }));
+    } else {
+      start_at = new Date(String(data.get("start_at"))).toISOString();
+    }
     setError(null);
+
     const isFree = data.get("is_free") === "on";
     onSubmit(
       {
@@ -57,7 +74,8 @@ export function EventForm({
         description: String(data.get("description") || "") || null,
         category_slugs: slugs,
         primary_category_slug: slugs[0],
-        start_at: new Date(String(data.get("start_at"))).toISOString(),
+        start_at,
+        occurrences,
         is_free: isFree,
         price_cents: isFree
           ? null
@@ -65,13 +83,19 @@ export function EventForm({
         currency: isFree ? null : "eur",
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
         status: String(data.get("status")),
-        recurrence_type: withRecurrence
-          ? String(data.get("recurrence_type"))
-          : "none",
+        // Custom dates are stored non-recurring; recurrence applies only in single-date mode.
+        recurrence_type:
+          !customDates && withRecurrence
+            ? String(data.get("recurrence_type"))
+            : "none",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
       },
-      () => form.reset(),
+      () => {
+        form.reset();
+        setDates([""]);
+        setCustomDates(false);
+      },
     );
   }
 
@@ -122,25 +146,6 @@ export function EventForm({
           </select>
         )}
         <label className="flex items-center gap-1">
-          Date
-          <input
-            type="datetime-local"
-            name="start_at"
-            required
-            className="rounded-md border p-1"
-          />
-        </label>
-        {withRecurrence && (
-          <label className="flex items-center gap-1">
-            Récurrence
-            <select name="recurrence_type" className="rounded-md border p-1">
-              <option value="none">Aucune</option>
-              <option value="weekly">Hebdo</option>
-              <option value="monthly">Mensuel</option>
-            </select>
-          </label>
-        )}
-        <label className="flex items-center gap-1">
           Capacité
           <input
             type="number"
@@ -150,7 +155,75 @@ export function EventForm({
             className="w-20 rounded-md border p-1"
           />
         </label>
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={customDates}
+            onChange={(e) => setCustomDates(e.target.checked)}
+          />
+          Dates personnalisées
+        </label>
       </div>
+
+      {customDates ? (
+        <div className="space-y-2 text-sm">
+          {dates.map((d, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                type="datetime-local"
+                value={d}
+                onChange={(e) =>
+                  setDates((prev) =>
+                    prev.map((x, j) => (j === i ? e.target.value : x)),
+                  )
+                }
+                className="rounded-md border p-1"
+              />
+              {dates.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="Retirer cette date"
+                  onClick={() =>
+                    setDates((prev) => prev.filter((_, j) => j !== i))
+                  }
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setDates((prev) => [...prev, ""])}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            + ajouter une date
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-1">
+            Date
+            <input
+              type="datetime-local"
+              name="start_at"
+              required
+              className="rounded-md border p-1"
+            />
+          </label>
+          {withRecurrence && (
+            <label className="flex items-center gap-1">
+              Récurrence
+              <select name="recurrence_type" className="rounded-md border p-1">
+                <option value="none">Aucune</option>
+                <option value="weekly">Hebdo</option>
+                <option value="monthly">Mensuel</option>
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-1">
           <input type="checkbox" name="is_free" defaultChecked /> Gratuit

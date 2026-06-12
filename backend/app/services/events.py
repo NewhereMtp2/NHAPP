@@ -123,8 +123,23 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
     else:
         city_id = body.city_id or resolve_current_city(db).id
         assert_same_city(current_user, city_id)
-    if body.recurrence_type not in RECURRENCE_TYPES:
-        raise problem("invalid_recurrence")
+    # Occurrence dates (ADR-031): an explicit list of arbitrary dates (custom, stored as
+    # non-recurring so the horizon job leaves it alone), or a single start + recurrence preset.
+    if body.occurrences:
+        occ_specs = sorted(((o.start_at, o.end_at) for o in body.occurrences), key=lambda p: p[0])
+        recurrence_type, recurrence_until = "none", None
+    else:
+        if body.recurrence_type not in RECURRENCE_TYPES:
+            raise problem("invalid_recurrence")
+        assert body.start_at is not None  # guaranteed by the EventCreate validator
+        occ_specs = [
+            (start, body.end_at)
+            for start in generate_occurrence_starts(
+                body.start_at, body.recurrence_type, body.recurrence_until
+            )
+        ]
+        recurrence_type, recurrence_until = body.recurrence_type, body.recurrence_until
+
     cats = _resolve_categories(db, body.category_slugs, body.primary_category_slug)
     primary_slug = body.primary_category_slug or body.category_slugs[0]
     if body.is_featured:
@@ -145,8 +160,8 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         price_cents=body.price_cents,
         member_discount_pct=body.member_discount_pct,
         currency=body.currency,
-        recurrence_type=body.recurrence_type,
-        recurrence_until=body.recurrence_until,
+        recurrence_type=recurrence_type,
+        recurrence_until=recurrence_until,
         status=body.status,
         is_featured=body.is_featured,
         source_type="manual",
@@ -162,14 +177,12 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
             )
         )
 
-    for start in generate_occurrence_starts(
-        body.start_at, body.recurrence_type, body.recurrence_until
-    ):
+    for start, end in occ_specs:
         db.add(
             EventOccurrence(
                 event_id=event.id,
                 start_at=start,
-                end_at=body.end_at,
+                end_at=end,
                 capacity=body.capacity,
                 checkin_code=new_checkin_code(),
                 status="scheduled",

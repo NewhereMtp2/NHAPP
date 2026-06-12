@@ -330,6 +330,7 @@ function NewhereContent() {
         <h3 className="text-sm font-medium">Créer un événement NewHere</h3>
         <EventForm
           categories={categories.data ?? []}
+          withRecurrence
           withFeatured
           submitting={busy}
           submitLabel="Créer l'événement"

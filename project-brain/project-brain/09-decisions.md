@@ -573,6 +573,23 @@ Consequences:
 - The generation horizon and the extension job cadence are config; presets only (RRULE deferred).
 - Qdrant indexes the event with upcoming-occurrence dates in the payload (see Qdrant event payload), rather than one vector per date.
 
+### ADR-031 amendment — explicit (custom) occurrence dates
+
+The weekly/monthly presets only repeat the *same* weekday/day-of-month, so they can't express
+multi-weekday or irregular schedules (e.g. *Mon + Wed every week + a one-off Friday in two weeks*).
+The occurrence model already supports any set of dates (each occurrence is an independent row), so we
+expose that at creation instead of growing the recurrence engine:
+
+- `POST /events` accepts **either** a single `start_at` (+ optional `recurrence_type` preset) **or**
+  an explicit `occurrences: [{start_at, end_at?}]` list — exactly one is required (schema validator).
+- An explicit list creates one occurrence per date and stores the event as `recurrence_type='none'`,
+  so the rolling-horizon job (which only processes `recurrence_type != 'none'`) never extends or
+  clobbers custom dates. Capacity is shared across the dates (per-date capacity not exposed here).
+- Frontend: the event form has a "Dates personnalisées" toggle — a dynamic add/remove list of
+  datetime inputs — that swaps the single-date + recurrence controls for the explicit list.
+- Still deferred: full RRULE, and add/remove of occurrences on an *existing* event (the model allows
+  it, mirroring cancel-occurrence; not built yet).
+
 ## ADR-032: Frontend styling — Tailwind + shadcn/ui with a centralized, swappable design-token layer
 
 Decision: Style the frontend with Tailwind and use **shadcn/ui** for component primitives. Design tokens (colors, spacing, typography, radii) are centralized in the theme via CSS variables. There is no design system yet; one is expected soon, so the visual layer must be reskinnable with minimal churn.

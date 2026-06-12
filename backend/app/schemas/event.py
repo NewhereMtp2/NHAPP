@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.publisher import PublisherInfo
 
@@ -78,6 +78,13 @@ class EventDetail(BaseModel):
     occurrences: list[OccurrenceResponse]
 
 
+class OccurrenceInput(BaseModel):
+    """One explicit occurrence date for the custom-dates mode (ADR-031)."""
+
+    start_at: datetime
+    end_at: datetime | None = None
+
+
 class EventCreate(BaseModel):
     title: str
     description: str | None = None
@@ -96,13 +103,24 @@ class EventCreate(BaseModel):
     price_cents: int | None = None
     member_discount_pct: int | None = Field(default=None, ge=0, le=100)
     currency: str | None = None
+    # Occurrence dates — two mutually-exclusive modes (ADR-031):
+    #  - a single `start_at` (+ optional weekly/monthly recurrence over the horizon), or
+    #  - an explicit `occurrences` list of arbitrary dates (Mon+Wed+a one-off Friday…); recurrence
+    #    is ignored and the event is stored as non-recurring (the horizon job won't extend it).
     recurrence_type: str = "none"
     recurrence_until: datetime | None = None
-    start_at: datetime
+    start_at: datetime | None = None
     end_at: datetime | None = None
+    occurrences: list[OccurrenceInput] | None = None
     capacity: int | None = None
     status: str = "draft"  # draft | published
     is_featured: bool = False  # privileged (ADR-048): staff-only, guarded in the service
+
+    @model_validator(mode="after")
+    def _require_dates(self) -> EventCreate:
+        if not self.occurrences and self.start_at is None:
+            raise ValueError("Provide either start_at or a non-empty occurrences list.")
+        return self
 
 
 class EventUpdate(BaseModel):
