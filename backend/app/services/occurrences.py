@@ -21,8 +21,8 @@ from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
-from app.models.payment import EventOrder, EventTicket
-from app.models.registration import EventRegistration
+from app.models.participant import EventParticipant
+from app.models.payment import EventOrder
 from app.models.user import User
 from app.services.audit import record_audit
 
@@ -150,41 +150,40 @@ def cancel_occurrence(
 
     occ.status = "cancelled"
 
-    # Refund list: paid tickets for this occurrence. Mark them refunded (frees capacity).
-    paid_tickets = list(
+    # Refund list: paid orders for this occurrence. Mark them refunded.
+    paid_orders = list(
         db.execute(
-            select(EventTicket).where(
-                EventTicket.occurrence_id == occurrence_id, EventTicket.status == "paid"
+            select(EventOrder).where(
+                EventOrder.occurrence_id == occurrence_id, EventOrder.status == "paid"
             )
         ).scalars()
     )
     refunds: list[dict[str, Any]] = []
-    for ticket in paid_tickets:
-        order = db.get(EventOrder, ticket.event_order_id)
+    for order in paid_orders:
         refunds.append(
             {
-                "ticket_id": str(ticket.id),
-                "order_id": str(ticket.event_order_id),
-                "user_id": str(ticket.user_id) if ticket.user_id else None,
-                "email": order.email if order else None,
-                "amount_cents": order.amount_cents if order else None,
+                "order_id": str(order.id),
+                "participant_id": str(order.participant_id) if order.participant_id else None,
+                "user_id": str(order.user_id) if order.user_id else None,
+                "email": order.email,
+                "amount_cents": order.amount_cents,
             }
         )
-        ticket.status = "refunded"
+        order.status = "refunded"
 
-    # Cancel active registrations (frees free-event capacity).
-    regs = list(
+    # Cancel active admissions (free + paid) — frees capacity.
+    participants = list(
         db.execute(
-            select(EventRegistration).where(
-                EventRegistration.occurrence_id == occurrence_id,
-                EventRegistration.status == "registered",
+            select(EventParticipant).where(
+                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.status == "registered",
             )
         ).scalars()
     )
-    for reg in regs:
-        reg.status = "cancelled"
+    for participant in participants:
+        participant.status = "cancelled"
 
-    notified = _notify_cancellation(db, event, occ, regs, paid_tickets)
+    notified = _notify_cancellation(db, event, occ, participants)
 
     record_audit(
         db,
@@ -217,20 +216,17 @@ def _notify_cancellation(
     db: Session,
     event: Event,
     occ: EventOccurrence,
-    regs: list[EventRegistration],
-    paid_tickets: list[EventTicket],
+    participants: list[EventParticipant],
 ) -> int:
-    """Notify affected attendees. Accounts via the notification layer (localized, opt-in
-    respected); anonymous attendees via a direct FR email (no user-keyed notifications row)."""
+    """Notify affected attendees (one admission table — free + paid). Accounts via the
+    notification layer (localized, opt-in respected); anonymous via a direct FR email."""
     from app.providers.notifications import get_notification_provider
     from app.services.email_render import render_email
     from app.services.notifications import create_notification, dispatch
 
     date = occ.start_at.date().isoformat()
 
-    # Account recipients: union of registration + paid-ticket holders.
-    account_ids: set[uuid.UUID] = {r.user_id for r in regs if r.user_id is not None}
-    account_ids |= {t.user_id for t in paid_tickets if t.user_id is not None}
+    account_ids: set[uuid.UUID] = {p.user_id for p in participants if p.user_id is not None}
     notified = 0
     for user_id in account_ids:
         user = db.get(User, user_id)
@@ -249,13 +245,8 @@ def _notify_cancellation(
         dispatch(db, notif, user)
         notified += 1
 
-    # Anonymous recipients: registration emails + anon paid-order emails (user_id null).
-    anon_emails: set[str] = {r.email for r in regs if r.user_id is None and r.email}
-    for ticket in paid_tickets:
-        if ticket.user_id is None:
-            order = db.get(EventOrder, ticket.event_order_id)
-            if order and order.email:
-                anon_emails.add(order.email)
+    # Anonymous recipients: participant emails (user_id null).
+    anon_emails: set[str] = {p.email for p in participants if p.user_id is None and p.email}
     body = _CANCEL_BODY["fr"].format(title=event.title, date=date)
     for email in anon_emails:
         html = render_email(

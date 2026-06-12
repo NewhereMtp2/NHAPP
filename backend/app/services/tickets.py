@@ -1,8 +1,10 @@
-"""Ticket orders + issuance (ADR-017/018/025/031).
+"""Paid admissions (ADR-017/018/025/031, participant-first ADR-024).
 
-A paid ticket is for one occurrence. Account buyers may get the member discount; anonymous
-buyers (public iframe) always pay the facial price with user_id null. Sold-out is checked
-at checkout-session creation. The stub webhook marks the order paid and issues the ticket.
+A paid checkout creates an `event_orders` row (the PAYMENT record, carrying the attendee details).
+On payment completion the order materializes the attendee as an `event_participants` row
+(access='paid', linked via order.participant_id) — the same admission table as free registrations.
+Account buyers may get the member discount; anonymous buyers (public iframe) pay facial with
+user_id null. The member discount is applied locally (line item); the promo is a Stripe coupon.
 """
 
 from __future__ import annotations
@@ -17,7 +19,8 @@ from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
-from app.models.payment import EventOrder, EventTicket
+from app.models.participant import EventParticipant
+from app.models.payment import EventOrder
 from app.providers.payments import CheckoutIntent, CheckoutSession, get_payment_provider
 from app.services.capacity import is_sold_out
 from app.services.pricing import compute_ticket_amount
@@ -61,15 +64,16 @@ def create_ticket_order(
     if promo_code:
         promo = validate_promo(db, promo_code, "event_payment", event_id=event.id)
 
-    # The member discount is NewHere-specific (goes into the Stripe line item), but the promo is
-    # applied by Stripe via its mirrored coupon (ADR-025). So the line item carries the
-    # member-discounted base (no promo) and we record the final amount the buyer pays on the order.
+    # Member discount is local (in the Stripe line item); the promo is applied by Stripe via its
+    # mirrored coupon (ADR-025). The order records the final amount the buyer pays.
     base_amount = compute_ticket_amount(event, is_subscriber=is_subscriber, promo=None)
     final_amount = compute_ticket_amount(event, is_subscriber=is_subscriber, promo=promo)
     currency = event.currency or "eur"
     order = EventOrder(
         user_id=user_id,
         email=email,
+        holder_name=holder_name,
+        match_opt_in=match_opt_in,
         occurrence_id=occurrence_id,
         status="pending",
         amount_cents=final_amount,
@@ -97,17 +101,6 @@ def create_ticket_order(
 
     if promo is not None:
         record_redemption(db, promo, user_id=user_id, event_order_id=order.id)
-
-    # Stash holder details for issuance on the order's (single) future ticket.
-    order_meta = EventTicket(
-        event_order_id=order.id,
-        occurrence_id=occurrence_id,
-        user_id=user_id,
-        holder_name=holder_name,
-        match_opt_in=match_opt_in,
-        status="pending",
-    )
-    db.add(order_meta)
     db.flush()
     logger.info(
         "ticket_order_created",
@@ -123,20 +116,54 @@ def create_ticket_order(
     return order, session
 
 
-def complete_order(db: Session, order_id: uuid.UUID) -> EventTicket:
-    """Stub webhook: mark the order paid and issue its ticket."""
+def complete_order(db: Session, order_id: uuid.UUID) -> EventParticipant:
+    """Mark the order paid and materialize the paid admission (event_participants). Idempotent."""
     order = db.get(EventOrder, order_id)
     if order is None:
         raise problem("order_not_found")
+    if order.participant_id is not None:
+        existing = db.get(EventParticipant, order.participant_id)
+        if existing is not None:
+            return existing  # already completed
+
     order.status = "paid"
-    ticket = db.execute(
-        select(EventTicket).where(EventTicket.event_order_id == order.id)
-    ).scalar_one()
-    ticket.status = "paid"
-    ticket.qr_code = f"tkt_{secrets.token_urlsafe(9)}"
+    # Reuse an existing admission for this attendee if any (e.g. a retried/double purchase),
+    # otherwise create the paid participant. The unique (occurrence, user/email) holds.
+    participant = _find_existing(db, order)
+    if participant is None:
+        participant = EventParticipant(
+            occurrence_id=order.occurrence_id,
+            user_id=order.user_id,
+            display_name=order.holder_name or _fallback_name(order.email),
+            email=order.email,
+            access="paid",
+            is_matchable=order.match_opt_in,
+            status="registered",
+            attendance_status="registered",
+            qr_code=f"tkt_{secrets.token_urlsafe(9)}",
+        )
+        db.add(participant)
+        db.flush()
+    order.participant_id = participant.id
     db.flush()
     logger.info(
         "ticket_issued",
-        extra={"extra_fields": {"order_id": str(order.id), "ticket_id": str(ticket.id)}},
+        extra={"extra_fields": {"order_id": str(order.id), "participant_id": str(participant.id)}},
     )
-    return ticket
+    return participant
+
+
+def _find_existing(db: Session, order: EventOrder) -> EventParticipant | None:
+    if order.user_id is not None:
+        cond = EventParticipant.user_id == order.user_id
+    elif order.email:
+        cond = EventParticipant.email == order.email
+    else:
+        return None
+    return db.execute(
+        select(EventParticipant).where(EventParticipant.occurrence_id == order.occurrence_id, cond)
+    ).scalar_one_or_none()
+
+
+def _fallback_name(email: str | None) -> str:
+    return email.split("@")[0] if email else "Participant"

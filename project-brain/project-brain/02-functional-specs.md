@@ -294,7 +294,7 @@ Statuses:
 See ADR-023.
 
 - Each occurrence has a check-in QR (encodes `event_occurrences.checkin_code`). An attendee with an account scans it in the app to self-check-in; their registration becomes `attended` (`checkin_method = 'qr'`).
-- The event admin can mark attendance manually (`checkin_method = 'manual'`). This is the only path for anonymous ticket holders, who have no app session; their attendance is tracked on `event_tickets`.
+- The event admin can mark attendance manually (`checkin_method = 'manual'`). This is the only path for anonymous paid holders, who have no app session; their attendance is tracked on their `event_participants` row (access='paid', participant-first ADR-024).
 - Attendance (`attended`) is what feeds the post-event match list (ADR-024): only checked-in participants appear, accounts and anonymous alike.
 - After the post-event match prompt, an attendee can optionally rate the event (1-5), stored on `event_participants` (ADR-027); anonymous attendees can rate via their match-only access.
 
@@ -395,8 +395,7 @@ Used for paid event registration.
 
 Tables:
 
-- event_orders
-- event_tickets
+- event_orders (the payment record; a paid admission is an `event_participants` row, ADR-024)
 - payment_events
 
 ### Promo codes
@@ -414,7 +413,7 @@ A public, embeddable surface on the corporate site lets an anonymous visitor vie
 
 - The corporate site is WordPress; integration is iframe widgets rendered by NewHere (no native WP rendering for MVP). This replaces billetweb.
 - The public surface is events-only for MVP; public browsing of Offers & Services and affiliate redirects are deferred.
-- Anonymous orders use `event_orders.user_id = null` and `event_tickets.user_id = null`; anonymous free registrations use `event_registrations.user_id = null`. Name + email are collected so the attendee can be checked in and appear in the match list (ADR-024).
+- Anonymous orders use `event_orders.user_id = null`; anonymous admissions (free or paid) are `event_participants` rows with `user_id = null` (participant-first, ADR-024). Name + email are collected so the attendee can be checked in and appear in the match list.
 - The public surface exposes only the event, never app/user data.
 - Member discount never applies to anonymous checkout.
 

@@ -19,7 +19,7 @@ from app.core.logging import get_logger
 from app.models.category import Category, UserCategoryPreference
 from app.models.event import Event, EventOccurrence
 from app.models.notification import Notification, NotificationPreference
-from app.models.registration import EventRegistration
+from app.models.participant import EventParticipant
 from app.models.user import User, UserProfile
 from app.providers.embeddings import get_embedding_provider
 from app.providers.reranker import get_reranker_provider
@@ -58,15 +58,15 @@ def _explain(locale: str, slugs: list[str]) -> str:
 
 
 def _popular_events(db: Session, current_user: CurrentUser, limit: int) -> list[dict]:
-    """Cold-start: most-registered published events in the user's city."""
-    reg_count = func.count(EventRegistration.id)
+    """Cold-start: most-attended (registered) published events in the user's city."""
+    reg_count = func.count(EventParticipant.id)
     stmt = (
         select(Event.id, reg_count)
         .where(Event.status == "published", Event.city_id == current_user.city_id)
         .join(EventOccurrence, EventOccurrence.event_id == Event.id)
         .join(
-            EventRegistration,
-            EventRegistration.occurrence_id == EventOccurrence.id,
+            EventParticipant,
+            EventParticipant.occurrence_id == EventOccurrence.id,
             isouter=True,
         )
         .group_by(Event.id)

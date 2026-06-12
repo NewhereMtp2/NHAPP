@@ -31,6 +31,15 @@ class MatchAccessView(BaseModel):
     participants: list[ParticipantResponse]
 
 
+class MatchableRequest(BaseModel):
+    opt_in: bool  # appear in this event's match list (per-event choice, ADR-024)
+
+
+class MatchableResponse(BaseModel):
+    occurrence_id: uuid.UUID
+    is_matchable: bool
+
+
 class MatchIntentRequest(BaseModel):
     to_participant_id: uuid.UUID
     relationship_type: str  # friend | pro | romantic

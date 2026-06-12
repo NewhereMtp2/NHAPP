@@ -240,51 +240,44 @@ Config-driven registry of ingestion sources (ADR-036). Adding a source = a row (
 - reviewed_at timestamp nullable
 - reviewed_by uuid nullable
 
-### event_registrations
+### event_participants (the single admission + attendance table)
+
+Participant-first (ADR-024 amendment): one row per attendee per occurrence — **free or paid, account or
+anonymous** — created at registration (free) or at payment (paid), NOT only at check-in. This is the
+canonical attendance record AND the matching identity. (`event_registrations` and `event_tickets` are
+removed; payment lives on `event_orders`.)
 
 - id uuid pk
-- occurrence_id uuid fk event_occurrences   # a registration is for one date (ADR-031)
-- user_id uuid fk nullable            # null = anonymous free registration via the public surface (ADR-017)
-- holder_name text nullable           # name for anonymous registrants (check-in + match listing)
-- email text nullable                 # email collected for anonymous registrants
-- match_opt_in boolean                # anonymous checkbox: appear in the match list (feeds is_matchable, ADR-024)
-- status text
+- occurrence_id uuid fk event_occurrences   # admission is for one date (ADR-031)
+- user_id uuid fk users nullable      # null = anonymous (public surface, ADR-017)
+- display_name text                   # account display_name or the holder name given at checkout
+- email text nullable                 # contact for anonymous (notifications, cancellation, match)
+- access text                         # 'free' | 'paid'
+- is_matchable boolean                # appear in the match list (opt-in checkbox / privacy, ADR-024)
 - visibility text
+- status text                         # 'registered' | 'cancelled' (frees capacity)
 - attendance_status text              # 'registered' | 'attended' | 'no_show'
 - checked_in_at timestamp nullable
 - checkin_method text nullable        # 'qr' | 'manual' (ADR-023)
-- created_at timestamp
-- updated_at timestamp
-- unique (occurrence_id, user_id)     # one registration per account per date
-- unique (occurrence_id, email)       # one registration per email per date (anonymous idempotency)
+- qr_code text nullable               # paid admission deliverable
+- prompted_at timestamp nullable      # post-event "you can match" prompt sent (dedup, ADR-050)
+- event_rating int nullable           # optional 1-5 rating after the post-event prompt (ADR-027)
+- event_rating_comment text nullable
+- created_at / updated_at timestamp
+- unique (occurrence_id, user_id)     # one admission per account per date (blocks double-attendance)
+- unique (occurrence_id, email)       # one per email per date (anonymous idempotency)
+
+Matching is post-event: rows exist from registration/purchase, so matching/listing/rating/prompt queries
+filter `attendance_status = 'attended'`.
 
 ### Capacity counting
 
-When an occurrence's `capacity` is set, seats taken are counted live per occurrence, not stored as a counter:
-
-- free occurrence: `event_registrations` with `status = 'registered'`.
-- paid occurrence: `event_tickets` with a valid (paid) status, covering both subscriber and anonymous-iframe tickets (same pool).
-
-Sold-out is `seats_taken >= occurrence.capacity`. Confirmed tickets only are counted, so a small oversell is possible under simultaneous checkouts; this is accepted for MVP (no checkout-time hold). See ADR-018.
+When an occurrence's `capacity` is set, seats taken are counted live per occurrence (not stored): one count
+of `event_participants` with `status = 'registered'` (free + paid, accounts + anonymous, same pool).
+Sold-out is `seats_taken >= occurrence.capacity`. Confirmed admissions only (pending paid orders don't hold
+a seat), so a small oversell is possible under simultaneous checkouts; accepted for MVP. See ADR-018.
 
 ## Social tables
-
-### event_participants
-
-Canonical attendee identity for an occurrence, one row per checked-in attendee, unifying accounts and anonymous holders so matching can mix them (ADR-024). Populated on check-in (ADR-023).
-
-- id uuid pk
-- occurrence_id uuid fk event_occurrences   # matching is per date (ADR-031)
-- user_id uuid fk users nullable      # null = anonymous attendee
-- display_name text                   # account display_name, or holder_name from an anonymous ticket/free registration
-- source text                         # 'registration' | 'ticket'
-- source_id uuid                      # event_registrations.id or event_tickets.id
-- is_matchable boolean                # accounts: from privacy settings; anonymous: from the registration/ticket match_opt_in checkbox (ADR-024)
-- prompted_at timestamp nullable      # when the post-event "you can match" prompt was sent — dedup for the orga/auto trigger (ADR-050)
-- event_rating int nullable           # optional 1-5 rating of the occurrence, after the post-event prompt (ADR-027)
-- event_rating_comment text nullable
-- created_at timestamp
-- unique (occurrence_id, source, source_id)
 
 ### match_intents
 
@@ -423,33 +416,25 @@ Back-office push of an offer to a selected audience (ADR-026). Email carries the
 - payload jsonb
 - created_at timestamp
 
-### event_orders
+### event_orders (the payment record for a paid admission)
+
+The PAYMENT row only; attendance/check-in/QR live on `event_participants` (participant-first, ADR-024).
+On payment completion the order materializes the paid participant and links it via `participant_id`.
 
 - id uuid pk
 - user_id uuid nullable fk
-- email text nullable                # guest email for anonymous orders (ADR-017)
+- email text nullable                # guest email / receipt for anonymous orders (ADR-017)
+- holder_name text nullable          # attendee name at checkout → the participant's display_name
+- match_opt_in boolean               # carried to the participant on completion
 - occurrence_id uuid fk event_occurrences   # order is for one date (ADR-031)
+- participant_id uuid fk event_participants nullable   # set on payment success
 - stripe_checkout_session_id text nullable
-- status text
+- status text                        # 'pending' | 'paid' | 'refunded'
 - amount_cents int
 - currency text
-- created_at timestamp
-- updated_at timestamp
+- created_at / updated_at timestamp
 
-### event_tickets
-
-- id uuid pk
-- event_order_id uuid fk
-- occurrence_id uuid fk event_occurrences   # ticket is for one date (ADR-031)
-- user_id uuid nullable fk
-- holder_name text nullable           # name captured for anonymous tickets (used for check-in and match listing)
-- match_opt_in boolean                # anonymous checkbox: appear in the match list (feeds is_matchable, ADR-024)
-- status text
-- qr_code text nullable
-- attendance_status text              # 'registered' | 'attended' | 'no_show'
-- checked_in_at timestamp nullable
-- checkin_method text nullable        # 'manual' for anonymous (admin-marked); 'qr' if the holder has an account (ADR-023)
-- created_at timestamp
+(`event_tickets` is removed — a paid attendee is an `event_participants` row with `access='paid'`.)
 
 ### payment_events
 

@@ -120,7 +120,7 @@
 
 - `/public/*` is reachable without auth and never exposes app/user data (ADR-017).
 - An anonymous visitor can register to a free occurrence (name + email, `user_id = null`) and appears in the match list.
-- An anonymous visitor can buy a ticket (name on `event_tickets.holder_name`, email on `event_orders.email`, `user_id = null`).
+- An anonymous visitor can buy a ticket (name + email on `event_orders`, `user_id = null`); on payment a paid `event_participants` row is created (ADR-024).
 - Anonymous public checkout is refused when the occurrence is sold out.
 
 ## Offers

@@ -39,13 +39,13 @@ def test_owner_manage_view_and_manual_attendance(
     assert body["qr_svg"].startswith("data:image/svg+xml;base64,")
     assert body["checkin_url"].endswith(f"code={body['checkin_code']}")
     assert body["registered_count"] == 1
-    reg_id = body["attendees"][0]["registration_id"]
+    reg_id = body["attendees"][0]["participant_id"]
 
     # Owner marks the attendee present.
     mk = client.post(
         f"/occurrences/{occ}/attendance",
         headers=auth_headers(owner),
-        json={"registration_id": reg_id, "status": "attended"},
+        json={"participant_id": reg_id, "status": "attended"},
     )
     assert mk.status_code == 200
     assert mk.json()["attendance_status"] == "attended"

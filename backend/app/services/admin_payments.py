@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.models.event import Event, EventOccurrence
-from app.models.payment import EventOrder, EventTicket
+from app.models.payment import EventOrder
 from app.models.promo import PromoCode, PromoCodeRedemption
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -26,14 +26,13 @@ from app.services.admin_metrics import _restrict, scoped_city_ids
 
 
 def _refunded_cents_for(db: Session, occurrence_id=None, cids=None) -> int:
-    """Sum of paid-order amounts whose ticket was refunded (occurrence cancellation)."""
+    """Sum of refunded-order amounts (occurrence cancellation)."""
     q = (
         select(func.coalesce(func.sum(EventOrder.amount_cents), 0))
-        .select_from(EventTicket)
-        .join(EventOrder, EventOrder.id == EventTicket.event_order_id)
+        .select_from(EventOrder)
         .join(EventOccurrence, EventOccurrence.id == EventOrder.occurrence_id)
         .join(Event, Event.id == EventOccurrence.event_id)
-        .where(EventTicket.status == "refunded")
+        .where(EventOrder.status == "refunded")
     )
     if occurrence_id is not None:
         q = q.where(EventOrder.occurrence_id == occurrence_id)
@@ -51,7 +50,8 @@ def payment_summary(db: Session, user: CurrentUser) -> PaymentSummary:
             .select_from(EventOrder)
             .join(EventOccurrence, EventOccurrence.id == EventOrder.occurrence_id)
             .join(Event, Event.id == EventOccurrence.event_id)
-            .where(EventOrder.status == "paid")
+            # Gross = everything ever charged (a later refund is netted out separately).
+            .where(EventOrder.status.in_(("paid", "refunded")))
         )
         q = _restrict(q, Event.city_id, cids)
         if extra_since is not None:
@@ -108,13 +108,14 @@ def event_revenue(db: Session, user: CurrentUser, *, limit: int = 50) -> list[Ev
             continue
         orders_paid, gross_cents = db.execute(
             select(func.count(), func.coalesce(func.sum(EventOrder.amount_cents), 0)).where(
-                EventOrder.occurrence_id == occ_id, EventOrder.status == "paid"
+                EventOrder.occurrence_id == occ_id,
+                EventOrder.status.in_(("paid", "refunded")),  # gross = ever charged
             )
         ).one()
         tickets_paid = int(
             db.scalar(
                 select(func.count()).where(
-                    EventTicket.occurrence_id == occ_id, EventTicket.status == "paid"
+                    EventOrder.occurrence_id == occ_id, EventOrder.status == "paid"
                 )
             )
             or 0
@@ -122,7 +123,7 @@ def event_revenue(db: Session, user: CurrentUser, *, limit: int = 50) -> list[Ev
         tickets_refunded = int(
             db.scalar(
                 select(func.count()).where(
-                    EventTicket.occurrence_id == occ_id, EventTicket.status == "refunded"
+                    EventOrder.occurrence_id == occ_id, EventOrder.status == "refunded"
                 )
             )
             or 0

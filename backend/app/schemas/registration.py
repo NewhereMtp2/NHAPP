@@ -23,6 +23,8 @@ class MyRegistration(BaseModel):
     start_at: datetime
     status: str
     attendance_status: str
+    access: str  # free | paid
+    is_matchable: bool
 
 
 class RegisterRequest(BaseModel):

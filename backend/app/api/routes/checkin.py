@@ -38,9 +38,9 @@ def mark(
     current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
     db: Session = Depends(get_db),
 ) -> RegistrationResponse:
-    reg = mark_attendance(db, current_user, occurrence_id, body.registration_id, body.status)
+    participant = mark_attendance(db, current_user, occurrence_id, body.participant_id, body.status)
     track("attendance_marked", {"occurrence_id": str(occurrence_id), "status": body.status})
-    return RegistrationResponse.model_validate(reg, from_attributes=True)
+    return RegistrationResponse.model_validate(participant, from_attributes=True)
 
 
 @router.post("/occurrences/{occurrence_id}/match-invites", response_model=MatchInvitesResponse)

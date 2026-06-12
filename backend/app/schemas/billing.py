@@ -12,6 +12,7 @@ class SubscriptionCheckoutRequest(BaseModel):
 
 class TicketCheckoutRequest(BaseModel):
     promo_code: str | None = None
+    match_opt_in: bool = False  # appear in this event's match list (per-event choice, ADR-024)
 
 
 class CheckoutResponse(BaseModel):

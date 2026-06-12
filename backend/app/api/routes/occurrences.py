@@ -16,6 +16,8 @@ from app.db.session import get_db
 from app.schemas.participant import (
     EventRatingRequest,
     EventRatingResponse,
+    MatchableRequest,
+    MatchableResponse,
     MatchIntentRequest,
     MatchIntentResponse,
     MatchSummary,
@@ -33,6 +35,7 @@ from app.services.matching import (
     list_participants,
     list_user_matches,
     rate_event,
+    set_matchable,
 )
 from app.services.moderation import block_participant, report_participant
 from app.services.occurrences import cancel_occurrence
@@ -122,6 +125,19 @@ def rate_occurrence(
         rating=participant.event_rating,
         comment=participant.event_rating_comment,
     )
+
+
+@router.post("/occurrences/{occurrence_id}/matchable", response_model=MatchableResponse)
+def set_matchable_route(
+    occurrence_id: uuid.UUID,
+    body: MatchableRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MatchableResponse:
+    """Per-event opt-in/out of matching, for a free or paid attendee (ADR-024)."""
+    participant = set_matchable(db, current_user, occurrence_id, body.opt_in)
+    track("matchable_set", {"occurrence_id": str(occurrence_id), "opt_in": body.opt_in})
+    return MatchableResponse(occurrence_id=occurrence_id, is_matchable=participant.is_matchable)
 
 
 @router.post("/occurrences/{occurrence_id}/match-intents", response_model=MatchIntentResponse)

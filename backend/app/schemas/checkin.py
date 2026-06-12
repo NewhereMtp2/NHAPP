@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 
 class Attendee(BaseModel):
-    registration_id: uuid.UUID
+    participant_id: uuid.UUID
+    access: str  # 'free' | 'paid'
     name: str | None
     email: str | None
     attendance_status: str
@@ -35,5 +36,5 @@ class ManageOccurrence(BaseModel):
 
 
 class AttendanceMark(BaseModel):
-    registration_id: uuid.UUID
+    participant_id: uuid.UUID
     status: str  # 'attended' | 'no_show'

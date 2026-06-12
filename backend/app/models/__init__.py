@@ -24,9 +24,8 @@ from app.models.notification import (
 from app.models.offer import Offer, OfferBroadcast, OfferRedemption
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.participant import EventParticipant
-from app.models.payment import EventOrder, EventTicket, PaymentEvent
+from app.models.payment import EventOrder, PaymentEvent
 from app.models.promo import PromoCode, PromoCodeRedemption
-from app.models.registration import EventRegistration
 from app.models.source import ScrapedEvent, Source
 from app.models.subscription import Subscription, SubscriptionEvent
 from app.models.translation import ContentTranslation
@@ -44,8 +43,6 @@ __all__ = [
     "EventOccurrence",
     "EventOrder",
     "EventParticipant",
-    "EventRegistration",
-    "EventTicket",
     "Image",
     "IndexedEntity",
     "Match",

@@ -22,7 +22,6 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.match import RELATIONSHIP_TYPES, Match, MatchAccessToken, MatchIntent
 from app.models.participant import EventParticipant
-from app.models.registration import EventRegistration
 from app.models.user import User
 
 logger = get_logger("app.matching")
@@ -47,60 +46,27 @@ _MATCH_BODY = {
 }
 
 
-def _participant_name(reg: EventRegistration) -> str:
-    if reg.holder_name:
-        return reg.holder_name
-    if reg.email:
-        return reg.email.split("@")[0]
-    return "Participant"
-
-
-def sync_participant_on_attendance(db: Session, reg: EventRegistration) -> None:
-    """Keep the participant row in sync with a registration's attendance.
-
-    attended → upsert a participant (carrying user_id, display name, opt-in); any other status →
-    remove a previously created participant. Idempotent and safe to call on every transition.
-    """
-    existing = db.execute(
+def set_matchable(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID, opt_in: bool
+) -> EventParticipant:
+    """A registered attendee (free or paid) chooses whether to appear in this event's match list.
+    A per-event preference, settable any time before or after check-in (ADR-024)."""
+    me = db.execute(
         select(EventParticipant).where(
-            EventParticipant.occurrence_id == reg.occurrence_id,
-            EventParticipant.source == "registration",
-            EventParticipant.source_id == reg.id,
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id == current_user.id,
+            EventParticipant.status == "registered",
         )
     ).scalar_one_or_none()
-
-    if reg.attendance_status != "attended":
-        if existing is not None:
-            db.delete(existing)
-            db.flush()
-        return
-
-    if existing is None:
-        db.add(
-            EventParticipant(
-                occurrence_id=reg.occurrence_id,
-                user_id=reg.user_id,
-                display_name=_participant_name(reg),
-                source="registration",
-                source_id=reg.id,
-                is_matchable=reg.match_opt_in,
-            )
-        )
-    else:
-        existing.user_id = reg.user_id
-        existing.display_name = _participant_name(reg)
-        existing.is_matchable = reg.match_opt_in
+    if me is None:
+        raise problem("not_a_participant", "You are not registered for this occurrence.")
+    me.is_matchable = opt_in
     db.flush()
     logger.info(
-        "participant_synced",
-        extra={
-            "extra_fields": {
-                "occurrence_id": str(reg.occurrence_id),
-                "registration_id": str(reg.id),
-                "is_matchable": reg.match_opt_in,
-            }
-        },
+        "matchable_set",
+        extra={"extra_fields": {"occurrence_id": str(occurrence_id), "is_matchable": opt_in}},
     )
+    return me
 
 
 def _caller_participant(
@@ -110,6 +76,8 @@ def _caller_participant(
         select(EventParticipant).where(
             EventParticipant.occurrence_id == occurrence_id,
             EventParticipant.user_id == current_user.id,
+            # Participants exist from registration/purchase; matching is post-event (ADR-024).
+            EventParticipant.attendance_status == "attended",
         )
     ).scalar_one_or_none()
     if me is None or not me.is_matchable:
@@ -118,7 +86,7 @@ def _caller_participant(
 
 
 def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
-    """Other matchable participants of `me`'s occurrence (excluding `me` and blocked users)."""
+    """Other matchable, attended participants of `me`'s occurrence (excluding `me` and blocked)."""
     from app.services.moderation import blocked_user_ids
 
     others = list(
@@ -127,6 +95,7 @@ def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
             .where(
                 EventParticipant.occurrence_id == me.occurrence_id,
                 EventParticipant.is_matchable.is_(True),
+                EventParticipant.attendance_status == "attended",
                 EventParticipant.id != me.id,
             )
             .order_by(EventParticipant.created_at)
@@ -168,11 +137,8 @@ def resolve_match_token(db: Session, token: str) -> EventParticipant:
 
 
 def _participant_email(db: Session, participant: EventParticipant) -> str | None:
-    """The contact email for an anonymous participant — from their registration (ticket later)."""
-    if participant.source == "registration":
-        reg = db.get(EventRegistration, participant.source_id)
-        return reg.email if reg else None
-    return None
+    """The contact email for an anonymous participant — carried directly on the participant."""
+    return participant.email
 
 
 _PROMPT_TITLE = {
@@ -244,6 +210,7 @@ def send_match_prompts(db: Session, occurrence_id: uuid.UUID) -> int:
         select(EventParticipant).where(
             EventParticipant.occurrence_id == occurrence_id,
             EventParticipant.is_matchable.is_(True),
+            EventParticipant.attendance_status == "attended",
             EventParticipant.prompted_at.is_(None),
         )
     ).scalars()
@@ -278,6 +245,7 @@ def due_occurrences_for_prompt(db: Session) -> list[uuid.UUID]:
         .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
         .where(
             EventParticipant.is_matchable.is_(True),
+            EventParticipant.attendance_status == "attended",
             EventParticipant.prompted_at.is_(None),
             effective_end <= cutoff,
             effective_end >= window_start,
@@ -311,6 +279,7 @@ def rate_event(
         select(EventParticipant).where(
             EventParticipant.occurrence_id == occurrence_id,
             EventParticipant.user_id == current_user.id,
+            EventParticipant.attendance_status == "attended",
         )
     ).scalar_one_or_none()
     if me is None:
@@ -456,6 +425,7 @@ def create_intent_for_participant(
     if (
         target is None
         or target.occurrence_id != occurrence_id
+        or target.attendance_status != "attended"
         or not target.is_matchable
         or target.id == me.id
     ):

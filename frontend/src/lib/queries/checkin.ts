@@ -5,7 +5,8 @@ import { apiFetch } from "@/lib/api";
 import { qk } from "./keys";
 
 export interface Attendee {
-  registration_id: string;
+  participant_id: string;
+  access: string; // 'free' | 'paid'
   name: string | null;
   email: string | null;
   attendance_status: string;
@@ -84,7 +85,7 @@ export function useMarkAttendance(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: {
-      registration_id: string;
+      participant_id: string;
       status: "attended" | "no_show";
     }) =>
       apiFetch(`/occurrences/${occurrenceId}/attendance`, {

@@ -107,7 +107,7 @@ def test_story_anonymous_attendee_gets_match_invite(
     grant_role(admin, "super_admin")
     a = actor(admin)
     marked = a.post(
-        f"/occurrences/{occ.id}/attendance", {"registration_id": reg_id, "status": "attended"}
+        f"/occurrences/{occ.id}/attendance", {"participant_id": reg_id, "status": "attended"}
     )
     assert marked.status_code == 200
 
@@ -140,7 +140,7 @@ def test_story_anonymous_matches_via_magic_link(
     admin = make_user("mgr2@newhere.io")
     grant_role(admin, "super_admin")
     a = actor(admin)
-    a.post(f"/occurrences/{occ.id}/attendance", {"registration_id": anon_reg, "status": "attended"})
+    a.post(f"/occurrences/{occ.id}/attendance", {"participant_id": anon_reg, "status": "attended"})
     a.post(f"/occurrences/{occ.id}/match-invites")
     token = db.execute(select(MatchAccessToken.token)).scalar_one()
 
@@ -300,7 +300,7 @@ def test_story_match_prompt_notifies_account_and_anonymous(
     admin = make_user("orga@newhere.io")
     grant_role(admin, "super_admin")
     a = actor(admin)
-    a.post(f"/occurrences/{occ.id}/attendance", {"registration_id": anon_reg, "status": "attended"})
+    a.post(f"/occurrences/{occ.id}/attendance", {"participant_id": anon_reg, "status": "attended"})
 
     resp = a.post(f"/occurrences/{occ.id}/match-invites")
     assert resp.status_code == 200 and resp.json()["sent"] == 2

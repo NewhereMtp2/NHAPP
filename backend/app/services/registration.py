@@ -1,4 +1,9 @@
-"""Registration, cancellation, and check-in — all keyed off an occurrence (ADR-031/023)."""
+"""Free registration, cancellation, check-in, and the member's admissions list.
+
+Participant-first (ADR-024): a free registration IS an `event_participants` row (access='free').
+Paid admissions are created on payment (see services/tickets.py). Check-in just flips the
+attendance on the existing participant — no separate sync step. All keyed off an occurrence.
+"""
 
 from __future__ import annotations
 
@@ -12,9 +17,8 @@ from app.api.deps import CurrentUser
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
-from app.models.registration import EventRegistration
+from app.models.participant import EventParticipant
 from app.services.capacity import is_sold_out
-from app.services.matching import sync_participant_on_attendance
 
 logger = get_logger("app.registration")
 
@@ -37,34 +41,25 @@ def _assert_visible(current_user: CurrentUser, event: Event) -> None:
 
 
 def list_user_registrations(db: Session, user_id: uuid.UUID) -> list[dict]:
-    """The current user's active registrations, with event info for the UI."""
+    """The current user's active admissions (free + paid), with event info for the UI."""
     stmt = (
         select(
-            EventRegistration.occurrence_id,
-            Event.id,
-            Event.slug,
-            Event.title,
+            EventParticipant.occurrence_id,
+            Event.id.label("event_id"),
+            Event.slug.label("event_slug"),
+            Event.title.label("event_title"),
             EventOccurrence.start_at,
-            EventRegistration.status,
-            EventRegistration.attendance_status,
+            EventParticipant.status,
+            EventParticipant.attendance_status,
+            EventParticipant.access,
+            EventParticipant.is_matchable,
         )
-        .join(EventOccurrence, EventOccurrence.id == EventRegistration.occurrence_id)
+        .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
         .join(Event, Event.id == EventOccurrence.event_id)
-        .where(EventRegistration.user_id == user_id, EventRegistration.status == "registered")
+        .where(EventParticipant.user_id == user_id, EventParticipant.status == "registered")
         .order_by(EventOccurrence.start_at)
     )
-    return [
-        {
-            "occurrence_id": occ_id,
-            "event_id": eid,
-            "event_slug": slug,
-            "event_title": title,
-            "start_at": start_at,
-            "status": status,
-            "attendance_status": attendance,
-        }
-        for occ_id, eid, slug, title, start_at, status, attendance in db.execute(stmt).all()
-    ]
+    return [dict(row) for row in db.execute(stmt).mappings().all()]
 
 
 def register_account(
@@ -73,47 +68,50 @@ def register_account(
     occurrence_id: uuid.UUID,
     *,
     match_opt_in: bool | None = None,
-) -> EventRegistration:
+) -> EventParticipant:
     occ, event = _load_occurrence(db, occurrence_id)
     _assert_visible(current_user, event)
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled")
     if event.status != "published":
         raise problem("event_not_published")
+    if not event.is_free:
+        raise problem("event_not_free")  # paid events go through checkout
 
     existing = db.execute(
-        select(EventRegistration).where(
-            EventRegistration.occurrence_id == occurrence_id,
-            EventRegistration.user_id == current_user.id,
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id == current_user.id,
         )
     ).scalar_one_or_none()
     if existing is not None and existing.status == "registered":
-        if match_opt_in is not None and existing.match_opt_in != match_opt_in:
-            existing.match_opt_in = match_opt_in  # let the user toggle their matching opt-in
+        if match_opt_in is not None and existing.is_matchable != match_opt_in:
+            existing.is_matchable = match_opt_in  # let the user toggle their matching opt-in
             db.flush()
         return existing  # idempotent
 
     if is_sold_out(db, occ):
         raise problem("event_sold_out")
 
-    if existing is not None:  # re-activate a cancelled registration
+    if existing is not None:  # re-activate a cancelled admission
         existing.status = "registered"
         existing.attendance_status = "registered"
         if match_opt_in is not None:
-            existing.match_opt_in = match_opt_in
+            existing.is_matchable = match_opt_in
         db.flush()
         return existing
 
-    reg = EventRegistration(
+    participant = EventParticipant(
         occurrence_id=occurrence_id,
         user_id=current_user.id,
         email=current_user.email,
-        holder_name=current_user.display_name,
-        match_opt_in=bool(match_opt_in),
+        display_name=current_user.display_name,
+        access="free",
+        is_matchable=bool(match_opt_in),
         status="registered",
         attendance_status="registered",
     )
-    db.add(reg)
+    db.add(participant)
     db.flush()
     logger.info(
         "occurrence_registered",
@@ -121,64 +119,67 @@ def register_account(
             "extra_fields": {
                 "occurrence_id": str(occurrence_id),
                 "user_id": str(current_user.id),
-                "registration_id": str(reg.id),
+                "participant_id": str(participant.id),
             }
         },
     )
-    return reg
+    return participant
 
 
 def cancel_registration(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
-) -> EventRegistration:
-    reg = db.execute(
-        select(EventRegistration).where(
-            EventRegistration.occurrence_id == occurrence_id,
-            EventRegistration.user_id == current_user.id,
-            EventRegistration.status == "registered",
+) -> EventParticipant:
+    participant = db.execute(
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id == current_user.id,
+            EventParticipant.status == "registered",
+            EventParticipant.access == "free",  # paid admissions are refunded, not self-cancelled
         )
     ).scalar_one_or_none()
-    if reg is None:
+    if participant is None:
         raise problem("registration_not_found", "No active registration.")
-    reg.status = "cancelled"
+    participant.status = "cancelled"
     db.flush()
     logger.info(
         "registration_cancelled",
         extra={
-            "extra_fields": {"occurrence_id": str(occurrence_id), "registration_id": str(reg.id)}
+            "extra_fields": {
+                "occurrence_id": str(occurrence_id),
+                "participant_id": str(participant.id),
+            }
         },
     )
-    return reg
+    return participant
 
 
 def self_check_in(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID, code: str
-) -> EventRegistration:
-    occ, event = _load_occurrence(db, occurrence_id)
-    reg = db.execute(
-        select(EventRegistration).where(
-            EventRegistration.occurrence_id == occurrence_id,
-            EventRegistration.user_id == current_user.id,
-            EventRegistration.status == "registered",
+) -> EventParticipant:
+    occ, _event = _load_occurrence(db, occurrence_id)
+    participant = db.execute(
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.user_id == current_user.id,
+            EventParticipant.status == "registered",
         )
     ).scalar_one_or_none()
-    if reg is None:
+    if participant is None:
         raise problem("not_registered")
     if not occ.checkin_code or code != occ.checkin_code:
         raise problem("invalid_checkin_code")
-    reg.attendance_status = "attended"
-    reg.checkin_method = "qr"
-    reg.checked_in_at = datetime.now(UTC)
+    participant.attendance_status = "attended"
+    participant.checkin_method = "qr"
+    participant.checked_in_at = datetime.now(UTC)
     db.flush()
-    sync_participant_on_attendance(db, reg)
     logger.info(
         "checked_in",
         extra={
             "extra_fields": {
                 "occurrence_id": str(occurrence_id),
-                "registration_id": str(reg.id),
+                "participant_id": str(participant.id),
                 "method": "qr",
             }
         },
     )
-    return reg
+    return participant

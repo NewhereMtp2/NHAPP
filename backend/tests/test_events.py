@@ -177,7 +177,7 @@ def test_admin_manual_attendance(client, db, make_city, make_user, grant_role, a
     resp = client.post(
         f"/occurrences/{occ_id}/attendance",
         headers=auth_headers(admin),
-        json={"registration_id": reg["id"], "status": "attended"},
+        json={"participant_id": reg["id"], "status": "attended"},
     )
     assert resp.status_code == 200
     assert resp.json()["attendance_status"] == "attended"

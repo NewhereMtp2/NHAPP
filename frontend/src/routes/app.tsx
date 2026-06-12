@@ -26,6 +26,7 @@ import {
   useRecommendations,
   useRedeemOffer,
   useRegisterToEvent,
+  useSetMatchable,
   useSubscribe,
   useUpdateProfile,
 } from "@/lib/queries";
@@ -59,6 +60,7 @@ function Dashboard() {
   const updateProfile = useUpdateProfile();
   const register = useRegisterToEvent();
   const buyTicket = useBuyTicket();
+  const setMatchable = useSetMatchable();
   const redeem = useRedeemOffer();
   const cancelReg = useCancelRegistration();
   const exportAccount = useExportAccount();
@@ -68,6 +70,7 @@ function Dashboard() {
     updateProfile.isPending ||
     register.isPending ||
     buyTicket.isPending ||
+    setMatchable.isPending ||
     redeem.isPending ||
     cancelReg.isPending ||
     exportAccount.isPending ||
@@ -245,20 +248,44 @@ function Dashboard() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-sm">
-                    <div className="font-medium">{r.event_title}</div>
+                    <div className="flex items-center gap-1.5 font-medium">
+                      {r.event_title}
+                      {r.access === "paid" && (
+                        <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
+                          Payé
+                        </span>
+                      )}
+                    </div>
                     <div className="text-muted-foreground">
                       {new Date(r.start_at).toLocaleString()}
                       {r.attendance_status === "attended" ? " · présent ✓" : ""}
                     </div>
+                    <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={r.is_matchable}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setMatchable.mutate({
+                            occurrenceId: r.occurrence_id,
+                            optIn: e.target.checked,
+                          })
+                        }
+                      />
+                      Visible pour les rencontres
+                    </label>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => doCancel(r.occurrence_id, r.event_title)}
-                  >
-                    Annuler
-                  </Button>
+                  {/* Paid admissions are refunded via the organizer (occurrence cancel), not self-cancelled. */}
+                  {r.access === "free" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => doCancel(r.occurrence_id, r.event_title)}
+                    >
+                      Annuler
+                    </Button>
+                  )}
                 </div>
                 {r.attendance_status === "attended" && (
                   <>

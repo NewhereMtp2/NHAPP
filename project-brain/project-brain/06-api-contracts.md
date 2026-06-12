@@ -115,7 +115,7 @@ Self check-in for the authenticated attendee by scanning the occurrence QR. Body
 
 ### POST /admin/occurrences/{id}/attendance
 
-Event admin marks attendance manually for an occurrence (the only path for anonymous ticket holders). Body references a registration or a ticket and sets `attended`/`no_show` (ADR-023).
+Event admin marks attendance manually for an occurrence (the only path for anonymous paid holders). Body references a `participant_id` (the single admission table, free or paid) and sets `attended`/`no_show` (ADR-023/024).
 
 ### POST /occurrences/{id}/cancel
 
@@ -241,7 +241,11 @@ opt-ins; audited in `offer_broadcasts`. Returns `recipient_count` and `status`.
 
 ### GET /occurrences/{id}/participants
 
-Post-event match list for one occurrence: checked-in participants (accounts + anonymous, ADR-023/024) the caller may see, excluding non-matchable and blocked. Returns `participant_id` and `display_name` per entry.
+Post-event match list for one occurrence: checked-in participants (accounts + anonymous, ADR-023/024) the caller may see, excluding non-matchable and blocked. The caller must be an **attended, matchable** participant, else `not_a_participant`. Returns `participant_id` and `display_name` per entry.
+
+### POST /occurrences/{id}/matchable
+
+A registered attendee (free or paid) opts in/out of **this event's** match list. Body `{ "opt_in": bool }` → sets `event_participants.is_matchable`; settable any time before/after check-in (ADR-024). Returns `{ occurrence_id, is_matchable }`; `not_a_participant` if not registered. (Free register also accepts `match_opt_in`; paid checkout accepts `match_opt_in` on `POST /occurrences/{id}/checkout`.)
 
 ### POST /occurrences/{id}/match-intents
 
@@ -363,7 +367,7 @@ Public event detail for embedding, with its upcoming occurrences; `seats_remaini
 
 ### POST /public/occurrences/{id}/register
 
-Registers an anonymous visitor to a free occurrence. Collects name + email + an optional match opt-in (stored on `event_registrations` with `user_id = null`; name feeds check-in and, if opted in, the match list). Returns 409 `event_sold_out` when at capacity. Duplicate (same email, same occurrence) is rejected/idempotent.
+Registers an anonymous visitor to a free occurrence. Collects name + email + an optional match opt-in (stored as an `event_participants` row, `access='free'`, `user_id = null`; name feeds check-in and, if opted in, the match list). Returns 409 `event_sold_out` when at capacity. Duplicate (same email, same occurrence) is rejected/idempotent.
 
 Body:
 
@@ -377,7 +381,7 @@ Body:
 
 ### POST /public/occurrences/{id}/checkout
 
-Creates a Stripe Checkout session for an anonymous ticket purchase on one occurrence. Collects name + email + an optional match opt-in (stored as `event_orders.email`, `event_tickets.holder_name`, `event_tickets.match_opt_in`). Accepts an optional `promo_code` (kind `event_payment`; redemption recorded with `user_id = null`). Resulting `event_order.user_id` and `event_ticket.user_id` are null. Returns 409 `event_sold_out` when at capacity.
+Creates a Stripe Checkout session for an anonymous ticket purchase on one occurrence. Collects name + email + an optional match opt-in (stored on the `event_orders` row: `email`, `holder_name`, `match_opt_in`). Accepts an optional `promo_code` (kind `event_payment`; redemption recorded with `user_id = null`). On payment, a paid `event_participants` row is created (carrying those fields), with `user_id = null` (participant-first, ADR-024). Returns 409 `event_sold_out` when at capacity.
 
 Body:
 
@@ -446,7 +450,7 @@ The sections above remain the canonical spec; these reflect endpoints added/chan
 ### Check-in (owner or admin; ADR-023)
 - `GET /occurrences/{id}/manage` — QR (SVG data-URL) + check-in URL/code + attendees (status + `checkin_method` qr|manual) + per-date occurrence picker for recurring events.
 - `POST /occurrences/{id}/attendance` — manual attendance (attended/no_show), ownership-enforced (replaces `POST /admin/occurrences/{id}/attendance`).
-- `GET /me/registrations` — the current user's active registrations (for "already registered" UI).
+- `GET /me/registrations` — the current user's active admissions, free and paid, each with an `access` field (participant-first, ADR-024).
 
 ### Storage / workers
 - `POST /uploads/presign` — presigned PUT URL for direct-to-storage upload (MinIO/S3, ADR-039).

@@ -56,7 +56,7 @@ def test_story_admin_invites_partner_who_publishes_and_checks_in(
 
     marked = partner.post(
         f"/occurrences/{occ_id}/attendance",
-        {"registration_id": reg["id"], "status": "attended"},
+        {"participant_id": reg["id"], "status": "attended"},
     )
     assert marked.status_code == 200
     assert marked.json()["attendance_status"] == "attended"

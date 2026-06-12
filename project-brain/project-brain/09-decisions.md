@@ -438,6 +438,34 @@ Consequences:
 - Anonymous attendees' names (`event_tickets.holder_name`) become visible to co-attendees — this must be disclosed at anonymous checkout/registration for consent (privacy/GDPR).
 - "Languages spoken" feeds event recommendation (ADR-030), not this social-matching flow, at MVP.
 
+### ADR-024 amendment — participant-first attendance (one admission table)
+
+The original build kept attendance in **two** tables (`event_registrations` free, `event_tickets` paid)
+and materialized an `event_participants` row only **at check-in** — so paid buyers were never wired into
+check-in/matching, and attendance/check-in/opt-in were duplicated. Fixed by making `event_participants`
+**the single admission/attendance record**, created at registration (free) or at payment (paid):
+
+- **`event_participants`** carries `access` ('free'|'paid'), `email`, `is_matchable`, `status`
+  ('registered'|'cancelled'), `attendance_status`, check-in fields, `qr_code`, rating. Unique
+  `(occurrence_id, user_id)` + `(occurrence_id, email)` — which also makes double-attendance impossible.
+- **`event_tickets` is dropped**; **`event_registrations` is dropped**. `event_orders` stays as the
+  PAYMENT record only (gains `holder_name`, `match_opt_in`, `participant_id`); on payment,
+  `complete_order` materializes the paid participant.
+- **A free registration is blocked on a paid event** (`event_not_free`).
+- **Matching opt-in is per-event, free or paid**: set via `match_opt_in` at register/checkout, or toggled
+  any time through `POST /occurrences/{id}/matchable` (sets `is_matchable`) — surfaced as a per-event
+  checkbox on the member's admissions list.
+- **Matching is post-event**: since participants now exist *before* attendance, the matching/listing/
+  rating/prompt queries filter `attendance_status='attended'`. `sync_participant_on_attendance` is gone
+  (check-in just mutates the row); `_participant_email` reads `participant.email` directly.
+- Downstream simplifies: capacity = one count over participants; anonymous holder name is
+  `event_participants.display_name` (the consent disclosure note above now points here, not
+  `event_tickets.holder_name`); admin attendance marks a `participant_id`; `/me/registrations` returns
+  both free and paid with an `access` field.
+
+Full write-up (motivation, before/after, lifecycle, the `attended`-filter risk, migration): see
+`ATTENDANCE-PARTICIPANT-FIRST.md` at the repo root.
+
 ## ADR-025: Promo codes are NewHere-owned with mirrored Stripe coupons (hybrid)
 
 Decision: Model promo codes in NewHere (`promo_codes` + `promo_code_redemptions`) for ownership, affiliation attribution and usage tracking, and apply the discount at Stripe Checkout via a mirrored Stripe coupon/promotion code. Codes come in two kinds — `account_signup` (subscription discount) and `event_payment` (event ticket discount, usable by anonymous buyers) — and support a percent or fixed-amount discount.

@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from app.db.seed import seed_categories
+from app.models.participant import EventParticipant
 from app.models.payment import EventOrder
-from app.models.registration import EventRegistration
 
 
 def _future(days: int = 7) -> str:
@@ -65,10 +65,11 @@ def test_anonymous_register_user_id_null_and_idempotent(
     assert r1.json()["id"] == r2.json()["id"]
 
     reg = db.execute(
-        select(EventRegistration).where(EventRegistration.email == "guest@example.com")
+        select(EventParticipant).where(EventParticipant.email == "guest@example.com")
     ).scalar_one()
     assert reg.user_id is None
-    assert reg.match_opt_in is True
+    assert reg.is_matchable is True
+    assert reg.access == "free"
 
 
 def test_anonymous_register_sold_out(client, db, make_city, make_user, grant_role, auth_headers):

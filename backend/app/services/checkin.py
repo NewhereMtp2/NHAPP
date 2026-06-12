@@ -22,8 +22,7 @@ from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
-from app.models.registration import EventRegistration
-from app.services.matching import sync_participant_on_attendance
+from app.models.participant import EventParticipant
 from app.services.partner import managed_partner_ids
 
 logger = get_logger("app.checkin")
@@ -68,23 +67,23 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
     occ, event = _load(db, occurrence_id)
     assert_can_manage(db, current_user, event)
 
-    regs = list(
+    attendees = list(
         db.execute(
-            select(EventRegistration)
+            select(EventParticipant)
             .where(
-                EventRegistration.occurrence_id == occurrence_id,
-                EventRegistration.status == "registered",
+                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.status == "registered",
             )
-            .order_by(EventRegistration.created_at)
+            .order_by(EventParticipant.created_at)
         ).scalars()
     )
     checkin_url = f"{get_settings().app_url}/checkin?occ={occ.id}&code={occ.checkin_code}"
     reg_count = (
         select(func.count())
-        .select_from(EventRegistration)
+        .select_from(EventParticipant)
         .where(
-            EventRegistration.occurrence_id == EventOccurrence.id,
-            EventRegistration.status == "registered",
+            EventParticipant.occurrence_id == EventOccurrence.id,
+            EventParticipant.status == "registered",
         )
         .scalar_subquery()
     )
@@ -103,18 +102,19 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
         "checkin_code": occ.checkin_code,
         "checkin_url": checkin_url,
         "qr_svg": _qr_data_url(checkin_url),
-        "registered_count": len(regs),
-        "attended_count": sum(1 for r in regs if r.attendance_status == "attended"),
+        "registered_count": len(attendees),
+        "attended_count": sum(1 for p in attendees if p.attendance_status == "attended"),
         "attendees": [
             {
-                "registration_id": r.id,
-                "name": r.holder_name,
-                "email": r.email,
-                "attendance_status": r.attendance_status,
-                "checkin_method": r.checkin_method,
-                "checked_in_at": r.checked_in_at,
+                "participant_id": p.id,
+                "access": p.access,
+                "name": p.display_name,
+                "email": p.email,
+                "attendance_status": p.attendance_status,
+                "checkin_method": p.checkin_method,
+                "checked_in_at": p.checked_in_at,
             }
-            for r in regs
+            for p in attendees
         ],
     }
 
@@ -133,30 +133,29 @@ def mark_attendance(
     db: Session,
     current_user: CurrentUser,
     occurrence_id: uuid.UUID,
-    registration_id: uuid.UUID,
+    participant_id: uuid.UUID,
     status: str,
-) -> EventRegistration:
+) -> EventParticipant:
     if status not in ("attended", "no_show"):
         raise problem("invalid_status", "Bad status.")
     _occ, event = _load(db, occurrence_id)
     assert_can_manage(db, current_user, event)
-    reg = db.get(EventRegistration, registration_id)
-    if reg is None or reg.occurrence_id != occurrence_id:
-        raise problem("registration_not_found", "Registration not found.")
-    reg.attendance_status = status
-    reg.checkin_method = "manual"
-    reg.checked_in_at = datetime.now(UTC) if status == "attended" else None
+    participant = db.get(EventParticipant, participant_id)
+    if participant is None or participant.occurrence_id != occurrence_id:
+        raise problem("registration_not_found", "Attendee not found.")
+    participant.attendance_status = status
+    participant.checkin_method = "manual"
+    participant.checked_in_at = datetime.now(UTC) if status == "attended" else None
     db.flush()
-    sync_participant_on_attendance(db, reg)
     logger.info(
         "attendance_marked",
         extra={
             "extra_fields": {
                 "occurrence_id": str(occurrence_id),
-                "registration_id": str(registration_id),
+                "participant_id": str(participant_id),
                 "status": status,
                 "by_user_id": str(current_user.id),
             }
         },
     )
-    return reg
+    return participant

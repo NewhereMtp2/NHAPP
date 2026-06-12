@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.db.seed import seed_categories
 from app.models.audit import AdminAuditLog
 from app.models.event import EventOccurrence
-from app.models.payment import EventTicket
+from app.models.payment import EventOrder
 
 pytestmark = pytest.mark.story
 
@@ -63,13 +63,13 @@ def test_story_admin_cancels_occurrence_and_logs_refunds(
     assert len(body["refunds"]) == 1 and body["refunds"][0]["amount_cents"] == 2000
     assert body["notified"] >= 1
 
-    # Le billet est passé en remboursé, l'occurrence annulée, l'audit journalisé.
+    # La commande est passée en remboursée, l'occurrence annulée, l'audit journalisé.
     occ = db.get(EventOccurrence, uuid.UUID(occ_id))
     assert occ.status == "cancelled"
-    tickets = list(
-        db.execute(select(EventTicket).where(EventTicket.occurrence_id == occ.id)).scalars()
+    orders = list(
+        db.execute(select(EventOrder).where(EventOrder.occurrence_id == occ.id)).scalars()
     )
-    assert tickets and tickets[0].status == "refunded"
+    assert orders and orders[0].status == "refunded"
     audits = list(
         db.execute(
             select(AdminAuditLog).where(AdminAuditLog.action == "cancel_occurrence")

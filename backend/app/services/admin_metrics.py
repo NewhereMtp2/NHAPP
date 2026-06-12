@@ -21,8 +21,8 @@ from app.models.match import Match, MatchIntent
 from app.models.moderation import UserReport
 from app.models.notification import Notification
 from app.models.offer import Offer, OfferRedemption
+from app.models.participant import EventParticipant
 from app.models.payment import EventOrder
-from app.models.registration import EventRegistration
 from app.models.source import ScrapedEvent
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -95,17 +95,17 @@ def dashboard_metrics(db: Session, user: CurrentUser) -> AdminMetrics:
         ),
     )
     reg_base = (
-        select(EventRegistration.id)
-        .join(EventOccurrence, EventOccurrence.id == EventRegistration.occurrence_id)
+        select(EventParticipant.id)
+        .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
         .join(Event, Event.id == EventOccurrence.event_id)
     )
     registrations_total = _count(
-        db, _restrict(reg_base.where(EventRegistration.status == "registered"), Event.city_id, cids)
+        db, _restrict(reg_base.where(EventParticipant.status == "registered"), Event.city_id, cids)
     )
     attended_total = _count(
         db,
         _restrict(
-            reg_base.where(EventRegistration.attendance_status == "attended"), Event.city_id, cids
+            reg_base.where(EventParticipant.attendance_status == "attended"), Event.city_id, cids
         ),
     )
     # Sold-out is capacity logic → compute in Python over scoped scheduled occurrences w/ capacity.
@@ -212,9 +212,7 @@ def list_members(
             .order_by(Subscription.created_at.desc())
             .limit(1)
         ).scalar_one_or_none()
-        reg_count = _count(
-            db, select(EventRegistration.id).where(EventRegistration.user_id == m.id)
-        )
+        reg_count = _count(db, select(EventParticipant.id).where(EventParticipant.user_id == m.id))
         roles, _, _ = _aggregate_roles(db, m)
         city_name = db.scalar(select(City.name).where(City.id == m.city_id)) if m.city_id else None
         rows.append(

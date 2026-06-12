@@ -21,8 +21,7 @@ from app.models.notification import Notification, NotificationDelivery, Notifica
 from app.models.offer import OfferRedemption
 from app.models.organization import OrganizationMember
 from app.models.participant import EventParticipant
-from app.models.payment import EventOrder, EventTicket
-from app.models.registration import EventRegistration
+from app.models.payment import EventOrder
 from app.models.subscription import Subscription
 from app.models.user import User, UserProfile, UserRole
 
@@ -55,13 +54,14 @@ def export_account(db: Session, user: User) -> dict[str, Any]:
     ]
     registrations = [
         {
-            "occurrence_id": str(r.occurrence_id),
-            "status": r.status,
-            "attendance_status": r.attendance_status,
-            "created_at": _iso(r.created_at),
+            "occurrence_id": str(p.occurrence_id),
+            "access": p.access,
+            "status": p.status,
+            "attendance_status": p.attendance_status,
+            "created_at": _iso(p.created_at),
         }
-        for r in db.execute(
-            select(EventRegistration).where(EventRegistration.user_id == user.id)
+        for p in db.execute(
+            select(EventParticipant).where(EventParticipant.user_id == user.id)
         ).scalars()
     ]
     participations = [
@@ -189,22 +189,17 @@ def anonymize_account(db: Session, user: User) -> None:
     db.execute(delete(UserCategoryPreference).where(UserCategoryPreference.user_id == uid))
     db.execute(delete(UserBlock).where(UserBlock.blocker_id == uid))
 
-    # 4) Anonymize attendance rows (kept for capacity/history; PII stripped).
-    for reg in db.execute(
-        select(EventRegistration).where(EventRegistration.user_id == uid)
-    ).scalars():
-        reg.holder_name = _SCRUBBED_HOLDER
-        reg.email = None
+    # 4) Anonymize attendance rows (kept for capacity/history; PII stripped). One admission table.
     for part in db.execute(
         select(EventParticipant).where(EventParticipant.user_id == uid)
     ).scalars():
         part.display_name = _SCRUBBED_HOLDER
-    for ticket in db.execute(select(EventTicket).where(EventTicket.user_id == uid)).scalars():
-        ticket.holder_name = _SCRUBBED_HOLDER
+        part.email = None
     for order in db.execute(select(EventOrder).where(EventOrder.user_id == uid)).scalars():
         order.email = None
+        order.holder_name = _SCRUBBED_HOLDER
 
-    # 5) Retained as-is (link = user_id → tombstone): subscriptions, tickets/orders amounts,
+    # 5) Retained as-is (link = user_id → tombstone): subscriptions, order amounts,
     #    promo_code_redemptions, user_reports (legitimate-interest moderation history). No mutation.
 
     db.flush()

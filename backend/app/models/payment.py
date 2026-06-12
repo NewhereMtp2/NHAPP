@@ -1,5 +1,7 @@
 """Ticket payments (separate from subscriptions). Anonymous orders carry user_id null
-(ADR-017). Tickets are per occurrence (ADR-031)."""
+(ADR-017). An order is the PAYMENT record for a paid admission; on completion it creates the
+attendee's `event_participants` row (participant-first, ADR-024) and links it via participant_id.
+The attendance/QR/holder live on the participant, not here."""
 
 from __future__ import annotations
 
@@ -20,33 +22,18 @@ class EventOrder(Base, TimestampMixin):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id"), nullable=True, index=True
     )
-    email: Mapped[str | None] = mapped_column(String, nullable=True)  # guest email
+    email: Mapped[str | None] = mapped_column(String, nullable=True)  # guest email / receipt
+    holder_name: Mapped[str | None] = mapped_column(String, nullable=True)  # attendee name
+    match_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)  # → the participant
     occurrence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("event_occurrences.id"), index=True)
+    # Set on payment completion — the admission row this order paid for (participant-first).
+    participant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("event_participants.id"), nullable=True
+    )
     stripe_checkout_session_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    status: Mapped[str] = mapped_column(String, default="pending")
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending | paid | refunded
     amount_cents: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String, default="eur")
-
-
-class EventTicket(Base):
-    __tablename__ = "event_tickets"
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    event_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("event_orders.id"), index=True)
-    occurrence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("event_occurrences.id"), index=True)
-    user_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id"), nullable=True, index=True
-    )
-    holder_name: Mapped[str | None] = mapped_column(String, nullable=True)
-    match_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
-    status: Mapped[str] = mapped_column(String, default="pending")  # pending | paid | refunded
-    qr_code: Mapped[str | None] = mapped_column(String, nullable=True)
-    attendance_status: Mapped[str] = mapped_column(String, default="registered")
-    checked_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    checkin_method: Mapped[str | None] = mapped_column(String, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
 
 
 class PaymentEvent(Base):

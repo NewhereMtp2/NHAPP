@@ -1,8 +1,8 @@
 """Per-occurrence capacity counting (ADR-018).
 
-Seats taken are counted live, never stored as a counter: confirmed free registrations
-plus valid paid tickets (accounts + anonymous, one pool). Tickets are added in J4.
-Sold-out is `seats_taken >= capacity`; capacity null = unlimited.
+Seats taken are counted live, never stored: one query over `event_participants` (the single
+admission table — free + paid, accounts + anonymous, ADR-024). Sold-out is
+`seats_taken >= capacity`; capacity null = unlimited.
 """
 
 from __future__ import annotations
@@ -13,36 +13,20 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.event import EventOccurrence
+from app.models.participant import EventParticipant
 
 
 def seats_taken(db: Session, occurrence_id: uuid.UUID) -> int:
-    from app.models.registration import EventRegistration  # local import: added in J3 inc.16
-
-    free = db.execute(
-        select(func.count())
-        .select_from(EventRegistration)
-        .where(
-            EventRegistration.occurrence_id == occurrence_id,
-            EventRegistration.status == "registered",
-        )
-    ).scalar_one()
-
-    paid = 0
-    try:
-        from app.models.payment import EventTicket  # added in J4
-
-        paid = db.execute(
+    return int(
+        db.execute(
             select(func.count())
-            .select_from(EventTicket)
+            .select_from(EventParticipant)
             .where(
-                EventTicket.occurrence_id == occurrence_id,
-                EventTicket.status == "paid",
+                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.status == "registered",
             )
         ).scalar_one()
-    except ImportError:
-        paid = 0
-
-    return int(free) + int(paid)
+    )
 
 
 def seats_remaining(db: Session, occurrence: EventOccurrence) -> int | None:

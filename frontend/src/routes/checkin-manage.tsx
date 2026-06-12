@@ -137,11 +137,16 @@ function ManagePanel() {
         )}
         {data.attendees.map((a) => (
           <div
-            key={a.registration_id}
+            key={a.participant_id}
             className="flex items-center justify-between gap-2 rounded-md border p-2"
           >
             <div className="text-sm">
-              <div className="font-medium">{a.name ?? a.email ?? "—"}</div>
+              <div className="flex items-center gap-1.5 font-medium">
+                {a.name ?? a.email ?? "—"}
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
+                  {a.access === "paid" ? "Payé" : "Gratuit"}
+                </span>
+              </div>
               <div className="text-muted-foreground">
                 {a.email} ·{" "}
                 <span
@@ -166,7 +171,7 @@ function ManagePanel() {
                 disabled={mark.isPending || a.attendance_status === "attended"}
                 onClick={() =>
                   mark.mutate({
-                    registration_id: a.registration_id,
+                    participant_id: a.participant_id,
                     status: "attended",
                   })
                 }
@@ -179,7 +184,7 @@ function ManagePanel() {
                 disabled={mark.isPending}
                 onClick={() =>
                   mark.mutate({
-                    registration_id: a.registration_id,
+                    participant_id: a.participant_id,
                     status: "no_show",
                   })
                 }

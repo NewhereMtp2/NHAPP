@@ -61,7 +61,7 @@ def ticket_checkout(
         user_id=current_user.id,
         email=current_user.email,
         holder_name=current_user.display_name,
-        match_opt_in=False,
+        match_opt_in=body.match_opt_in,
         is_subscriber=is_subscriber,
         promo_code=body.promo_code,
     )
@@ -85,8 +85,8 @@ def dev_stripe_complete(
         sub = complete_subscription(db, body.id)
         return {"status": sub.status, "subscription_id": str(sub.id)}
     if body.kind == "order":
-        ticket = complete_order(db, body.id)
-        return {"status": ticket.status, "ticket_id": str(ticket.id)}
+        participant = complete_order(db, body.id)
+        return {"status": "paid", "participant_id": str(participant.id)}
     raise problem("invalid_kind")
 
 

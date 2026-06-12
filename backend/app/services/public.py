@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
-from app.models.registration import EventRegistration
+from app.models.participant import EventParticipant
 from app.schemas.public import PublicEventDetail, PublicOccurrence
 from app.services.capacity import is_sold_out, seats_remaining
 
@@ -68,7 +68,7 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
 
 def anonymous_register(
     db: Session, occurrence_id: uuid.UUID, name: str, email: str, match_opt_in: bool
-) -> EventRegistration:
+) -> EventParticipant:
     occ, event = _load_published(db, occurrence_id)
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled", "Occurrence is cancelled.")
@@ -76,9 +76,9 @@ def anonymous_register(
         raise problem("event_not_free")
 
     existing = db.execute(
-        select(EventRegistration).where(
-            EventRegistration.occurrence_id == occurrence_id,
-            EventRegistration.email == email,
+        select(EventParticipant).where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.email == email,
         )
     ).scalar_one_or_none()
     if existing is not None:
@@ -87,25 +87,26 @@ def anonymous_register(
     if is_sold_out(db, occ):
         raise problem("event_sold_out")
 
-    reg = EventRegistration(
+    participant = EventParticipant(
         occurrence_id=occurrence_id,
         user_id=None,  # anonymous (ADR-017)
-        holder_name=name,
+        display_name=name,
         email=email,
-        match_opt_in=match_opt_in,
+        access="free",
+        is_matchable=match_opt_in,
         status="registered",
         attendance_status="registered",
     )
-    db.add(reg)
+    db.add(participant)
     db.flush()
     logger.info(
         "anonymous_registered",
         extra={
             "extra_fields": {
                 "occurrence_id": str(occurrence_id),
-                "registration_id": str(reg.id),
+                "participant_id": str(participant.id),
                 "match_opt_in": match_opt_in,
             }
         },
     )
-    return reg
+    return participant
