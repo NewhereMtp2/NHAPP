@@ -1,35 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface Attendee {
-  participant_id: string;
-  access: string; // 'free' | 'paid'
-  name: string | null;
-  email: string | null;
-  attendance_status: string;
-  checkin_method: string | null;
-  checked_in_at: string | null;
-}
-export interface OccurrenceOption {
-  id: string;
-  start_at: string;
-  registered_count: number;
-}
-export interface ManageOccurrence {
-  occurrence_id: string;
-  event_title: string;
-  start_at: string;
-  occurrences: OccurrenceOption[];
-  checkin_code: string | null;
-  checkin_url: string;
-  qr_svg: string;
-  registered_count: number;
-  attended_count: number;
-  attendees: Attendee[];
-}
+export type Attendee = Schemas["Attendee"];
+export type OccurrenceOption = Schemas["OccurrenceOption"];
+export type ManageOccurrence = Schemas["ManageOccurrence"];
 
 export function useOccurrenceManage(occurrenceId: string) {
   return useQuery({

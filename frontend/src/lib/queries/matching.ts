@@ -1,29 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface Participant {
-  participant_id: string;
-  display_name: string;
-}
-export interface MatchContact {
-  phone: string | null;
-  whatsapp: string | null;
-  telegram: string | null;
-  instagram: string | null;
-  email: string | null;
-}
-export interface MatchSummary {
-  match_id: string;
-  display_name: string;
-  event_title: string;
-  start_at: string;
-  my_type: string;
-  their_type: string;
-  contact: MatchContact; // revealed channels of the matched person (ADR-024)
-}
+export type Participant = Schemas["ParticipantResponse"];
+export type MatchContact = Schemas["MatchContact"];
+export type MatchSummary = Schemas["MatchSummary"];
 
 export function useParticipants(occurrenceId: string, enabled: boolean) {
   return useQuery({

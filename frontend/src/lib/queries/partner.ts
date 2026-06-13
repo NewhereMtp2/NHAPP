@@ -1,16 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface PartnerCtx {
-  id: string;
-  name: string;
-  city_id: string;
-  organization_id: string;
-  role: string;
-}
+export type PartnerCtx = Schemas["PartnerContext"];
 
 export function usePartnerContext() {
   return useQuery({

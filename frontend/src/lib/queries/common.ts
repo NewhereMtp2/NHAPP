@@ -1,9 +1,5 @@
 // Cross-domain view-model types.
+import type { Schemas } from "@/lib/api-schemas";
 
 // Who published an event/offer — partner or NewHere first-party brand (ADR-048).
-export interface Publisher {
-  name: string;
-  logo_url: string | null;
-  website_url: string | null;
-  is_first_party: boolean;
-}
+export type Publisher = Schemas["PublisherInfo"];

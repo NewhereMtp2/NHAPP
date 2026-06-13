@@ -1,26 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
-import type { Publisher } from "./common";
 import { qk } from "./keys";
 
-export interface EventSummary {
-  id: string;
-  slug: string;
-  title: string;
-  status: string;
-  is_free: boolean;
-  price_cents: number | null;
-  next_occurrence_start: string | null;
-  publisher: Publisher;
-  is_featured?: boolean;
-  cover_url: string | null;
-}
-export interface Category {
-  slug: string;
-  label: string;
-}
+export type EventSummary = Schemas["EventSummary"];
+export type Category = Schemas["CategoryResponse"];
 
 export function useEvents() {
   // Member surface: published only — even for staff (admins see drafts via the admin surfaces,

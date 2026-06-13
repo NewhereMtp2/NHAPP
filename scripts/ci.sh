@@ -26,6 +26,8 @@ ruff format --check .
 mypy app
 alembic upgrade head
 pytest $PYTEST_FLAGS
+# Refresh the OpenAPI contract from the Pydantic schemas (no server/DB needed).
+make -C "$ROOT" openapi
 
 echo "== frontend =="
 cd "$ROOT/frontend"
@@ -33,6 +35,10 @@ export NVM_DIR="$HOME/.nvm"
 # shellcheck disable=SC1091
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use 20 >/dev/null
 pnpm install --frozen-lockfile
+# Drift guard: regenerate the shared TS types and fail if they (or the OpenAPI dump) are stale.
+# Fix locally with `make types` + commit (ADR — OpenAPI codegen for shared back<->front types).
+pnpm gen:api
+git -C "$ROOT" diff --exit-code backend/openapi.json frontend/src/lib/api-types.ts
 pnpm typecheck
 pnpm lint
 $VITEST_CMD

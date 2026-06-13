@@ -1,20 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface MyRegistration {
-  occurrence_id: string;
-  event_id: string;
-  event_slug: string;
-  event_title: string;
-  start_at: string;
-  status: string;
-  attendance_status: string;
-  access: string; // 'free' | 'paid'
-  is_matchable: boolean;
-}
+export type MyRegistration = Schemas["MyRegistration"];
 
 export function useMyRegistrations() {
   return useQuery({

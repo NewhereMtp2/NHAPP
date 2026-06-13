@@ -1,17 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
-import type { Participant } from "./matching";
 import { qk } from "./keys";
 
 // Anonymous magic-link matching surface (ADR-024/049): the token is the only credential.
-export interface MatchAccessView {
-  participant_id: string;
-  display_name: string;
-  occurrence_id: string;
-  participants: Participant[];
-}
+export type MatchAccessView = Schemas["MatchAccessView"];
 
 export function useMatchAccess(token: string) {
   return useQuery({

@@ -1,49 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface AdminCity {
-  id: string;
-  slug: string;
-  name: string;
-}
-export interface ScrapedEvent {
-  id: string;
-  raw_title: string;
-  review_status: string;
-  duplicate_status: string;
-  similarity_score: number | null;
-}
-export interface PartnerMember {
-  email: string;
-  display_name: string;
-  role: string;
-  joined_at: string;
-}
-export interface AdminPartner {
-  id: string;
-  name: string;
-  city_id: string;
-  status: string;
-  members: PartnerMember[];
-  pending_invites: number;
-}
-export interface Invite {
-  url: string;
-  email: string | null;
-  emailed: boolean;
-}
-export interface AdminReport {
-  id: string;
-  reporter_email: string;
-  reported_email: string;
-  reason: string;
-  details: string | null;
-  status: string;
-  created_at: string;
-}
+export type AdminCity = Schemas["CityOption"];
+export type ScrapedEvent = Schemas["ScrapedEventResponse"];
+export type PartnerMember = Schemas["PartnerMember"];
+export type AdminPartner = Schemas["PartnerAdminView"];
+export type Invite = Schemas["PartnerInviteResponse"];
+export type AdminReport = Schemas["AdminReport"];
 
 export function useAdminScrapedEvents() {
   return useQuery({

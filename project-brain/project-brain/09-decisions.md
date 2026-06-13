@@ -1432,3 +1432,34 @@ subscription is not renewed. **No refund, no proration** (simplest, fair for bot
 Rationale: reuses the existing gate semantics (lapse on `current_period_end`) so cancellation adds
 almost no new state logic; mirrors ADR-058's "real path testable offline by mocking the SDK".
 Reactivation/resume and a cancellation-reason survey are deferred.
+
+## ADR-060: Shared back↔front types via OpenAPI codegen (openapi-typescript), not a rewrite
+
+Decision: get type-safe sharing of API shapes between FastAPI and the React/TS SPA by **generating**
+TypeScript types from FastAPI's auto-emitted OpenAPI, with `openapi-typescript`. The **Pydantic
+schemas stay the single source of truth**; the frontend consumes generated types. Explicitly
+**rejected**: rewriting the backend to NestJS+Prisma to unify the language — overkill for this need,
+and it would overturn ADR-003 (FastAPI is the business core + only DB client), ADR-004 (workers run in
+FastAPI), ADR-021 (Alembic owns `public`); it would also *split* today's single runtime into a Node
+app + a separate Python ML service.
+
+- **Tooling**: `openapi-typescript` (types only, zero runtime) — keeps the TanStack Query hooks +
+  `apiFetch` + typed `ApiError` (ADR-044/045) untouched. Chosen over `orval` (which generates hooks
+  and would duplicate the hand-written `src/lib/queries/` layer) and over `openapi-fetch` (a second
+  call style next to `apiFetch`).
+- **Pipeline**: `make openapi` dumps `backend/openapi.json` via `app.openapi()` (no server/DB —
+  importing the app doesn't connect to Postgres); `pnpm gen:api` → `frontend/src/lib/api-types.ts`;
+  `make types` chains both. A short alias `src/lib/api-schemas.ts` exposes `Schemas["XResponse"]`.
+- **Both artifacts are committed** (`openapi.json`, `api-types.ts`): baseline for the drift guard,
+  builds the front without Python, surfaces contract changes in PR diffs.
+- **Drift guard in `scripts/ci.sh`**: regenerate + `git diff --exit-code` → a changed contract without
+  regenerated types fails CI. "Using" the types is then enforced by the existing `tsc` (`pnpm
+  typecheck`): a renamed/removed field lights up every stale front usage.
+- **Scope**: ~30 hand-written response interfaces in `src/lib/queries/*.ts` replaced by generated
+  aliases. Request-body inputs (e.g. `OfferCreate` carries server-defaulted `source_locale`/
+  `is_featured`) and front-only composites (`PublicRegisterInput`, `UploadImageInput`) stay
+  hand-written. `Me.locale` is narrowed to the app `Locale` union over the generated `string`.
+
+Rationale: ~2-4 days, zero backend rewrite, fully reversible, no founding ADR touched — delivers ~95%
+of the type-safety benefit a rewrite would, for ~10-15× less cost. Deferred: typing request bodies and
+error envelopes, and an optional `openapi-fetch` path-typed client.

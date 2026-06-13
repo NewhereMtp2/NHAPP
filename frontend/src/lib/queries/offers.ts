@@ -1,25 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
-import type { Publisher } from "./common";
 import { qk } from "./keys";
 
-export interface OfferSummary {
-  id: string;
-  partner_id: string | null; // null = NewHere first-party (ADR-048)
-  city_id: string;
-  title: string;
-  offer_type: string;
-  status: string;
-  starts_at: string | null;
-  ends_at: string | null;
-  publisher: Publisher;
-  is_featured?: boolean;
-  cover_url: string | null;
-  redeemed_by_me: boolean;
-  redemption_count: number | null;
-}
+export type OfferSummary = Schemas["OfferSummary"];
+// Request body kept hand-written: the OfferCreate schema carries server-defaulted fields
+// (source_locale, is_featured) the offer form does not send.
 export interface OfferCreateInput {
   partner_id: string;
   title: string;

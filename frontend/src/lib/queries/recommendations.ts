@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface Reco {
-  event_id: string;
-  score: number;
-  reason: string;
-}
+export type Reco = Schemas["RecommendationItem"];
 
 export function useRecommendations() {
   return useQuery({

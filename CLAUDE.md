@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-059). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-060). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -57,7 +57,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-059)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-060)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack
@@ -77,6 +77,7 @@ Keep the SPA componentized, but by judgment — **extract when there is real dup
 - **Shared feature components** live in `src/components/<domain>/` (e.g. `offers/offer-form.tsx`, `events/event-card.tsx`); design-system **primitives** in `src/components/ui/` (shadcn).
 - **Forms are uncontrolled (FormData on submit) and presentational**: the form component owns its fields and calls `onSubmit(values, reset)`; the parent owns the mutation + query invalidation. Reuse one form across surfaces via props (e.g. an optional city selector) rather than copy-pasting it.
 - **Server state only via TanStack Query hooks** in `src/lib/queries/` (per-domain modules + an `index.ts` barrel; ADR-044). Non-cacheable commands and RR `clientLoader` reads may use `apiFetch` directly.
+- **API response types are generated**, not hand-written: `make types` regenerates `frontend/src/lib/api-types.ts` from FastAPI's OpenAPI; use `Schemas["XResponse"]` (via `src/lib/api-schemas.ts`) in the query hooks. Pydantic schemas are the source of truth; CI fails on drift. Add a `response_model` backend-side rather than typing a shape by hand. (ADR-060)
 - **Typed errors** are surfaced via `errorMessage(err)` (`src/lib/errors.ts`, ADR-045); shared display vocab lives in `src/lib/constants.ts` (don't re-declare label maps per route).
 
 ## Commands
@@ -87,6 +88,7 @@ The walking skeleton (J1→J5, mode stub) is scaffolded. See `BUILD-RUNBOOK.md` 
 - `make up` — Postgres only. `make up-full` — Postgres + Mailpit + GoTrue (auth) + MinIO (storage) + Qdrant. `make up-ml` — TEI BGE-M3 + reranker (ADR-052; heavy, pair with `INTEGRATIONS_MODE=real`). `make down` to stop. `make mail` — Mailpit inbox URL.
 - **Notifications (ADR-040):** `NOTIFICATION_TRANSPORT` = `stub` (log, tests) | `dev_email` (every channel → email via Mailpit, http://localhost:8025) | `real` (TODO). WhatsApp/push are simulated as email in dev. All emails are MJML, compiled by `mrml` from flat templates in `backend/app/templates/email/<key>.<locale>.mjml`.
 - `make migrate` — `alembic upgrade head`. `make seed` — `python -m app.db.seed`. `make storage-init` — create the MinIO bucket.
+- `make types` — regenerate shared TS types from FastAPI's OpenAPI (`backend/openapi.json` → `frontend/src/lib/api-types.ts`); run after any API contract change. CI guards drift (ADR-060).
 - Real auth/storage: GoTrue on :9999 (owns the `auth` schema, pre-created via `infra/initdb`), MinIO on :9000 (console :9001). Frontend calls `POST /auth/sync` after a GoTrue login to provision `public.users` (ADR-039).
 - `make backend-test` / `make backend-lint` — pytest / (ruff + ruff format --check + mypy). Backend venv: `backend/.venv` (created with `uv venv` + `uv pip install -e ".[dev]"`).
 - `make frontend-test` — vitest. **Frontend needs Node ≥20**: the shell default is Node 12, so `source ~/.nvm/nvm.sh && nvm use 20` first (pnpm 9). `cd frontend && pnpm dev|build|typecheck|lint`.

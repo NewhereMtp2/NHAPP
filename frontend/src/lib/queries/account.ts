@@ -2,17 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Locale } from "@/i18n";
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 
 import { qk } from "./keys";
 
-export interface Me {
-  id: string;
-  email: string;
-  display_name: string;
-  city_id: string | null;
-  locale: Locale;
-  roles: string[];
-}
+// Generated from the backend Pydantic schemas (see api-schemas.ts). `locale` is narrowed to the
+// app's Locale union (the backend types it as a plain string).
+export type Me = Omit<Schemas["MeResponse"], "locale"> & { locale: Locale };
 
 export function useMe(options?: { enabled?: boolean }) {
   return useQuery({
@@ -22,14 +18,7 @@ export function useMe(options?: { enabled?: boolean }) {
   });
 }
 
-export interface Profile {
-  display_name: string;
-  social_visibility: string; // 'matches_only' | 'never'
-  phone: string | null;
-  whatsapp: string | null;
-  telegram: string | null;
-  instagram: string | null;
-}
+export type Profile = Schemas["ProfileResponse"];
 
 export function useProfile() {
   return useQuery({
@@ -92,14 +81,7 @@ export function useSubscribe() {
   });
 }
 
-export interface SubscriptionStatus {
-  status: string; // 'none' | 'incomplete' | 'active' | 'canceled'
-  is_active: boolean;
-  plan: string | null;
-  current_period_end: string | null;
-  cancel_at_period_end: boolean;
-  canceled_at: string | null;
-}
+export type SubscriptionStatus = Schemas["SubscriptionStatusResponse"];
 
 /** Current subscription status for the account view (ADR-059). */
 export function useSubscription() {

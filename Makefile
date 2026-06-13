@@ -4,7 +4,7 @@
 SHELL := bash
 .PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
 	dev-partner front front-install backend-test stories stories-spec backend-lint \
-	frontend-test test-verbose ci
+	frontend-test test-verbose ci openapi types types-watch
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -80,3 +80,15 @@ frontend-test:
 
 ci:
 	bash scripts/ci.sh
+
+# Shared types back<->front: dump FastAPI's OpenAPI (no server/DB needed) then generate TS types.
+# Source of truth = Pydantic schemas. Regenerate after any API contract change (CI guards drift).
+openapi:
+	cd backend && .venv/bin/python -c "import json; from app.main import app; open('openapi.json','w').write(json.dumps(app.openapi(), indent=2) + '\n')"
+
+types: openapi
+	. $$HOME/.nvm/nvm.sh && nvm use 20 && cd frontend && pnpm gen:api
+
+# Optional dev convenience: regenerate types on every schema/route save (needs `watchexec`).
+types-watch:
+	watchexec -w backend/app/schemas -w backend/app/api/routes -e py -- $(MAKE) types
