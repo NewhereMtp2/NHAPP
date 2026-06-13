@@ -455,6 +455,14 @@ check-in/matching, and attendance/check-in/opt-in were duplicated. Fixed by maki
 - **Matching opt-in is per-event, free or paid**: set via `match_opt_in` at register/checkout, or toggled
   any time through `POST /occurrences/{id}/matchable` (sets `is_matchable`) — surfaced as a per-event
   checkbox on the member's admissions list.
+- **A match reveals contact channels.** A reciprocal match doesn't only notify — it unlocks the other
+  person's contact: for an account, the profile channels `phone`/`whatsapp`/`telegram`/`instagram` (on
+  `users`), gated by `social_visibility` (`matches_only` default reveals to matches; `never` hides even
+  from matches; a blank channel isn't shared); for an anonymous attendee, just the email they gave at
+  registration. Surfaced in `GET /matches` (`contact` block) and in the match notification (the only
+  channel for the anonymous side). The OTP verification (ADR-020) governs platform-*sent* WhatsApp, not
+  displaying a user's own handle, so it does not gate the reveal. `matching.contact_of(participant)` is
+  the single reveal helper.
 - **Matching is post-event**: since participants now exist *before* attendance, the matching/listing/
   rating/prompt queries filter `attendance_status='attended'`. `sync_participant_on_attendance` is gone
   (check-in just mutates the row); `_participant_email` reads `participant.email` directly.

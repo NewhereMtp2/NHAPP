@@ -17,6 +17,11 @@ class ProfileResponse(BaseModel):
     preferred_category_slugs: list[str]
     allow_contact_requests: bool
     social_visibility: str
+    # Contact channels revealed to a match (ADR-024).
+    phone: str | None
+    whatsapp: str | None
+    telegram: str | None
+    instagram: str | None
 
 
 class ProfileUpdate(BaseModel):
@@ -28,3 +33,7 @@ class ProfileUpdate(BaseModel):
     allow_contact_requests: bool | None = None
     social_visibility: str | None = None
     city_slug: str | None = None
+    phone: str | None = None
+    whatsapp: str | None = None
+    telegram: str | None = None
+    instagram: str | None = None

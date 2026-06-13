@@ -8,6 +8,13 @@ export interface Participant {
   participant_id: string;
   display_name: string;
 }
+export interface MatchContact {
+  phone: string | null;
+  whatsapp: string | null;
+  telegram: string | null;
+  instagram: string | null;
+  email: string | null;
+}
 export interface MatchSummary {
   match_id: string;
   display_name: string;
@@ -15,6 +22,7 @@ export interface MatchSummary {
   start_at: string;
   my_type: string;
   their_type: string;
+  contact: MatchContact; // revealed channels of the matched person (ADR-024)
 }
 
 export function useParticipants(occurrenceId: string, enabled: boolean) {

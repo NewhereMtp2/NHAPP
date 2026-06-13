@@ -116,6 +116,9 @@ def export_account(db: Session, user: User) -> dict[str, Any]:
             "email": user.email,
             "display_name": user.display_name,
             "phone": user.phone,
+            "whatsapp": user.whatsapp,
+            "telegram": user.telegram,
+            "instagram": user.instagram,
             "bio": user.bio,
             "locale": user.locale,
             "city_id": str(user.city_id) if user.city_id else None,
@@ -165,6 +168,9 @@ def anonymize_account(db: Session, user: User) -> None:
     user.email = f"anon+{uid}@deleted.local"
     user.display_name = _SCRUBBED_NAME
     user.phone = None
+    user.whatsapp = None
+    user.telegram = None
+    user.instagram = None
     user.avatar_url = None
     user.bio = None
     user.status = "anonymized"

@@ -1,6 +1,7 @@
 // Centralized TanStack Query keys (ADR-044). One place so invalidations stay consistent.
 export const qk = {
   me: ["me"] as const,
+  profile: ["profile"] as const,
   events: ["events"] as const,
   offers: ["offers"] as const,
   categories: ["categories"] as const,

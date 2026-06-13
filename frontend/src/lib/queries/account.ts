@@ -22,6 +22,22 @@ export function useMe(options?: { enabled?: boolean }) {
   });
 }
 
+export interface Profile {
+  display_name: string;
+  social_visibility: string; // 'matches_only' | 'never'
+  phone: string | null;
+  whatsapp: string | null;
+  telegram: string | null;
+  instagram: string | null;
+}
+
+export function useProfile() {
+  return useQuery({
+    queryKey: qk.profile,
+    queryFn: () => apiFetch<Profile>("/profile"),
+  });
+}
+
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
@@ -29,6 +45,7 @@ export function useUpdateProfile() {
       apiFetch("/profile", { method: "PATCH", body: JSON.stringify(body) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.profile });
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.recommendations });
     },

@@ -69,6 +69,16 @@ class AdminReport(BaseModel):
     created_at: datetime
 
 
+class MatchContact(BaseModel):
+    """Contact channels revealed by a match (ADR-024); only filled channels are present."""
+
+    phone: str | None = None
+    whatsapp: str | None = None
+    telegram: str | None = None
+    instagram: str | None = None
+    email: str | None = None  # anonymous match's contact
+
+
 class MatchSummary(BaseModel):
     match_id: uuid.UUID
     display_name: str
@@ -76,3 +86,4 @@ class MatchSummary(BaseModel):
     start_at: datetime
     my_type: str
     their_type: str
+    contact: MatchContact = MatchContact()

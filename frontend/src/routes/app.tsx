@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { EventCard } from "@/components/events/event-card";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ContactLinks } from "@/components/matching/contact-links";
 import { useTranslation } from "@/i18n";
 import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
@@ -24,6 +25,7 @@ import {
   useMyRegistrations,
   useOffers,
   useRecommendations,
+  useProfile,
   useRedeemOffer,
   useRegisterToEvent,
   useSetMatchable,
@@ -46,6 +48,7 @@ function Dashboard() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const me = useMe();
+  const profile = useProfile();
   const events = useEvents();
   const offers = useOffers();
   const registrations = useMyRegistrations();
@@ -301,7 +304,7 @@ function Dashboard() {
             <section className="space-y-2">
               <h2 className="font-semibold">Mes connexions</h2>
               {(matches.data ?? []).map((m) => (
-                <div key={m.match_id} className="rounded-md border p-2 text-sm">
+                <div key={m.match_id} className="space-y-1 rounded-md border p-2 text-sm">
                   <div className="font-medium">{m.display_name}</div>
                   <div className="text-muted-foreground">
                     {m.event_title} ·{" "}
@@ -310,6 +313,7 @@ function Dashboard() {
                     {" / "}
                     {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
                   </div>
+                  <ContactLinks contact={m.contact} />
                 </div>
               ))}
             </section>
@@ -340,6 +344,73 @@ function Dashboard() {
               <OfferCard key={o.id} offer={o} busy={busy} onRedeem={doRedeem} />
             ))}
           </section>
+
+          {profile.data && (
+            <section className="space-y-2">
+              <h2 className="font-semibold">Mes coordonnées</h2>
+              <p className="text-sm text-muted-foreground">
+                Révélées à tes connexions (matchs) selon ta préférence. Laisse un
+                champ vide pour ne pas le partager.
+              </p>
+              <form
+                className="space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const d = new FormData(e.currentTarget);
+                  setMsg(null);
+                  updateProfile.mutate(
+                    {
+                      phone: String(d.get("phone") || ""),
+                      whatsapp: String(d.get("whatsapp") || ""),
+                      telegram: String(d.get("telegram") || ""),
+                      instagram: String(d.get("instagram") || ""),
+                      social_visibility: String(d.get("social_visibility")),
+                    },
+                    { onSuccess: () => setMsg("Coordonnées enregistrées.") },
+                  );
+                }}
+              >
+                <input
+                  name="phone"
+                  defaultValue={profile.data.phone ?? ""}
+                  placeholder="Téléphone"
+                  className="w-full rounded-md border p-2 text-sm"
+                />
+                <input
+                  name="whatsapp"
+                  defaultValue={profile.data.whatsapp ?? ""}
+                  placeholder="WhatsApp"
+                  className="w-full rounded-md border p-2 text-sm"
+                />
+                <input
+                  name="telegram"
+                  defaultValue={profile.data.telegram ?? ""}
+                  placeholder="Telegram (@pseudo)"
+                  className="w-full rounded-md border p-2 text-sm"
+                />
+                <input
+                  name="instagram"
+                  defaultValue={profile.data.instagram ?? ""}
+                  placeholder="Instagram (@pseudo)"
+                  className="w-full rounded-md border p-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-sm">
+                  Visibilité
+                  <select
+                    name="social_visibility"
+                    defaultValue={profile.data.social_visibility}
+                    className="rounded-md border p-1 text-sm"
+                  >
+                    <option value="matches_only">Visible par mes matchs</option>
+                    <option value="never">Jamais</option>
+                  </select>
+                </label>
+                <Button type="submit" size="sm" disabled={busy}>
+                  Enregistrer
+                </Button>
+              </form>
+            </section>
+          )}
         </>
       )}
 

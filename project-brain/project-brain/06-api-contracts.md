@@ -34,7 +34,7 @@ Response:
 
 ### GET /profile
 
-Returns current user's profile.
+Returns current user's profile, including the contact channels `phone`/`whatsapp`/`telegram`/`instagram` and `social_visibility` (`matches_only` | `never`).
 
 ### PATCH /profile
 
@@ -48,11 +48,16 @@ Body:
   "city": "Montpellier",
   "interests": ["live music", "indie games", "natural wine"],
   "preferred_category_slugs": ["concert", "networking"],
-  "allow_contact_requests": true
+  "allow_contact_requests": true,
+  "social_visibility": "matches_only",
+  "phone": "+33611111111",
+  "whatsapp": "+33611111111",
+  "telegram": "@vincent",
+  "instagram": "@vincent"
 }
 ```
 
-`preferred_category_slugs` must be slugs from the controlled taxonomy (`GET /categories`); `interests` is free text and only feeds the embedding (ADR-019).
+`preferred_category_slugs` must be slugs from the controlled taxonomy (`GET /categories`); `interests` is free text and only feeds the embedding (ADR-019). The contact channels are revealed to a match (ADR-024), gated by `social_visibility` (a blank channel isn't shared); an empty string clears a channel.
 
 ## Account and privacy
 
@@ -285,7 +290,7 @@ Admin moderation queue: open `user_reports` newest-first with reporter/reported 
 
 ### GET /matches
 
-The caller's matches across every occurrence (newest first): the other person's `display_name`, the `event_title`/`start_at`, and `my_type`/`their_type` (each side's expressed relationship type).
+The caller's matches across every occurrence (newest first): the other person's `display_name`, the `event_title`/`start_at`, `my_type`/`their_type` (each side's expressed relationship type), and a **`contact`** block — the matched person's revealed channels (`phone`/`whatsapp`/`telegram`/`instagram` for an account, gated by `social_visibility`; `email` for an anonymous attendee; empty channels omitted). A match is what unlocks the contact (ADR-024).
 
 ### POST /occurrences/{id}/rating
 

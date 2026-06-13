@@ -51,7 +51,8 @@ Users can define:
 - Spoken languages (languages the user practices; a recommendation signal, distinct from the display language, see ADR-030)
 - Location or city — at single-city launch the city is **not** user-chosen: it is the active city, auto-assigned and hidden from the UI (ADR-057). Per-domain selection comes with multi-city.
 - Notification preferences
-- Social visibility preferences
+- Social visibility preferences (`matches_only` default | `never`) — gates the contact reveal
+- Contact channels (phone, WhatsApp, Telegram, Instagram) — revealed to a match (ADR-024); blank = not shared
 - Optional profile image
 
 ## Internationalization
@@ -301,7 +302,7 @@ See ADR-023.
 ### Capacity and sold-out
 
 - Each occurrence has an optional capacity (`event_occurrences.capacity`); `null` means unlimited.
-- Seats taken are counted live per occurrence: free occurrences count `registered` registrations, paid occurrences count valid tickets (subscriber and anonymous-iframe tickets share one pool).
+- Seats taken are counted live per occurrence: one count of `event_participants` with `status='registered'` (free + paid, accounts + anonymous, same pool — participant-first, ADR-024).
 - When `seats_taken >= capacity` the occurrence is sold out: registration and checkout are refused (free, subscriber, and public iframe alike).
 - Only confirmed tickets are counted, so a brief oversell is possible under concurrent checkouts. This is accepted for MVP; no seat is held during checkout. See ADR-018.
 - No waitlist in MVP (backlog).
@@ -314,7 +315,7 @@ Post-event matching replaces the older friend-request model. See ADR-024.
 
 - After an event, each attendee is **prompted** (« you can match now ») and gets the list of checked-in participants (ADR-023), excluding those whose privacy settings make them non-matchable and anyone they have blocked. **The prompt is triggered** either by the organizer (manage button) or automatically by a daily internal sweep of occurrences ended ≥ a delay (default 12h ≈ "the day after"); idempotent via `event_participants.prompted_at` (ADR-050).
 - The attendee selects people to connect with and picks a relationship type per person: friend, pro, or romantic.
-- A match is created when two participants selected each other (reciprocal, regardless of type); each then sees the type the other chose. A match triggers a WhatsApp + email notification to both, in each one's locale.
+- A match is created when two participants selected each other (reciprocal, regardless of type); each then sees the type the other chose. A match triggers a WhatsApp + email notification to both, in each one's locale, **and reveals the other's hidden contact channels** — phone/WhatsApp/Telegram/Instagram for an account (gated by `social_visibility`; blank = not shared), or the email for an anonymous attendee. Surfaced in « Mes connexions » (`GET /matches`) and in the notification (ADR-024).
 - Anonymous attendees (no account) appear in the list **only if they opted in** via a checkbox at registration/checkout (`match_opt_in`); when opted in they appear by name and can match through a post-event email magic link giving match-only access (scoped, bypasses the subscription gate). Anonymous match-notification = **email, FR** at MVP (ADR-050; channel/language refinement still open, `question-to-newhere.md`).
 - Users can choose whether their attendance/profile is visible and whether they are matchable.
 

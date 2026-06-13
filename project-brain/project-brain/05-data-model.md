@@ -38,7 +38,10 @@ A city is the tenant. This table only holds launched cities, not a national gaze
 - auth_user_id uuid unique
 - city_id uuid fk cities nullable   # home city / tenant
 - email text
-- phone text nullable
+- phone text nullable                # contact channel revealed to a match (ADR-024)
+- whatsapp text nullable             # contact channel revealed to a match
+- telegram text nullable             # contact channel revealed to a match
+- instagram text nullable            # contact channel revealed to a match
 - display_name text
 - avatar_url text nullable
 - bio text nullable

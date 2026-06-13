@@ -22,7 +22,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.match import RELATIONSHIP_TYPES, Match, MatchAccessToken, MatchIntent
 from app.models.participant import EventParticipant
-from app.models.user import User
+from app.models.user import User, UserProfile
 
 logger = get_logger("app.matching")
 
@@ -139,6 +139,40 @@ def resolve_match_token(db: Session, token: str) -> EventParticipant:
 def _participant_email(db: Session, participant: EventParticipant) -> str | None:
     """The contact email for an anonymous participant — carried directly on the participant."""
     return participant.email
+
+
+_CONTACT_LABELS = {
+    "phone": "Téléphone",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "instagram": "Instagram",
+    "email": "Email",
+}
+
+
+def contact_of(db: Session, participant: EventParticipant) -> dict:
+    """Contact channels a match may see (ADR-024). An account reveals its profile handles unless
+    `social_visibility='never'`; an anonymous attendee reveals only the email it gave at signup.
+    Reflects the *owner's* choice, not the viewer's. Empty channels are omitted."""
+    if participant.user_id is None:
+        return {"email": participant.email} if participant.email else {}
+    user = db.get(User, participant.user_id)
+    if user is None:
+        return {}
+    profile = db.get(UserProfile, user.id)
+    if profile is not None and profile.social_visibility == "never":
+        return {}
+    channels = {
+        "phone": user.phone,
+        "whatsapp": user.whatsapp,
+        "telegram": user.telegram,
+        "instagram": user.instagram,
+    }
+    return {k: v for k, v in channels.items() if v}
+
+
+def _contact_lines(contact: dict) -> list[str]:
+    return [f"{_CONTACT_LABELS.get(k, k)} : {v}" for k, v in contact.items()]
 
 
 _PROMPT_TITLE = {
@@ -340,16 +374,20 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
                 "start_at": start_at,
                 "my_type": my_type,
                 "their_type": their_type,
+                # A match reveals the other person's contact channels (ADR-024).
+                "contact": contact_of(db, other) if other else {},
             }
         )
     return out
 
 
-def _notify_match(db: Session, participant: EventParticipant, other_name: str) -> None:
-    """Notify a participant of a new match (localized). Accounts go through the notification layer;
-    anonymous holders get a direct FR email (no account row, no locale — ADR-024/050)."""
+def _notify_match(db: Session, participant: EventParticipant, other: EventParticipant) -> None:
+    """Notify a participant of a new match and reveal the other's contact (ADR-024). Accounts go
+    through the notification layer; anonymous holders get a direct FR email (ADR-050)."""
+    other_name = other.display_name
+    contact_lines = _contact_lines(contact_of(db, other))
     if participant.user_id is None:
-        _notify_match_anonymous(db, participant, other_name)
+        _notify_match_anonymous(db, participant, other_name, contact_lines)
         return
     user = db.get(User, participant.user_id)
     if user is None:
@@ -357,21 +395,26 @@ def _notify_match(db: Session, participant: EventParticipant, other_name: str) -
     from app.services.notifications import create_notification, dispatch
 
     locale = user.locale if user.locale in _MATCH_TITLE else "fr"
+    body = _MATCH_BODY[locale].format(name=other_name)
+    if contact_lines:
+        body += "\n\nCoordonnées : " + " · ".join(contact_lines)
     notif = create_notification(
         db,
         user.id,
         type="match",
         channel="email",
         title=_MATCH_TITLE[locale],
-        body=_MATCH_BODY[locale].format(name=other_name),
-        payload={"match_with": other_name},
+        body=body,
+        payload={"match_with": other_name, "contact": contact_of(db, other)},
     )
     dispatch(db, notif, user)
 
 
-def _notify_match_anonymous(db: Session, participant: EventParticipant, other_name: str) -> None:
-    """Email an anonymous matched participant (email-only, FR at MVP — ADR-050). Includes their
-    active match-link to reopen the matching surface. No `notifications` row (it's user-keyed)."""
+def _notify_match_anonymous(
+    db: Session, participant: EventParticipant, other_name: str, contact_lines: list[str]
+) -> None:
+    """Email an anonymous matched participant (email-only, FR at MVP — ADR-050). Reveals the other's
+    contact + includes their active match-link. No `notifications` row (it's user-keyed)."""
     from app.providers.notifications import get_notification_provider
     from app.services.email_render import render_email
 
@@ -379,7 +422,7 @@ def _notify_match_anonymous(db: Session, participant: EventParticipant, other_na
     if not email:
         return
     body = _MATCH_BODY["fr"].format(name=other_name)
-    context: dict = {"title": _MATCH_TITLE["fr"], "body": body}
+    context: dict = {"title": _MATCH_TITLE["fr"], "body": body, "contact_lines": contact_lines}
     token = db.execute(
         select(MatchAccessToken.token)
         .where(
@@ -504,8 +547,8 @@ def create_intent_for_participant(
     )
     db.add(match)
     db.flush()
-    _notify_match(db, a, b.display_name)
-    _notify_match(db, b, a.display_name)
+    _notify_match(db, a, b)
+    _notify_match(db, b, a)
     logger.info(
         "match_created",
         extra={

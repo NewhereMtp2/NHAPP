@@ -48,6 +48,10 @@ def build_response(db: Session, user: User) -> ProfileResponse:
         preferred_category_slugs=_preferred_slugs(db, user.id),
         allow_contact_requests=profile.allow_contact_requests,
         social_visibility=profile.social_visibility,
+        phone=user.phone,
+        whatsapp=user.whatsapp,
+        telegram=user.telegram,
+        instagram=user.instagram,
     )
 
 
@@ -94,6 +98,10 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
         profile.allow_contact_requests = body.allow_contact_requests
     if body.social_visibility is not None:
         profile.social_visibility = body.social_visibility
+    for field in ("phone", "whatsapp", "telegram", "instagram"):
+        value = getattr(body, field)
+        if value is not None:
+            setattr(user, field, value or None)  # "" clears the channel
     if body.preferred_category_slugs is not None:
         _sync_category_prefs(db, user.id, body.preferred_category_slugs)
 

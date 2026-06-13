@@ -26,7 +26,11 @@ class User(Base, TimestampMixin):
         ForeignKey("cities.id"), nullable=True, index=True
     )
     email: Mapped[str] = mapped_column(String, index=True)
+    # Contact channels, revealed to a match (ADR-024), gated by profile.social_visibility.
     phone: Mapped[str | None] = mapped_column(String, nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String, nullable=True)
+    telegram: Mapped[str | None] = mapped_column(String, nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String, nullable=True)
     display_name: Mapped[str] = mapped_column(String)
     avatar_url: Mapped[str | None] = mapped_column(String, nullable=True)
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
