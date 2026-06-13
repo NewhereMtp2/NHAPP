@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-056). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-059). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -28,7 +28,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - **One controlled category taxonomy** (stable slugs) shared by events and user prefs; free-text `interests` are an embedding signal only. (ADR-019)
 - **Multilingual fr/en/es.** `users.locale` drives UI, content display and push language. Content is LLM-translated and stored in `content_translations` (source stays in `source_locale`). Every push is localized. (ADR-022)
 - **Post-event matching** replaces friend requests: attendance-based, reciprocal-regardless-of-type, typed (friend/pro/romantic). Anonymous attendees match via a scoped match-only magic-link token. **Attendance is participant-first**: `event_participants` is the single admission table (free or paid, account or anonymous), created at registration/payment — `event_registrations`/`event_tickets` are gone, `event_orders` is the payment record only. Matching queries filter `attendance_status='attended'`. (ADR-024)
-- **Payments via Stripe;** subscriptions and ticket payments are separate domains. Promo codes are NewHere-owned with a mirrored Stripe coupon (applied as a Stripe `discount`; the member discount stays local in the line item). Real Stripe (hosted Checkout: static Price for subs, dynamic `price_data` for tickets; signed webhook reusing `complete_*`) is wired behind the seam and gated by per-domain `PAYMENT_MODE`; stub is the default. **VAT via manual Stripe Tax Rates (inclusive/TTC), not Stripe Tax.** (ADR-008, ADR-025, ADR-058)
+- **Payments via Stripe;** subscriptions and ticket payments are separate domains. Promo codes are NewHere-owned with a mirrored Stripe coupon (applied as a Stripe `discount`; the member discount stays local in the line item). Real Stripe (hosted Checkout: static Price for subs, dynamic `price_data` for tickets; signed webhook reusing `complete_*`) is wired behind the seam and gated by per-domain `PAYMENT_MODE`; stub is the default. **VAT via manual Stripe Tax Rates (inclusive/TTC), not Stripe Tax.** Subscriptions can be **cancelled at period end** (access until `current_period_end`, no refund; `customer.subscription.deleted` ends it). (ADR-008, ADR-025, ADR-058, ADR-059)
 - **Notifications are channel-agnostic.** WhatsApp via Twilio (proactive messages MUST use an approved template), email via Brevo. Opt-in is recorded; phone is OTP-verified before WhatsApp. (ADR-007, ADR-020)
 - **Qdrant is a derived, rebuildable index** — never the source of truth. (ADR-006)
 - **The LLM is never the sole matching engine.** Ranking = BGE-M3 embeddings + Qdrant + BGE-reranker-base; Mistral Small only structures/translates/explains. No Redis at MVP. Client-side errors via Sentry. (ADR-028)
@@ -57,7 +57,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-056)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-059)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack

@@ -403,10 +403,12 @@ Back-office push of an offer to a selected audience (ADR-026). Email carries the
 - user_id uuid fk
 - stripe_customer_id text
 - stripe_subscription_id text
-- status text
+- status text                         # 'incomplete' | 'active' | 'canceled' (terminal, ADR-059)
 - plan text                          # 'monthly' | 'semiannual' (ADR-016)
 - current_period_start timestamp
 - current_period_end timestamp
+- cancel_at_period_end boolean default false   # cancel-at-period-end: access until period end, no renewal (ADR-059)
+- canceled_at timestamp                        # when the user requested cancellation (ADR-059)
 - created_at timestamp
 - updated_at timestamp
 

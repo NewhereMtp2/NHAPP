@@ -6,6 +6,7 @@ anonymization; the business logic lives in `app/services/account.py`.
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -16,10 +17,30 @@ from app.core.analytics import track
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.billing import SubscriptionStatusResponse
 from app.services.account import anonymize_account, export_account
+from app.services.subscriptions import (
+    cancel_subscription,
+    get_active_subscription,
+    get_latest_subscription,
+)
 
 router = APIRouter(tags=["account"])
 logger = get_logger("app.account")
+
+
+def _subscription_status(db: Session, user_id: uuid.UUID) -> SubscriptionStatusResponse:
+    sub = get_latest_subscription(db, user_id)
+    if sub is None:
+        return SubscriptionStatusResponse(status="none", is_active=False)
+    return SubscriptionStatusResponse(
+        status=sub.status,
+        is_active=get_active_subscription(db, user_id) is not None,
+        plan=sub.plan,
+        current_period_end=sub.current_period_end,
+        cancel_at_period_end=sub.cancel_at_period_end,
+        canceled_at=sub.canceled_at,
+    )
 
 
 @router.get("/account/export")
@@ -32,6 +53,30 @@ def export_my_data(
     assert user is not None  # get_current_user guarantees an active row
     track("account_exported", {"user_id": str(user.id)})
     return export_account(db, user)
+
+
+@router.get("/account/subscription", response_model=SubscriptionStatusResponse)
+def my_subscription(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SubscriptionStatusResponse:
+    """Current subscription status for the account view (plan, period end, cancellation state)."""
+    return _subscription_status(db, current_user.id)
+
+
+@router.post("/account/cancel-subscription", response_model=SubscriptionStatusResponse)
+def cancel_my_subscription(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SubscriptionStatusResponse:
+    """Cancel at period end (ADR-059): keep access until the paid period ends, then no renewal.
+
+    Idempotent; `no_active_subscription` (409) if there is nothing to cancel.
+    """
+    sub = cancel_subscription(db, current_user.id)
+    logger.info("subscription_canceled", extra={"extra_fields": {"user_id": str(current_user.id)}})
+    track("subscription_canceled", {"plan": sub.plan})
+    return _subscription_status(db, current_user.id)
 
 
 @router.post("/account/delete")

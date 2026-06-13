@@ -87,6 +87,39 @@ export function useSubscribe() {
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.registrations });
       void qc.invalidateQueries({ queryKey: qk.recommendations });
+      void qc.invalidateQueries({ queryKey: qk.accountSubscription });
+    },
+  });
+}
+
+export interface SubscriptionStatus {
+  status: string; // 'none' | 'incomplete' | 'active' | 'canceled'
+  is_active: boolean;
+  plan: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  canceled_at: string | null;
+}
+
+/** Current subscription status for the account view (ADR-059). */
+export function useSubscription() {
+  return useQuery({
+    queryKey: qk.accountSubscription,
+    queryFn: () => apiFetch<SubscriptionStatus>("/account/subscription"),
+  });
+}
+
+/** Cancel at period end (ADR-059): keep access until the paid period ends, then no renewal. */
+export function useCancelSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<SubscriptionStatus>("/account/cancel-subscription", {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.accountSubscription });
+      void qc.invalidateQueries({ queryKey: qk.me });
     },
   });
 }

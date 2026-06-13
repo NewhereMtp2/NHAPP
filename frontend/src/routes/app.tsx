@@ -11,7 +11,7 @@ import { OfferCard } from "@/components/offers/offer-card";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { RELATIONSHIP_LABELS } from "@/lib/constants";
+import { PLAN_LABELS, RELATIONSHIP_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -20,6 +20,7 @@ import {
   useEvents,
   useExportAccount,
   useBuyTicket,
+  useCancelSubscription,
   useMatches,
   useMe,
   useMyRegistrations,
@@ -30,6 +31,7 @@ import {
   useRegisterToEvent,
   useSetMatchable,
   useSubscribe,
+  useSubscription,
   useUpdateProfile,
 } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -54,12 +56,14 @@ function Dashboard() {
   const registrations = useMyRegistrations();
   const matches = useMatches();
   const recos = useRecommendations();
+  const subscription = useSubscription();
 
   // Subscription gate: /events returns 402 until the user is subscribed (ADR-016).
   const gated =
     events.error instanceof ApiError && events.error.problem.status === 402;
 
   const subscribe = useSubscribe();
+  const cancelSubscription = useCancelSubscription();
   const updateProfile = useUpdateProfile();
   const register = useRegisterToEvent();
   const buyTicket = useBuyTicket();
@@ -70,6 +74,7 @@ function Dashboard() {
   const deleteAccount = useDeleteAccount();
   const busy =
     subscribe.isPending ||
+    cancelSubscription.isPending ||
     updateProfile.isPending ||
     register.isPending ||
     buyTicket.isPending ||
@@ -97,6 +102,7 @@ function Dashboard() {
     buyTicket.error ??
     redeem.error ??
     cancelReg.error ??
+    cancelSubscription.error ??
     exportAccount.error ??
     deleteAccount.error ??
     null;
@@ -147,6 +153,19 @@ function Dashboard() {
         URL.revokeObjectURL(url);
         setMsg("Tes données ont été exportées (JSON téléchargé).");
       },
+    });
+  }
+  function doCancelSubscription() {
+    setMsg(null);
+    if (
+      !window.confirm(
+        "Annuler ton abonnement ? Tu gardes l'accès jusqu'à la fin de la période déjà payée, puis il ne sera pas renouvelé.",
+      )
+    )
+      return;
+    cancelSubscription.mutate(undefined, {
+      onSuccess: () =>
+        setMsg("Abonnement annulé : accès maintenu jusqu'à la fin de la période en cours."),
     });
   }
   function doDeleteAccount() {
@@ -409,6 +428,41 @@ function Dashboard() {
                   Enregistrer
                 </Button>
               </form>
+            </section>
+          )}
+
+          {subscription.data && subscription.data.status !== "none" && (
+            <section className="space-y-2 border-t pt-4">
+              <h2 className="font-semibold">Abonnement</h2>
+              {subscription.data.cancel_at_period_end ? (
+                <p className="text-sm text-muted-foreground">
+                  Abonnement {PLAN_LABELS[subscription.data.plan ?? ""] ?? ""} annulé.
+                  {subscription.data.current_period_end
+                    ? ` Accès maintenu jusqu'au ${new Date(
+                        subscription.data.current_period_end,
+                      ).toLocaleDateString()}, sans renouvellement.`
+                    : " Il ne sera pas renouvelé."}
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Abonnement {PLAN_LABELS[subscription.data.plan ?? ""] ?? ""} actif.
+                    {subscription.data.current_period_end
+                      ? ` Prochain renouvellement le ${new Date(
+                          subscription.data.current_period_end,
+                        ).toLocaleDateString()}.`
+                      : ""}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={doCancelSubscription}
+                    disabled={busy}
+                  >
+                    Annuler l'abonnement
+                  </Button>
+                </>
+              )}
             </section>
           )}
         </>

@@ -108,6 +108,7 @@
 
 - User can create subscription checkout session (monthly or 6-month plan).
 - Stripe subscription webhook updates subscription table.
+- A member can cancel their subscription at period end: access continues until `current_period_end`, then the app re-gates (402); no refund. Re-cancelling is idempotent; cancelling without an active subscription returns `no_active_subscription` (409). The `customer.subscription.deleted` webhook marks the subscription `canceled` when the period closes (ADR-059).
 - Event ticket payment creates event_order tied to an occurrence.
 - Stripe event payment webhook issues ticket.
 - Subscription and event ticket payments are stored separately.

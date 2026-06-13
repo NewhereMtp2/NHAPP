@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -26,3 +27,13 @@ class CheckoutResponse(BaseModel):
 class DevStripeCompleteRequest(BaseModel):
     kind: str  # 'subscription' | 'order'
     id: uuid.UUID
+
+
+class SubscriptionStatusResponse(BaseModel):
+    status: str  # 'none' | 'incomplete' | 'active' | 'canceled'
+    is_active: bool  # access currently granted (within the paid period)
+    plan: str | None = None
+    current_period_end: datetime | None = None
+    # scheduled to end at current_period_end, no renewal (ADR-059)
+    cancel_at_period_end: bool = False
+    canceled_at: datetime | None = None

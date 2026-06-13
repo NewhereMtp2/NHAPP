@@ -42,6 +42,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "occurrence_cancelled": (409, "Conflict", "This date is cancelled."),
     "event_sold_out": (409, "Conflict", "This date is sold out."),
     "not_registered": (409, "Conflict", "You are not registered."),
+    "no_active_subscription": (409, "Conflict", "No active subscription to cancel."),
     "invalid_checkin_code": (409, "Conflict", "Invalid check-in code."),
     "already_reviewed": (409, "Conflict", "This item was already reviewed."),
     "invite_not_pending": (409, "Conflict", "Invitation already used."),

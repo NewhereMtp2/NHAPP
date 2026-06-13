@@ -33,6 +33,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   occurrence_cancelled: "Cette date a été annulée.",
   event_sold_out: "Cette date est complète.",
   not_registered: "Tu n'es pas inscrit à cette date.",
+  no_active_subscription: "Aucun abonnement actif à annuler.",
   invalid_checkin_code: "Code de check-in invalide.",
   already_reviewed: "Cet élément a déjà été traité.",
   invite_not_pending: "Cette invitation a déjà été utilisée.",

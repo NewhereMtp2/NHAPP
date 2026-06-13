@@ -2,8 +2,9 @@
 
 Verifies the signature, dedupes by `stripe_event_id` (the *_events tables), and on
 `checkout.session.completed` finalizes the subscription or ticket order by REUSING the same
-`complete_subscription()` / `complete_order()` the stub dev-webhook calls. Renewal/cancellation
-events are deferred.
+`complete_subscription()` / `complete_order()` the stub dev-webhook calls. On
+`customer.subscription.deleted` (cancel-at-period-end reaching the period boundary, ADR-059) it
+ends the subscription. Renewal events are still deferred.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.payment import PaymentEvent
 from app.models.subscription import SubscriptionEvent
-from app.services.subscriptions import complete_subscription
+from app.services.subscriptions import complete_subscription, mark_subscription_ended
 from app.services.tickets import complete_order
 
 logger = get_logger("app.stripe_webhook")
@@ -41,8 +42,12 @@ def handle_event(db: Session, event: Any) -> None:
     """Process a verified Stripe event. Idempotent: a replayed event id is a no-op."""
     event_id = str(event["id"])
     event_type = str(event["type"])
+
+    if event_type == "customer.subscription.deleted":
+        _handle_subscription_deleted(db, event_id, event_type, event["data"]["object"])
+        return
     if event_type != "checkout.session.completed":
-        return  # renewal/cancellation deferred
+        return  # renewal events deferred
 
     session = event["data"]["object"]
     reference = session.get("client_reference_id")
@@ -88,6 +93,31 @@ def handle_event(db: Session, event: Any) -> None:
     logger.info(
         "stripe_event_processed",
         extra={"extra_fields": {"event_id": event_id, "type": event_type, "reference": reference}},
+    )
+
+
+def _handle_subscription_deleted(db: Session, event_id: str, event_type: str, obj: dict) -> None:
+    """End the subscription when its paid period closes (cancel-at-period-end, ADR-059)."""
+    if _seen(db, SubscriptionEvent, event_id):
+        return
+    stripe_subscription_id = obj.get("id")
+    if not stripe_subscription_id:
+        return
+    sub = mark_subscription_ended(db, str(stripe_subscription_id))
+    if sub is None:
+        return
+    db.add(
+        SubscriptionEvent(
+            subscription_id=sub.id,
+            stripe_event_id=event_id,
+            event_type=event_type,
+            payload={"subscription": stripe_subscription_id},
+        )
+    )
+    db.flush()
+    logger.info(
+        "stripe_event_processed",
+        extra={"extra_fields": {"event_id": event_id, "type": event_type}},
     )
 
 

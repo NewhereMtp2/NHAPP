@@ -60,6 +60,12 @@ class PaymentProvider(Protocol):
 
     def delete_coupon(self, coupon_id: str) -> None: ...
 
+    def cancel_subscription(
+        self, stripe_subscription_id: str, *, at_period_end: bool = True
+    ) -> None:
+        """Cancel a Stripe subscription; at_period_end keeps access until the paid period ends."""
+        ...
+
 
 class StubPaymentProvider:
     def create_checkout_session(self, intent: CheckoutIntent) -> CheckoutSession:
@@ -81,6 +87,11 @@ class StubPaymentProvider:
         return f"co_stub_{secrets.token_hex(6)}"
 
     def delete_coupon(self, coupon_id: str) -> None:
+        return None
+
+    def cancel_subscription(
+        self, stripe_subscription_id: str, *, at_period_end: bool = True
+    ) -> None:
         return None
 
 
@@ -157,6 +168,17 @@ class StripePaymentProvider:
         stripe = self._stripe()
         with contextlib.suppress(stripe.StripeError):  # best-effort
             stripe.Coupon.delete(coupon_id)
+
+    def cancel_subscription(
+        self, stripe_subscription_id: str, *, at_period_end: bool = True
+    ) -> None:
+        # cancel_at_period_end=True keeps the sub active until current_period_end, then Stripe
+        # fires customer.subscription.deleted (handled by the webhook). No refund (ADR-059).
+        stripe = self._stripe()
+        try:
+            stripe.Subscription.modify(stripe_subscription_id, cancel_at_period_end=at_period_end)
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
 
 
 def get_payment_provider() -> PaymentProvider:

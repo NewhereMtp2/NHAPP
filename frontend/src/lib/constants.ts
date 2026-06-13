@@ -17,3 +17,9 @@ export const RELATIONSHIP_TYPES: { value: string; label: string }[] = [
 export const RELATIONSHIP_LABELS: Record<string, string> = Object.fromEntries(
   RELATIONSHIP_TYPES.map((t) => [t.value, t.label]),
 );
+
+// Subscription plans (ADR-016): monthly or 6-month, no free tier/trial.
+export const PLAN_LABELS: Record<string, string> = {
+  monthly: "mensuel",
+  semiannual: "6 mois",
+};

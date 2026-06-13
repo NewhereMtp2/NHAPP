@@ -105,6 +105,47 @@ def test_webhook_pays_ticket_order(
     ).scalar_one_or_none()
 
 
+def test_webhook_subscription_deleted_ends_subscription(
+    client, db, make_city, make_user, auth_headers, monkeypatch
+):
+    make_city()
+    user = make_user("wh-cancel@ex.io", subscribed=False)
+    h = auth_headers(user)
+    sub_id = client.post(
+        "/billing/create-subscription-checkout", headers=h, json={"plan": "monthly"}
+    ).json()["subscription_id"]
+
+    # Activate via checkout.session.completed (captures stripe_subscription_id = "sub_stripe_1").
+    monkeypatch.setattr(
+        stripe.Webhook,
+        "construct_event",
+        lambda payload, sig, secret: _event(sub_id, mode="subscription"),
+    )
+    assert _post_webhook(client).status_code == 200
+    assert client.get("/events", headers=h).status_code == 200
+
+    # The paid period closes → Stripe fires customer.subscription.deleted (ADR-059).
+    deleted = {
+        "id": "evt_del",
+        "type": "customer.subscription.deleted",
+        "data": {"object": {"id": "sub_stripe_1"}},
+    }
+    monkeypatch.setattr(stripe.Webhook, "construct_event", lambda payload, sig, secret: deleted)
+    assert _post_webhook(client).status_code == 200
+    sub = db.get(Subscription, uuid.UUID(sub_id))
+    assert sub.status == "canceled"
+    assert client.get("/events", headers=h).status_code == 402  # access lapsed
+
+    # Idempotent: replaying the deletion event is a no-op (still one event row).
+    assert _post_webhook(client).status_code == 200
+    rows = list(
+        db.execute(
+            select(SubscriptionEvent).where(SubscriptionEvent.stripe_event_id == "evt_del")
+        ).scalars()
+    )
+    assert len(rows) == 1
+
+
 def test_webhook_bad_signature_400(client, monkeypatch):
     def boom(payload, sig, secret):
         raise ValueError("bad sig")

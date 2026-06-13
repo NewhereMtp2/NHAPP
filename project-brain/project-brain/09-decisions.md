@@ -1404,5 +1404,31 @@ cost. Test-mode keys (free, immediate, no business verification) enable real end
 Consequences / deferred:
 - Frontend must redirect to the hosted `checkout_url` (instead of calling `/dev/stripe/complete`) in
   real mode — small change gated on the API, not done in this backend pass.
-- Subscription renewals/cancellations, `used_count`↔Stripe reconciliation, per-product reduced VAT,
-  and the admin promo UI are deferred.
+- Subscription **renewals**, `used_count`↔Stripe reconciliation, per-product reduced VAT, and the
+  admin promo UI are deferred. **Cancellation is now done — see ADR-059** (supersedes the
+  "cancellation deferred" note here).
+
+## ADR-059: Subscription cancellation at period end (no refund)
+
+Decision (realizes ADR-016, extends ADR-058): a member can cancel their subscription; cancellation
+is **at period end** — access continues until the already-paid `current_period_end`, then the
+subscription is not renewed. **No refund, no proration** (simplest, fair for both monthly and the
+6-month plan; chosen by the product owner over immediate-cut or prorated-refund).
+
+- **Data**: `subscriptions` gains `cancel_at_period_end bool` (default false) and `canceled_at
+  timestamp nullable`. Status gains a terminal value `'canceled'` (so: `incomplete | active |
+  canceled`). During the cancel-at-period-end window the row stays `status='active'` with
+  `cancel_at_period_end=true`; the gate (`has_active_subscription`) already lapses purely on
+  `current_period_end`, so no gate change is needed.
+- **API** (account surface, gate-exempt): `POST /account/cancel-subscription` (idempotent;
+  `no_active_subscription` 409 when nothing to cancel) and `GET /account/subscription` (status view
+  for the account screen: plan, period end, cancellation state, `is_active`).
+- **Seam**: `PaymentProvider.cancel_subscription(stripe_subscription_id, at_period_end=True)` — stub
+  is a no-op; `StripePaymentProvider` calls `Subscription.modify(..., cancel_at_period_end=True)`.
+- **Webhook**: `customer.subscription.deleted` (fired by Stripe when the paid period actually closes)
+  flips the row to `status='canceled'` via `mark_subscription_ended`, idempotent on the existing
+  `subscription_events.stripe_event_id`. Renewal events stay deferred.
+
+Rationale: reuses the existing gate semantics (lapse on `current_period_end`) so cancellation adds
+almost no new state logic; mirrors ADR-058's "real path testable offline by mocking the SDK".
+Reactivation/resume and a cancellation-reason survey are deferred.

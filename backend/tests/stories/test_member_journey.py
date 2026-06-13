@@ -6,10 +6,12 @@ Each test is one story (docstring) driven entirely through the API. New feature 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from app.db.seed import seed_categories
+from app.models.subscription import Subscription
 
 pytestmark = pytest.mark.story
 
@@ -66,6 +68,49 @@ def test_story_member_lists_and_cancels_registration(signup, published_occurrenc
     # Annuler à nouveau renvoie une erreur typée (ADR-045).
     again = me.post(f"/occurrences/{occ.id}/cancel-registration")
     assert again.status_code == 404 and again.json()["code"] == "registration_not_found"
+
+
+def test_story_member_cancels_subscription_and_keeps_access_until_period_end(signup, db):
+    """Membre : j'annule mon abonnement ; je garde l'accès jusqu'à la fin de la période payée,
+    puis l'app se reverrouille (annulation en fin de période, ADR-059)."""
+    me = signup("erin@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+    me.patch("/profile", {"city_slug": "montpellier"})
+    assert me.get("/events").status_code == 200
+
+    # Avant annulation : actif, pas de fin programmée.
+    status = me.get("/account/subscription").json()
+    assert status["status"] == "active"
+    assert status["is_active"] is True
+    assert status["cancel_at_period_end"] is False
+
+    # J'annule : l'accès reste ouvert jusqu'à current_period_end (pas de remboursement).
+    cancelled = me.post("/account/cancel-subscription")
+    assert cancelled.status_code == 200
+    body = cancelled.json()
+    assert body["cancel_at_period_end"] is True
+    assert body["is_active"] is True  # toujours dans la période payée
+    assert body["status"] == "active"
+    assert me.get("/events").status_code == 200  # accès maintenu
+
+    # Annuler à nouveau est idempotent (toujours 200, toujours programmé).
+    again = me.post("/account/cancel-subscription")
+    assert again.status_code == 200 and again.json()["cancel_at_period_end"] is True
+
+    # La période payée s'achève → plus de renouvellement, l'app se reverrouille (402).
+    row = db.get(Subscription, uuid.UUID(sub["subscription_id"]))
+    row.current_period_end = datetime.now(UTC) - timedelta(days=1)
+    db.flush()
+    assert me.get("/account/subscription").json()["is_active"] is False
+    assert me.get("/events").status_code == 402
+
+
+def test_story_member_cancel_without_subscription_is_typed_error(signup):
+    """Sans abonnement actif, annuler renvoie une erreur typée (ADR-045)."""
+    me = signup("frank@newhere.io")
+    resp = me.post("/account/cancel-subscription")
+    assert resp.status_code == 409 and resp.json()["code"] == "no_active_subscription"
 
 
 def test_story_member_without_subscription_is_gated(signup, published_occurrence):

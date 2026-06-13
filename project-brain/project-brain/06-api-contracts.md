@@ -61,6 +61,14 @@ Body:
 
 ## Account and privacy
 
+### GET /account/subscription
+
+Current subscription status for the account view (ADR-059). Returns `{ status ('none' | 'incomplete' | 'active' | 'canceled'), is_active, plan, current_period_end, cancel_at_period_end, canceled_at }`. Gate-exempt (account management).
+
+### POST /account/cancel-subscription
+
+Cancels the user's subscription **at period end** (ADR-059): access continues until `current_period_end`, then no renewal — no refund/proration. Idempotent (re-cancelling is a no-op). `no_active_subscription` (409) if there is nothing to cancel. No request body; returns the same shape as `GET /account/subscription`. Gate-exempt.
+
 ### GET /account/export
 
 Right of access/portability. Returns the current user's personal data as JSON (account, profile, category preferences, registrations, participations, subscriptions, orders, offer redemptions, notifications). Excludes other users' data. (ADR-053)
@@ -353,8 +361,9 @@ Creates Stripe Checkout session for a ticket to one occurrence. Accepts an optio
 
 Receives Stripe events (no auth; verified by `Stripe-Signature` via `STRIPE_WEBHOOK_SECRET`).
 Idempotent per `stripe_event_id`; on `checkout.session.completed` activates the subscription or
-issues the ticket (reuses `complete_subscription`/`complete_order`). Real mode only — the stub uses
-`/dev/stripe/complete`. (ADR-058)
+issues the ticket (reuses `complete_subscription`/`complete_order`); on `customer.subscription.deleted`
+ends the subscription (`status='canceled'`) when its paid period closes (ADR-059). Real mode only —
+the stub uses `/dev/stripe/complete`. (ADR-058)
 
 ### POST /admin/promos · DELETE /admin/promos/{id}
 

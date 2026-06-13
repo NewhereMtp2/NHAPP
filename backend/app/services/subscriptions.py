@@ -24,9 +24,14 @@ logger = get_logger("app.subscriptions")
 PLAN_DURATIONS = {"monthly": timedelta(days=30), "semiannual": timedelta(days=182)}
 
 
-def has_active_subscription(
+def get_active_subscription(
     db: Session, user_id: uuid.UUID, *, now: datetime | None = None
-) -> bool:
+) -> Subscription | None:
+    """The user's currently-valid subscription, or None.
+
+    A subscription stays valid through its paid period even once cancellation is requested
+    (cancel-at-period-end, ADR-059): the gate only lapses when `current_period_end` passes.
+    """
     now = now or datetime.now(UTC)
     sub = db.execute(
         select(Subscription)
@@ -35,8 +40,87 @@ def has_active_subscription(
         .limit(1)
     ).scalar_one_or_none()
     if sub is None:
-        return False
-    return sub.current_period_end is None or sub.current_period_end > now
+        return None
+    if sub.current_period_end is None or sub.current_period_end > now:
+        return sub
+    return None
+
+
+def has_active_subscription(
+    db: Session, user_id: uuid.UUID, *, now: datetime | None = None
+) -> bool:
+    return get_active_subscription(db, user_id, now=now) is not None
+
+
+def get_latest_subscription(db: Session, user_id: uuid.UUID) -> Subscription | None:
+    """The user's most recent subscription row, whatever its status (for the account view)."""
+    return db.execute(
+        select(Subscription)
+        .where(Subscription.user_id == user_id)
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def cancel_subscription(
+    db: Session, user_id: uuid.UUID, *, now: datetime | None = None
+) -> Subscription:
+    """Cancel at period end (ADR-059): keep access until current_period_end, then no renewal.
+
+    Idempotent: re-cancelling an already-cancelled subscription is a no-op. Raises
+    `no_active_subscription` if the user has nothing to cancel.
+    """
+    now = now or datetime.now(UTC)
+    sub = get_active_subscription(db, user_id, now=now)
+    if sub is None:
+        raise problem("no_active_subscription")
+    if sub.cancel_at_period_end:
+        return sub  # already scheduled to end — idempotent
+    if sub.stripe_subscription_id:
+        get_payment_provider().cancel_subscription(sub.stripe_subscription_id, at_period_end=True)
+    sub.cancel_at_period_end = True
+    sub.canceled_at = now
+    db.flush()
+    logger.info(
+        "subscription_cancel_requested",
+        extra={
+            "extra_fields": {
+                "user_id": str(user_id),
+                "subscription_id": str(sub.id),
+                "current_period_end": sub.current_period_end.isoformat()
+                if sub.current_period_end
+                else None,
+            }
+        },
+    )
+    return sub
+
+
+def mark_subscription_ended(
+    db: Session, stripe_subscription_id: str, *, now: datetime | None = None
+) -> Subscription | None:
+    """Terminal transition when the paid period ends (Stripe customer.subscription.deleted).
+
+    Sets status='canceled'. Returns the row, or None if no subscription matches (a no-op).
+    """
+    now = now or datetime.now(UTC)
+    sub = db.execute(
+        select(Subscription)
+        .where(Subscription.stripe_subscription_id == stripe_subscription_id)
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if sub is None:
+        return None
+    sub.status = "canceled"
+    if sub.canceled_at is None:
+        sub.canceled_at = now
+    db.flush()
+    logger.info(
+        "subscription_ended",
+        extra={"extra_fields": {"subscription_id": str(sub.id), "user_id": str(sub.user_id)}},
+    )
+    return sub
 
 
 def create_subscription_checkout(

@@ -15,6 +15,7 @@ export const qk = {
   adminPartners: ["admin", "partners"] as const,
   registrations: ["registrations"] as const,
   matches: ["matches"] as const,
+  accountSubscription: ["account", "subscription"] as const,
   recommendations: ["recommendations"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
   participants: (id: string) => ["occurrence", "participants", id] as const,
