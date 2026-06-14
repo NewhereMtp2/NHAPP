@@ -4,8 +4,10 @@ Réf. ADR-010 (local→staging→prod), ADR-011 (Ansible), ADR-033 (secrets/Vaul
 (GoTrue/MinIO self-hosted), ADR-056 (conteneurisation + pipeline de déploiement).
 
 > **État actuel** : stack complète **validée sur une VM Multipass locale** en mode *stub-first*
-> (auth GoTrue + storage MinIO réels ; paiements / notifications / ML en stub). TLS, Ansible Vault,
-> et copie off-site des backups sont **documentés mais pas encore branchés** — voir la checklist prod.
+> (auth GoTrue + storage MinIO réels ; paiements / notifications / ML en stub). **Ansible Vault
+> scaffoldé** (template `secrets/prod.vault.example.yml`, inventaire `inventory/production.ini`,
+> runbook §5) — le fichier chiffré reste à créer par l'opérateur. TLS et copie off-site des backups
+> sont **documentés mais pas encore branchés** — voir la checklist prod.
 
 ---
 
@@ -65,6 +67,10 @@ infra/
   ansible.cfg                     # inventory, remote_user, clé SSH, host_key_checking off
   inventory/
     local.ini                     # la VM (ansible_host=<ip>) — MAJ après chaque multipass launch
+    production.ini                # le VPS prod (ansible_host=<ip>) — à renseigner au provisioning
+  secrets/
+    prod.vault.example.yml        # template (committé) des clés du Vault prod
+    prod.vault.yml                # Vault CHIFFRÉ (committé) — créé par `ansible-vault create`
   playbooks/
     bootstrap.yml                 # installe Docker + prérequis (idempotent)
     deploy.yml                    # rsync code → rend .env + traefik-dynamic.yml → compose up --build → healthcheck
@@ -99,12 +105,19 @@ ansible-playbook playbooks/deploy.yml \
   --extra-vars "jwt_secret=$(openssl rand -hex 16) gotrue_jwt_secret=$(openssl rand -hex 16) internal_api_key=$(openssl rand -hex 16)"
 ```
 
-### Vrai VPS (staging/prod)
-1. Un VPS **EU** (GDPR, ADR-039), un **domaine** pointant dessus (A record + wildcard `*.domaine`).
-2. Un `infra/inventory/production` avec l'IP/host + `ansible_user`.
-3. Les secrets via **Ansible Vault** (cf. §5), pas `--extra-vars`.
-4. `domain=mon-domaine.fr` (override la valeur sslip.io) + activer **TLS** (cf. checklist).
-5. `ansible-playbook -i inventory/production playbooks/bootstrap.yml && ansible-playbook -i inventory/production playbooks/deploy.yml`
+### Vrai VPS (staging/prod) — déploiement MANUEL
+1. Un VPS **EU** (GDPR, ADR-039). (TLS/domaine réel = étape de durcissement suivante ; pour démarrer
+   on reste en HTTP via `<ip>.sslip.io`, comme le lab.)
+2. Renseigner l'IP/host dans `infra/inventory/production.ini` + déposer la clé SSH publique sur l'hôte.
+3. Créer le **Vault chiffré** une fois (cf. §5), secrets via Vault — jamais `--extra-vars` en prod.
+4. Déployer (le Vault est injecté en `-e @` = précédence max, override les défauts dev du playbook) :
+   ```bash
+   cd infra
+   ansible-playbook -i inventory/production.ini playbooks/bootstrap.yml --ask-vault-pass
+   ansible-playbook -i inventory/production.ini playbooks/deploy.yml \
+     -e @secrets/prod.vault.yml --ask-vault-pass
+   ```
+   (Domaine réel plus tard : ajouter `domain: mon-domaine.fr` dans le Vault + activer TLS, cf. checklist.)
 
 ---
 
@@ -139,9 +152,9 @@ ansible-playbook playbooks/deploy.yml \
   secret réel. (`infra/.env` est généré sur l'hôte, **gitignoré**.)
 - **En transit** :
   - **Lab** : `--extra-vars "k=v"` → visible dans l'historique shell et `ps` ⇒ **OK jetable, JAMAIS prod**.
-  - **Prod** : **Ansible Vault** — un fichier chiffré (ex. `inventory/group_vars/all/vault.yml`)
-    déchiffré au déploiement avec un *vault password* (jamais dans le dépôt : `--ask-vault-pass` ou un
-    fichier hors-repo via `ANSIBLE_VAULT_PASSWORD_FILE`).
+  - **Prod** : **Ansible Vault** — un fichier chiffré **committé** (`infra/secrets/prod.vault.yml`)
+    passé en `-e @` au déploiement, déchiffré avec un *vault password* (jamais dans le dépôt :
+    `--ask-vault-pass` ou un fichier hors-repo via `ANSIBLE_VAULT_PASSWORD_FILE`).
 - **Au repos sur l'hôte** :
   - `/opt/newhere/infra/.env` (root, `0600`) — consommé par `docker compose --env-file`.
   - **Variables d'environnement des conteneurs** : visibles par quiconque a accès `docker` sur l'hôte
@@ -149,13 +162,36 @@ ansible-playbook playbooks/deploy.yml \
 - **SSH** : la **clé privée** vit sur le poste de contrôle (`~/.ssh/id_newhere_vm`, réf. `ansible.cfg`) ;
   la **publique** est dans `~/.ssh/authorized_keys` de l'utilisateur de l'hôte.
 
-### Mettre en place Ansible Vault (à faire pour la prod)
+### Mettre en place Ansible Vault (prod)
+Le Vault est un fichier **chiffré, committé** (`infra/secrets/prod.vault.yml`) ; son **mot de passe**
+reste **hors dépôt** (`--ask-vault-pass`, ou un fichier `0600` via `ANSIBLE_VAULT_PASSWORD_FILE` —
+gitignoré : `*.vault-pass`).
+
 ```bash
 cd infra
-ansible-vault create inventory/group_vars/all/vault.yml      # y mettre postgres_password, jwt_secret, …
-# au déploiement :
-ansible-playbook -i inventory/production playbooks/deploy.yml --ask-vault-pass
+# 1. Créer le Vault à partir du template (clés = celles de prod.vault.example.yml ; valeurs réelles).
+ansible-vault create secrets/prod.vault.yml          # choisis le mot de passe du Vault (hors-repo)
+#    Générer chaque secret avec : openssl rand -hex 32   (ne jamais réutiliser les défauts dev).
+
+# 2. Déployer : le Vault est passé en -e @ (extra-vars = précédence MAXIMALE), ce qui override les
+#    défauts dev présents dans le `vars:` de deploy.yml — sans toucher le playbook.
+ansible-playbook -i inventory/production.ini playbooks/deploy.yml \
+  -e @secrets/prod.vault.yml --ask-vault-pass
+
+# Éditer / inspecter / changer le mot de passe / rotation :
+ansible-vault edit  secrets/prod.vault.yml           # modifier (ex. ajouter STRIPE_SECRET_KEY plus tard)
+ansible-vault view  secrets/prod.vault.yml           # lire sans éditer
+ansible-vault rekey secrets/prod.vault.yml           # changer le mot de passe du Vault
+# Rotation d'un secret = ansible-vault edit (nouvelle valeur) → redeploy.
 ```
+
+> **Pourquoi `-e @` et pas `group_vars/all/vault.yml`** : les `vars:` du play `deploy.yml` ont une
+> précédence **supérieure** aux `group_vars`, donc un Vault en group_vars serait ignoré au profit des
+> défauts dev. Les `extra-vars` (`-e`) gagnent sur tout → le Vault pilote bien la prod. (Passer plus
+> tard aux group_vars par inventaire impliquerait de retirer les défauts du play — différé.)
+
+> Le Vault **grossit au fil des intégrations** : brancher Stripe/Brevo/Twilio/Mistral réels = ajouter
+> leur clé via `ansible-vault edit` **et** la rendre dans `prod.env.j2`. C'est un fichier vivant.
 
 ---
 

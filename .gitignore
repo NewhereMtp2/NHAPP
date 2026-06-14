@@ -6,6 +6,10 @@
 .env.*
 !.env.example
 
+# Ansible Vault password file — never commit (the ENCRYPTED *.vault.yml itself IS committed)
+.vault-pass
+*.vault-pass
+
 # Python
 __pycache__/
 *.pyc
