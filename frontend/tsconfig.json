@@ -4,6 +4,7 @@
     "**/*.tsx",
     ".react-router/types/**/*"
   ],
+  "exclude": ["e2e"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "types": ["node", "vite/client"],

@@ -40,6 +40,7 @@ pnpm install --frozen-lockfile
 pnpm gen:api
 git -C "$ROOT" diff --exit-code backend/openapi.json frontend/src/lib/api-types.ts
 pnpm typecheck
+pnpm typecheck:e2e   # Playwright harness types (no browser; the E2E run is a separate job, ADR-061)
 pnpm lint
 $VITEST_CMD
 pnpm build

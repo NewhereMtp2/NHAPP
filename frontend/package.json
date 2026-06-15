@@ -12,7 +12,10 @@
     "typecheck": "react-router typegen && tsc",
     "lint": "eslint .",
     "test": "vitest run",
-    "gen:api": "openapi-typescript ../backend/openapi.json -o src/lib/api-types.ts"
+    "gen:api": "openapi-typescript ../backend/openapi.json -o src/lib/api-types.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:report": "playwright show-report e2e/playwright-report",
+    "typecheck:e2e": "tsc -p e2e/tsconfig.json"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.1.1",
@@ -35,6 +38,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.61.0",
     "@react-router/dev": "^7.1.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",

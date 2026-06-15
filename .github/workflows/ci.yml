@@ -68,6 +68,7 @@ jobs:
           pnpm gen:api
           git diff --exit-code src/lib/api-types.ts
       - run: pnpm typecheck
+      - run: pnpm typecheck:e2e # type-check the Playwright harness (no browser) — ADR-061
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build

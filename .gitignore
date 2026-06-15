@@ -26,6 +26,12 @@ build/
 .vite/
 .react-router/
 
+# Playwright E2E artifacts (the report/traces/videos are generated, not committed)
+frontend/e2e/playwright-report/
+frontend/e2e/test-results/
+test-results/
+playwright/.cache/
+
 # OS / editor
 .DS_Store
 *.log

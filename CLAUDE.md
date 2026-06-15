@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-060). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-061). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -12,7 +12,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 - **Every non-trivial decision becomes an ADR** in `09-decisions.md`, and you propagate it to the data model / specs / API / UX files it touches. Keep them in sync.
 - Do not introduce a new library, provider, or architectural pattern without an ADR.
 - Prefer small, well-scoped changes that match the surrounding conventions.
-- **Every new feature MUST ship with an integration test** — a `@pytest.mark.story` test in `backend/tests/stories/` (`test_story_<role>_<goal>`, the user story in the docstring) that drives the feature end-to-end through the API, anchored to a criterion in `08-acceptance-tests.md`. Run with `make stories` (terse) or `make stories-spec` (prints each test's docstring as a readable user-story spec, via pytest-pspec). Keep the docstring's first line a self-contained sentence so the spec reads cleanly. Hard rule: no feature lands without its story. Browser e2e is deferred (ADR-042).
+- **Every new feature MUST ship with an integration test** — a `@pytest.mark.story` test in `backend/tests/stories/` (`test_story_<role>_<goal>`, the user story in the docstring) that drives the feature end-to-end through the API, anchored to a criterion in `08-acceptance-tests.md`. Run with `make stories` (terse) or `make stories-spec` (prints each test's docstring as a readable user-story spec, via pytest-pspec). Keep the docstring's first line a self-contained sentence so the spec reads cleanly. Hard rule: no feature lands without its story. Browser e2e is a separate Markdown-driven Playwright "journey" layer (`frontend/e2e/`) that supplements — never replaces — the API stories; it's curated key journeys (incl. cross-user), not per-feature (ADR-042/ADR-061).
 
 ## Non-negotiable invariants
 
@@ -57,7 +57,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-060)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-061)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack

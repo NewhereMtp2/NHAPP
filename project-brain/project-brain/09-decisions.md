@@ -1463,3 +1463,35 @@ app + a separate Python ML service.
 Rationale: ~2-4 days, zero backend rewrite, fully reversible, no founding ADR touched — delivers ~95%
 of the type-safety benefit a rewrite would, for ~10-15× less cost. Deferred: typing request bodies and
 error envelopes, and an optional `openapi-fetch` path-typed client.
+
+## ADR-061: Browser E2E as a Markdown-driven Playwright "journey" layer (amends ADR-042)
+
+Decision (amends ADR-042): introduce **Playwright browser E2E** as the UI-level proof layer ADR-042
+already anticipated ("a happy-path smoke when the UI stabilizes, never per feature"). Scope: a curated
+set of **key journeys** (incl. cross-user, e.g. post-event matching), **not per-feature** — it
+**supplements, never replaces** the API `@pytest.mark.story` tests (which remain the primary guarantee).
+
+- **Markdown-driven authoring**: each scenario is a business brief in `frontend/e2e/scenarios/<role>-<goal>.md`
+  (title, linked `08-acceptance-tests.md` criterion, actors, preconditions/seed, numbered business steps,
+  expected outcomes — prose, no CSS). The **LLM generates** the `frontend/e2e/tests/<role>-<goal>.spec.ts`
+  from it (LLM as the "step compiler"; no Gherkin/BDD runner). The committed `.spec.ts` is the **runtime
+  truth** (versioned, run in CI); the `.md` is the brief + the client-facing proof artifact. The `.md` is
+  NOT executed, so fidelity rests on review + a liaison header in the `.ts` (links the `.md` + criterion);
+  regenerate the `.ts` intentionally, not every run.
+- **Testability convention** (`frontend/e2e/CONVENTIONS.md`): stable `data-testid` (`domaine-element`) on
+  key interactive elements, centralized in `frontend/e2e/selectors.ts`, applied **during** the
+  design-system work so the `.md` stays business-level and durable; the rest via `getByRole`/`getByLabel`
+  (shadcn = good ARIA). This is the one thing that must be honoured as UIs are built.
+- **Harness**: `frontend/e2e/` (Playwright). Auth via the **real GoTrue** dev path (auto-confirm) so tests
+  exercise the true auth flow; cross-user = one browser context per actor. Heavy setup (users/roles, event,
+  occurrence, check-in) runs **via the API/seed helper**, not UI clicks; only the asserted journey is UI.
+- **CI**: a **separate** E2E job (full stack via `make up-full` + seed; manual/nightly at first, not
+  gating the fast unit/integration CI), uploading the **HTML report + traces** as artifacts.
+- **Proof package**: `08-acceptance-tests.md` (the ~60 criteria) ↔ `make stories-spec` (readable, green
+  API specs) ↔ the Playwright HTML report/videos, tied by `frontend/e2e/TRACEABILITY.md`.
+
+Rationale: the LLM removes the need for Gherkin's rigid grammar while keeping a human/client-readable
+spec; the API stories already prove the logic, so E2E only needs to prove UI wiring + give a demonstrable
+artifact — hence curated journeys, not per-feature. Deferred: the journey suites themselves are written as
+the UIs stabilize (one `.md` + `.ts` each); a stub-mode `POST /dev/seed` endpoint may be added to make the
+role-gated/cross-user seed a single call.
