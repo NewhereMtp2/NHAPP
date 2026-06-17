@@ -1,11 +1,18 @@
 import * as React from "react";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
-// Mobile-first tabular display (ADR-062): a real <table> on md+, the same rows as stacked,
-// labelled cards below md so wide admin tables stay readable on a phone. Built once, reused
-// across the backoffice. DS-independent now (semantic tokens); it can wrap the shadcn `Table`
-// primitive internally later without changing this API.
+// Mobile-first tabular display (ADR-062): the shadcn `Table` primitive on md+, the same rows as
+// stacked labelled cards below md so wide admin tables stay readable on a phone. Built once,
+// reused across the backoffice. This API stays stable across the design system.
 export interface Column<T> {
   /** Stable key for React + the column. */
   key: string;
@@ -38,29 +45,29 @@ export function ResponsiveTable<T>({
 
   return (
     <div className={className}>
-      {/* md+ : table */}
-      <table className="hidden w-full caption-bottom text-sm md:table">
-        <thead>
-          <tr className="border-b text-left text-muted-foreground">
-            {columns.map((col) => (
-              <th key={col.key} className="px-3 py-2 font-medium">
-                {col.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={getRowKey(row, i)} className="border-b last:border-0">
+      {/* md+ : shadcn Table */}
+      <div className="hidden md:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
               {columns.map((col) => (
-                <td key={col.key} className={cn("px-3 py-2 align-top", col.className)}>
-                  {col.cell(row)}
-                </td>
+                <TableHead key={col.key}>{col.header}</TableHead>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, i) => (
+              <TableRow key={getRowKey(row, i)}>
+                {columns.map((col) => (
+                  <TableCell key={col.key} className={cn("align-top", col.className)}>
+                    {col.cell(row)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
       {/* < md : stacked cards */}
       <div className="space-y-2 md:hidden">

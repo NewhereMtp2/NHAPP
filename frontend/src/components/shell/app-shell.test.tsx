@@ -46,7 +46,8 @@ describe("AppShell", () => {
     // bottom tab bar + top nav both render the labels (default locale fr)
     expect(screen.getAllByText("Découvrir").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Profil").length).toBeGreaterThan(0);
-    expect(screen.getByTestId("sign-out")).toBeInTheDocument();
+    // sign-out now lives inside the AccountMenu dropdown; the trigger is always present.
+    expect(screen.getByTestId("account-menu")).toBeInTheDocument();
   });
 
   it("exposes a sidebar nav (no bottom bar) for non-app surfaces", async () => {

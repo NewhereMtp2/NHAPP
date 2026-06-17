@@ -10,6 +10,7 @@ import {
 import type { Route } from "./+types/root";
 
 import { LocaleSync } from "@/components/i18n/locale-sync";
+import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { queryClient } from "@/lib/query-client";
@@ -52,6 +53,7 @@ export default function App() {
         <AuthProvider>
           <LocaleSync />
           <Outlet />
+          <Toaster />
         </AuthProvider>
       </QueryClientProvider>
     </I18nProvider>
