@@ -8,6 +8,9 @@ export const testIds = {
   // Auth / shell
   appRoot: "app-root",
   signOut: "sign-out",
+  accountMenu: "account-menu",
+  surfaceNav: "surface-nav",
+  surfaceNavMobile: "surface-nav-mobile",
   // Subscription gate (ADR-016)
   subscribeMonthly: "subscribe-monthly",
   subscribeSemiannual: "subscribe-semiannual",

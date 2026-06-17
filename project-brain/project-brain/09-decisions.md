@@ -1495,3 +1495,46 @@ spec; the API stories already prove the logic, so E2E only needs to prove UI wir
 artifact — hence curated journeys, not per-feature. Deferred: the journey suites themselves are written as
 the UIs stabilize (one `.md` + `.ts` each); a stub-mode `POST /dev/seed` endpoint may be added to make the
 role-gated/cross-user seed a single call.
+
+## ADR-062: Frontend architecture — nested routing per surface + a shared responsive AppShell
+
+Decision: replace the three monolithic surface components (`routes/app.tsx`, `partner.tsx`,
+`admin.tsx` — each an all-in-one with an inlined header and, for admin, six `useState` tabs) with a
+**DS-independent structure** that scales to dozens of screens, is **mobile-first**, and absorbs the
+incoming design system at a single point. Stays within ADR-037 (one role-gated app, lazy per
+audience), ADR-044 (thin routes, server-state via Query hooks), ADR-032 (Tailwind + CSS-variable
+tokens), ADR-003 (no business logic client-side).
+
+- **Nested routing per surface**: each splat (`app/*`, `partner/*`, `admin/*`) becomes a **layout
+  route + thin child routes** (one screen = one module). The subscription gate (402, ADR-016) lives
+  in `app/layout.tsx`. Admin's tabs + the `gestion` block become real routes.
+- **Shared `AppShell`** (`components/shell/app-shell.tsx`): sticky header (title + `AccountMenu`) +
+  a per-surface nav slot + the content container. Props `surface`/`title`/`nav: NavItem[]`. Keeps
+  `data-testid="app-root"` and the `NewHere` heading (E2E depends on them, ADR-061).
+- **`AccountMenu`** (`components/shell/account-menu.tsx`): centralizes what was inlined 3× — email,
+  `LanguageSwitcher`, role-gated cross-surface links, sign-out (`data-testid="sign-out"`). The parent
+  owns locale persistence via `onLocaleChange` (keeps the mutation out of the shared component).
+- **Mobile-first nav metaphor, by surface** (pivot on `md`/`lg`): end-user → **bottom tab bar**
+  (mobile) / top nav (`md+`); partner & admin → **collapsible sidebar** (`lg+`) / slide-in drawer
+  (mobile). `components/shell/nav-config.ts` is the single source of truth — adding a screen = adding
+  a `NavItem`.
+- **`<ResponsiveTable>`** (`components/ui/responsive-table.tsx`): a real `<table>` on `md+`, the same
+  rows as stacked labelled cards below — built once, reused across the backoffice.
+- **Single DS mapping point**: the `:root`/`.dark` token block in `src/app.css` (ADR-032). Tailwind
+  `container` is centered + padded; default breakpoints kept (`md` = phone↔tablet, `lg` = sidebar).
+  **No DS value in JSX** — semantic token classes only.
+- **shadcn primitives** (`card · input · select · dialog · sheet · tabs · dropdown-menu · badge ·
+  avatar · skeleton · sonner · table · tooltip · separator`) are added via the shadcn/ui skill,
+  respecting `components.json`. **Forms stay uncontrolled (FormData)** — shadcn inputs styling-only,
+  no `Form`/react-hook-form (protects the mutation wiring, hence the subscribe E2E).
+
+Sequencing (preserves the E2E + the gate): **Phase A** — DS-independent scaffolding (this shell,
+navs, `nav-config`, container/breakpoints, `<ResponsiveTable>`, `data-testid`s); the app keeps working
+on the current tokens. **Phase B** — monolith → nested, surface by surface (admin → partner →
+end-user last), `typecheck` + the two Playwright specs green between each move. **Phase C** — DS skin
+(swap the `app.css` token block + restyle screen-by-screen; purely visual). No backend change.
+
+Rationale: decoupling structure (now) from skin (when the DS lands) de-risks both — the shell, navs
+and routing land and stay E2E-green without waiting on the design system, and the DS arrival becomes a
+token swap + per-screen polish rather than a rewrite. Rejected: doing structure + DS in one pass
+(more visually coherent but blocks all progress until the DS is in hand).

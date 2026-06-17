@@ -6,6 +6,12 @@ export default {
   darkMode: ["class"],
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
+    // Centered, padded content container shared by the AppShell across surfaces (ADR-062).
+    // Default breakpoints stay: `md` = phone↔tablet pivot, `lg` = sidebar pivot.
+    container: {
+      center: true,
+      padding: "1rem",
+    },
     extend: {
       colors: {
         border: "hsl(var(--border))",

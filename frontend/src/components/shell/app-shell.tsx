@@ -1,0 +1,196 @@
+import * as React from "react";
+import { Menu, X } from "lucide-react";
+import { NavLink, Outlet } from "react-router";
+
+import { AccountMenu } from "@/components/shell/account-menu";
+import type { NavItem, Surface } from "@/components/shell/nav-config";
+import { Button } from "@/components/ui/button";
+import type { Locale } from "@/i18n";
+import { useTranslation } from "@/i18n";
+import { cn } from "@/lib/utils";
+
+// Responsive shell shared by the three surfaces (ADR-062). Header (title + AccountMenu) is common;
+// the nav metaphor pivots on `md`/`lg`: end-user → bottom tab bar (mobile) / top nav (md+);
+// partner & admin → collapsible sidebar (lg+) / slide-in drawer (mobile). DS-independent — styled
+// with the existing semantic tokens; the design system swaps in later via app.css (no JSX change).
+// As a layout route it renders <Outlet/>; `children` is accepted for composition and tests.
+export function AppShell({
+  surface,
+  title,
+  nav,
+  onLocaleChange,
+  children,
+}: {
+  surface: Surface;
+  title: string;
+  nav: NavItem[];
+  onLocaleChange?: (locale: Locale) => void;
+  children?: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const usesSidebar = surface !== "app";
+  const body = children ?? <Outlet />;
+
+  return (
+    <div data-testid="app-root" className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b bg-background">
+        <div className="container flex h-14 items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {usesSidebar && (
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t("shell.menu")}
+                aria-expanded={drawerOpen}
+                className="lg:hidden"
+                onClick={() => setDrawerOpen((v) => !v)}
+              >
+                {drawerOpen ? (
+                  <X className="h-5 w-5" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
+              </Button>
+            )}
+            <h1 className="text-lg font-bold">{title}</h1>
+            {/* end-user: horizontal top nav on md+ */}
+            {!usesSidebar && (
+              <nav
+                data-testid="surface-nav"
+                className="ml-4 hidden items-center gap-1 md:flex"
+              >
+                {nav.map((item) => (
+                  <TopNavLink key={item.to} item={item} />
+                ))}
+              </nav>
+            )}
+          </div>
+          <AccountMenu surface={surface} onLocaleChange={onLocaleChange} />
+        </div>
+      </header>
+
+      {usesSidebar ? (
+        <div className="container flex flex-1 gap-6 py-6">
+          {/* Pinned rail on lg+ */}
+          <aside className="hidden w-52 shrink-0 lg:block">
+            <nav data-testid="surface-nav" className="space-y-1">
+              {nav.map((item) => (
+                <SidebarNavLink key={item.to} item={item} />
+              ))}
+            </nav>
+          </aside>
+
+          {/* Mobile drawer */}
+          {drawerOpen && (
+            <div className="fixed inset-0 z-40 lg:hidden">
+              <button
+                aria-label={t("shell.menu")}
+                className="absolute inset-0 bg-foreground/40"
+                onClick={() => setDrawerOpen(false)}
+              />
+              <nav
+                data-testid="surface-nav-mobile"
+                className="absolute inset-y-0 left-0 w-64 space-y-1 overflow-y-auto border-r bg-background p-4 pt-16"
+              >
+                {nav.map((item) => (
+                  <SidebarNavLink
+                    key={item.to}
+                    item={item}
+                    onNavigate={() => setDrawerOpen(false)}
+                  />
+                ))}
+              </nav>
+            </div>
+          )}
+
+          <main className="min-w-0 flex-1">{body}</main>
+        </div>
+      ) : (
+        <>
+          <main className="container flex-1 py-6 pb-20 md:pb-6">{body}</main>
+          {/* end-user: fixed bottom tab bar on mobile only */}
+          <nav
+            data-testid="surface-nav-mobile"
+            className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col border-t bg-background md:hidden"
+          >
+            {nav.map((item) => (
+              <TabBarLink key={item.to} item={item} />
+            ))}
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TopNavLink({ item }: { item: NavItem }) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        cn(
+          "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+          isActive
+            ? "bg-secondary text-secondary-foreground"
+            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+        )
+      }
+    >
+      <Icon className="h-4 w-4" />
+      {t(item.labelKey)}
+    </NavLink>
+  );
+}
+
+function SidebarNavLink({
+  item,
+  onNavigate,
+}: {
+  item: NavItem;
+  onNavigate?: () => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          isActive
+            ? "bg-secondary text-secondary-foreground"
+            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+        )
+      }
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {t(item.labelKey)}
+    </NavLink>
+  );
+}
+
+function TabBarLink({ item }: { item: NavItem }) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        cn(
+          "flex flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium transition-colors",
+          isActive ? "text-primary" : "text-muted-foreground",
+        )
+      }
+    >
+      <Icon className="h-5 w-5" />
+      {t(item.labelKey)}
+    </NavLink>
+  );
+}

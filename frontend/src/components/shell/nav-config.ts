@@ -1,0 +1,69 @@
+import {
+  Calendar,
+  CalendarCheck,
+  Compass,
+  FileSearch,
+  Gauge,
+  Handshake,
+  LayoutDashboard,
+  type LucideIcon,
+  ShieldAlert,
+  Tag,
+  User,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+import type { TranslationKey } from "@/i18n/translations";
+
+// Single source of truth for per-surface navigation (ADR-062). Adding a screen = adding a
+// NavItem here; the AppShell renders it in the right metaphor (bottom tab bar / sidebar). `to`
+// is relative to the surface root so the same item works under `/app`, `/partner`, `/admin`.
+export type Surface = "app" | "partner" | "admin";
+
+export interface NavItem {
+  /** Path relative to the surface root. "" is the surface index. */
+  to: string;
+  labelKey: TranslationKey;
+  icon: LucideIcon;
+  /** Match exactly (use for the index entry so it isn't active on every child). */
+  end?: boolean;
+}
+
+// end-user — mobile-first bottom tab bar (≤5 primary; overflow folds into a menu later).
+export const APP_NAV: NavItem[] = [
+  { to: "", labelKey: "nav.app.discover", icon: Compass, end: true },
+  { to: "registrations", labelKey: "nav.app.registrations", icon: CalendarCheck },
+  { to: "connections", labelKey: "nav.app.connections", icon: Users },
+  { to: "offers", labelKey: "nav.app.offers", icon: Tag },
+  { to: "profile", labelKey: "nav.app.profile", icon: User },
+];
+
+// partner — sidebar/drawer (rail on lg+, panel on mobile).
+export const PARTNER_NAV: NavItem[] = [
+  { to: "", labelKey: "nav.partner.dashboard", icon: LayoutDashboard, end: true },
+  { to: "events", labelKey: "nav.partner.events", icon: Calendar },
+  { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
+  { to: "team", labelKey: "nav.partner.team", icon: Users },
+  { to: "profile", labelKey: "nav.partner.profile", icon: User },
+];
+
+// backoffice — collapsible sidebar. Maps to the routes Phase B extracts from today's tabs +
+// the `gestion` block (ADR-062). `promos`/`sources` arrive once their screens exist.
+export const ADMIN_NAV: NavItem[] = [
+  { to: "", labelKey: "nav.admin.dashboard", icon: Gauge, end: true },
+  { to: "payments", labelKey: "nav.admin.payments", icon: Wallet },
+  { to: "matching", labelKey: "nav.admin.matching", icon: Users },
+  { to: "members", labelKey: "nav.admin.members", icon: User },
+  { to: "audit", labelKey: "nav.admin.audit", icon: FileSearch },
+  { to: "content", labelKey: "nav.admin.content", icon: LayoutDashboard },
+  { to: "partners", labelKey: "nav.admin.partners", icon: Handshake },
+  { to: "scraping", labelKey: "nav.admin.scraping", icon: Calendar },
+  { to: "moderation", labelKey: "nav.admin.moderation", icon: ShieldAlert },
+];
+
+export const NAV_BY_SURFACE: Record<Surface, NavItem[]> = {
+  app: APP_NAV,
+  partner: PARTNER_NAV,
+  admin: ADMIN_NAV,
+};
