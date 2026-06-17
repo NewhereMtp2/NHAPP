@@ -2,53 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens as CSS variables (ADR-032). The incoming design system maps onto these. */
+/* Design tokens as CSS variables (ADR-032). The "Boulevard" design language maps onto these
+   (ADR-063): cream paper + warm ink, rose brand, navy accent, editorial serif. This is the ONE
+   place the design system is wired — no color literals in JSX. HSL triplets feed hsl(var(--x)). */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 38 50% 96%; /* paper cream #FAF6EF */
+    --foreground: 40 18% 10%; /* ink #1D1A14 */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --card-foreground: 40 18% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 40 18% 10%;
+    --primary: 40 18% 10%; /* primary buttons = ink */
+    --primary-foreground: 38 50% 96%;
+    --secondary: 40 45% 91%; /* chip cream #F3ECDE */
+    --secondary-foreground: 40 18% 10%;
+    --muted: 40 45% 91%;
+    --muted-foreground: 41 11% 38%; /* dim #6B6455 */
+    --accent: 40 45% 91%;
+    --accent-foreground: 40 18% 10%;
+    --destructive: 1 48% 48%; /* rose-ink red #B4403F */
+    --destructive-foreground: 38 50% 96%;
+    --border: 39 29% 86%; /* line #E6DFD2 */
+    --input: 39 29% 86%;
+    --ring: 1 89% 77%; /* rose */
+    --radius: 0.875rem;
+
+    /* Brand tokens beyond the shadcn set (ADR-063) */
+    --brand: 1 89% 77%; /* rose #FC8F8E */
+    --brand-foreground: 0 0% 100%;
+    --brand-strong: 0 96% 73%; /* salmon #FD7877 — gradients */
+    --brand-ink: 1 48% 48%; /* rose-ink #B4403F — links/accents on cream */
+    --accent-blue: 214 63% 45%; /* navy #2A67B9 */
+    --accent-blue-ink: 214 69% 33%; /* #1A4A8C */
+    --success: 141 51% 43%; /* #35A55D */
+    --rating: 47 100% 44%; /* gold #E2B100 */
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* Warm-charcoal derivation; light cream stays the canonical brand surface (ADR-063). */
+    --background: 40 14% 8%;
+    --foreground: 38 40% 92%;
+    --card: 40 12% 11%;
+    --card-foreground: 38 40% 92%;
+    --popover: 40 12% 11%;
+    --popover-foreground: 38 40% 92%;
+    --primary: 38 40% 92%;
+    --primary-foreground: 40 18% 10%;
+    --secondary: 40 8% 18%;
+    --secondary-foreground: 38 30% 88%;
+    --muted: 40 8% 18%;
+    --muted-foreground: 40 8% 60%;
+    --accent: 40 8% 18%;
+    --accent-foreground: 38 30% 88%;
+    --destructive: 1 60% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 8% 20%;
+    --input: 40 8% 20%;
+    --ring: 1 89% 77%;
+
+    --brand: 1 85% 72%;
+    --brand-foreground: 0 0% 100%;
+    --brand-strong: 0 90% 68%;
+    --brand-ink: 1 80% 72%;
+    --accent-blue: 214 70% 60%;
+    --accent-blue-ink: 214 60% 70%;
+    --success: 141 45% 55%;
+    --rating: 47 90% 55%;
   }
 
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
   }
 }

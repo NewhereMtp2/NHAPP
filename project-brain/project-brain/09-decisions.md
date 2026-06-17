@@ -1538,3 +1538,47 @@ Rationale: decoupling structure (now) from skin (when the DS lands) de-risks bot
 and routing land and stay E2E-green without waiting on the design system, and the DS arrival becomes a
 token swap + per-screen polish rather than a rewrite. Rejected: doing structure + DS in one pass
 (more visually coherent but blocks all progress until the DS is in hand).
+
+## ADR-063: Visual design language — "Boulevard" direction (palette, typography, tokens)
+
+Decision: adopt a first concrete **visual design language** from the client-provided mockup
+(`new-kid/new here app/src/{shared.jsx,direction-a.jsx}`, direction "Boulevard": editorial/magazine,
+cream paper + rose, display serif). This is the design system ADR-032 anticipated — so it lands as a
+**token + typography remap at the single mapping point** (`frontend/src/app.css`, ADR-062), **not** a
+rewrite. Scope of this pass (agreed with the product owner): **foundations only** — tokens, fonts, shell
+alignment; **no per-screen re-skin** (that happens screen-by-screen later, after the Phase B nested
+routing). And **visual inspiration only**: the brain/ADRs stay the source of truth.
+
+- **Palette** (mapped to the `:root`/`.dark` HSL tokens): paper cream `#FAF6EF` (`--background`), warm
+  near-black ink `#1D1A14` (`--foreground`, and `--primary` — primary buttons are ink), dim `#6B6455`
+  (`--muted-foreground`), lines `#E6DFD2` (`--border`/`--input`), chip cream `#F3ECDE`
+  (`--secondary`/`--accent`), white panels (`--card`/`--popover`). **Brand** tokens beyond the shadcn set:
+  `--brand` rose `#FC8F8E` (+ `--brand-strong` salmon `#FD7877` for gradients, `--brand-ink` `#B4403F`
+  for links/accents on cream), `--accent-blue` navy `#2A67B9` (+ `-ink`), `--success` `#35A55D`,
+  `--rating` `#E2B100`. `--ring` = rose; `--destructive` = rose-ink red; `--radius` bumped to `0.875rem`.
+  `.dark` is a coherent warm-charcoal derivation (light cream stays the canonical brand surface).
+- **Typography**: display **Instrument Serif** (`font-serif`, big headings, occasional rose italic accent),
+  body **DM Sans** (`font-sans`, default), labels/kickers/dates **JetBrains Mono** (`font-mono`, uppercase,
+  tracked). Fonts are **self-hosted via `@fontsource`** (imported in `root.tsx`) — **never the Google
+  Fonts CDN** (GDPR / no third-party request, consistent with ADR-015 + 03-non-functional).
+- **Form language** (conventions, applied during the later re-skin, not now): mono eyebrow + large serif
+  title; large radii + soft shadows; the `--brand → --brand-strong` gradient is reserved for brand moments
+  (e.g. the subscription-gate card, featured content). No hardcoded color literals — semantic token
+  classes only (ADR-032).
+
+**Explicitly NOT adopted** from the mockup (inspiration only — they conflict with founding decisions or
+MVP scope); kept here so the divergence is on record:
+- Free/Plus/Premium €0–4.99–14.99 tiers — conflicts with **ADR-016** (no free tier/trial; monthly or
+  6-month only).
+- "Lou" AI concierge + chat tab — out of MVP scope, no ADR.
+- "Friends" accept/dismiss friend-requests — conflicts with **ADR-024** (post-event reciprocal *typed*
+  matching replaced friend requests).
+- "Services & places" rated directory — different concept from our redeemable partner **offers**.
+- en/fr only — we keep fr/en/es (**ADR-022**).
+The end-user bottom-tab IA therefore stays domain-aligned (Découvrir / Inscriptions / Rencontres / Offres
+/ Profil — already in `nav-config.ts`, ADR-062); the mockup's center FAB (a Lou shortcut) is dropped.
+
+Rationale: gives NewHere a real brand identity immediately, at the one mapping point, with zero route /
+query / FormData / E2E-contract change — fully additive and reversible. Amends ADR-032 (the anticipated
+DS now has a first cut). Deferred: per-screen re-skin (Phase C), logo integration, an `Eyebrow`/`PageHeader`
+helper, and the shadcn primitives (ADR-062 Phase A.2).

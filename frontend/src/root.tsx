@@ -14,6 +14,16 @@ import { I18nProvider } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/providers/auth";
+// Self-hosted brand fonts (ADR-063) — never the Google Fonts CDN (GDPR, no third-party request).
+// Instrument Serif = display headings; DM Sans = body; JetBrains Mono = kickers/labels.
+import "@fontsource/dm-sans/400.css";
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/600.css";
+import "@fontsource/dm-sans/700.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {

@@ -20,6 +20,9 @@
     "typecheck:e2e": "tsc -p e2e/tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.2.8",
+    "@fontsource/instrument-serif": "^5.2.8",
+    "@fontsource/jetbrains-mono": "^5.2.8",
     "@radix-ui/react-slot": "^1.1.1",
     "@react-router/node": "^7.1.1",
     "@supabase/auth-js": "^2.67.3",

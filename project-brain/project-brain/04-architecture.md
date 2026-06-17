@@ -24,7 +24,7 @@ Frontend SPA
 - One app for user / partner / admin surfaces, role-gated and lazy-loaded per audience (ADR-037)
 - SSR is explicitly deferred
 - All timestamps are handled in UTC; the UI displays in the relevant city timezone (`cities.timezone`)
-- Styling: Tailwind + shadcn/ui (components copied into the repo via its CLI, built on Radix), with design tokens (colors, spacing, typography, radii) centralized as CSS variables, so the visual layer can be reskinned when the incoming design system lands, with minimal churn. No ad-hoc hardcoded style values scattered in markup. See ADR-032.
+- Styling: Tailwind + shadcn/ui (components copied into the repo via its CLI, built on Radix), with design tokens (colors, spacing, typography, radii) centralized as CSS variables, so the visual layer can be reskinned with minimal churn. No ad-hoc hardcoded style values scattered in markup. The visual language is the "Boulevard" direction (ADR-063): cream paper + warm ink, rose brand + navy accent; Instrument Serif (display) / DM Sans (body) / JetBrains Mono (kickers), self-hosted via @fontsource (no Google CDN, GDPR). See ADR-032 + ADR-063.
 
 ### Backend
 

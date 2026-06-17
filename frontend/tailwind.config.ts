@@ -43,6 +43,29 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        // Brand tokens — "Boulevard" design language (ADR-063).
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          foreground: "hsl(var(--brand-foreground))",
+          strong: "hsl(var(--brand-strong))",
+          ink: "hsl(var(--brand-ink))",
+        },
+        "accent-blue": {
+          DEFAULT: "hsl(var(--accent-blue))",
+          ink: "hsl(var(--accent-blue-ink))",
+        },
+        success: "hsl(var(--success))",
+        rating: "hsl(var(--rating))",
+      },
+      fontFamily: {
+        // Editorial serif display, DM Sans body, JetBrains Mono kickers/labels (ADR-063).
+        sans: ['"DM Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ['"Instrument Serif"', '"Cormorant Garamond"', "Georgia", "serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       borderRadius: {
         lg: "var(--radius)",

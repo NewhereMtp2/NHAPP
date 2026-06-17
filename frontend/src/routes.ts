@@ -12,6 +12,7 @@ export default [
   route("public/events/:slug", "routes/public-event.tsx"),
   route("partner/accept", "routes/partner-accept.tsx"),
   route("match", "routes/match-landing.tsx"),
+  route("styleguide", "routes/styleguide.tsx"), // temp design preview (ADR-063)
   route("app/*", "routes/app.tsx"),
   route("partner/*", "routes/partner.tsx"),
   route("admin/*", "routes/admin.tsx"),
