@@ -1,10 +1,15 @@
 import * as React from "react";
-import { Menu, X } from "lucide-react";
-import { NavLink, Outlet } from "react-router";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { NavLink, Outlet, useLocation } from "react-router";
 
 import { AccountMenu } from "@/components/shell/account-menu";
 import type { NavItem, Surface } from "@/components/shell/nav-config";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import type { Locale } from "@/i18n";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -75,9 +80,13 @@ export function AppShell({
           {/* Pinned rail on lg+ */}
           <aside className="hidden w-52 shrink-0 lg:block">
             <nav data-testid="surface-nav" className="space-y-1">
-              {nav.map((item) => (
-                <SidebarNavLink key={item.to} item={item} />
-              ))}
+              {nav.map((item) =>
+                item.children ? (
+                  <SidebarNavGroup key={item.to} item={item} surface={surface} />
+                ) : (
+                  <SidebarNavLink key={item.to} item={item} />
+                ),
+              )}
             </nav>
           </aside>
 
@@ -93,13 +102,22 @@ export function AppShell({
                 data-testid="surface-nav-mobile"
                 className="absolute inset-y-0 left-0 w-64 space-y-1 overflow-y-auto border-r bg-background p-4 pt-16"
               >
-                {nav.map((item) => (
-                  <SidebarNavLink
-                    key={item.to}
-                    item={item}
-                    onNavigate={() => setDrawerOpen(false)}
-                  />
-                ))}
+                {nav.map((item) =>
+                  item.children ? (
+                    <SidebarNavGroup
+                      key={item.to}
+                      item={item}
+                      surface={surface}
+                      onNavigate={() => setDrawerOpen(false)}
+                    />
+                  ) : (
+                    <SidebarNavLink
+                      key={item.to}
+                      item={item}
+                      onNavigate={() => setDrawerOpen(false)}
+                    />
+                  ),
+                )}
               </nav>
             </div>
           )}
@@ -172,6 +190,55 @@ function SidebarNavLink({
       <Icon className="h-4 w-4 shrink-0" />
       {t(item.labelKey)}
     </NavLink>
+  );
+}
+
+// Collapsible nav group (ADR-062): a parent header that expands to its sub-items. Auto-opens when
+// a child route is active so the current screen is always revealed. Sidebar/drawer only.
+function SidebarNavGroup({
+  item,
+  surface,
+  onNavigate,
+}: {
+  item: NavItem;
+  surface: Surface;
+  onNavigate?: () => void;
+}) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const Icon = item.icon;
+  const children = item.children ?? [];
+  const childActive = children.some((c) => {
+    const full = `/${surface}/${c.to}`;
+    return pathname === full || pathname.startsWith(`${full}/`);
+  });
+  const [open, setOpen] = React.useState(childActive);
+  React.useEffect(() => {
+    if (childActive) setOpen(true);
+  }, [childActive]);
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          childActive
+            ? "text-foreground"
+            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+        )}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="flex-1 text-left">{t(item.labelKey)}</span>
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-1 space-y-1 pl-4">
+        {children.map((child) => (
+          <SidebarNavLink key={child.to} item={child} onNavigate={onNavigate} />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

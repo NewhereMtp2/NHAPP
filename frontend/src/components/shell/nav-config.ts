@@ -6,8 +6,10 @@ import {
   FileSearch,
   Gauge,
   Handshake,
+  Inbox,
   LayoutDashboard,
   type LucideIcon,
+  Rss,
   ShieldAlert,
   Tag,
   User,
@@ -23,12 +25,15 @@ import type { TranslationKey } from "@/i18n/translations";
 export type Surface = "app" | "partner" | "admin";
 
 export interface NavItem {
-  /** Path relative to the surface root. "" is the surface index. */
+  /** Path relative to the surface root. "" is the surface index. With `children`, used only as a
+   * stable id (the parent is a collapsible group header, not a link). */
   to: string;
   labelKey: TranslationKey;
   icon: LucideIcon;
   /** Match exactly (use for the index entry so it isn't active on every child). */
   end?: boolean;
+  /** Sub-items rendered as a collapsible group in the sidebar (ADR-062). */
+  children?: NavItem[];
 }
 
 // end-user — mobile-first bottom tab bar (≤5 primary; overflow folds into a menu later).
@@ -59,8 +64,15 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "events", labelKey: "nav.admin.events", icon: Calendar },
   { to: "offers", labelKey: "nav.admin.offers", icon: Tag },
   { to: "partners", labelKey: "nav.admin.partners", icon: Handshake },
-  { to: "sources", labelKey: "nav.admin.sources", icon: Database },
-  { to: "scraping", labelKey: "nav.admin.scraping", icon: Calendar },
+  {
+    to: "scraping",
+    labelKey: "nav.admin.scraping",
+    icon: Rss,
+    children: [
+      { to: "scraping", labelKey: "nav.admin.scraped", icon: Inbox },
+      { to: "sources", labelKey: "nav.admin.sources", icon: Database },
+    ],
+  },
   { to: "moderation", labelKey: "nav.admin.moderation", icon: ShieldAlert },
 ];
 
