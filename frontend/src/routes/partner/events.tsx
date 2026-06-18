@@ -1,3 +1,4 @@
+import { Calendar } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import {
 import { EventImageManager } from "@/components/images/event-image-manager";
 import { ImageUpload } from "@/components/images/image-upload";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Dialog,
   DialogContent,
@@ -86,7 +88,11 @@ export default function PartnerEventsRoute() {
       <section className="space-y-2">
         <h2 className="font-semibold">Mes événements</h2>
         {(events.data ?? []).length === 0 && (
-          <p className="text-sm text-muted-foreground">Aucun événement.</p>
+          <EmptyState
+            icon={Calendar}
+            title="Aucun événement"
+            description="Créez votre premier événement ci-dessus pour le publier."
+          />
         )}
         {(events.data ?? []).map((e) => (
           <div

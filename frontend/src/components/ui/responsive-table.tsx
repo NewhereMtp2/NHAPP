@@ -1,5 +1,13 @@
+import { Inbox, type LucideIcon } from "lucide-react";
 import * as React from "react";
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -27,19 +35,30 @@ export function ResponsiveTable<T>({
   rows,
   getRowKey,
   empty,
+  emptyIcon,
+  emptyHint,
   className,
 }: {
   columns: Column<T>[];
   rows: T[];
   getRowKey: (row: T, index: number) => React.Key;
   empty?: React.ReactNode;
+  emptyIcon?: LucideIcon;
+  emptyHint?: React.ReactNode;
   className?: string;
 }) {
   if (rows.length === 0) {
+    const Icon = emptyIcon ?? Inbox;
     return (
-      <p className="text-sm text-muted-foreground">
-        {empty ?? "Aucune donnée."}
-      </p>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Icon />
+          </EmptyMedia>
+          <EmptyTitle>{empty ?? "Aucune donnée"}</EmptyTitle>
+          {emptyHint && <EmptyDescription>{emptyHint}</EmptyDescription>}
+        </EmptyHeader>
+      </Empty>
     );
   }
 

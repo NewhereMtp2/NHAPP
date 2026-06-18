@@ -1,3 +1,4 @@
+import { Tag } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -5,6 +6,7 @@ import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Dialog,
   DialogContent,
@@ -101,7 +103,11 @@ export default function AdminOffersRoute() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucune offre NewHere.</p>
+        <EmptyState
+          icon={Tag}
+          title="Aucune offre NewHere"
+          description="Crée une première offre first-party avec le bouton ci-dessus."
+        />
       ) : (
         <div className="space-y-2">
           {items.map((o) => (

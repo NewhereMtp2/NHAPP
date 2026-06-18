@@ -1,7 +1,9 @@
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { useMatchAccess, useMatchAccessIntent } from "@/lib/queries";
@@ -55,9 +57,11 @@ export default function MatchLanding() {
       {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
 
       {data && data.participants.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucun autre participant ouvert aux rencontres pour le moment.
-        </p>
+        <EmptyState
+          icon={Users}
+          title="Personne pour le moment"
+          description="Aucun autre participant n'est ouvert aux rencontres pour cet événement. Reviens un peu plus tard."
+        />
       )}
 
       {data?.participants.map((p) => (

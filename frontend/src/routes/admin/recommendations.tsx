@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -5,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/errors";
 import {
   type UserRecommendations,
@@ -87,9 +89,11 @@ export default function AdminRecommendationsRoute() {
       </p>
 
       {compute.data && rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucun match (aucun membre avec des affinités, ou events non indexés).
-        </p>
+        <EmptyState
+          icon={Sparkles}
+          title="Aucun match"
+          description="Aucun membre avec des affinités, ou les événements ne sont pas indexés."
+        />
       )}
 
       <div className="space-y-3">

@@ -1,3 +1,4 @@
+import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import {
 } from "@/components/events/event-form";
 import { EventImageManager } from "@/components/images/event-image-manager";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -135,7 +137,11 @@ export default function AdminEventsRoute() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun event NewHere.</p>
+        <EmptyState
+          icon={CalendarPlus}
+          title="Aucun événement NewHere"
+          description="Crée un premier événement first-party avec le bouton ci-dessus."
+        />
       ) : (
         <div className="space-y-2">
           {items.map((e) => (

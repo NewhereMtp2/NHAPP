@@ -1,8 +1,10 @@
+import { Activity } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/errors";
 import { type ActivityItem, useAdminActivity } from "@/lib/queries";
@@ -76,7 +78,11 @@ export function ActivityFeed() {
           ))}
         </div>
       ) : (activity.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucune activité.</p>
+        <EmptyState
+          icon={Activity}
+          title="Aucune activité"
+          description="Les inscriptions, paiements, matchs et actions récents apparaîtront ici."
+        />
       ) : (
         <ol className="space-y-2">
           {(activity.data ?? []).map((item, i) => (

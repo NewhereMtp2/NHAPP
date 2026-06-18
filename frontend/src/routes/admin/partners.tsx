@@ -1,6 +1,8 @@
+import { Handshake } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/errors";
 import {
   type Invite,
@@ -129,9 +131,11 @@ export default function AdminPartnersRoute() {
         </div>
       ))}
       {(partners.data ?? []).length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucun partenaire. Crées-en un ci-dessus.
-        </p>
+        <EmptyState
+          icon={Handshake}
+          title="Aucun partenaire"
+          description="Crée un premier partenaire avec le formulaire ci-dessus, puis invite-le."
+        />
       )}
     </section>
   );

@@ -1,8 +1,10 @@
+import { Tag } from "lucide-react";
 import { useOutletContext } from "react-router";
 
 import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { OFFER_TYPE_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -45,7 +47,11 @@ export default function PartnerOffersRoute() {
       <section className="space-y-2">
         <h2 className="font-semibold">Mes offres</h2>
         {(offers.data ?? []).length === 0 && (
-          <p className="text-sm text-muted-foreground">Aucune offre.</p>
+          <EmptyState
+            icon={Tag}
+            title="Aucune offre"
+            description="Créez votre première offre ci-dessus pour la proposer à vos clients."
+          />
         )}
         {(offers.data ?? []).map((o) => (
           <div

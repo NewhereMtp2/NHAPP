@@ -1,3 +1,6 @@
+import { ShieldCheck } from "lucide-react";
+
+import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/errors";
 import { useAdminReports } from "@/lib/queries";
 
@@ -14,7 +17,11 @@ export default function AdminModerationRoute() {
         </p>
       )}
       {(reports.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun signalement.</p>
+        <EmptyState
+          icon={ShieldCheck}
+          title="Aucun signalement"
+          description="Rien à modérer pour le moment — les signalements de membres apparaîtront ici."
+        />
       ) : (
         (reports.data ?? []).map((r) => (
           <div key={r.id} className="rounded-md border p-2 text-sm">

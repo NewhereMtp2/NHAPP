@@ -1,8 +1,9 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Select,
   SelectContent,
@@ -160,7 +161,11 @@ function ManagePanel() {
       <section className="space-y-2">
         <h2 className="font-semibold">Inscrits</h2>
         {data.attendees.length === 0 && (
-          <p className="text-sm text-muted-foreground">Aucun inscrit.</p>
+          <EmptyState
+            icon={Users}
+            title="Aucun inscrit"
+            description="Personne n'est encore inscrit à cette date. Le QR ci-dessus permet le check-in."
+          />
         )}
         {data.attendees.map((a) => (
           <div
