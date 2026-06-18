@@ -1,38 +1,61 @@
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+
 import type { MatchContact } from "@/lib/queries";
 
-// Clickable contact channels revealed by a match (ADR-024). Only filled channels render.
-export function ContactLinks({ contact }: { contact: MatchContact }) {
-  const handle = (v: string) => v.replace(/^@/, "");
-  const digits = (v: string) => v.replace(/[^0-9]/g, "");
-  const links: { label: string; href: string }[] = [];
-  if (contact.phone) links.push({ label: "Tél", href: `tel:${contact.phone}` });
-  if (contact.whatsapp)
-    links.push({ label: "WhatsApp", href: `https://wa.me/${digits(contact.whatsapp)}` });
-  if (contact.telegram)
-    links.push({ label: "Telegram", href: `https://t.me/${handle(contact.telegram)}` });
-  if (contact.instagram)
-    links.push({
-      label: "Instagram",
-      href: `https://instagram.com/${handle(contact.instagram)}`,
-    });
-  if (contact.email) links.push({ label: "Email", href: `mailto:${contact.email}` });
+const LABELS: Record<string, string> = {
+  phone: "Tél",
+  whatsapp: "WhatsApp",
+  telegram: "Telegram",
+  instagram: "Instagram",
+  email: "Email",
+};
+// Display order of the channels.
+const ORDER = ["phone", "whatsapp", "telegram", "instagram", "email"] as const;
 
-  if (links.length === 0)
+// Contact channels revealed by a match (ADR-024): each chip shows the actual value and copies it to
+// the clipboard on click (with a transient ✓). Only filled channels render.
+export function ContactLinks({ contact }: { contact: MatchContact }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const entries = ORDER.filter((k) => contact[k]).map((k) => ({
+    key: k,
+    label: LABELS[k],
+    value: contact[k] as string,
+  }));
+
+  if (entries.length === 0)
     return (
       <p className="text-xs text-muted-foreground">Aucune coordonnée partagée.</p>
     );
+
+  async function copy(key: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
+    } catch {
+      // Clipboard unavailable (insecure context / denied) — no-op; the value stays visible.
+    }
+  }
+
   return (
     <div className="flex flex-wrap gap-1.5">
-      {links.map((l) => (
-        <a
-          key={l.label}
-          href={l.href}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded bg-secondary px-1.5 py-0.5 text-xs text-primary underline-offset-2 hover:underline"
+      {entries.map((e) => (
+        <button
+          key={e.key}
+          type="button"
+          onClick={() => copy(e.key, e.value)}
+          title={`Copier ${e.label}`}
+          className="inline-flex items-center gap-1.5 rounded bg-secondary px-2 py-1 text-xs hover:bg-secondary/80"
         >
-          {l.label}
-        </a>
+          <span className="text-muted-foreground">{e.label}</span>
+          <span className="font-medium">{e.value}</span>
+          {copied === e.key ? (
+            <Check className="size-3 text-success" />
+          ) : (
+            <Copy className="size-3 text-muted-foreground" />
+          )}
+        </button>
       ))}
     </div>
   );
