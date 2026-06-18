@@ -49,9 +49,7 @@ def test_story_admin_sees_activity_feed(
     assert ats == sorted(ats, reverse=True)
 
     # Type filter narrows the feed.
-    only = client.get(
-        "/admin/activity?types=scrape_finished", headers=auth_headers(admin)
-    ).json()
+    only = client.get("/admin/activity?types=scrape_finished", headers=auth_headers(admin)).json()
     assert only and {i["type"] for i in only} == {"scrape_finished"}
 
     # RBAC: a plain member cannot read the feed.

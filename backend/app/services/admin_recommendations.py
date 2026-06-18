@@ -132,9 +132,7 @@ def send_recommendations(
             skipped.append({"user_id": user_id, "event_id": event_id, "reason": "not_found"})
             continue
         if respect_antispam and _recently_recommended(db, user.id, event.id, cutoff):
-            skipped.append(
-                {"user_id": user_id, "event_id": event_id, "reason": "recently_sent"}
-            )
+            skipped.append({"user_id": user_id, "event_id": event_id, "reason": "recently_sent"})
             continue
         notify_recommendation(db, user, event.title, event_id=event.id)
         sent += 1

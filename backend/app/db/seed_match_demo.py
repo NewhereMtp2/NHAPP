@@ -150,10 +150,17 @@ def seed_match_demo(db: Session, target_email: str) -> dict:
     me_p = _attendee(db, occ.id, me)
 
     # Already-matched co-attendees (with contact handles) → show up in /app/connections.
-    alice = _demo_user(db, city, "demo-alice@newhere.io", "Alice Martin",
-                       phone="+33611111111", instagram="@alice.mtp")
-    bob = _demo_user(db, city, "demo-bob@newhere.io", "Bob Dupont",
-                     whatsapp="+33622222222", telegram="@bobd")
+    alice = _demo_user(
+        db,
+        city,
+        "demo-alice@newhere.io",
+        "Alice Martin",
+        phone="+33611111111",
+        instagram="@alice.mtp",
+    )
+    bob = _demo_user(
+        db, city, "demo-bob@newhere.io", "Bob Dupont", whatsapp="+33622222222", telegram="@bobd"
+    )
     chloe = _demo_user(db, city, "demo-chloe@newhere.io", "Chloé Bernard", instagram="@chloe.b")
     _reciprocal_match(db, _attendee(db, occ.id, alice), me_p, "friend", "friend")
     _reciprocal_match(db, _attendee(db, occ.id, bob), me_p, "pro", "pro")
