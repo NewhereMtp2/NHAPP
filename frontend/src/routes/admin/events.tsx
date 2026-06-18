@@ -198,6 +198,8 @@ function EditEventDialog({
   const initial: Partial<EventFormValues> | undefined = event && {
     title: event.title,
     description: event.description,
+    venue_name: event.venue_name,
+    address: event.address,
     category_slugs: event.categories.map((c) => c.slug),
     primary_category_slug:
       event.categories.find((c) => c.is_primary)?.slug ?? "",
@@ -246,6 +248,8 @@ function EditEventDialog({
                   body: {
                     title: values.title,
                     description: values.description,
+                    venue_name: values.venue_name,
+                    address: values.address,
                     category_slugs: values.category_slugs,
                     primary_category_slug: values.primary_category_slug,
                     is_free: values.is_free,

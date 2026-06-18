@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { googleMapsUrl } from "@/lib/maps";
 import { usePublicCheckout, usePublicRegister } from "@/lib/queries";
 import type { Route } from "./+types/public-event";
 
@@ -20,6 +21,7 @@ interface PublicEvent {
   title: string;
   description: string | null;
   venue_name: string | null;
+  address: string | null;
   is_free: boolean;
   price_cents: number | null;
   currency: string | null;
@@ -63,6 +65,18 @@ export default function PublicEventWidget({
           ? "Gratuit"
           : `${((event.price_cents ?? 0) / 100).toFixed(2)} ${event.currency ?? "EUR"}`}
       </p>
+
+      {(event.venue_name || event.address) && (
+        <a
+          href={googleMapsUrl(event.address || event.venue_name || "")}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm text-brand-ink underline-offset-4 hover:underline"
+        >
+          <span aria-hidden>📍</span>
+          {[event.venue_name, event.address].filter(Boolean).join(" — ")}
+        </a>
+      )}
 
       <ul className="space-y-2">
         {event.occurrences.map((o) => (

@@ -16,6 +16,8 @@ import type { AdminCity, Category } from "@/lib/queries";
 export interface EventFormValues {
   title: string;
   description: string | null;
+  venue_name: string | null;
+  address: string | null;
   category_slugs: string[];
   primary_category_slug: string;
   start_at?: string; // ISO — single-date mode (with optional recurrence)
@@ -126,6 +128,8 @@ export function EventForm({
       {
         title,
         description: String(data.get("description") || "") || null,
+        venue_name: String(data.get("venue_name") || "") || null,
+        address: String(data.get("address") || "") || null,
         category_slugs: slugs,
         primary_category_slug: slugs[0],
         start_at,
@@ -179,6 +183,25 @@ export function EventForm({
           defaultValue={initialValues?.description ?? ""}
         />
       </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Lieu" htmlFor="ev-venue">
+          <Input
+            id="ev-venue"
+            name="venue_name"
+            placeholder="Nom du lieu (ex. Café Riche)"
+            defaultValue={initialValues?.venue_name ?? ""}
+          />
+        </Field>
+        <Field label="Adresse" htmlFor="ev-address">
+          <Input
+            id="ev-address"
+            name="address"
+            placeholder="Adresse complète (ex. 2 Place de la Comédie, Montpellier)"
+            defaultValue={initialValues?.address ?? ""}
+          />
+        </Field>
+      </div>
 
       {withCover && (
         <Field label="Image de couverture">
