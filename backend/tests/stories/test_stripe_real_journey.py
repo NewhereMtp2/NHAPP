@@ -26,6 +26,56 @@ def real_payments(monkeypatch):
     config.get_settings.cache_clear()
 
 
+def test_story_ticket_checkout_carries_stripe_metadata(
+    real_payments, client, db, make_city, make_user, grant_role, auth_headers, monkeypatch
+):
+    """Un achat de billet via le vrai Checkout Stripe embarque les metadata (order/event/
+    occurrence) pour identifier la vente côté Stripe (event.md)."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.db.seed import seed_categories
+
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("meta-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    detail = client.post(
+        "/events",
+        headers=auth_headers(admin),
+        json={
+            "title": "Paid show",
+            "city_id": str(city.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=5)).isoformat(),
+            "status": "published",
+            "is_free": False,
+            "price_cents": 1500,
+            "currency": "eur",
+        },
+    ).json()
+    occ_id = detail["occurrences"][0]["id"]
+
+    captured: dict = {}
+
+    def fake_create(**kw):
+        captured.update(kw)
+        return SimpleNamespace(id="cs_t", url="https://checkout.stripe.com/pay/cs_t")
+
+    monkeypatch.setattr(stripe.checkout.Session, "create", fake_create)
+
+    buyer = make_user("meta-buyer@newhere.io", city_id=city.id)  # subscribed by default
+    resp = client.post(f"/occurrences/{occ_id}/checkout", headers=auth_headers(buyer), json={})
+    assert resp.status_code == 200, resp.text
+    md = captured["metadata"]
+    assert md["newhere_event_id"] == detail["id"]
+    assert md["newhere_occurrence_id"] == occ_id
+    assert "newhere_order_id" in md
+    # The PaymentIntent is stamped too (refunds/disputes carry it).
+    assert captured["payment_intent_data"]["metadata"] == md
+
+
 def test_story_member_subscribes_via_real_stripe_checkout(
     real_payments, client, db, make_city, make_user, auth_headers, monkeypatch
 ):

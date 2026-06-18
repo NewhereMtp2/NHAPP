@@ -1,6 +1,14 @@
-# event
+# Event card 
+- il faut une event card plus stylisée avec un peu plus d'info (utilise shadcnui)
 
-- Quand on crée un event il faut utiliser mistral-small pour traduire la description et autres champs dans les langues gérées (espanol, français, anglais)
-- il faut pouvoir consulter en tant que créateur de l'offre la vue de l'event dans les différentes langues
-- idéalement il faut pouvoir ajouter plusieurs photos sur l'event (avec cropping - il faut choisir un format idéal - le mieux pour du mobile first)
-- en tant qu'user on doit pouvoir consulter les photos dans un viewer "propre"
+# event (partner ou admin)
+
+- il faut pouvoir uploader/associer plusieurs images à un event
+- il faut pouvoir consulter les différentes images en tant que user sur la page de l'event
+
+# achat
+- lorsqu'un event est payé via stripe il faut ajouter des metadata dans stripe pour identifier l'event etc (eventId , occurenceId etc)
+
+# consultation par user
+ - il faut une page de consultation qui résume tout avec un bouton "voir" depuis la card des events
+   - il faut que la page s'affiche dans la langue du profil (es/en/fr)

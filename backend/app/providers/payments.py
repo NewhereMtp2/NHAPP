@@ -39,6 +39,7 @@ class CheckoutIntent:
     customer_email: str | None = None
     stripe_coupon_id: str | None = None  # mirrored promo coupon (ADR-025)
     tax_rate_id: str | None = None  # manual VAT TaxRate id (ADR-058)
+    metadata: dict[str, str] | None = None  # Stripe session metadata (event/occurrence/order ids)
 
 
 @dataclass
@@ -151,6 +152,11 @@ class StripePaymentProvider:
             params["customer_email"] = intent.customer_email
         if intent.stripe_coupon_id:
             params["discounts"] = [{"coupon": intent.stripe_coupon_id}]
+        if intent.metadata:
+            # Identify what was bought from the Stripe dashboard/webhooks (event.md). Also stamp
+            # the PaymentIntent so refunds/disputes carry it.
+            params["metadata"] = intent.metadata
+            params["payment_intent_data"] = {"metadata": intent.metadata}
 
         try:
             session = stripe.checkout.Session.create(**params)

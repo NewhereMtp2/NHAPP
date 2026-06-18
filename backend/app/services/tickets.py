@@ -95,6 +95,11 @@ def create_ticket_order(
             customer_email=email,
             stripe_coupon_id=promo.stripe_coupon_id if promo else None,
             tax_rate_id=settings.stripe_tax_rate_id or None,
+            metadata={
+                "newhere_order_id": str(order.id),
+                "newhere_event_id": str(event.id),
+                "newhere_occurrence_id": str(occurrence_id),
+            },
         )
     )
     order.stripe_checkout_session_id = session.session_id
