@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventForm, type EventFormValues } from "@/components/events/event-form";
@@ -148,9 +149,12 @@ export default function AdminEventsRoute() {
                   />
                 )}
                 <div className="flex items-center gap-1.5">
-                  <span className="font-serif text-lg leading-tight">
+                  <Link
+                    to={`/admin/events/${e.slug}`}
+                    className="font-serif text-lg leading-tight hover:underline"
+                  >
                     {e.title}
-                  </span>
+                  </Link>
                   <Badge variant="secondary" className="font-sans font-normal">
                     {e.status}
                   </Badge>
@@ -171,14 +175,18 @@ export default function AdminEventsRoute() {
                   )}
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="shrink-0"
-                onClick={() => setEditingSlug(e.slug)}
-              >
-                Modifier
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                <Button asChild size="sm" variant="secondary">
+                  <Link to={`/admin/events/${e.slug}`}>Afficher</Link>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingSlug(e.slug)}
+                >
+                  Modifier
+                </Button>
+              </div>
             </Card>
           ))}
         </div>

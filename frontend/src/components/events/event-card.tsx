@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,9 +33,12 @@ export function EventCard({
         )}
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="font-serif text-lg leading-tight">
+            <Link
+              to={`/app/events/${event.slug}`}
+              className="font-serif text-lg leading-tight hover:underline"
+            >
               {event.title}
-            </span>
+            </Link>
             {event.is_featured && (
               <Badge className="border-transparent bg-brand/15 text-brand-ink">
                 À la une

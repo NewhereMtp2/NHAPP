@@ -33,6 +33,8 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 
 - 🟡 **Lieu + autocomplétion d'adresse events (ADR-065)** — `venue_name`/`address` surfacés dans `EventForm` (create+edit) + lien **Google Maps** (texte libre, sans clé) sur la page publique ; **autocomplétion Photon/OSM** proxifiée backend (`GET /geocode`, editor-only, provider stub/real via `geocoding_mode`, RGPD : le navigateur n'appelle pas le tiers) ; composant `AddressAutocomplete` (débounce + dropdown + attribution OSM) ; story `test_geocode_journey`. (Reste : Photon auto-hébergé, cache, coordonnées éditables via EventUpdate, pin/carte ⬜.)
 
+- 🟡 **Pages "show event" membre + admin (ADR-067)** — front only (endpoints existants). **Membre** `/app/events/:slug` : en-tête + dates avec inscription/achat/annulation **par occurrence** (hooks `useRegisterToOccurrence`/`useBuyOccurrenceTicket` → choix de date) + toggle rencontres par date ; titre des cartes cliquable. **Admin** `/admin/events/:slug` : en-tête + stats (dates/inscrits/revenu net) + tableau des occurrences + **liste des inscrits** de la date (`useOccurrenceManage`) + lien « Gérer » vers `/occurrence/:id/checkin` (pas de duplication des actions) ; lien « Afficher » dans la liste admin. `data-testid="event-detail"`. (Reste : actions admin inline, endpoint admin agrégé, i18n des chaînes, garde-fou date passée déjà fait côté form ⬜.)
+
 ## Milestone 0 - Project foundation
 
 - Create monorepo or structured repos

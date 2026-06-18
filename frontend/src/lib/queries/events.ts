@@ -133,6 +133,40 @@ export function useBuyTicket() {
   });
 }
 
+// Occurrence-keyed register/buy (event detail page, ADR-067): the caller picks a specific date
+// instead of defaulting to the first upcoming one (useRegisterToEvent/useBuyTicket).
+export function useRegisterToOccurrence() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (occurrenceId: string) =>
+      apiFetch(`/occurrences/${occurrenceId}/register`, { method: "POST" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.registrations });
+      void qc.invalidateQueries({ queryKey: qk.events });
+    },
+  });
+}
+
+export function useBuyOccurrenceTicket() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (occurrenceId: string) => {
+      const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
+        `/occurrences/${occurrenceId}/checkout`,
+        { method: "POST", body: JSON.stringify({}) },
+      );
+      await completeOrRedirect(checkout, {
+        kind: "order",
+        id: String(checkout.order_id),
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.registrations });
+      void qc.invalidateQueries({ queryKey: qk.events });
+    },
+  });
+}
+
 export function useCreateEvent() {
   const qc = useQueryClient();
   return useMutation({

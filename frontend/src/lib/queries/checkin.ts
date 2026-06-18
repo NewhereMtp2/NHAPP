@@ -14,6 +14,7 @@ export function useOccurrenceManage(occurrenceId: string) {
     queryKey: qk.occurrenceManage(occurrenceId),
     queryFn: () =>
       apiFetch<ManageOccurrence>(`/occurrences/${occurrenceId}/manage`),
+    enabled: Boolean(occurrenceId),
   });
 }
 

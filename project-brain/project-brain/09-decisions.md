@@ -1743,3 +1743,34 @@ are **TTC** (VAT stays a manual Tax Rate at checkout, ADR-058) — monthly **9,9
 **47,95 €** (`4795` = monthly × 6 − 20 %), interval month × 1 / × 6. **Not in the DB seed**
 (`app.db.seed` must stay offline/stub; Stripe Prices are account objects, not DB rows). Deferred:
 auto-creating the Tax Rate, and writing the ids back to `.env` automatically.
+
+## ADR-067: Event "show" pages (member + admin) — frontend over existing endpoints
+
+Decision: add two event detail ("show") pages, reached by clickable links, **without new backend
+endpoints** — every datum already exists. Member: `GET /events/{slug}` (EventDetail + per-occurrence
+`seats_remaining`/`is_sold_out`/`participant_count`) cross-referenced with `GET /me/registrations` for
+"am I registered". Admin: the same `GET /events/{slug}` (staff → all occurrences incl. past) +
+`GET /admin/payments/events` (revenue/occurrence) + `GET /occurrences/{id}/manage` (attendees).
+
+- **Member** `/app/events/:slug` (`routes/app/event-detail.tsx`): event header (cover, description,
+  venue + Maps link, publisher, price) + a row per upcoming occurrence with **per-date** actions —
+  register (free) / buy (paid) / cancel + a per-date matching opt-in (ADR-024). This also delivers
+  **occurrence selection**: new occurrence-keyed hooks `useRegisterToOccurrence`/`useBuyOccurrenceTicket`
+  act on the chosen date instead of defaulting to the first upcoming one (the card quick-buttons keep
+  the first-occurrence shortcut). The card title links here.
+- **Admin** `/admin/events/:slug` (`routes/admin/event-detail.tsx`): event header + aggregate stats
+  (dates, total registered, net revenue) + an occurrences table (date, status, registered/capacity,
+  net revenue) + the **attendee list** of the selected date (`useOccurrenceManage`). **Actions** (QR,
+  mark attendance, cancel a date, match prompts) are **not duplicated** — each occurrence links to the
+  existing `/occurrence/:id/checkin` manage screen. The admin events list gets an "Afficher" link +
+  title link per row.
+
+Rationale: the brain's APIs already cover everything, so this is a pure presentation layer (ADR-003)
+— thin routes + TanStack Query hooks (ADR-044), nested under the existing surface layouts (ADR-062),
+Boulevard styling via tokens (ADR-063). Reusing the dedicated manage screen for admin actions avoids a
+second copy of the check-in UI. `useOccurrenceManage` gained an `enabled` guard (no fetch on empty id).
+
+Consequences: no migration, no new endpoint, no new pytest story (the underlying endpoints keep their
+existing stories). `data-testid="event-detail"` added for a future E2E journey (ADR-061). Deferred:
+inline admin actions on the show page, an aggregated admin event-detail endpoint (composed client-side
+for now), and i18n extraction of the new FR strings (consistent with the rest of the SPA).

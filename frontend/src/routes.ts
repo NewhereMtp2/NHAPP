@@ -17,6 +17,7 @@ export default [
   // subscription gate (402, ADR-016); APP_NAV drives the bottom tab bar / top nav.
   route("app", "routes/app/layout.tsx", [
     index("routes/app/discover.tsx"),
+    route("events/:slug", "routes/app/event-detail.tsx"),
     route("registrations", "routes/app/registrations.tsx"),
     route("connections", "routes/app/connections.tsx"),
     route("offers", "routes/app/offers.tsx"),
@@ -38,6 +39,7 @@ export default [
     route("members", "routes/admin/members.tsx"),
     route("audit", "routes/admin/audit.tsx"),
     route("events", "routes/admin/events.tsx"),
+    route("events/:slug", "routes/admin/event-detail.tsx"),
     route("offers", "routes/admin/offers.tsx"),
     route("partners", "routes/admin/partners.tsx"),
     route("sources", "routes/admin/sources.tsx"),
