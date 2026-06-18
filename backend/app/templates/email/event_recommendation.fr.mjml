@@ -1,30 +1,9 @@
-<mjml>
-  <mj-head>
-    <mj-attributes>
-      <mj-all font-family="Helvetica, Arial, sans-serif" />
-    </mj-attributes>
-    <mj-preview>{{ title }}</mj-preview>
-  </mj-head>
-  <mj-body background-color="#f4f4f5">
-    <mj-section padding-bottom="0">
-      <mj-column>
-        <mj-text font-size="22px" font-weight="bold" color="#2563eb">NewHere</mj-text>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color="#ffffff" border-radius="8px">
-      <mj-column>
-        <mj-text font-size="18px" font-weight="bold" color="#0f172a">{{ title }}</mj-text>
-        {% if event_title %}<mj-text font-size="16px" color="#2563eb" font-weight="bold">{{ event_title }}</mj-text>{% endif %}
-        <mj-text font-size="15px" color="#334155">{{ body }}</mj-text>
-        <mj-button background-color="#2563eb" border-radius="6px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
-          Voir les événements
-        </mj-button>
-      </mj-column>
-    </mj-section>
-    <mj-section padding-top="8px">
-      <mj-column>
-        <mj-text font-size="12px" color="#94a3b8">Vous recevez cet email car vous êtes membre NewHere.</mj-text>
-      </mj-column>
-    </mj-section>
-  </mj-body>
-</mjml>
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+{% if event_title %}<mj-text font-size="16px" font-weight="bold" color="#B4403F">{{ event_title }}</mj-text>{% endif %}
+<mj-text>{{ body }}</mj-text>
+<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
+  {% if locale == 'en' %}See events{% elif locale == 'es' %}Ver eventos{% else %}Voir les événements{% endif %}
+</mj-button>
+{% endblock %}

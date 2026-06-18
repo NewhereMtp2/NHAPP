@@ -1,20 +1,14 @@
-<mjml>
-  <mj-head>
-    <mj-attributes><mj-all font-family="Helvetica, Arial, sans-serif" /></mj-attributes>
-    <mj-preview>{{ title }}</mj-preview>
-  </mj-head>
-  <mj-body background-color="#f4f4f5">
-    <mj-section padding-bottom="0"><mj-column>
-      <mj-text font-size="22px" font-weight="bold" color="#2563eb">NewHere</mj-text>
-    </mj-column></mj-section>
-    <mj-section background-color="#ffffff" border-radius="8px"><mj-column>
-      <mj-text font-size="18px" font-weight="bold" color="#0f172a">Invitation partenaire</mj-text>
-      <mj-text font-size="15px" color="#334155">Vous êtes invité·e à gérer « {{ partner_name }} » sur NewHere.</mj-text>
-      <mj-button background-color="#2563eb" border-radius="6px" href="{{ invite_url }}">Rejoindre</mj-button>
-      <mj-text font-size="12px" color="#94a3b8">{{ invite_url }}</mj-text>
-    </mj-column></mj-section>
-    <mj-section padding-top="8px"><mj-column>
-      <mj-text font-size="12px" color="#94a3b8">Invitation NewHere — expire dans 14 jours.</mj-text>
-    </mj-column></mj-section>
-  </mj-body>
-</mjml>
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">
+  {% if locale == 'en' %}Partner invitation{% elif locale == 'es' %}Invitación de socio{% else %}Invitation partenaire{% endif %}
+</mj-text>
+<mj-text>
+  {% if locale == 'en' %}You're invited to manage « {{ partner_name }} » on NewHere.{% elif locale == 'es' %}Estás invitado·a a gestionar « {{ partner_name }} » en NewHere.{% else %}Vous êtes invité·e à gérer « {{ partner_name }} » sur NewHere.{% endif %}
+</mj-text>
+<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ invite_url }}">
+  {% if locale == 'en' %}Join{% elif locale == 'es' %}Unirme{% else %}Rejoindre{% endif %}
+</mj-button>
+<mj-text font-size="12px" color="#6B6455">{{ invite_url }}</mj-text>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}NewHere invitation — expires in 14 days.{% elif locale == 'es' %}Invitación NewHere — caduca en 14 días.{% else %}Invitation NewHere — expire dans 14 jours.{% endif %}{% endblock %}

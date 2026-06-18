@@ -59,7 +59,9 @@ def render_email(key: str, locale: str, context: dict) -> str:
     try:
         import mrml
 
-        mjml_source = _env().get_template(template_name).render(**context)
+        # `locale` is always the resolved locale so templates can localize static chrome
+        # (CTA labels, footer) even when served via the .fr fallback (ADR-040).
+        mjml_source = _env().get_template(template_name).render(**{**context, "locale": loc})
         return mrml.to_html(mjml_source).content
     except Exception as exc:  # missing mrml wheel, bad template, compile error
         logger.warning(

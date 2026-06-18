@@ -15,6 +15,24 @@ def test_render_event_recommendation_mjml():
     assert "See events" in html  # CTA from the en template
 
 
+def test_all_emails_share_the_header_and_localized_footer():
+    """Every email uses the common NewHere header + a footer localized via the layout (emails.md)."""
+    en = render_email("event_recommendation", "en", {"title": "T", "body": "B"})
+    assert "NewHere" in en  # shared header wordmark
+    assert "you're a NewHere member" in en  # localized shared footer (en)
+    es = render_email("_default", "es", {"title": "T", "body": "B"})
+    assert "miembro de NewHere" in es  # localized shared footer (es)
+
+
+def test_match_email_localizes_cta_via_fr_fallback():
+    """match has only a .fr template, but its CTA localizes through the injected `locale` var,
+    so an English recipient gets an English button (no more French leak — locale gap filled)."""
+    en = render_email("match", "en", {"title": "New match", "body": "B", "match_url": "http://x"})
+    assert "See my matches" in en
+    fr = render_email("match", "fr", {"title": "Match", "body": "B", "match_url": "http://x"})
+    assert "Voir mes rencontres" in fr
+
+
 def test_render_falls_back_to_default_template():
     html = render_email("unknown_type", "fr", {"title": "Bonjour", "body": "Corps"})
     assert "<html" in html.lower()

@@ -1,17 +1,7 @@
-<mjml>
-  <mj-head>
-    <mj-attributes><mj-all font-family="Helvetica, Arial, sans-serif" /></mj-attributes>
-    <mj-preview>{{ title }}</mj-preview>
-  </mj-head>
-  <mj-body background-color="#f4f4f5">
-    <mj-section padding-bottom="0"><mj-column>
-      <mj-text font-size="22px" font-weight="bold" color="#2563eb">NewHere</mj-text>
-    </mj-column></mj-section>
-    <mj-section background-color="#ffffff" border-radius="8px"><mj-column>
-      <mj-text font-size="18px" font-weight="bold" color="#0f172a">{{ title }}</mj-text>
-      <mj-text font-size="15px" color="#334155">{{ body }}</mj-text>
-      {% if contact_lines %}<mj-text font-size="14px" color="#334155"><strong>Coordonnées :</strong><br/>{% for line in contact_lines %}{{ line }}<br/>{% endfor %}</mj-text>{% endif %}
-      {% if match_url %}<mj-button background-color="#2563eb" border-radius="6px" href="{{ match_url }}">Voir mes rencontres</mj-button>{% endif %}
-    </mj-column></mj-section>
-  </mj-body>
-</mjml>
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+{% if contact_lines %}<mj-text><strong>{% if locale == 'en' %}Contact{% elif locale == 'es' %}Contacto{% else %}Coordonnées{% endif %} :</strong><br/>{% for line in contact_lines %}{{ line }}<br/>{% endfor %}</mj-text>{% endif %}
+{% if match_url %}<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ match_url }}">{% if locale == 'en' %}See my matches{% elif locale == 'es' %}Ver mis conexiones{% else %}Voir mes rencontres{% endif %}</mj-button>{% endif %}
+{% endblock %}
