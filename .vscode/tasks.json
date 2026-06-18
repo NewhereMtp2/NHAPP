@@ -150,24 +150,24 @@
 
     // ── Stripe (webhooks en local, PAYMENT_MODE=real) ───────────────────────────
     {
-      // Relaie les webhooks Stripe (mode test) vers l'API locale. Discriminé par le port de
-      // forward (:8000), donc les `stripe listen` d'AUTRES projets ne sont pas touchés. Kill +
-      // relance : tue toute instance qui forward déjà vers :8000 (sauf le shell courant $$),
-      // puis démarre une instance fraîche. Pré-requis : `stripe login` (une fois).
+      // Relaie les webhooks Stripe (mode test) vers l'API locale. `--api-key` = la clé du backend
+      // (backend/.env) → écoute TOUJOURS le bon compte Stripe, peu importe le `stripe login`/projet
+      // par défaut du CLI (pas besoin de `stripe login`, et les autres projets ne sont pas touchés).
+      // Kill+relance : tue toute instance qui forward déjà vers :8000 (sauf le shell courant $$).
       "label": "🔌 Stripe : listen (webhooks → :8000)",
       "type": "shell",
-      "command": "me=$$; for p in $(pgrep -f 'stripe listen --forward-to localhost:8000/webhooks/stripe'); do [ \"$p\" != \"$me\" ] && kill \"$p\" 2>/dev/null; done; sleep 1; stripe listen --forward-to localhost:8000/webhooks/stripe",
+      "command": "me=$$; for p in $(pgrep -f 'stripe listen.*--forward-to localhost:8000/webhooks/stripe'); do [ \"$p\" != \"$me\" ] && kill \"$p\" 2>/dev/null; done; sleep 1; KEY=$(grep -E '^STRIPE_SECRET_KEY=' backend/.env | cut -d= -f2-); stripe listen --api-key \"$KEY\" --forward-to localhost:8000/webhooks/stripe",
       "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "panel": "dedicated" }
     },
     {
-      // Imprime le secret de signature (whsec_…) sans écouter — à coller une fois dans
-      // backend/.env (STRIPE_WEBHOOK_SECRET), puis redémarrer l'API.
+      // Imprime le secret de signature (whsec_…) du compte du backend (clé de backend/.env) sans
+      // écouter — à coller dans backend/.env (STRIPE_WEBHOOK_SECRET), puis redémarrer l'API.
       "label": "🔑 Stripe : print webhook secret",
       "type": "shell",
-      "command": "stripe listen --print-secret",
+      "command": "KEY=$(grep -E '^STRIPE_SECRET_KEY=' backend/.env | cut -d= -f2-); stripe listen --api-key \"$KEY\" --print-secret",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "panel": "dedicated", "close": false }
