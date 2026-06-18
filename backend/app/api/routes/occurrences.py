@@ -31,6 +31,7 @@ from app.schemas.registration import (
     RegistrationResponse,
 )
 from app.services.matching import (
+    avatar_of,
     create_match_intent,
     list_participants,
     list_user_matches,
@@ -108,7 +109,14 @@ def participants(
     db: Session = Depends(get_db),
 ) -> list[ParticipantResponse]:
     rows = list_participants(db, current_user, occurrence_id)
-    return [ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in rows]
+    return [
+        ParticipantResponse(
+            participant_id=p.id,
+            display_name=p.display_name,
+            avatar_url=avatar_of(db, p),
+        )
+        for p in rows
+    ]
 
 
 @router.post("/occurrences/{occurrence_id}/rate", response_model=EventRatingResponse)

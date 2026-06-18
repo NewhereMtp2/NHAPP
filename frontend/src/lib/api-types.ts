@@ -1857,6 +1857,8 @@ export interface components {
             access: string;
             /** Name */
             name: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** Email */
             email: string | null;
             /** Attendance Status */
@@ -2373,6 +2375,8 @@ export interface components {
             match_id: string;
             /** Display Name */
             display_name: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** Event Title */
             event_title: string;
             /**
@@ -2905,6 +2909,8 @@ export interface components {
             participant_id: string;
             /** Display Name */
             display_name: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /**
          * PartnerAdminView

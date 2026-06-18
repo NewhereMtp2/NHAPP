@@ -10,6 +10,7 @@ class Attendee(BaseModel):
     participant_id: uuid.UUID
     access: str  # 'free' | 'paid'
     name: str | None
+    avatar_url: str | None = None  # account attendee's profile picture
     email: str | None
     attendance_status: str
     checkin_method: str | None  # 'qr' | 'manual' | None

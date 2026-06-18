@@ -23,6 +23,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.participant import EventParticipant
+from app.models.user import User
 from app.services.partner import managed_partner_ids
 
 logger = get_logger("app.checkin")
@@ -77,6 +78,16 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
             .order_by(EventParticipant.created_at)
         ).scalars()
     )
+    # Batch-resolve avatars for account attendees (anonymous ones have none).
+    user_ids = {p.user_id for p in attendees if p.user_id is not None}
+    avatars: dict[uuid.UUID, str | None] = {}
+    if user_ids:
+        avatars = {
+            uid: url
+            for uid, url in db.execute(
+                select(User.id, User.avatar_url).where(User.id.in_(user_ids))
+            ).all()
+        }
     checkin_url = f"{get_settings().app_url}/checkin?occ={occ.id}&code={occ.checkin_code}"
     reg_count = (
         select(func.count())
@@ -109,6 +120,7 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
                 "participant_id": p.id,
                 "access": p.access,
                 "name": p.display_name,
+                "avatar_url": avatars.get(p.user_id) if p.user_id else None,
                 "email": p.email,
                 "attendance_status": p.attendance_status,
                 "checkin_method": p.checkin_method,

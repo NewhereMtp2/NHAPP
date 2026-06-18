@@ -20,6 +20,7 @@ from app.schemas.participant import (
     ParticipantResponse,
 )
 from app.services.matching import (
+    avatar_of,
     create_intent_for_participant,
     participants_for_token,
     resolve_match_token,
@@ -39,7 +40,12 @@ def match_access(
         display_name=me.display_name,
         occurrence_id=me.occurrence_id,
         participants=[
-            ParticipantResponse(participant_id=p.id, display_name=p.display_name) for p in others
+            ParticipantResponse(
+                participant_id=p.id,
+                display_name=p.display_name,
+                avatar_url=avatar_of(db, p),
+            )
+            for p in others
         ],
     )
 

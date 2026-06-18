@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelOccurrence,
@@ -166,29 +167,32 @@ function ManagePanel() {
             key={a.participant_id}
             className="flex items-center justify-between gap-2 rounded-md border p-2"
           >
-            <div className="text-sm">
-              <div className="flex items-center gap-1.5 font-medium">
-                {a.name ?? a.email ?? "—"}
-                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
-                  {a.access === "paid" ? "Payé" : "Gratuit"}
-                </span>
-              </div>
-              <div className="text-muted-foreground">
-                {a.email} ·{" "}
-                <span
-                  className={
-                    a.attendance_status === "attended"
-                      ? "text-primary"
-                      : "text-muted-foreground"
-                  }
-                >
-                  {a.attendance_status}
-                </span>
-                {a.attendance_status === "attended" && a.checkin_method && (
-                  <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs">
-                    {a.checkin_method === "qr" ? "QR" : "manuel"}
+            <div className="flex items-center gap-2.5 text-sm">
+              <UserAvatar name={a.name ?? a.email ?? "?"} src={a.avatar_url} />
+              <div>
+                <div className="flex items-center gap-1.5 font-medium">
+                  {a.name ?? a.email ?? "—"}
+                  <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
+                    {a.access === "paid" ? "Payé" : "Gratuit"}
                   </span>
-                )}
+                </div>
+                <div className="text-muted-foreground">
+                  {a.email} ·{" "}
+                  <span
+                    className={
+                      a.attendance_status === "attended"
+                        ? "text-primary"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {a.attendance_status}
+                  </span>
+                  {a.attendance_status === "attended" && a.checkin_method && (
+                    <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs">
+                      {a.checkin_method === "qr" ? "QR" : "manuel"}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex gap-2">

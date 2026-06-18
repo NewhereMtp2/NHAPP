@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { ApiError } from "@/lib/api";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
 import {
@@ -68,15 +69,22 @@ export function MatchPanel({
             key={p.participant_id}
             className="flex items-center justify-between gap-2 text-sm"
           >
-            <span className="font-medium">{p.display_name}</span>
+            <span className="flex min-w-0 items-center gap-2 font-medium">
+              <UserAvatar
+                name={p.display_name}
+                src={p.avatar_url}
+                className="size-8"
+              />
+              <span className="truncate">{p.display_name}</span>
+            </span>
             <div className="flex items-center gap-2">
               {outcome[p.participant_id] === "matched" ? (
-                <span className="text-xs font-medium text-primary">
+                <span className="text-xs font-medium text-success">
                   Connecté ✓
                 </span>
               ) : outcome[p.participant_id] === "sent" ? (
-                <span className="text-xs text-muted-foreground">
-                  Demande envoyée
+                <span className="text-xs font-medium text-brand-ink">
+                  Fait ✓
                 </span>
               ) : (
                 <div className="flex gap-1">

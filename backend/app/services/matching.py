@@ -141,6 +141,15 @@ def _participant_email(db: Session, participant: EventParticipant) -> str | None
     return participant.email
 
 
+def avatar_of(db: Session, participant: EventParticipant) -> str | None:
+    """The account participant's profile picture, shown in match/participant lists (ADR-024).
+    Anonymous attendees have no avatar."""
+    if participant.user_id is None:
+        return None
+    user = db.get(User, participant.user_id)
+    return user.avatar_url if user else None
+
+
 _CONTACT_LABELS = {
     "phone": "Téléphone",
     "whatsapp": "WhatsApp",
@@ -372,6 +381,7 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
             {
                 "match_id": match.id,
                 "display_name": other.display_name if other else "Participant",
+                "avatar_url": avatar_of(db, other) if other else None,
                 "event_title": event_title,
                 "start_at": start_at,
                 "my_type": my_type,

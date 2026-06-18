@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class ParticipantResponse(BaseModel):
     participant_id: uuid.UUID
     display_name: str
+    avatar_url: str | None = None  # account participant's profile picture (ADR-024)
 
 
 class EventRatingRequest(BaseModel):
@@ -82,6 +83,7 @@ class MatchContact(BaseModel):
 class MatchSummary(BaseModel):
     match_id: uuid.UUID
     display_name: str
+    avatar_url: str | None = None  # the matched person's profile picture (ADR-024)
     event_title: str
     start_at: datetime
     my_type: str

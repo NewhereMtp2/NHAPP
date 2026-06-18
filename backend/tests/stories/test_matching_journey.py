@@ -24,13 +24,21 @@ def _subscribed_member(signup, email: str):
     return me
 
 
-def test_story_attendees_who_opted_in_see_each_other(signup, published_occurrence):
+def test_story_attendees_who_opted_in_see_each_other(db, signup, published_occurrence):
     """Deux participants ayant opté pour le matching et présents se voient mutuellement dans la
-    liste post-event ; un présent non opté est exclu et ne peut pas voir la liste."""
+    liste post-event (avec l'avatar du compte) ; un présent non opté est exclu et ne peut pas
+    voir la liste."""
+    from app.models.user import User
+
     occ = published_occurrence
     alice = _subscribed_member(signup, "alice-m@newhere.io")
     bob = _subscribed_member(signup, "bob-m@newhere.io")
     carol = _subscribed_member(signup, "carol-m@newhere.io")
+
+    # Bob a une photo de profil → elle doit apparaître dans la liste de rencontres (ADR-024).
+    bob_id = uuid.UUID(bob.get("/me").json()["id"])
+    db.get(User, bob_id).avatar_url = "https://cdn.example/bob.png"
+    db.flush()
 
     # Alice & Bob opt into matching; Carol does not.
     alice.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
@@ -51,6 +59,7 @@ def test_story_attendees_who_opted_in_see_each_other(signup, published_occurrenc
     assert listed.status_code == 200
     assert len(listed.json()) == 1
     assert listed.json()[0]["display_name"] == bob.get("/me").json()["display_name"]
+    assert listed.json()[0]["avatar_url"] == "https://cdn.example/bob.png"
 
     # Carol opted out → she is not a matchable participant and cannot view the list.
     refused = carol.get(f"/occurrences/{occ.id}/participants")
@@ -224,9 +233,13 @@ def _attend_opted_in(member, occ):
 def test_story_reciprocal_intents_create_a_match_and_notify(db, signup, published_occurrence):
     """Deux participants opt-in : quand leurs intentions se répondent, un match est créé et chacun
     reçoit une notification localisée (ADR-024)."""
+    from app.models.user import User
+
     occ = published_occurrence
     alice = _subscribed_member(signup, "alice-r@newhere.io")
     bob = _subscribed_member(signup, "bob-r@newhere.io")
+    db.get(User, uuid.UUID(bob.get("/me").json()["id"])).avatar_url = "https://cdn.example/b.png"
+    db.flush()
     _attend_opted_in(alice, occ)
     _attend_opted_in(bob, occ)
 
@@ -261,6 +274,8 @@ def test_story_reciprocal_intents_create_a_match_and_notify(db, signup, publishe
     assert len(alice_matches) == 1 and len(bob_matches) == 1
     assert alice_matches[0]["my_type"] == "friend" and alice_matches[0]["their_type"] == "pro"
     assert bob_matches[0]["my_type"] == "pro" and bob_matches[0]["their_type"] == "friend"
+    # Alice's match card shows Bob's avatar (ADR-024).
+    assert alice_matches[0]["avatar_url"] == "https://cdn.example/b.png"
 
 
 def test_story_match_intent_rejects_bad_input(db, signup, published_occurrence):

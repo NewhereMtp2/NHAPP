@@ -1,6 +1,16 @@
+import { Users } from "lucide-react";
+
 import { ContactLinks } from "@/components/matching/contact-links";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { RELATIONSHIP_LABELS } from "@/lib/constants";
 import { useMatches } from "@/lib/queries";
 
@@ -12,30 +22,45 @@ export default function ConnectionsRoute() {
   return (
     <section className="space-y-3">
       <h2 className="font-serif text-2xl">Mes connexions</h2>
-      {list.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucune connexion pour le moment. Active « Visible pour les rencontres »
-          sur un événement où tu étais présent·e.
-        </p>
+      {list.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Users />
+            </EmptyMedia>
+            <EmptyTitle>Aucune connexion pour le moment</EmptyTitle>
+            <EmptyDescription>
+              Active « Visible pour les rencontres » sur un événement où tu
+              étais présent·e — quand quelqu'un te répond, vous apparaissez ici
+              avec ses coordonnées.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        list.map((m) => (
+          <Card key={m.match_id} className="space-y-1.5 p-3 text-sm shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <UserAvatar name={m.display_name} src={m.avatar_url} />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-serif text-lg leading-tight">
+                    {m.display_name}
+                  </span>
+                  <Badge variant="secondary" className="font-sans font-normal">
+                    {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
+                    {" / "}
+                    {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
+                  </Badge>
+                </div>
+                <div className="text-muted-foreground">
+                  {m.event_title} · {new Date(m.start_at).toLocaleDateString()}
+                </div>
+              </div>
+            </div>
+            <ContactLinks contact={m.contact} />
+          </Card>
+        ))
       )}
-      {list.map((m) => (
-        <Card key={m.match_id} className="space-y-1.5 p-3 text-sm shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="font-serif text-lg leading-tight">
-              {m.display_name}
-            </span>
-            <Badge variant="secondary" className="font-sans font-normal">
-              {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
-              {" / "}
-              {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
-            </Badge>
-          </div>
-          <div className="text-muted-foreground">
-            {m.event_title} · {new Date(m.start_at).toLocaleDateString()}
-          </div>
-          <ContactLinks contact={m.contact} />
-        </Card>
-      ))}
     </section>
   );
 }
