@@ -54,6 +54,15 @@ class EventSummary(BaseModel):
     cover_url: str | None = None
 
 
+class EventPage(BaseModel):
+    """Offset-paginated page of event summaries (admin lists, ADR-064)."""
+
+    items: list[EventSummary]
+    total: int
+    limit: int
+    offset: int
+
+
 class EventDetail(BaseModel):
     id: uuid.UUID
     slug: str

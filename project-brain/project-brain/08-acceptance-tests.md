@@ -13,6 +13,7 @@
 - A partner member cannot edit another partner's resources.
 - An admin can review scraped events.
 - A super admin can manage organizations.
+- An admin sees a paginated (offset+total), first-party-only events list in the back-office; partner events are excluded (ADR-064).
 
 ## Frontend/API boundary
 

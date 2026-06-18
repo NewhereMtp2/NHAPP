@@ -1582,3 +1582,27 @@ Rationale: gives NewHere a real brand identity immediately, at the one mapping p
 query / FormData / E2E-contract change — fully additive and reversible. Amends ADR-032 (the anticipated
 DS now has a first cut). Deferred: per-screen re-skin (Phase C), logo integration, an `Eyebrow`/`PageHeader`
 helper, and the shadcn primitives (ADR-062 Phase A.2).
+
+## ADR-064: Offset pagination for admin list endpoints (`Page` envelope)
+
+Decision: admin/back-office list endpoints that can grow unbounded paginate with a simple
+**offset + limit + total** envelope, returned as a typed schema (e.g. `EventPage { items, total,
+limit, offset }`). The first such endpoint is `GET /admin/events` (`first_party`/`status` filters,
+`limit` 1–100 default 20, `offset` ≥ 0), city-scoped and staff-only.
+
+- **Why a dedicated admin endpoint** (not changing `GET /events`): the member list `GET /events`
+  returns a bare `list[EventSummary]` consumed across the app; switching it to an envelope would be a
+  breaking contract change. A separate `GET /admin/events` keeps the member contract intact and lets
+  the back-office filter to first-party content server-side — fixing a latent bug where the old admin
+  hook fetched `/events` (default `limit=20`, all publishers) and filtered first-party client-side,
+  hiding first-party events beyond the first 20.
+- **Offset over cursor at this scale**: admin content volumes are small; offset/limit gives numbered
+  pages and a `total` for "page X of Y" with trivial SQL (`count()` over the filtered subquery +
+  `.limit().offset()`). Cursor/keyset is deferred to lists that actually need it.
+- **Typed, not header-based**: the envelope is a Pydantic `response_model`, so `total` flows through
+  OpenAPI → generated TS types (ADR-060); `apiFetch` returns parsed JSON only (no header access).
+- **Pattern to reuse**: future admin lists follow the same `*Page { items, total, limit, offset }`
+  shape and `limit`/`offset` query params.
+
+Rationale: smallest correct step that gives real server pagination + a first-party filter without
+touching the shared member contract. Deferred: cursor pagination, a generic `Page[T]` generic.

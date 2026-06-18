@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -16,7 +16,7 @@ from app.core.errors import problem
 from app.db.session import get_db
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence
-from app.schemas.event import EventCreate, EventDetail, EventSummary, EventUpdate
+from app.schemas.event import EventCreate, EventDetail, EventPage, EventSummary, EventUpdate
 from app.services.events import build_detail, build_summary, create_event, update_event
 from app.services.images import cover_urls
 
@@ -61,6 +61,35 @@ def list_events(
     for s in summaries:
         s.cover_url = covers.get(s.id)
     return summaries
+
+
+@router.get("/admin/events", response_model=EventPage)
+def admin_list_events(
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+    first_party: bool = Query(default=False),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> EventPage:
+    """Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only
+    NewHere-published events (no partner) for the back-office content screen."""
+    base = filter_by_city(select(Event), Event, current_user)
+    if first_party:
+        base = base.where(Event.partner_id.is_(None))
+    if status:
+        base = base.where(Event.status == status)
+
+    total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
+    stmt = (
+        base.order_by(Event.is_featured.desc(), Event.created_at.desc()).limit(limit).offset(offset)
+    )
+    events = list(db.execute(stmt).scalars())
+    covers = cover_urls(db, "event", [e.id for e in events])
+    summaries = [build_summary(db, e) for e in events]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return EventPage(items=summaries, total=total, limit=limit, offset=offset)
 
 
 @router.get("/events/{slug}", response_model=EventDetail)

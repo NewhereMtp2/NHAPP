@@ -1007,6 +1007,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Events
+         * @description Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only
+         *     NewHere-published events (no partner) for the back-office content screen.
+         */
+        get: operations["admin_list_events_admin_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/{slug}": {
         parameters: {
             query?: never;
@@ -1789,6 +1810,20 @@ export interface components {
             images: components["schemas"]["ImageResponse"][];
             /** Occurrences */
             occurrences: components["schemas"]["OccurrenceResponse"][];
+        };
+        /**
+         * EventPage
+         * @description Offset-paginated page of event summaries (admin lists, ADR-064).
+         */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** EventRatingRequest */
         EventRatingRequest: {
@@ -4760,6 +4795,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_events_admin_events_get: {
+        parameters: {
+            query?: {
+                first_party?: boolean;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
                 };
             };
             /** @description Validation Error */
