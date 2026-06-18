@@ -2376,6 +2376,81 @@
         ]
       }
     },
+    "/partner/promo-codes": {
+      "get": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Promo Codes",
+        "operationId": "partner_promo_codes_partner_promo_codes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromoResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Partner Promo Codes Partner Promo Codes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Create Partner Promo Code",
+        "description": "Create a subscription discount the partner owns (20% by default, ADR-025/partner.md).",
+        "operationId": "create_partner_promo_code_partner_promo_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerPromoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/partner/offers": {
       "get": {
         "tags": [
@@ -8585,6 +8660,56 @@
         ],
         "title": "PartnerMember"
       },
+      "PartnerPromoCreate": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "discount_value": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Discount Value",
+            "default": 20
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "code"
+        ],
+        "title": "PartnerPromoCreate",
+        "description": "A partner-created subscription discount (account_signup, percent) \u2014 partner.md."
+      },
       "PartnerResponse": {
         "properties": {
           "id": {
@@ -9148,6 +9273,34 @@
           "discount_value": {
             "type": "integer",
             "title": "Discount Value"
+          },
+          "owner_partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Partner Id"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          },
+          "used_count": {
+            "type": "integer",
+            "title": "Used Count",
+            "default": 0
           },
           "status": {
             "type": "string",

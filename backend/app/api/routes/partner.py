@@ -8,20 +8,38 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
+from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.event import EventSummary
 from app.schemas.offer import OfferSummary
 from app.schemas.partner import PartnerContext
+from app.schemas.promo import PartnerPromoCreate, PromoResponse
 from app.services.events import build_summary
 from app.services.images import cover_urls
 from app.services.offers import build_summary as build_offer_summary
 from app.services.offers import list_partner_offers, redemption_counts
-from app.services.partner import list_partner_events, managed_partners
+from app.services.partner import list_partner_events, managed_partner_ids, managed_partners
+from app.services.promo import create_partner_promo, list_partner_promos
 
 router = APIRouter(tags=["partner"])
 
 _PARTNER_ROLES = ("partner_admin", "partner_member", "admin", "super_admin")
+
+
+def _promo_response(promo) -> PromoResponse:  # type: ignore[no-untyped-def]
+    return PromoResponse(
+        id=promo.id,
+        code=promo.code,
+        kind=promo.kind,
+        discount_type=promo.discount_type,
+        discount_value=promo.discount_value,
+        owner_partner_id=promo.owner_partner_id,
+        max_uses=promo.max_uses,
+        used_count=promo.used_count,
+        status=promo.status,
+        stripe_coupon_id=promo.stripe_coupon_id,
+    )
 
 
 @router.get("/partner/context", response_model=list[PartnerContext])
@@ -52,6 +70,35 @@ def partner_events(
     for s in summaries:
         s.cover_url = covers.get(s.id)
     return summaries
+
+
+@router.get("/partner/promo-codes", response_model=list[PromoResponse])
+def partner_promo_codes(
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[PromoResponse]:
+    promos = list_partner_promos(db, managed_partner_ids(db, current_user.id))
+    return [_promo_response(p) for p in promos]
+
+
+@router.post("/partner/promo-codes", response_model=PromoResponse, status_code=201)
+def create_partner_promo_code(
+    body: PartnerPromoCreate,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> PromoResponse:
+    """Create a subscription discount the partner owns (20% by default, ADR-025/partner.md)."""
+    promo = create_partner_promo(
+        db,
+        current_user,
+        partner_id=body.partner_id,
+        code=body.code,
+        discount_value=body.discount_value,
+        max_uses=body.max_uses,
+        valid_until=body.valid_until,
+    )
+    track("partner_promo_created", {"code": promo.code})
+    return _promo_response(promo)
 
 
 @router.get("/partner/offers", response_model=list[OfferSummary])

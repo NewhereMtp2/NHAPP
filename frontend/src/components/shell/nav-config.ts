@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Sparkles,
   Tag,
+  Ticket,
   User,
   Users,
   Wallet,
@@ -52,6 +53,7 @@ export const PARTNER_NAV: NavItem[] = [
   { to: "", labelKey: "nav.partner.dashboard", icon: LayoutDashboard, end: true },
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
+  { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
 ];
 
 // backoffice — collapsible sidebar. Maps to the routes Phase B extracts from today's tabs +

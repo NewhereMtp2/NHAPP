@@ -8,6 +8,7 @@ export const qk = {
   partnerContext: ["partner", "context"] as const,
   partnerEvents: ["partner", "events"] as const,
   partnerOffers: ["partner", "offers"] as const,
+  partnerPromos: ["partner", "promos"] as const,
   newhereEvents: ["newhere", "events"] as const,
   newhereOffers: ["newhere", "offers"] as const,
   adminScraped: ["admin", "scraped"] as const,

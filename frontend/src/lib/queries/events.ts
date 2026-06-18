@@ -86,6 +86,7 @@ export function useUpdateNewhereEvent() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
     },
   });
 }

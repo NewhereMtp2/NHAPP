@@ -19,11 +19,24 @@ class PromoCreate(BaseModel):
     valid_until: datetime | None = None
 
 
+class PartnerPromoCreate(BaseModel):
+    """A partner-created subscription discount (account_signup, percent) — partner.md."""
+
+    partner_id: uuid.UUID
+    code: str
+    discount_value: int = Field(ge=0, le=100, default=20)  # percent off the subscription
+    max_uses: int | None = None
+    valid_until: datetime | None = None
+
+
 class PromoResponse(BaseModel):
     id: uuid.UUID
     code: str
     kind: str
     discount_type: str
     discount_value: int
+    owner_partner_id: uuid.UUID | None = None
+    max_uses: int | None = None
+    used_count: int = 0
     status: str
     stripe_coupon_id: str | None

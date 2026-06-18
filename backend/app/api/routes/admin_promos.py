@@ -30,6 +30,9 @@ def _response(promo) -> PromoResponse:  # type: ignore[no-untyped-def]
         kind=promo.kind,
         discount_type=promo.discount_type,
         discount_value=promo.discount_value,
+        owner_partner_id=promo.owner_partner_id,
+        max_uses=promo.max_uses,
+        used_count=promo.used_count,
         status=promo.status,
         stripe_coupon_id=promo.stripe_coupon_id,
     )

@@ -1,15 +1,28 @@
+import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
+import { toast } from "sonner";
 
-import { EventForm } from "@/components/events/event-form";
+import { EventForm, type EventFormValues } from "@/components/events/event-form";
 import { ImageUpload } from "@/components/images/image-upload";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
   useCreateEvent,
+  useEventDetail,
   usePartnerEvents,
   useSetEventStatus,
+  useUpdateNewhereEvent,
+  useUploadImage,
 } from "@/lib/queries";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
@@ -20,14 +33,15 @@ export default function PartnerEventsRoute() {
   const categories = useCategories();
   const createEvent = useCreateEvent();
   const setEventStatus = useSetEventStatus();
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const busy = createEvent.isPending || setEventStatus.isPending;
 
   const error =
     createEvent.error ?? setEventStatus.error ?? (events.error as unknown) ?? null;
   const message = createEvent.isSuccess ? "Événement créé." : null;
 
-  async function openCheckin(slug: string) {
-    // Imperative: resolve the first occurrence then navigate (no cacheable state).
+  async function openManage(slug: string) {
+    // Imperative: resolve the first occurrence then navigate to its manage screen.
     const detail = await apiFetch<{ occurrences: { id: string }[] }>(
       `/events/${slug}`,
     );
@@ -51,7 +65,8 @@ export default function PartnerEventsRoute() {
         <EventForm
           categories={categories.data ?? []}
           withRecurrence
-          submitting={busy}
+          withCover
+          submitting={createEvent.isPending}
           onSubmit={(values, reset) =>
             createEvent.mutate(
               { ...values, city_id: partner.city_id, partner_id: partner.id },
@@ -104,15 +119,23 @@ export default function PartnerEventsRoute() {
               <ImageUpload entityType="event" entityId={e.id} />
               <Button
                 size="sm"
-                variant="secondary"
+                variant="outline"
                 disabled={busy}
-                onClick={() => void openCheckin(e.slug)}
+                onClick={() => setEditingSlug(e.slug)}
               >
-                Check-in
+                Modifier
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void openManage(e.slug)}
+              >
+                Voir
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
                 disabled={busy}
                 onClick={() =>
                   setEventStatus.mutate({
@@ -127,6 +150,109 @@ export default function PartnerEventsRoute() {
           </div>
         ))}
       </section>
+
+      <EditEventDialog slug={editingSlug} onClose={() => setEditingSlug(null)} />
     </div>
+  );
+}
+
+// Edit the partner's own event (definition + dates, ADR-031). Mirrors the admin dialog but with
+// no featured toggle (privileged, staff-only — ADR-048).
+function EditEventDialog({
+  slug,
+  onClose,
+}: {
+  slug: string | null;
+  onClose: () => void;
+}) {
+  const detail = useEventDetail(slug);
+  const categories = useCategories();
+  const updateEvent = useUpdateNewhereEvent();
+  const uploadCover = useUploadImage();
+
+  const event = detail.data;
+  const coverUrl =
+    event?.images.find((i) => i.is_cover)?.url ?? event?.images[0]?.url ?? null;
+  const initial: Partial<EventFormValues> | undefined = event && {
+    title: event.title,
+    description: event.description,
+    venue_name: event.venue_name,
+    address: event.address,
+    category_slugs: event.categories.map((c) => c.slug),
+    primary_category_slug:
+      event.categories.find((c) => c.is_primary)?.slug ?? "",
+    is_free: event.is_free,
+    price_cents: event.price_cents,
+    status: event.status,
+  };
+
+  return (
+    <Dialog open={slug !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">
+            Modifier l'événement
+          </DialogTitle>
+          <DialogDescription>
+            Édite la définition et ajoute/retire des dates (ADR-031).
+          </DialogDescription>
+        </DialogHeader>
+        {detail.isLoading || !event || !initial ? (
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-9 w-2/3" />
+          </div>
+        ) : (
+          <EventForm
+            mode="edit"
+            categories={categories.data ?? []}
+            withCover
+            initialCoverUrl={coverUrl}
+            initialValues={initial}
+            initialOccurrences={event.occurrences.map((o) => ({
+              id: o.id,
+              start_at: o.start_at,
+              participant_count: o.participant_count,
+            }))}
+            submitting={updateEvent.isPending || uploadCover.isPending}
+            submitLabel="Enregistrer"
+            onSubmit={async (values, reset) => {
+              try {
+                await updateEvent.mutateAsync({
+                  id: event.id,
+                  body: {
+                    title: values.title,
+                    description: values.description,
+                    venue_name: values.venue_name,
+                    address: values.address,
+                    category_slugs: values.category_slugs,
+                    primary_category_slug: values.primary_category_slug,
+                    is_free: values.is_free,
+                    price_cents: values.price_cents,
+                    currency: values.currency,
+                    status: values.status,
+                    occurrences: values.occurrences,
+                  },
+                });
+                if (values.coverFile) {
+                  await uploadCover.mutateAsync({
+                    entityType: "event",
+                    entityId: event.id,
+                    file: values.coverFile,
+                    isCover: true,
+                  });
+                }
+                reset();
+                onClose();
+                toast.success("Événement mis à jour.");
+              } catch (e) {
+                toast.error(errorMessage(e));
+              }
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

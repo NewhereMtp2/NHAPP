@@ -81,8 +81,13 @@ def create_promo(db: Session, current_user: CurrentUser, data: PromoCreate) -> P
     )
     db.add(promo)
     db.flush()
+    _mirror_and_activate(db, promo)
+    return promo
 
-    # Mirror to Stripe BEFORE activating (ADR-025): a failed mirror blocks activation.
+
+def _mirror_and_activate(db: Session, promo: PromoCode) -> None:
+    """Mirror the promo to a Stripe coupon BEFORE activating (ADR-025): a failed mirror leaves
+    the promo `disabled` and raises, so an un-mirrored promo is never usable."""
     coupon_id = get_payment_provider().create_coupon(
         name=promo.code,
         percent_off=promo.discount_value if promo.discount_type == "percent" else None,
@@ -95,9 +100,73 @@ def create_promo(db: Session, current_user: CurrentUser, data: PromoCreate) -> P
     db.flush()
     logger.info(
         "promo_created",
-        extra={"extra_fields": {"code": promo.code, "kind": promo.kind, "coupon": coupon_id}},
+        extra={
+            "extra_fields": {
+                "code": promo.code,
+                "kind": promo.kind,
+                "coupon": coupon_id,
+                "owner_partner_id": str(promo.owner_partner_id),
+            }
+        },
     )
+
+
+def create_partner_promo(
+    db: Session,
+    current_user: CurrentUser,
+    *,
+    partner_id: uuid.UUID,
+    code: str,
+    discount_value: int,
+    max_uses: int | None = None,
+    valid_until: datetime | None = None,
+) -> PromoCode:
+    """A partner creates an `account_signup` subscription discount they own (ADR-025, partner.md).
+    Ownership is by org membership (not staff city access); the city derives from the partner."""
+    from app.models.organization import Partner
+    from app.services.partner import managed_partner_ids
+
+    if partner_id not in managed_partner_ids(db, current_user.id) and not current_user.has_role(
+        "admin", "super_admin"
+    ):
+        raise problem("forbidden", "Not a member of this partner.")
+    partner = db.get(Partner, partner_id)
+    if partner is None:
+        raise problem("partner_not_found")
+    if not 0 <= discount_value <= 100:
+        raise problem("validation_error", "percent discount must be 0-100.")
+    if db.execute(select(PromoCode).where(PromoCode.code == code)).scalar_one_or_none():
+        raise problem("validation_error", "A promo with this code already exists.")
+
+    promo = PromoCode(
+        code=code,
+        kind="account_signup",
+        owner_partner_id=partner_id,
+        city_id=partner.city_id,
+        discount_type="percent",
+        discount_value=discount_value,
+        max_uses=max_uses,
+        valid_until=valid_until,
+        status="disabled",
+        created_by=current_user.id,
+    )
+    db.add(promo)
+    db.flush()
+    _mirror_and_activate(db, promo)
     return promo
+
+
+def list_partner_promos(db: Session, partner_ids: set[uuid.UUID]) -> list[PromoCode]:
+    """Promo codes owned by any of the given partners (the partner self-service surface)."""
+    if not partner_ids:
+        return []
+    return list(
+        db.execute(
+            select(PromoCode)
+            .where(PromoCode.owner_partner_id.in_(partner_ids))
+            .order_by(PromoCode.created_at.desc())
+        ).scalars()
+    )
 
 
 def disable_promo(db: Session, current_user: CurrentUser, promo_id: uuid.UUID) -> PromoCode:

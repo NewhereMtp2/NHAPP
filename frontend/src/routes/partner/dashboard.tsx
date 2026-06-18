@@ -25,6 +25,12 @@ export default function PartnerDashboardRoute() {
         >
           Gérer mes offres →
         </Link>
+        <Link
+          to="coupons"
+          className="rounded-md border p-3 text-sm hover:bg-accent"
+        >
+          Coupons d'abonnement →
+        </Link>
       </div>
     </div>
   );

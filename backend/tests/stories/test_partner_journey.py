@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 
 from app.db.seed import seed_categories
 
@@ -61,6 +62,73 @@ def test_story_admin_invites_partner_who_publishes_and_checks_in(
     assert marked.status_code == 200
     assert marked.json()["attendance_status"] == "attended"
     assert marked.json()["checkin_method"] == "manual"
+
+
+def test_story_partner_creates_subscription_coupon(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant que partenaire, je crée un coupon de -20% sur l'abonnement, je le retrouve dans
+    ma liste, et un nouvel utilisateur peut l'appliquer à son checkout d'abonnement (partner.md)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin3@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    partner_id = a.post("/admin/partners", {"name": "Acme", "city_id": str(city.id)}).json()["id"]
+    token = a.post(f"/admin/partners/{partner_id}/invite", {}).json()["token"]
+    partner = signup("owner-promo@acme.io")
+    partner.post("/partner/invitations/accept", {"token": token})
+
+    # Partner creates a 20%-off subscription coupon it owns.
+    created = partner.post(
+        "/partner/promo-codes",
+        {"partner_id": partner_id, "code": "ACME20", "discount_value": 20},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["kind"] == "account_signup"
+    assert created.json()["discount_value"] == 20
+    assert created.json()["owner_partner_id"] == partner_id
+    assert created.json()["status"] == "active"  # Stripe coupon mirrored (stub)
+    assert created.json()["stripe_coupon_id"]
+
+    # It shows up in the partner's own promo list.
+    listed = partner.get("/partner/promo-codes").json()
+    assert [p["code"] for p in listed] == ["ACME20"]
+
+    # A new user applies it at subscription checkout → redemption recorded.
+    buyer = signup("buyer@newhere.io")
+    sub = buyer.post(
+        "/billing/create-subscription-checkout",
+        {"plan": "monthly", "promo_code": "ACME20"},
+    )
+    assert sub.status_code == 200, sub.text
+    from app.models.promo import PromoCode
+
+    promo = db.execute(select(PromoCode).where(PromoCode.code == "ACME20")).scalar_one()
+    assert promo.used_count == 1
+
+
+def test_story_partner_cannot_create_promo_for_another_partner(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant que partenaire, je ne peux pas créer un coupon au nom d'un partenaire que je ne
+    gère pas (partner.md / ADR-014)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin4@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    mine = a.post("/admin/partners", {"name": "Mine", "city_id": str(city.id)}).json()["id"]
+    other = a.post("/admin/partners", {"name": "NotMine", "city_id": str(city.id)}).json()["id"]
+    token = a.post(f"/admin/partners/{mine}/invite", {}).json()["token"]
+    partner = signup("owner-x@acme.io")
+    partner.post("/partner/invitations/accept", {"token": token})
+
+    refused = partner.post(
+        "/partner/promo-codes",
+        {"partner_id": other, "code": "STEAL20", "discount_value": 20},
+    )
+    assert refused.status_code == 403
 
 
 def test_story_partner_cannot_manage_another_partners_event(

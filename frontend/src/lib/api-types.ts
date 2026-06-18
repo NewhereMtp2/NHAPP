@@ -926,6 +926,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner Promo Codes */
+        get: operations["partner_promo_codes_partner_promo_codes_get"];
+        put?: never;
+        /**
+         * Create Partner Promo Code
+         * @description Create a subscription discount the partner owns (20% by default, ADR-025/partner.md).
+         */
+        post: operations["create_partner_promo_code_partner_promo_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner/offers": {
         parameters: {
             query?: never;
@@ -3089,6 +3110,28 @@ export interface components {
              */
             joined_at: string;
         };
+        /**
+         * PartnerPromoCreate
+         * @description A partner-created subscription discount (account_signup, percent) — partner.md.
+         */
+        PartnerPromoCreate: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Code */
+            code: string;
+            /**
+             * Discount Value
+             * @default 20
+             */
+            discount_value: number;
+            /** Max Uses */
+            max_uses?: number | null;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
         /** PartnerResponse */
         PartnerResponse: {
             /**
@@ -3249,6 +3292,15 @@ export interface components {
             discount_type: string;
             /** Discount Value */
             discount_value: number;
+            /** Owner Partner Id */
+            owner_partner_id?: string | null;
+            /** Max Uses */
+            max_uses?: number | null;
+            /**
+             * Used Count
+             * @default 0
+             */
+            used_count: number;
             /** Status */
             status: string;
             /** Stripe Coupon Id */
@@ -5087,6 +5139,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventSummary"][];
+                };
+            };
+        };
+    };
+    partner_promo_codes_partner_promo_codes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoResponse"][];
+                };
+            };
+        };
+    };
+    create_partner_promo_code_partner_promo_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerPromoCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
