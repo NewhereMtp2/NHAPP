@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.schemas.ingestion import NormalizedCandidate
 
@@ -86,9 +87,12 @@ class OpendatasoftAdapter:
         page_size = min(int(config.get("page_size", self._MAX_PAGE)), self._MAX_PAGE)
         # Safety ceiling; `limit` kept as a backward-compatible alias.
         max_records = config.get("max_records") or config.get("limit")
+        # Page cap: source config wins, else the env default (small in dev, unset in staging/prod).
+        max_pages = config.get("max_pages", get_settings().ingestion_max_pages)
 
         records: list[dict] = []
         offset = 0
+        pages = 0
         while True:
             limit = min(page_size, self._MAX_WINDOW - offset)
             if max_records is not None:
@@ -111,7 +115,14 @@ class OpendatasoftAdapter:
             resp.raise_for_status()
             page = resp.json().get("results", [])
             records.extend(page)
+            pages += 1
             if len(page) < limit:  # short page = last page
+                break
+            if max_pages is not None and pages >= max_pages:  # dev page cap (ADR-036)
+                logger.info(
+                    "opendatasoft_page_cap",
+                    extra={"extra_fields": {"dataset": dataset, "pages": pages}},
+                )
                 break
             offset += limit
 

@@ -95,6 +95,7 @@ def test_opendatasoft_paginates_across_pages(monkeypatch):
     config = {
         "base_url": "https://data.laregion.fr",
         "dataset_id": "ds",
+        "max_pages": None,  # no cap (staging/prod); independent of the dev env default
         "field_map": {"title": "titre", "source_url": "url", "start_at": "date_debut"},
     }
     candidates = OpendatasoftAdapter().fetch(config)
@@ -103,6 +104,29 @@ def test_opendatasoft_paginates_across_pages(monkeypatch):
     # 3 pages of 100/100/30 — the short last page ends the loop.
     assert [c["limit"] for c in calls] == [100, 100, 100]
     assert [c["offset"] for c in calls] == [0, 100, 200]
+
+
+def test_opendatasoft_max_pages_caps_dev_runs(monkeypatch):
+    """`max_pages` caps the number of paginated requests (dev default, ADR-036): we stop after N
+    pages even if the source has more, so local test loops don't pull a whole history."""
+    import httpx
+
+    from app.providers.scraper import OpendatasoftAdapter
+
+    records = [{"titre": f"E{i}", "url": f"u{i}", "date_debut": "2026-09-01"} for i in range(500)]
+    calls: list[dict] = []
+    monkeypatch.setattr(httpx, "get", _paginating_httpx(records, calls))
+
+    candidates = OpendatasoftAdapter().fetch(
+        {
+            "base_url": "https://x",
+            "dataset_id": "ds",
+            "max_pages": 2,  # dev cap
+            "field_map": {"title": "titre", "source_url": "url", "start_at": "date_debut"},
+        }
+    )
+    assert len(candidates) == 200  # 2 full pages, then stop despite 300 more records
+    assert [c["offset"] for c in calls] == [0, 100]
 
 
 def test_opendatasoft_respects_max_records_ceiling(monkeypatch):

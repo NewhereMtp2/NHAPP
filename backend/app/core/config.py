@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     environment: str = "local"
 
+    # Ingestion (ADR-036): cap the number of paginated requests per source run. Unset (None) =
+    # no cap (staging/prod pull everything); set to a small number in dev so test loops don't fetch
+    # a source's whole history. A source's own config `max_pages` overrides this.
+    ingestion_max_pages: int | None = None
+
     # Logging (ADR-043). level: DEBUG/INFO/WARNING/... ; format: 'console' (dev, human/colored)
     # or 'json' (prod, one line/event → exportable to Loki/ELK/Datadog by scraping stdout).
     # log_sql echoes SQLAlchemy statements (very verbose; off by default).
