@@ -1,12 +1,26 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { AdminCity, Category } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
-// Uncontrolled, presentational event-creation form. Owns its fields, parses FormData and calls
-// onSubmit(values, reset); the parent owns the mutation + query invalidation. Reused by the
-// partner dashboard and the admin NewHere surface. Two date modes (ADR-031): a single date with an
-// optional weekly/monthly recurrence, or "custom dates" — an explicit list of arbitrary dates.
+// Uncontrolled, presentational event form (create + edit). Owns its fields, parses FormData and
+// calls onSubmit(values, reset); the parent owns the mutation + invalidation. Two date modes
+// (ADR-031): a single date with optional weekly/monthly recurrence, or "custom dates". In `edit`
+// mode it shows only the definition fields the PATCH accepts (title/description/categories/price/
+// status/featured) — dates/recurrence/capacity are not editable via PATCH (ADR-031). shadcn inputs
+// keep the uncontrolled FormData contract; the Select mirrors its value into a hidden input.
 export interface EventFormValues {
   title: string;
   description: string | null;
@@ -24,6 +38,8 @@ export interface EventFormValues {
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
 }
 
+type FieldErrors = Partial<Record<"title" | "categories" | "dates" | "price", string>>;
+
 export function EventForm({
   categories,
   cities,
@@ -31,6 +47,8 @@ export function EventForm({
   withFeatured = false,
   submitting,
   submitLabel = "Créer",
+  mode = "create",
+  initialValues,
   onSubmit,
 }: {
   categories: Category[];
@@ -39,53 +57,69 @@ export function EventForm({
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   submitting: boolean;
   submitLabel?: string;
+  mode?: "create" | "edit"; // edit → definition fields only (no dates/recurrence/capacity)
+  initialValues?: Partial<EventFormValues>;
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  const isEdit = mode === "edit";
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [customDates, setCustomDates] = useState(false);
   const [dates, setDates] = useState<string[]>([""]);
+  const [isFree, setIsFree] = useState(initialValues?.is_free ?? true);
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
+    const next: FieldErrors = {};
+
+    const title = String(data.get("title") || "").trim();
+    if (!title) next.title = "Le titre est requis.";
+
     const slugs = data.getAll("cat").map(String);
-    if (slugs.length === 0) {
-      setError("Sélectionne au moins une catégorie.");
-      return;
-    }
+    if (slugs.length === 0) next.categories = "Sélectionne au moins une catégorie.";
 
     let start_at: string | undefined;
     let occurrences: { start_at: string }[] | undefined;
-    if (customDates) {
-      const picked = dates.map((d) => d.trim()).filter(Boolean);
-      if (picked.length === 0) {
-        setError("Ajoute au moins une date.");
-        return;
+    if (!isEdit) {
+      if (customDates) {
+        const picked = dates.map((d) => d.trim()).filter(Boolean);
+        if (picked.length === 0) next.dates = "Ajoute au moins une date.";
+        else
+          occurrences = picked.map((d) => ({
+            start_at: new Date(d).toISOString(),
+          }));
+      } else {
+        const raw = String(data.get("start_at") || "");
+        if (!raw) next.dates = "La date est requise.";
+        else start_at = new Date(raw).toISOString();
       }
-      occurrences = picked.map((d) => ({ start_at: new Date(d).toISOString() }));
-    } else {
-      start_at = new Date(String(data.get("start_at"))).toISOString();
     }
-    setError(null);
 
-    const isFree = data.get("is_free") === "on";
+    const free = data.get("is_free") === "on";
+    const priceRaw = Number(data.get("price") || 0);
+    if (!free && (!Number.isFinite(priceRaw) || priceRaw <= 0))
+      next.price = "Indique un prix supérieur à 0 €.";
+
+    if (Object.keys(next).length > 0) {
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+
     onSubmit(
       {
-        title: String(data.get("title")),
+        title,
         description: String(data.get("description") || "") || null,
         category_slugs: slugs,
         primary_category_slug: slugs[0],
         start_at,
         occurrences,
-        is_free: isFree,
-        price_cents: isFree
-          ? null
-          : Math.round(Number(data.get("price") || 0) * 100),
-        currency: isFree ? null : "eur",
+        is_free: free,
+        price_cents: free ? null : Math.round(priceRaw * 100),
+        currency: free ? null : "eur",
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
         status: String(data.get("status")),
-        // Custom dates are stored non-recurring; recurrence applies only in single-date mode.
         recurrence_type:
-          !customDates && withRecurrence
+          !isEdit && !customDates && withRecurrence
             ? String(data.get("recurrence_type"))
             : "none",
         city_id: cities ? String(data.get("city_id")) : undefined,
@@ -95,165 +129,282 @@ export function EventForm({
         form.reset();
         setDates([""]);
         setCustomDates(false);
+        setIsFree(true);
       },
     );
   }
 
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         handle(e.currentTarget);
       }}
     >
-      <input
-        name="title"
-        placeholder="Titre"
-        required
-        className="w-full rounded-md border p-2"
-      />
-      <textarea
-        name="description"
-        placeholder="Description"
-        className="w-full rounded-md border p-2"
-      />
-      <div className="flex flex-wrap gap-2 text-sm">
-        {categories.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Aucune catégorie disponible (lancer le seed ?).
-          </p>
-        )}
-        {categories.map((c) => (
-          <label
-            key={c.slug}
-            className="flex items-center gap-1 rounded-md border px-2 py-1"
-          >
-            <input type="checkbox" name="cat" value={c.slug} /> {c.label}
-          </label>
-        ))}
-      </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <Field label="Titre" error={errors.title} htmlFor="ev-title">
+        <Input
+          id="ev-title"
+          name="title"
+          placeholder="Titre de l'événement"
+          defaultValue={initialValues?.title ?? ""}
+          aria-invalid={Boolean(errors.title)}
+        />
+      </Field>
+
+      <Field label="Description" htmlFor="ev-desc">
+        <Textarea
+          id="ev-desc"
+          name="description"
+          placeholder="Description"
+          defaultValue={initialValues?.description ?? ""}
+        />
+      </Field>
+
+      <Field label="Catégories" error={errors.categories}>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {categories.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Aucune catégorie disponible (lancer le seed ?).
+            </p>
+          )}
+          {categories.map((c) => (
+            <label
+              key={c.slug}
+              className="flex items-center gap-1.5 rounded-md border px-2.5 py-1"
+            >
+              <input
+                type="checkbox"
+                name="cat"
+                value={c.slug}
+                defaultChecked={initialValues?.category_slugs?.includes(c.slug)}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      </Field>
+
+      <div className="flex flex-wrap items-end gap-4">
         {cities && (
-          <select name="city_id" required className="rounded-md border p-1">
-            <option value="">Ville…</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <Field label="Ville">
+            <SelectField
+              name="city_id"
+              placeholder="Ville…"
+              ariaLabel="Ville"
+              options={cities.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          </Field>
         )}
-        <label className="flex items-center gap-1">
-          Capacité
-          <input
-            type="number"
-            name="capacity"
-            min="1"
-            placeholder="∞"
-            className="w-20 rounded-md border p-1"
+        {!isEdit && (
+          <Field label="Capacité">
+            <Input
+              type="number"
+              name="capacity"
+              min="1"
+              placeholder="∞"
+              className="w-24"
+            />
+          </Field>
+        )}
+        <Field label="Statut">
+          <SelectField
+            name="status"
+            ariaLabel="Statut"
+            defaultValue={initialValues?.status ?? "draft"}
+            options={[
+              { value: "draft", label: "Brouillon" },
+              { value: "published", label: "Publié" },
+            ]}
           />
-        </label>
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
-            checked={customDates}
-            onChange={(e) => setCustomDates(e.target.checked)}
-          />
-          Dates personnalisées
-        </label>
+        </Field>
       </div>
 
-      {customDates ? (
-        <div className="space-y-2 text-sm">
-          {dates.map((d, i) => (
-            <div key={i} className="flex items-center gap-2">
+      {!isEdit && (
+        <Field
+          label="Dates"
+          error={errors.dates}
+          hint={
+            <label className="flex items-center gap-1.5 font-normal text-muted-foreground">
               <input
-                type="datetime-local"
-                value={d}
-                onChange={(e) =>
-                  setDates((prev) =>
-                    prev.map((x, j) => (j === i ? e.target.value : x)),
-                  )
-                }
-                className="rounded-md border p-1"
+                type="checkbox"
+                checked={customDates}
+                onChange={(e) => setCustomDates(e.target.checked)}
               />
-              {dates.length > 1 && (
-                <button
-                  type="button"
-                  aria-label="Retirer cette date"
-                  onClick={() =>
-                    setDates((prev) => prev.filter((_, j) => j !== i))
-                  }
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  ✕
-                </button>
+              Dates personnalisées
+            </label>
+          }
+        >
+          {customDates ? (
+            <div className="space-y-2 text-sm">
+              {dates.map((d, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    type="datetime-local"
+                    value={d}
+                    onChange={(e) =>
+                      setDates((prev) =>
+                        prev.map((x, j) => (j === i ? e.target.value : x)),
+                      )
+                    }
+                    className="w-auto"
+                  />
+                  {dates.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label="Retirer cette date"
+                      onClick={() =>
+                        setDates((prev) => prev.filter((_, j) => j !== i))
+                      }
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setDates((prev) => [...prev, ""])}
+                className="text-brand-ink underline-offset-4 hover:underline"
+              >
+                + ajouter une date
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-end gap-4">
+              <Input
+                type="datetime-local"
+                name="start_at"
+                className="w-auto"
+                aria-invalid={Boolean(errors.dates)}
+              />
+              {withRecurrence && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    Récurrence
+                  </span>
+                  <SelectField
+                    name="recurrence_type"
+                    ariaLabel="Récurrence"
+                    defaultValue="none"
+                    options={[
+                      { value: "none", label: "Aucune" },
+                      { value: "weekly", label: "Hebdo" },
+                      { value: "monthly", label: "Mensuel" },
+                    ]}
+                  />
+                </div>
               )}
             </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setDates((prev) => [...prev, ""])}
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            + ajouter une date
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-1">
-            Date
-            <input
-              type="datetime-local"
-              name="start_at"
-              required
-              className="rounded-md border p-1"
-            />
-          </label>
-          {withRecurrence && (
-            <label className="flex items-center gap-1">
-              Récurrence
-              <select name="recurrence_type" className="rounded-md border p-1">
-                <option value="none">Aucune</option>
-                <option value="weekly">Hebdo</option>
-                <option value="monthly">Mensuel</option>
-              </select>
-            </label>
           )}
-        </div>
+        </Field>
       )}
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-1">
-          <input type="checkbox" name="is_free" defaultChecked /> Gratuit
-        </label>
-        <label className="flex items-center gap-1">
-          Prix (€)
+
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-1.5">
           <input
-            type="number"
-            name="price"
-            min="0"
-            step="0.01"
-            className="w-24 rounded-md border p-1"
+            type="checkbox"
+            name="is_free"
+            checked={isFree}
+            onChange={(e) => setIsFree(e.target.checked)}
           />
+          Gratuit
         </label>
-        <label className="flex items-center gap-1">
-          Statut
-          <select name="status" className="rounded-md border p-1">
-            <option value="draft">Brouillon</option>
-            <option value="published">Publié</option>
-          </select>
-        </label>
+        {!isFree && (
+          <Field label="Prix (€)" error={errors.price}>
+            <Input
+              type="number"
+              name="price"
+              min="0"
+              step="0.01"
+              defaultValue={
+                initialValues?.price_cents != null
+                  ? (initialValues.price_cents / 100).toString()
+                  : ""
+              }
+              className="w-28"
+              aria-invalid={Boolean(errors.price)}
+            />
+          </Field>
+        )}
         {withFeatured && (
-          <label className="flex items-center gap-1">
-            <input type="checkbox" name="featured" /> À la une
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              name="featured"
+              defaultChecked={initialValues?.is_featured ?? false}
+            />
+            À la une
           </label>
         )}
       </div>
+
       <Button type="submit" disabled={submitting}>
         {submitLabel}
       </Button>
     </form>
+  );
+}
+
+// Label + control + optional inline error/hint. Local to the form; no global Field primitive yet.
+function Field({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  error?: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={htmlFor}>{label}</Label>
+        {hint}
+      </div>
+      {children}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+// shadcn Select wired for an uncontrolled FormData form: a hidden input mirrors the chosen value.
+function SelectField({
+  name,
+  options,
+  defaultValue,
+  placeholder,
+  ariaLabel,
+}: {
+  name: string;
+  options: { value: string; label: string }[];
+  defaultValue?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+}) {
+  const [value, setValue] = useState(defaultValue ?? "");
+  return (
+    <>
+      <input type="hidden" name={name} value={value} />
+      <Select value={value || undefined} onValueChange={setValue}>
+        <SelectTrigger className={cn("w-44")} aria-label={ariaLabel}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {options.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </>
   );
 }

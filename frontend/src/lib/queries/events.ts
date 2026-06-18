@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
@@ -6,6 +11,8 @@ import type { Schemas } from "@/lib/api-schemas";
 import { qk } from "./keys";
 
 export type EventSummary = Schemas["EventSummary"];
+export type EventDetail = Schemas["EventDetail"];
+export type EventPage = Schemas["EventPage"];
 export type Category = Schemas["CategoryResponse"];
 
 export function useEvents() {
@@ -32,6 +39,43 @@ export function useNewhereEvents() {
       (await apiFetch<EventSummary[]>("/events")).filter(
         (e) => e.publisher.is_first_party,
       ),
+  });
+}
+
+// Paginated, first-party admin events list (ADR-064). Server-side offset paging keeps the smooth
+// page-to-page transition via keepPreviousData. Keyed under qk.newhereEvents so create/update
+// invalidations (prefix match) refresh every page.
+export function useNewhereEventsPage(limit: number, offset: number) {
+  return useQuery({
+    queryKey: [...qk.newhereEvents, "page", limit, offset],
+    queryFn: () =>
+      apiFetch<EventPage>(
+        `/admin/events?first_party=true&limit=${limit}&offset=${offset}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Full event definition (for prefilling the edit form). Enabled only when a slug is set.
+export function useEventDetail(slug: string | null) {
+  return useQuery({
+    queryKey: [...qk.events, "detail", slug],
+    queryFn: () => apiFetch<EventDetail>(`/events/${slug}`),
+    enabled: Boolean(slug),
+  });
+}
+
+// Edit an event definition via PATCH (ADR-031); the server regenerates translations when
+// title/description change (ADR-022).
+export function useUpdateNewhereEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: object }) =>
+      apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+    },
   });
 }
 
