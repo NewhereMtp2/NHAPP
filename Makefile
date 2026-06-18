@@ -13,7 +13,9 @@ up-full:
 	docker compose -f infra/docker-compose.yml up -d postgres mailpit auth minio qdrant
 
 up-ml:  # BGE-M3 + reranker via TEI (ADR-052); heavy first pull. Use with INTEGRATIONS_MODE=real.
-	docker compose -f infra/docker-compose.yml --profile ml up -d tei-embeddings tei-reranker
+	# --force-recreate: re-attach to the current network if a prior `down` removed the old one
+	# (avoids "network ... not found"); models stay cached in the teicache volume (no re-download).
+	docker compose -f infra/docker-compose.yml --profile ml up -d --force-recreate tei-embeddings tei-reranker
 
 mail:
 	@echo "Mailpit inbox: http://localhost:8025"
