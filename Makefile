@@ -51,6 +51,11 @@ migrate:
 seed: migrate
 	cd backend && .venv/bin/python -m app.db.seed
 
+# Re-runnable demo data for the matching UX (ADR-024): yy@yy.com gets co-attendees + reciprocal
+# matches so /app/match/<occ> and /app/connections are populated. Override with TARGET_EMAIL=...
+seed-match-demo:
+	cd backend && .venv/bin/python -m app.db.seed_match_demo
+
 # Idempotent: create/reuse the Stripe subscription Prices, print ids for backend/.env (ADR-066).
 stripe-prices:
 	cd backend && .venv/bin/python -m app.cli.setup_stripe
