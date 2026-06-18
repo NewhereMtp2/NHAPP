@@ -148,6 +148,31 @@
       "problemMatcher": []
     },
 
+    // ── Stripe (webhooks en local, PAYMENT_MODE=real) ───────────────────────────
+    {
+      // Relaie les webhooks Stripe (mode test) vers l'API locale. Discriminé par le port de
+      // forward (:8000), donc les `stripe listen` d'AUTRES projets ne sont pas touchés. Kill +
+      // relance : tue toute instance qui forward déjà vers :8000 (sauf le shell courant $$),
+      // puis démarre une instance fraîche. Pré-requis : `stripe login` (une fois).
+      "label": "🔌 Stripe : listen (webhooks → :8000)",
+      "type": "shell",
+      "command": "me=$$; for p in $(pgrep -f 'stripe listen --forward-to localhost:8000/webhooks/stripe'); do [ \"$p\" != \"$me\" ] && kill \"$p\" 2>/dev/null; done; sleep 1; stripe listen --forward-to localhost:8000/webhooks/stripe",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      // Imprime le secret de signature (whsec_…) sans écouter — à coller une fois dans
+      // backend/.env (STRIPE_WEBHOOK_SECRET), puis redémarrer l'API.
+      "label": "🔑 Stripe : print webhook secret",
+      "type": "shell",
+      "command": "stripe listen --print-secret",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "close": false }
+    },
+
     // ── Tests & qualité ─────────────────────────────────────────────────────────
     {
       "label": "Test : backend (pytest)",
