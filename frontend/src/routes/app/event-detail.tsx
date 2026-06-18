@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
+import { PhotoViewer } from "@/components/events/photo-viewer";
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
@@ -29,6 +32,7 @@ export default function EventDetailRoute() {
   const cancel = useCancelRegistration();
   const matchable = useSetMatchable();
   const busy = register.isPending || buy.isPending || cancel.isPending;
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const regByOcc = new Map<string, MyRegistration>(
     (registrations.data ?? []).map((r) => [r.occurrence_id, r]),
@@ -49,7 +53,11 @@ export default function EventDetailRoute() {
     );
 
   const e = event.data;
-  const cover = e.images.find((i) => i.is_cover) ?? e.images[0];
+  // Cover first, then the rest — drives the hero banner + the gallery strip.
+  const gallery = [...e.images].sort(
+    (a, b) => Number(b.is_cover) - Number(a.is_cover),
+  );
+  const cover = gallery[0];
   const priceLabel = e.is_free
     ? "Gratuit"
     : `${((e.price_cents ?? 0) / 100).toFixed(2)} ${e.currency ?? "EUR"}`;
@@ -83,11 +91,32 @@ export default function EventDetailRoute() {
       </Link>
 
       <Card className="overflow-hidden">
-        {cover && (
-          <img src={cover.url} alt="" className="h-48 w-full object-cover" />
-        )}
-        <div className="space-y-3 p-5">
-          <div className="flex flex-wrap items-center gap-2">
+        {cover ? (
+          <button
+            type="button"
+            className="group relative block h-56 w-full sm:h-72"
+            onClick={() => setViewerIndex(0)}
+            aria-label="Agrandir la photo"
+          >
+            <img
+              src={cover.url}
+              alt=""
+              className="h-full w-full object-cover transition group-hover:brightness-95"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-foreground/10 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 p-5">
+              <h1 className="font-serif text-3xl leading-none text-background drop-shadow">
+                {e.title}
+              </h1>
+              {e.is_featured && (
+                <Badge className="border-transparent bg-brand text-background">
+                  À la une
+                </Badge>
+              )}
+            </div>
+          </button>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-5">
             <h1 className="font-serif text-3xl leading-none">{e.title}</h1>
             {e.is_featured && (
               <Badge className="border-transparent bg-brand/15 text-brand-ink">
@@ -95,12 +124,41 @@ export default function EventDetailRoute() {
               </Badge>
             )}
           </div>
+        )}
+        <div className="space-y-3 p-5">
           <PublisherBadge publisher={e.publisher} />
           <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
             {priceLabel}
+            {!e.is_free && e.member_discount_pct ? (
+              <span className="ml-1 text-brand-ink">
+                · −{e.member_discount_pct}% abonnés
+              </span>
+            ) : null}
           </p>
+          {gallery.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {gallery.map((img, i) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => setViewerIndex(i)}
+                  className="size-16 overflow-hidden rounded-md border"
+                  aria-label={`Voir la photo ${i + 1}`}
+                >
+                  <img
+                    src={img.url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
           {e.description && (
-            <p className="text-sm text-foreground/90">{e.description}</p>
+            <p className="whitespace-pre-line text-sm text-foreground/90">
+              {e.description}
+            </p>
           )}
           {(e.venue_name || e.address) && (
             <a
@@ -115,6 +173,12 @@ export default function EventDetailRoute() {
           )}
         </div>
       </Card>
+
+      <PhotoViewer
+        images={gallery}
+        openIndex={viewerIndex}
+        onClose={() => setViewerIndex(null)}
+      />
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">Dates</h2>
@@ -174,11 +238,11 @@ export default function EventDetailRoute() {
               </div>
               {reg && (
                 <label className="flex items-center gap-2 text-muted-foreground">
-                  <input
-                    type="checkbox"
+                  <Switch
                     checked={reg.is_matchable}
                     disabled={matchable.isPending}
-                    onChange={(ev) => toggleMatchable(o.id, ev.target.checked)}
+                    onCheckedChange={(v) => toggleMatchable(o.id, v === true)}
+                    aria-label="Apparaître dans les rencontres pour cette date"
                   />
                   Apparaître dans les rencontres pour cette date
                 </label>
