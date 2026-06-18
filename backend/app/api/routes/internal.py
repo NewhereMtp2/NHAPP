@@ -31,7 +31,7 @@ def post_scraped_events(
     index: VectorIndex = Depends(get_vector_index),
 ) -> list[ScrapedEventResponse]:
     rows = ingest_candidates(db, body.source_id, body.candidates, index)
-    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+    return [ScrapedEventResponse.from_row(r) for r in rows]
 
 
 @router.post("/internal/scraped-events/raw", response_model=list[ScrapedEventResponse])
@@ -44,7 +44,7 @@ def post_raw_scraped_events(
     ingestion pipeline (dedup + review queue). For sources that can't pre-normalize (HTML)."""
     candidates = [structure_candidate(item) for item in body.items]
     rows = ingest_candidates(db, body.source_id, candidates, index)
-    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+    return [ScrapedEventResponse.from_row(r) for r in rows]
 
 
 @router.post("/internal/sources/{source_id}/run", response_model=list[ScrapedEventResponse])
@@ -55,7 +55,7 @@ def post_run_source(
 ) -> list[ScrapedEventResponse]:
     """Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue."""
     rows = run_source(db, source_id, index)
-    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+    return [ScrapedEventResponse.from_row(r) for r in rows]
 
 
 @router.post("/internal/embeddings/run")

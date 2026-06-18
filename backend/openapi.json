@@ -691,6 +691,70 @@
         }
       }
     },
+    "/internal/sources/{source_id}/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Post Run Source",
+        "description": "Run one ingestion source (ADR-036): adapter.fetch \u2192 LLM categorize \u2192 dedup + review queue.",
+        "operationId": "post_run_source_internal_sources__source_id__run_post",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScrapedEventResponse"
+                  },
+                  "title": "Response Post Run Source Internal Sources  Source Id  Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/embeddings/run": {
       "post": {
         "tags": [
@@ -8751,6 +8815,76 @@
         ],
         "title": "ReportRequest"
       },
+      "ScrapedCandidate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "category_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Category Slugs"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "venue_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Name"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "title": "ScrapedCandidate",
+        "description": "The extracted/normalized fields of a scraped event, for the admin review detail view."
+      },
       "ScrapedEventResponse": {
         "properties": {
           "id": {
@@ -8792,6 +8926,14 @@
               }
             ],
             "title": "Candidate Event Id"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": ""
+          },
+          "extracted": {
+            "$ref": "#/components/schemas/ScrapedCandidate"
           }
         },
         "type": "object",

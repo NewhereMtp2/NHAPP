@@ -332,6 +332,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/sources/{source_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Run Source
+         * @description Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue.
+         */
+        post: operations["post_run_source_internal_sources__source_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/embeddings/run": {
         parameters: {
             query?: never;
@@ -3093,6 +3113,24 @@ export interface components {
             /** Details */
             details?: string | null;
         };
+        /**
+         * ScrapedCandidate
+         * @description The extracted/normalized fields of a scraped event, for the admin review detail view.
+         */
+        ScrapedCandidate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category Slugs */
+            category_slugs?: string[];
+            /** Start At */
+            start_at?: string | null;
+            /** Venue Name */
+            venue_name?: string | null;
+            /** Address */
+            address?: string | null;
+        };
         /** ScrapedEventResponse */
         ScrapedEventResponse: {
             /**
@@ -3110,6 +3148,12 @@ export interface components {
             similarity_score: number | null;
             /** Candidate Event Id */
             candidate_event_id: string | null;
+            /**
+             * Source Url
+             * @default
+             */
+            source_url: string;
+            extracted?: components["schemas"]["ScrapedCandidate"];
         };
         /** SubPlanStatusCount */
         SubPlanStatusCount: {
@@ -3659,6 +3703,39 @@ export interface operations {
                 "application/json": components["schemas"]["IngestRawRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrapedEventResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_run_source_internal_sources__source_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

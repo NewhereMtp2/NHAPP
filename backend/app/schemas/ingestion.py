@@ -49,6 +49,17 @@ class IngestRawRequest(BaseModel):
     items: list[RawCandidate]
 
 
+class ScrapedCandidate(BaseModel):
+    """The extracted/normalized fields of a scraped event, for the admin review detail view."""
+
+    title: str | None = None
+    description: str | None = None
+    category_slugs: list[str] = Field(default_factory=list)
+    start_at: datetime | None = None
+    venue_name: str | None = None
+    address: str | None = None
+
+
 class ScrapedEventResponse(BaseModel):
     id: uuid.UUID
     raw_title: str
@@ -56,3 +67,19 @@ class ScrapedEventResponse(BaseModel):
     duplicate_status: str
     similarity_score: float | None
     candidate_event_id: uuid.UUID | None
+    source_url: str = ""
+    extracted: ScrapedCandidate = Field(default_factory=ScrapedCandidate)
+
+    @classmethod
+    def from_row(cls, row: object) -> ScrapedEventResponse:
+        """Build from a ScrapedEvent ORM row, surfacing the extracted_json detail (ADR-036)."""
+        return cls(
+            id=row.id,  # type: ignore[attr-defined]
+            raw_title=row.raw_title,  # type: ignore[attr-defined]
+            review_status=row.review_status,  # type: ignore[attr-defined]
+            duplicate_status=row.duplicate_status,  # type: ignore[attr-defined]
+            similarity_score=row.similarity_score,  # type: ignore[attr-defined]
+            candidate_event_id=row.candidate_event_id,  # type: ignore[attr-defined]
+            source_url=row.source_url or "",  # type: ignore[attr-defined]
+            extracted=ScrapedCandidate.model_validate(row.extracted_json or {}),  # type: ignore[attr-defined]
+        )

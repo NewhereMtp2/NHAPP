@@ -27,10 +27,7 @@ def admin_list_scraped(
     current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
     db: Session = Depends(get_db),
 ) -> list[ScrapedEventResponse]:
-    return [
-        ScrapedEventResponse.model_validate(r, from_attributes=True)
-        for r in list_queue(db, current_user)
-    ]
+    return [ScrapedEventResponse.from_row(r) for r in list_queue(db, current_user)]
 
 
 @router.post("/admin/scraped-events/{scraped_id}/approve", response_model=EventDetail)
@@ -51,4 +48,4 @@ def admin_reject_scraped(
     db: Session = Depends(get_db),
 ) -> ScrapedEventResponse:
     row = reject_scraped_event(db, current_user, scraped_id)
-    return ScrapedEventResponse.model_validate(row, from_attributes=True)
+    return ScrapedEventResponse.from_row(row)

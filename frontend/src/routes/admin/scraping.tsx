@@ -1,64 +1,221 @@
-import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/errors";
-import { useAdminScrapedEvents, useReviewScrapedEvent } from "@/lib/queries";
+import { useState } from "react";
 
-// Moderation queue for scraped/ingested events (ADR-036): approve or reject candidates.
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { errorMessage } from "@/lib/errors";
+import { googleMapsUrl } from "@/lib/maps";
+import {
+  type ScrapedEvent,
+  useAdminScrapedEvents,
+  useReviewScrapedEvent,
+} from "@/lib/queries";
+
+// Moderation queue for scraped/ingested events (ADR-036): inspect the extracted detail, approve
+// or reject candidates.
 export default function AdminScrapingRoute() {
   const queue = useAdminScrapedEvents();
   const review = useReviewScrapedEvent();
+  const [detail, setDetail] = useState<ScrapedEvent | null>(null);
   const busy = review.isPending;
   const error = (queue.error as unknown) ?? review.error ?? null;
+  const rows = queue.data ?? [];
+
+  function act(id: string, action: "approve" | "reject") {
+    review.mutate({ id, action });
+    setDetail(null);
+  }
 
   return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">
-        File de modération — événements scrappés
-      </h2>
+    <section className="space-y-3">
+      <h1 className="font-serif text-3xl">File de modération — événements scrappés</h1>
       {error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {errorMessage(error)}
         </p>
       )}
-      {(queue.data ?? []).length === 0 ? (
+
+      {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">File vide.</p>
       ) : (
-        (queue.data ?? []).map((s) => (
-          <div
-            key={s.id}
-            className="flex items-center justify-between gap-2 rounded-md border p-2"
-          >
-            <div className="text-sm">
-              <div className="font-medium">{s.raw_title}</div>
-              <div className="text-muted-foreground">
-                {s.review_status}
-                {s.duplicate_status !== "unique"
-                  ? ` · ${s.duplicate_status}`
-                  : ""}
+        <div className="space-y-2">
+          {rows.map((s) => (
+            <Card
+              key={s.id}
+              className="flex items-center justify-between gap-3 p-3 shadow-sm"
+            >
+              <div className="min-w-0 space-y-1 text-sm">
+                <div className="font-serif text-lg leading-tight">
+                  {s.raw_title}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {s.duplicate_status !== "unique" && (
+                    <Badge variant="secondary" className="font-sans font-normal">
+                      {s.duplicate_status}
+                      {s.similarity_score != null
+                        ? ` ${Math.round(s.similarity_score * 100)}%`
+                        : ""}
+                    </Badge>
+                  )}
+                  {(s.extracted?.category_slugs ?? []).map((c) => (
+                    <Badge
+                      key={c}
+                      className="border-transparent bg-brand/15 text-brand-ink"
+                    >
+                      {c}
+                    </Badge>
+                  ))}
+                  {(s.extracted?.category_slugs ?? []).length === 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      sans catégorie
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                disabled={busy}
-                onClick={() => review.mutate({ id: s.id, action: "approve" })}
-              >
-                Approuver
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => review.mutate({ id: s.id, action: "reject" })}
-              >
-                Rejeter
-              </Button>
-            </div>
-          </div>
-        ))
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setDetail(s)}>
+                  Détails
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => act(s.id, "approve")}
+                >
+                  Approuver
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => act(s.id, "reject")}
+                >
+                  Rejeter
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       )}
+
       <Button size="sm" variant="ghost" onClick={() => void queue.refetch()}>
         Recharger
       </Button>
+
+      <ScrapedDetailDialog
+        row={detail}
+        busy={busy}
+        onClose={() => setDetail(null)}
+        onApprove={(id) => act(id, "approve")}
+        onReject={(id) => act(id, "reject")}
+      />
     </section>
+  );
+}
+
+function ScrapedDetailDialog({
+  row,
+  busy,
+  onClose,
+  onApprove,
+  onReject,
+}: {
+  row: ScrapedEvent | null;
+  busy: boolean;
+  onClose: () => void;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+}) {
+  const e = row?.extracted;
+  return (
+    <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        {row && e && (
+          <>
+            <DialogHeader>
+              <DialogDescription className="font-mono text-[10px] uppercase tracking-widest">
+                Candidat scrappé · {row.review_status}
+                {row.duplicate_status !== "unique"
+                  ? ` · ${row.duplicate_status}${row.similarity_score != null ? ` ${Math.round(row.similarity_score * 100)}%` : ""}`
+                  : ""}
+              </DialogDescription>
+              <DialogTitle className="font-serif text-2xl">
+                {e.title || row.raw_title}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-3 text-sm">
+              {e.start_at && (
+                <div className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                  {new Date(e.start_at).toLocaleDateString()}
+                </div>
+              )}
+
+              {(e.venue_name || e.address) && (
+                <a
+                  href={googleMapsUrl(e.address || e.venue_name || "")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-brand-ink underline-offset-4 hover:underline"
+                >
+                  <span aria-hidden>📍</span>
+                  {[e.venue_name, e.address].filter(Boolean).join(" — ")}
+                </a>
+              )}
+
+              {(e.category_slugs ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(e.category_slugs ?? []).map((c) => (
+                    <Badge
+                      key={c}
+                      className="border-transparent bg-brand/15 text-brand-ink"
+                    >
+                      {c}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {e.description && (
+                <p className="whitespace-pre-line leading-relaxed text-foreground">
+                  {e.description}
+                </p>
+              )}
+
+              {row.source_url && (
+                <a
+                  href={row.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate text-xs text-muted-foreground underline underline-offset-4"
+                >
+                  {row.source_url}
+                </a>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => onReject(row.id)}
+              >
+                Rejeter
+              </Button>
+              <Button disabled={busy} onClick={() => onApprove(row.id)}>
+                Approuver
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
