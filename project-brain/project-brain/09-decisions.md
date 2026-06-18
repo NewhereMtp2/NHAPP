@@ -1654,3 +1654,31 @@ a member-facing **"open in Google Maps"** deep link built from the address text 
 Rationale: zero-key, zero-cost, GDPR-clean autocomplete that reuses the existing venue/address fields;
 reversible (flip `geocoding_mode` back to stub, or self-host Photon). Deferred: self-hosted Photon
 instance, caching, editable coordinates (add lat/lon to EventUpdate), a precise map pin/embed.
+
+## ADR-052 update — `LLM_MODE` (real Mistral independent of embeddings) + `categorize()` seam
+
+Amends ADR-052 (ML serving) and ADR-054 (LLM `structure()` seam). Two refinements driven by the
+first real ingestion source (Opendatasoft, ADR-036):
+
+- **`LLM_MODE` split.** `ml_mode` coupled embeddings + reranker + LLM. A new per-domain `LLM_MODE`
+  (`""`|`stub`|`real`) gates the **LLM only**: `llm_is_real = (llm_mode or ml_mode or
+  integrations_mode) == real`. Embeddings/reranker stay on `ml_is_real`. So dev can run **real
+  Mistral** (extraction/categorization/translation) with **stub embeddings** — no TEI containers,
+  no GPU. `get_llm_provider()` now gates on `llm_is_real` (real Mistral still works under
+  `ML_MODE=real` for back-compat).
+- **`categorize()` seam.** `LLMProvider.categorize(text, allowed_slugs) -> list[str]` maps an event
+  to the **controlled taxonomy** (ADR-019): the model must return slugs **verbatim from the allowed
+  list** (validated server-side; capped at 3, deduped). Stub = deterministic word-boundary match
+  (offline/tests); Mistral = strict-JSON prompt. The ingestion runner fills `category_slugs` via
+  this seam when the adapter didn't provide categories.
+- **Dedup is best-effort vs Qdrant (ADR-006).** `_dedup` wraps the embedding/Qdrant lookup in a
+  try/except — if Qdrant is unavailable it logs and falls back to the exact-title match rather than
+  failing the run (Qdrant is a derived, rebuildable index).
+- **`run_source(source_id)` + `POST /internal/sources/{id}/run`** (ADR-036): load a `sources` row →
+  `adapter.fetch(config)` → categorize → `ingest_candidates` (dedup + review queue). n8n calls this
+  on schedule later. Keys: `MISTRAL_API_KEY` in `backend/.env` (gitignored) for dev (staging key),
+  prod via Ansible Vault (ADR-033) — never committed.
+
+Rationale: lets the real LLM be exercised cheaply in dev (no heavy ML stack) and completes the
+ingestion loop (source → categorized candidates → admin queue) on a real source. Deferred: n8n/cron
+scheduling, semantic dedup in dev (needs real BGE).

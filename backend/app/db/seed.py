@@ -187,6 +187,41 @@ def _seed_source(db: Session, city: City) -> Source:
     return source
 
 
+def _seed_opendatasoft_source(db: Session, city: City) -> Source:
+    """Real `api` source (ADR-036): Occitanie "agenda des sorties" filtered to Montpellier.
+    Run it via POST /internal/sources/{id}/run (needs network + LLM for categorization)."""
+    name = "Occitanie — Agenda des sorties (Montpellier)"
+    source = db.execute(select(Source).where(Source.name == name)).scalar_one_or_none()
+    if source is None:
+        source = Source(
+            name=name,
+            type="api",
+            adapter_key="opendatasoft",
+            city_id=city.id,
+            config={
+                "base_url": "https://data.laregion.fr",
+                "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
+                "where": 'commune="Montpellier"',
+                "order_by": "date_debut desc",
+                "limit": 30,
+                "city_slug": "montpellier",
+                "field_map": {
+                    "title": "titre",
+                    "description": "description",
+                    "source_url": "url",
+                    "start_at": "date_debut",
+                    "venue_name": "commune",
+                    "address": "adresse",
+                },
+            },
+            schedule="0 7 * * *",
+            is_active=True,
+        )
+        db.add(source)
+        db.flush()
+    return source
+
+
 def _seed_message_templates(db: Session) -> None:
     for locale in ("fr", "en", "es"):
         exists = db.execute(
@@ -274,6 +309,7 @@ def seed_dev(db: Session) -> dict[str, object]:
         recurrence_type="weekly",
     )
     source = _seed_source(db, city)
+    _seed_opendatasoft_source(db, city)
     _seed_message_templates(db)
 
     return {

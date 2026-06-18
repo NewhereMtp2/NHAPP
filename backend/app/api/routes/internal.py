@@ -5,6 +5,8 @@ Ingestion entry point (ADR-036) + worker triggers (embeddings, pending notificat
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -12,7 +14,7 @@ from app.api.deps import require_internal
 from app.db.session import get_db
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.ingestion import IngestRawRequest, IngestRequest, ScrapedEventResponse
-from app.services.ingestion import ingest_candidates, structure_candidate
+from app.services.ingestion import ingest_candidates, run_source, structure_candidate
 from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.services.occurrences import extend_recurring_horizon
@@ -42,6 +44,17 @@ def post_raw_scraped_events(
     ingestion pipeline (dedup + review queue). For sources that can't pre-normalize (HTML)."""
     candidates = [structure_candidate(item) for item in body.items]
     rows = ingest_candidates(db, body.source_id, candidates, index)
+    return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/internal/sources/{source_id}/run", response_model=list[ScrapedEventResponse])
+def post_run_source(
+    source_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
+) -> list[ScrapedEventResponse]:
+    """Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue."""
+    rows = run_source(db, source_id, index)
     return [ScrapedEventResponse.model_validate(r, from_attributes=True) for r in rows]
 
 

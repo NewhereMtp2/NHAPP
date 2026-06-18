@@ -14,11 +14,13 @@ from app.core.authz import assert_same_city
 from app.core.config import get_settings
 from app.core.errors import problem
 from app.core.logging import get_logger
+from app.models.category import Category
 from app.models.city import City
 from app.models.event import Event
-from app.models.source import ScrapedEvent
+from app.models.source import ScrapedEvent, Source
 from app.providers.embeddings import get_embedding_provider
 from app.providers.llm import get_llm_provider
+from app.providers.scraper import get_adapter
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
 from app.schemas.event import EventCreate
 from app.schemas.ingestion import NormalizedCandidate, RawCandidate
@@ -71,16 +73,23 @@ def _dedup(
     if city is None:
         return "unique", None, None
 
-    # Primary: embedding cosine similarity over the city's published events (ADR-029).
+    # Primary: embedding cosine similarity over the city's published events (ADR-029). Best-effort:
+    # Qdrant is a derived, rebuildable index (ADR-006), so if it's unavailable we log and fall back
+    # to the exact-title match below rather than failing the whole ingestion run.
     text = _candidate_text(candidate)
     if index is not None and text.strip():
-        vector = get_embedding_provider().embed(text)
-        hits = index.search(EVENTS_COLLECTION, vector, city_id=city.id, limit=3)
-        threshold = get_settings().dedup_similarity_threshold
-        if hits and hits[0].score >= threshold:
-            top = hits[0]
-            event_id = uuid.UUID(str(top.payload.get("event_id", top.point_id)))
-            return "duplicate_suggested", event_id, round(float(top.score), 4)
+        try:
+            vector = get_embedding_provider().embed(text)
+            hits = index.search(EVENTS_COLLECTION, vector, city_id=city.id, limit=3)
+            threshold = get_settings().dedup_similarity_threshold
+            if hits and hits[0].score >= threshold:
+                top = hits[0]
+                event_id = uuid.UUID(str(top.payload.get("event_id", top.point_id)))
+                return "duplicate_suggested", event_id, round(float(top.score), 4)
+        except Exception as exc:  # noqa: BLE001 - dedup is best-effort; title fallback still runs
+            logger.warning(
+                "dedup_embedding_unavailable", extra={"extra_fields": {"error": str(exc)}}
+            )
 
     # Fallback: exact title match in the city (cheap; also covers the no-index path).
     existing = db.execute(
@@ -122,6 +131,41 @@ def ingest_candidates(
         extra={
             "extra_fields": {"source_id": str(source_id) if source_id else None, "count": len(rows)}
         },
+    )
+    return rows
+
+
+def run_source(
+    db: Session, source_id: uuid.UUID, index: VectorIndex | None = None
+) -> list[ScrapedEvent]:
+    """Run one source end-to-end (ADR-036): adapter.fetch → LLM categorization (ADR-019/054) →
+    dedup + review queue. Triggered by /internal/sources/{id}/run (n8n on schedule later)."""
+    source = db.get(Source, source_id)
+    if source is None:
+        raise problem("source_not_found")
+
+    candidates = get_adapter(source.adapter_key).fetch(source.config)
+
+    # Map each candidate to the controlled taxonomy (ADR-019) via the LLM seam, unless the adapter
+    # already provided categories. Allowed slugs come from the DB so the model can't invent any.
+    allowed = [
+        c.slug
+        for c in db.execute(
+            select(Category).where(Category.is_active.is_(True)).order_by(Category.sort_order)
+        ).scalars()
+    ]
+    llm = get_llm_provider()
+    for candidate in candidates:
+        if not candidate.category_slugs:
+            text = " ".join(filter(None, [candidate.title, candidate.description or ""]))
+            candidate.category_slugs = llm.categorize(text, allowed)
+
+    rows = ingest_candidates(db, source.id, candidates, index)
+    source.last_run_at = datetime.now(UTC)
+    db.flush()
+    logger.info(
+        "source_run",
+        extra={"extra_fields": {"source_id": str(source.id), "count": len(rows)}},
     )
     return rows
 

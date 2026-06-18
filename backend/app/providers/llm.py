@@ -5,6 +5,7 @@ sole matching engine. Stub does no network call: translation marks the locale.
 from __future__ import annotations
 
 import json
+import re
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -21,6 +22,8 @@ class LLMProvider(Protocol):
 
     def structure(self, raw_text: str) -> dict: ...
 
+    def categorize(self, text: str, allowed_slugs: list[str]) -> list[str]: ...
+
 
 class StubLLMProvider:
     model = "stub-llm"
@@ -35,6 +38,12 @@ class StubLLMProvider:
         if not lines:
             return {}
         return {"title": lines[0], "description": " ".join(lines[1:]) or None}
+
+    def categorize(self, text: str, allowed_slugs: list[str]) -> list[str]:
+        # Deterministic, offline: keep allowed slugs whose word appears in the text (word-boundary,
+        # so "art" doesn't match "Quartet"). Exercises the seam in stub/tests (real = Mistral).
+        low = text.lower()
+        return [s for s in allowed_slugs if re.search(rf"\b{re.escape(s.lower())}\b", low)]
 
 
 class MistralProvider:
@@ -85,10 +94,33 @@ class MistralProvider:
             return {}
         return data if isinstance(data, dict) else {}
 
+    def categorize(
+        self, text: str, allowed_slugs: list[str]
+    ) -> list[str]:  # pragma: no cover - real mode (needs API key)
+        raw = self._chat(
+            "You categorize local events. Choose the 1 to 3 most relevant categories for the event "
+            f"from this exact list of slugs: {allowed_slugs}. Return ONLY a JSON array of slugs "
+            "taken verbatim from the list (no prose, no new slugs); use [] if none fit.",
+            text,
+        )
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, ValueError):
+            return []
+        if not isinstance(data, list):
+            return []
+        # Keep only valid slugs, preserve the model's order, dedup, cap at 3.
+        allowed = set(allowed_slugs)
+        out: list[str] = []
+        for slug in data:
+            if isinstance(slug, str) and slug in allowed and slug not in out:
+                out.append(slug)
+        return out[:3]
+
 
 def get_llm_provider() -> LLMProvider:
     s = get_settings()
-    if not s.ml_is_real:
+    if not s.llm_is_real:
         return StubLLMProvider()
     if s.mistral_api_key:
         return MistralProvider()

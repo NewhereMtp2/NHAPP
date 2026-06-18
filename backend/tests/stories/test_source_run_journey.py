@@ -1,0 +1,91 @@
+"""User stories — run an ingestion source end-to-end into the admin review queue (ADR-036/054)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+from sqlalchemy import select
+
+from app.core.config import get_settings
+from app.db.seed import seed_categories
+from app.models.source import ScrapedEvent, Source
+
+pytestmark = pytest.mark.story
+
+_INTERNAL = {"X-Internal-Key": get_settings().internal_api_key}
+_FIXTURE = Path(__file__).parents[1] / "fixtures" / "sources" / "occitanie_sample.json"
+
+
+class _Resp:
+    def __init__(self, payload: dict) -> None:
+        self._payload = payload
+
+    def raise_for_status(self) -> None: ...
+
+    def json(self) -> dict:
+        return self._payload
+
+
+def test_story_admin_sees_ingested_opendatasoft_events(
+    client, db, make_city, make_user, grant_role, auth_headers, monkeypatch
+):
+    """Admin : une source API (Opendatasoft) est lancée → ses événements sont catégorisés (LLM),
+    dédupliqués et déposés dans la file de modération que je vois dans le back-office."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("ingest-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+
+    source = Source(
+        name="Occitanie test",
+        type="api",
+        adapter_key="opendatasoft",
+        city_id=city.id,
+        config={
+            "base_url": "https://data.laregion.fr",
+            "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
+            "city_slug": city.slug,
+            "field_map": {
+                "title": "titre",
+                "description": "description",
+                "source_url": "url",
+                "start_at": "date_debut",
+                "venue_name": "commune",
+                "address": "adresse",
+            },
+        },
+    )
+    db.add(source)
+    db.flush()
+
+    payload = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    # The adapter fetches over the network; replay the captured sample instead (no live call).
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp(payload))
+
+    run = client.post(f"/internal/sources/{source.id}/run", headers=_INTERNAL)
+    assert run.status_code == 200
+    assert len(run.json()) == len(payload["results"]) >= 1
+
+    # The admin review queue (back-office) now lists the ingested candidates, all pending.
+    queue = client.get("/admin/scraped-events", headers=auth_headers(admin))
+    assert queue.status_code == 200
+    titles = [r["raw_title"] for r in queue.json()]
+    assert "Le Concert de la Loge" in titles
+    assert all(r["review_status"] == "pending" for r in queue.json())
+
+    # Categorization landed against the controlled taxonomy (stub matches the word "concert").
+    concert = db.execute(
+        select(ScrapedEvent).where(ScrapedEvent.raw_title == "Le Concert de la Loge")
+    ).scalar_one()
+    assert "concert" in concert.extracted_json["category_slugs"]
+
+
+def test_story_run_unknown_source_404(client):
+    """Lancer une source inconnue renvoie 404."""
+    res = client.post(
+        "/internal/sources/00000000-0000-0000-0000-000000000000/run", headers=_INTERNAL
+    )
+    assert res.status_code == 404 and res.json()["code"] == "source_not_found"

@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     auth_mode: str = ""  # "" | "stub" | "real"
     storage_mode: str = ""  # "" | "stub" | "real"
     ml_mode: str = ""  # "" | "stub" | "real" — embeddings/rerank/LLM only (ADR-052)
+    llm_mode: str = ""  # "" | "stub" | "real" — Mistral LLM ONLY (extract/categorize/translate),
+    # independent of embeddings/rerank so dev can use real Mistral with stub embeddings (no TEI).
     payment_mode: str = ""  # "" | "stub" | "real" — Stripe checkout/webhook/coupons (ADR-008)
     geocoding_mode: str = ""  # "" | "stub" | "real" — address autocomplete via Photon/OSM (ADR-065)
     # Browser origins allowed to call the API (SPA dev server). Comma-separated.
@@ -144,6 +146,12 @@ class Settings(BaseSettings):
     def ml_is_real(self) -> bool:
         # ML only — lets dev run real BGE/Mistral while payments/notifs stay stub.
         return (self.ml_mode or self.integrations_mode) == "real"
+
+    @property
+    def llm_is_real(self) -> bool:
+        # LLM only (Mistral): real when LLM_MODE=real, or inherited from ML_MODE/INTEGRATIONS_MODE.
+        # Lets dev run real Mistral (extract/categorize) with stub embeddings — no TEI containers.
+        return (self.llm_mode or self.ml_mode or self.integrations_mode) == "real"
 
     @property
     def payment_is_real(self) -> bool:

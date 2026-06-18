@@ -36,6 +36,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "image_not_found": (404, "Not Found", "Image not found."),
     "invitation_not_found": (404, "Not Found", "Invitation not found."),
     "scraped_event_not_found": (404, "Not Found", "Scraped event not found."),
+    "source_not_found": (404, "Not Found", "Ingestion source not found."),
     "subscription_not_found": (404, "Not Found", "Subscription not found."),
     "order_not_found": (404, "Not Found", "Order not found."),
     # 409 — conflicts
