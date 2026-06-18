@@ -183,6 +183,21 @@ function ScrapedDetailDialog({
                 </div>
               )}
 
+              {(e.tags ?? []).length > 0 && (
+                <div className="space-y-1">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Thèmes extraits
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(e.tags ?? []).map((t) => (
+                      <Badge key={t} variant="outline">
+                        {t}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {e.description && (
                 <p className="whitespace-pre-line leading-relaxed text-foreground">
                   {e.description}

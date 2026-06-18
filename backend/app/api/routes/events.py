@@ -15,6 +15,7 @@ from app.core.authz import filter_by_city, require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.category import Category
+from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.schemas.event import EventCreate, EventDetail, EventPage, EventSummary, EventUpdate
 from app.services.events import build_detail, build_summary, create_event, update_event
@@ -91,9 +92,18 @@ def admin_list_events(
     )
     events = list(db.execute(stmt).scalars())
     covers = cover_urls(db, "event", [e.id for e in events])
+    indexed = set(
+        db.execute(
+            select(IndexedEntity.entity_id).where(
+                IndexedEntity.entity_type == "event",
+                IndexedEntity.entity_id.in_([e.id for e in events]),
+            )
+        ).scalars()
+    )
     summaries = [build_summary(db, e) for e in events]
     for s in summaries:
         s.cover_url = covers.get(s.id)
+        s.embedded = s.id in indexed
     return EventPage(items=summaries, total=total, limit=limit, offset=offset)
 
 

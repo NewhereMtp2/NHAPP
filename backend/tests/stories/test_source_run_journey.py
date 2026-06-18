@@ -11,6 +11,8 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.db.seed import seed_categories
+from app.models.embedding import IndexedEntity
+from app.models.event import Event
 from app.models.source import ScrapedEvent, Source
 
 pytestmark = pytest.mark.story
@@ -81,6 +83,23 @@ def test_story_admin_sees_ingested_opendatasoft_events(
         select(ScrapedEvent).where(ScrapedEvent.raw_title == "Le Concert de la Loge")
     ).scalar_one()
     assert "concert" in concert.extracted_json["category_slugs"]
+    assert "tags" in concert.extracted_json  # free-form interest tags plumbed through (ADR-019)
+
+    # Approving indexes the new event into Qdrant immediately (ADR-006) — an IndexedEntity row
+    # is its "indexed" flag — and carries the interest tags onto the event.
+    approve = client.post(
+        f"/admin/scraped-events/{concert.id}/approve", headers=auth_headers(admin)
+    )
+    assert approve.status_code == 200
+    event_id = approve.json()["id"]
+    indexed = db.execute(
+        select(IndexedEntity).where(
+            IndexedEntity.entity_type == "event", IndexedEntity.entity_id == event_id
+        )
+    ).scalar_one_or_none()
+    assert indexed is not None  # immediately indexed at approval
+    event = db.get(Event, event_id)
+    assert event is not None and isinstance(event.tags, list)
 
 
 def test_story_run_unknown_source_404(client):

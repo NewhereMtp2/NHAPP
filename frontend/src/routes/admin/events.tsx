@@ -164,6 +164,11 @@ export default function AdminEventsRoute() {
                       Scrapé
                     </Badge>
                   )}
+                  {e.embedded && (
+                    <Badge className="border-transparent bg-success/15 text-success">
+                      Indexé
+                    </Badge>
+                  )}
                 </div>
               </div>
               <Button

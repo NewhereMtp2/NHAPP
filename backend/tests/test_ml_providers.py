@@ -45,6 +45,7 @@ def test_real_mode_selects_real_classes(monkeypatch):
     import app.core.config as config
 
     monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("LLM_MODE", "real")  # conftest pins stub; opt the LLM back into real here
     monkeypatch.setenv("MISTRAL_API_KEY", "test-key")  # real LLM requires a key (else stub)
     config.get_settings.cache_clear()
     try:
@@ -61,6 +62,7 @@ def test_real_ml_without_mistral_key_falls_back_to_stub_llm_in_local(monkeypatch
     import app.core.config as config
 
     monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("LLM_MODE", "real")
     monkeypatch.setenv("MISTRAL_API_KEY", "")
     monkeypatch.setenv("ENVIRONMENT", "local")
     config.get_settings.cache_clear()
@@ -77,6 +79,7 @@ def test_real_ml_without_mistral_key_raises_outside_local(monkeypatch):
     import app.core.config as config
 
     monkeypatch.setenv("ML_MODE", "real")
+    monkeypatch.setenv("LLM_MODE", "real")
     monkeypatch.setenv("MISTRAL_API_KEY", "")
     monkeypatch.setenv("ENVIRONMENT", "production")
     config.get_settings.cache_clear()

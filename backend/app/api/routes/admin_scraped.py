@@ -12,6 +12,7 @@ from app.api.deps import CurrentUser
 from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
+from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.event import EventDetail
 from app.schemas.ingestion import ScrapedEventResponse
 from app.services.events import build_detail
@@ -35,8 +36,9 @@ def admin_approve_scraped(
     scraped_id: uuid.UUID,
     current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
     db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
 ) -> EventDetail:
-    event = approve_scraped_event(db, current_user, scraped_id)
+    event = approve_scraped_event(db, current_user, scraped_id, index)
     track("scraped_event_approved", {"event_id": str(event.id)})
     return build_detail(db, event, upcoming_only=False)
 

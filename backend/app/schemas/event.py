@@ -54,6 +54,7 @@ class EventSummary(BaseModel):
     is_featured: bool = False
     cover_url: str | None = None
     source_type: str = "manual"  # "manual" = first-party hand-made; else ingested (scraper/api…)
+    embedded: bool = False  # has an IndexedEntity row → indexed in Qdrant (ADR-006); admin-only
 
 
 class EventPage(BaseModel):

@@ -22,7 +22,12 @@ logger = get_logger("app.embedding")
 
 
 def _event_text(db: Session, event: Event, slugs: list[str]) -> str:
-    return " ".join(filter(None, [event.title, event.description or "", " ".join(slugs)]))
+    return " ".join(
+        filter(
+            None,
+            [event.title, event.description or "", " ".join(slugs), " ".join(event.tags or [])],
+        )
+    )
 
 
 def _category_slugs(db: Session, event_id) -> list[str]:

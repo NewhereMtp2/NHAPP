@@ -56,6 +56,9 @@ class Event(Base, TimestampMixin):
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     source_type: Mapped[str] = mapped_column(String, default="manual")
     source_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Free-form themes extracted by the LLM beyond the controlled taxonomy (ADR-019) — an
+    # embedding/interest-matching signal, not a filter facet.
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 

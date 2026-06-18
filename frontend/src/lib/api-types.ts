@@ -1054,7 +1054,7 @@ export interface paths {
         /**
          * Admin List Events
          * @description Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only
-         *     NewHere-published events (no partner). `source` splits hand-made vs ingested content (ADR-036).
+         *     NewHere-published events (no partner). `source` splits hand-made vs ingested (ADR-036).
          */
         get: operations["admin_list_events_admin_events_get"];
         put?: never;
@@ -1970,6 +1970,11 @@ export interface components {
              * @default manual
              */
             source_type: string;
+            /**
+             * Embedded
+             * @default false
+             */
+            embedded: boolean;
         };
         /** EventUpdate */
         EventUpdate: {
@@ -2314,6 +2319,8 @@ export interface components {
             city_slug: string;
             /** Category Slugs */
             category_slugs?: string[];
+            /** Tags */
+            tags?: string[];
             /** Start At */
             start_at?: string | null;
             /** Venue Name */
@@ -3058,6 +3065,8 @@ export interface components {
             city_slug: string;
             /** Category Slugs */
             category_slugs?: string[];
+            /** Tags */
+            tags?: string[];
             /** Start At */
             start_at?: string | null;
             /** Venue Name */
@@ -3129,6 +3138,8 @@ export interface components {
             description?: string | null;
             /** Category Slugs */
             category_slugs?: string[];
+            /** Tags */
+            tags?: string[];
             /** Start At */
             start_at?: string | null;
             /** Venue Name */

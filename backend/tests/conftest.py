@@ -13,6 +13,7 @@ import os
 os.environ["NOTIFICATION_TRANSPORT"] = "stub"
 os.environ["STORAGE_MODE"] = "stub"
 os.environ["ML_MODE"] = "stub"  # never call TEI/Mistral from tests
+os.environ["LLM_MODE"] = "stub"  # idem: a dev .env LLM_MODE=real must not reach the test suite
 # Single-active-city tenancy (ADR-057): the seam resolves this slug. make_city() defaults to it,
 # so provisioning/create flows auto-assign deterministically.
 os.environ["ACTIVE_CITY_SLUG"] = "montpellier"

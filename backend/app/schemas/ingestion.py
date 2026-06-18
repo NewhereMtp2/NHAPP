@@ -20,6 +20,7 @@ class NormalizedCandidate(BaseModel):
     description: str | None = None
     city_slug: str
     category_slugs: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)  # free-form LLM themes (ADR-019), interest signal
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
@@ -39,6 +40,7 @@ class RawCandidate(BaseModel):
     raw_content: str | None = None
     city_slug: str
     category_slugs: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
@@ -55,6 +57,7 @@ class ScrapedCandidate(BaseModel):
     title: str | None = None
     description: str | None = None
     category_slugs: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
