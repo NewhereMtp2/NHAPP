@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
@@ -23,9 +24,18 @@ import {
 // Member event "show" page (ADR-067): full event + per-occurrence register/buy/cancel and the
 // per-date matching opt-in. Reached from the event cards; resolves the date the user picks
 // (instead of defaulting to the first upcoming occurrence).
+const LOCALES = [
+  { value: "fr", label: "FR" },
+  { value: "en", label: "EN" },
+  { value: "es", label: "ES" },
+] as const;
+
 export default function EventDetailRoute() {
   const { slug = "" } = useParams();
-  const event = useEventDetail(slug);
+  const { locale: uiLocale } = useTranslation();
+  // The page shows in the member's language by default (user.md / ADR-022); they can switch.
+  const [locale, setLocale] = useState(uiLocale);
+  const event = useEventDetail(slug, locale);
   const registrations = useMyRegistrations();
   const register = useRegisterToOccurrence();
   const buy = useBuyOccurrenceTicket();
@@ -126,7 +136,26 @@ export default function EventDetailRoute() {
           </div>
         )}
         <div className="space-y-3 p-5">
-          <PublisherBadge publisher={e.publisher} />
+          <div className="flex items-center justify-between gap-2">
+            <PublisherBadge publisher={e.publisher} />
+            <div className="inline-flex overflow-hidden rounded-md border">
+              {LOCALES.map((l) => (
+                <button
+                  key={l.value}
+                  type="button"
+                  onClick={() => setLocale(l.value)}
+                  className={
+                    "px-2 py-0.5 text-xs font-medium " +
+                    (l.value === locale
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background hover:bg-secondary")
+                  }
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
             {priceLabel}
             {!e.is_free && e.member_discount_pct ? (

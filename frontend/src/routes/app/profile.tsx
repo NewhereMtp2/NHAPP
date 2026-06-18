@@ -9,8 +9,16 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SelectField } from "@/components/ui/select-field";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { LOCALES, type Locale, useTranslation } from "@/i18n";
 import { PLAN_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -50,6 +58,7 @@ export default function ProfileRoute() {
   return (
     <div className="space-y-6">
       {profile.data && <IdentityCard profile={profile.data} />}
+      <LanguageCard />
       {profile.data && <InterestsCard profile={profile.data} />}
 
       {profile.data && (
@@ -161,6 +170,55 @@ export default function ProfileRoute() {
     </div>
   );
 }
+
+// Preferred display language (user.md): drives the UI, content display and pushes (ADR-022).
+function LanguageCard() {
+  const { locale, setLocale } = useTranslation();
+  const update = useUpdateProfile();
+  return (
+    <Card className="space-y-3 p-4 shadow-sm">
+      <div>
+        <h2 className="font-serif text-2xl">Langue</h2>
+        <p className="text-sm text-muted-foreground">
+          Ta langue d'affichage et de tes notifications.
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Label htmlFor="locale-select">Langue préférée</Label>
+        <Select
+          value={locale}
+          onValueChange={(next) => {
+            setLocale(next as Locale);
+            update.mutate(
+              { locale: next },
+              {
+                onSuccess: () => toast.success("Langue enregistrée."),
+                onError: (err) => toast.error(errorMessage(err)),
+              },
+            );
+          }}
+        >
+          <SelectTrigger id="locale-select" className="w-40" aria-label="Langue">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LOCALES.map((l) => (
+              <SelectItem key={l} value={l}>
+                {LOCALE_LABELS[l]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </Card>
+  );
+}
+
+const LOCALE_LABELS: Record<string, string> = {
+  fr: "Français",
+  en: "English",
+  es: "Español",
+};
 
 type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
 

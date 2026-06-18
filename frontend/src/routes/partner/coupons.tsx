@@ -57,6 +57,8 @@ export default function PartnerCouponsRoute() {
               {
                 partner_id: partner.id,
                 code,
+                kind: "account_signup",
+                discount_type: "percent",
                 discount_value: Number(d.get("discount_value") || 20),
               },
               {
