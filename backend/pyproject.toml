@@ -61,6 +61,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "story: end-to-end user-story integration test (one per feature; see 08-acceptance-tests.md)",
+    "live: hits a real external network service; skipped unless RUN_LIVE=1 (never in CI).",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning",

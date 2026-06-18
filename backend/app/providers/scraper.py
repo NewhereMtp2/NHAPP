@@ -1,21 +1,38 @@
 """Source adapters (ADR-036). Per-type adapter maps raw input to the normalized contract.
 
-The `scraper` adapter here is fixture-based: it reads a local JSON file (never a real site)
-and returns normalized candidates. In real mode the LLM (Mistral) structures scraped HTML;
-that is TODO(real). Other adapter types (ics/api/manual) plug in the same way.
+`fixture_scraper` reads a local JSON file (tests/offline). `opendatasoft` is a real `api` adapter
+that queries an Opendatasoft v2.1 dataset and maps records to the normalized contract via a
+config-driven field map. Other adapter types (ics/manual) plug in the same way.
 """
 
 from __future__ import annotations
 
+import html
 import json
+import re
+from datetime import datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.schemas.ingestion import NormalizedCandidate
 
 
 class SourceAdapter(Protocol):
     def fetch(self, config: dict) -> list[NormalizedCandidate]: ...
+
+
+def _clean_html(text: str) -> str:
+    """Strip tags + unescape entities + collapse whitespace (descriptions carry light HTML)."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text))).strip()
+
+
+def _parse_date(value: Any) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)  # accepts "2027-05-31" and full ISO datetimes
+    except ValueError:
+        return None
 
 
 class FixtureScraperAdapter:
@@ -31,8 +48,66 @@ class FixtureScraperAdapter:
         return [NormalizedCandidate.model_validate(item) for item in raw]
 
 
+class OpendatasoftAdapter:
+    """Real `api` adapter (ADR-036) for Opendatasoft Explore v2.1 datasets (e.g. the Occitanie
+    "agenda des sorties"). Field names vary per dataset, so the source→candidate mapping is driven
+    by `config['field_map']` (logical key → source field) — the same adapter serves any ODS agenda.
+
+    config: {
+      base_url, dataset_id, where?, order_by?, limit?, city_slug?,
+      field_map: {title, description, source_url, start_at, venue_name, address},
+    }
+    Categorization (category_slugs) is deferred to the LLM step in the pipeline (ADR-054), not here.
+    """
+
+    adapter_key = "opendatasoft"
+
+    def fetch(self, config: dict) -> list[NormalizedCandidate]:
+        import httpx
+
+        base = str(config["base_url"]).rstrip("/")
+        dataset = config["dataset_id"]
+        params: dict[str, Any] = {"limit": config.get("limit", 20)}
+        if config.get("where"):
+            params["where"] = config["where"]
+        if config.get("order_by"):
+            params["order_by"] = config["order_by"]
+
+        resp = httpx.get(
+            f"{base}/api/explore/v2.1/catalog/datasets/{dataset}/records",
+            params=params,
+            timeout=20.0,
+        )
+        resp.raise_for_status()
+        records = resp.json().get("results", [])
+        return [self._to_candidate(rec, config) for rec in records]
+
+    @staticmethod
+    def _to_candidate(rec: dict, config: dict) -> NormalizedCandidate:
+        fmap: dict[str, str] = config.get("field_map", {})
+
+        def field(key: str) -> Any:
+            return rec.get(fmap.get(key, key))
+
+        title = str(field("title") or "").strip()
+        raw_desc = str(field("description") or "")
+        return NormalizedCandidate(
+            source_url=str(field("source_url") or ""),
+            raw_title=title or "(sans titre)",
+            raw_content=raw_desc or None,
+            title=title or "(sans titre)",
+            description=_clean_html(raw_desc) or None,
+            city_slug=str(config.get("city_slug") or ""),
+            category_slugs=[],  # filled by the LLM categorization step later (it.2)
+            start_at=_parse_date(field("start_at")),
+            venue_name=(str(field("venue_name")) if field("venue_name") else None),
+            address=(str(field("address")) if field("address") else None),
+        )
+
+
 _ADAPTERS: dict[str, SourceAdapter] = {
     "fixture_scraper": FixtureScraperAdapter(),
+    "opendatasoft": OpendatasoftAdapter(),
 }
 
 
