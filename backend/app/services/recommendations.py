@@ -170,7 +170,7 @@ def send_weekly_recommendations(db: Session, index: VectorIndex) -> dict:
         event = db.get(Event, items[0]["event_id"])
         if event is None:
             continue
-        notify_recommendation(db, u, event.title)
+        notify_recommendation(db, u, event.title, event_id=event.id)
         sent += 1
 
     logger.info(

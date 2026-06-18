@@ -852,6 +852,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/recommendations/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Compute Recommendations
+         * @description Compute the top affinity-matched events per active member of the city (ADR-067).
+         */
+        post: operations["admin_compute_recommendations_admin_recommendations_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recommendations/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Send Recommendations
+         * @description Send the admin-selected (user, event) recommendations (ADR-067). Anti-spam skips re-sends.
+         */
+        post: operations["admin_send_recommendations_admin_recommendations_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner/context": {
         parameters: {
             query?: never;
@@ -1668,6 +1708,27 @@ export interface components {
             /** Notifications Failed 30D */
             notifications_failed_30d: number;
         };
+        /** AdminRecommendationItem */
+        AdminRecommendationItem: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Title */
+            title: string;
+            /** Next Start At */
+            next_start_at?: string | null;
+            /** Score */
+            score: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Already Sent
+             * @default false
+             */
+            already_sent: boolean;
+        };
         /** AdminReport */
         AdminReport: {
             /**
@@ -1690,6 +1751,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AdminUserRecommendations */
+        AdminUserRecommendations: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Categories */
+            categories?: string[];
+            /** Interests */
+            interests?: string[];
+            /** Items */
+            items?: components["schemas"]["AdminRecommendationItem"][];
         };
         /** AdminUserRow */
         AdminUserRow: {
@@ -3198,6 +3277,19 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RecommendationPair */
+        RecommendationPair: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+        };
         /** RecommendationsResponse */
         RecommendationsResponse: {
             /** Items */
@@ -3290,6 +3382,38 @@ export interface components {
             /** Raw Content */
             raw_content?: string | null;
             extracted?: components["schemas"]["ScrapedCandidate"];
+        };
+        /** SendRecommendationsRequest */
+        SendRecommendationsRequest: {
+            /** Pairs */
+            pairs: components["schemas"]["RecommendationPair"][];
+            /**
+             * Respect Antispam
+             * @default true
+             */
+            respect_antispam: boolean;
+        };
+        /** SendRecommendationsResponse */
+        SendRecommendationsResponse: {
+            /** Sent */
+            sent: number;
+            /** Skipped */
+            skipped?: components["schemas"]["SkippedPair"][];
+        };
+        /** SkippedPair */
+        SkippedPair: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * SourceResponse
@@ -4783,6 +4907,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminReport"][];
+                };
+            };
+        };
+    };
+    admin_compute_recommendations_admin_recommendations_compute_post: {
+        parameters: {
+            query?: {
+                per_user?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserRecommendations"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_send_recommendations_admin_recommendations_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendRecommendationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendRecommendationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

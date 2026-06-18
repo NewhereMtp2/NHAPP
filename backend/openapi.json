@@ -2216,6 +2216,106 @@
         ]
       }
     },
+    "/admin/recommendations/compute": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Compute Recommendations",
+        "description": "Compute the top affinity-matched events per active member of the city (ADR-067).",
+        "operationId": "admin_compute_recommendations_admin_recommendations_compute_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "per_user",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "title": "Per User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserRecommendations"
+                  },
+                  "title": "Response Admin Compute Recommendations Admin Recommendations Compute Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/recommendations/send": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Send Recommendations",
+        "description": "Send the admin-selected (user, event) recommendations (ADR-067). Anti-spam skips re-sends.",
+        "operationId": "admin_send_recommendations_admin_recommendations_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRecommendationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendRecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/partner/context": {
       "get": {
         "tags": [
@@ -4766,6 +4866,52 @@
         ],
         "title": "AdminMetrics"
       },
+      "AdminRecommendationItem": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "next_start_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Start At"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "already_sent": {
+            "type": "boolean",
+            "title": "Already Sent",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "title",
+          "score",
+          "reason"
+        ],
+        "title": "AdminRecommendationItem"
+      },
       "AdminReport": {
         "properties": {
           "id": {
@@ -4817,6 +4963,51 @@
           "created_at"
         ],
         "title": "AdminReport"
+      },
+      "AdminUserRecommendations": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRecommendationItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "email"
+        ],
+        "title": "AdminUserRecommendations"
       },
       "AdminUserRow": {
         "properties": {
@@ -9032,6 +9223,26 @@
         ],
         "title": "RecommendationItem"
       },
+      "RecommendationPair": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "event_id"
+        ],
+        "title": "RecommendationPair"
+      },
       "RecommendationsResponse": {
         "properties": {
           "items": {
@@ -9321,6 +9532,72 @@
           "candidate_event_id"
         ],
         "title": "ScrapedEventResponse"
+      },
+      "SendRecommendationsRequest": {
+        "properties": {
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationPair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "respect_antispam": {
+            "type": "boolean",
+            "title": "Respect Antispam",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "pairs"
+        ],
+        "title": "SendRecommendationsRequest"
+      },
+      "SendRecommendationsResponse": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedPair"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "title": "SendRecommendationsResponse"
+      },
+      "SkippedPair": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "event_id",
+          "reason"
+        ],
+        "title": "SkippedPair"
       },
       "SourceResponse": {
         "properties": {

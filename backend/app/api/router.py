@@ -11,6 +11,7 @@ from app.api.routes import (
     admin_offers,
     admin_partners,
     admin_promos,
+    admin_recommendations,
     admin_scraped,
     auth,
     billing,
@@ -51,6 +52,7 @@ api_router.include_router(admin_partners.router)
 api_router.include_router(admin_offers.router)
 api_router.include_router(admin_promos.router)
 api_router.include_router(admin_moderation.router)
+api_router.include_router(admin_recommendations.router)
 api_router.include_router(partner.router)
 # Address autocomplete proxy — editor-only role guard, not subscription-gated (ADR-065).
 api_router.include_router(geocoding.router)

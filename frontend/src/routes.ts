@@ -43,6 +43,7 @@ export default [
     route("events/:slug", "routes/admin/event-detail.tsx"),
     route("offers", "routes/admin/offers.tsx"),
     route("partners", "routes/admin/partners.tsx"),
+    route("recommendations", "routes/admin/recommendations.tsx"),
     route("sources", "routes/admin/sources.tsx"),
     route("scraping", "routes/admin/scraping.tsx"),
     route("moderation", "routes/admin/moderation.tsx"),

@@ -167,9 +167,10 @@ def dispatch(db: Session, notification: Notification, user: User) -> Notificatio
 
 
 def notify_recommendation(
-    db: Session, user: User, top_event_title: str
+    db: Session, user: User, top_event_title: str, event_id: uuid.UUID | None = None
 ) -> tuple[Notification, NotificationDelivery | None]:
-    """Create a localized recommendation notification and attempt email delivery."""
+    """Create a localized recommendation notification and attempt email delivery. `event_id` is
+    stamped into the payload so per-event anti-spam dedup is possible (ADR-051/067)."""
     locale = user.locale if user.locale in _RECO_TITLE else "fr"
     notif = create_notification(
         db,
@@ -178,7 +179,7 @@ def notify_recommendation(
         channel="email",
         title=_RECO_TITLE[locale],
         body=_RECO_BODY[locale].format(title=top_event_title),
-        payload={"event_title": top_event_title},
+        payload={"event_title": top_event_title, "event_id": str(event_id) if event_id else None},
     )
     delivery = dispatch(db, notif, user)
     return notif, delivery

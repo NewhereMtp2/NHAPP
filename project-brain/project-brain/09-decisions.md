@@ -1813,3 +1813,17 @@ Consequences: new `JobLog` model + migration `f3a9c2d1e5b7`; `services/activity.
 `test_admin_activity_journey`. Deferred: affiliate-click tracking, manual-event-published as its own
 type (only scraped-approved is surfaced as "modéré"), per-type pagination/cursor, i18n of the FR
 summaries (server-rendered FR for now), and a job_logs read for non-scrape jobs.
+
+## ADR-069: Admin-curated event recommendations — manual compute, review with scores, selective send
+
+Decision: Beyond the automatic weekly digest (ADR-051), the back-office gets a **human-in-the-loop** recommendation surface: an admin **manually triggers** an affinity computation over the city's members, **reviews** the scored matches on screen, **selects** which (member, event) pairs to push, and **sends** them. It is built entirely on the existing M4 engine — no new ranking. The send reuses the channel-agnostic notification layer (ADR-020): **email now**, WhatsApp later (Twilio not yet configured).
+
+Model:
+
+- **Compute** (`POST /admin/recommendations/compute?per_user=N`, admin-only, city-scoped): for each active member, calls `recommend()` (prefs categories + free-text `interests` → BGE-M3 embed → Qdrant → reranker; ADR-028/019) and returns, per member, their top-N events with the **Qdrant cosine score** (surfaced as a 0–100% affinity score so the operator can spot the best matches), the explanation `reason`, the next occurrence date, and an `already_sent` flag. Members with no signals/hits are omitted.
+- **Send** (`POST /admin/recommendations/send`, body = selected `{user_id, event_id}` pairs): pushes each via `notify_recommendation`, which now stamps `event_id` into the notification payload so anti-spam is **per-event**. Anti-spam mirrors the digest window (`recommendation_min_interval_days`): a pair pushed within it is **skipped and reported**, not re-sent (default on; the admin can override per request).
+- **Frontend**: `/admin/recommendations` (nav `Recommandations`, ADR-062) — "Calculer les matchs" → per-member cards (affinity chips + scored, checkbox-selectable event list) → "Envoyer la sélection (N)" → toast with sent/skipped. Score badge color-cues by tier.
+
+Rationale: the engine already produces affinity-ranked, scored, explained recommendations; the missing piece is operator **curation and trust** (see scores, pick, push) before a fully-automated push — valuable while the catalog and embeddings are still being tuned, and while the only live channel is email. Reusing `recommend()` + the notification layer keeps it a thin surface, not a second ranking system.
+
+Consequences: `services/admin_recommendations.py` (`compute_recommendations`, `send_recommendations`, per-event `_recently_recommended`), `schemas/admin_recommendation.py`, `GET`-free admin router (`POST .../compute`, `POST .../send`), `notify_recommendation` gains `event_id` in its payload (digest updated to pass it), FE query module + route + nav entry (fr/en/es), story `test_admin_recommendations_journey`. Deferred: event→users orientation (push one event to its best-matching audience), a min-score filter / paging for large memberships, WhatsApp channel (ADR-007), and persisting "campaigns" (today the `event_recommendation` notification is the only record).
