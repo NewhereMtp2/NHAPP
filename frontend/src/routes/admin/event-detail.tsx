@@ -1,17 +1,23 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { toast } from "sonner";
+
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { SelectField } from "@/components/ui/select-field";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
   type Attendee,
   type EventRevenueRow,
+  useCreateAdminPromo,
   useEventDetail,
   useEventRevenue,
   useOccurrenceManage,
@@ -246,8 +252,105 @@ function AdminEventDetail({
         />
       </section>
 
+      <EventCouponSection eventId={e.id} />
+
       <AttendeesSection occurrenceId={selectedOcc} />
     </div>
+  );
+}
+
+// Create an event-scoped ticket coupon (% or fixed amount), backoffice.md / ADR-025.
+function EventCouponSection({ eventId }: { eventId: string }) {
+  const createPromo = useCreateAdminPromo();
+  const [created, setCreated] = useState<string | null>(null);
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-serif text-2xl">Coupon de réduction</h2>
+      <Card className="space-y-3 p-4">
+        <p className="text-sm text-muted-foreground">
+          Un code promo applicable au paiement d'un billet de cet événement (%
+          ou montant fixe).
+        </p>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const d = new FormData(ev.currentTarget);
+            const code = String(d.get("code") || "")
+              .trim()
+              .toUpperCase();
+            const discount_type = String(d.get("discount_type") || "percent");
+            const value = Number(d.get("discount_value") || 0);
+            if (!code || value <= 0) return;
+            createPromo.mutate(
+              {
+                code,
+                kind: "event_payment",
+                event_id: eventId,
+                discount_type,
+                // percent: 0-100 ; amount: cents (input is in €)
+                discount_value:
+                  discount_type === "amount" ? Math.round(value * 100) : value,
+                currency: discount_type === "amount" ? "eur" : null,
+              },
+              {
+                onSuccess: () => {
+                  setCreated(code);
+                  toast.success(`Coupon ${code} créé.`);
+                },
+                onError: (e) => toast.error(errorMessage(e)),
+              },
+            );
+            ev.currentTarget.reset();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="cp-code">Code</Label>
+            <Input
+              id="cp-code"
+              name="code"
+              placeholder="FETE10"
+              className="w-40 uppercase"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Type</Label>
+            <SelectField
+              name="discount_type"
+              ariaLabel="Type de réduction"
+              defaultValue="percent"
+              options={[
+                { value: "percent", label: "Pourcentage (%)" },
+                { value: "amount", label: "Montant (€)" },
+              ]}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cp-value">Valeur</Label>
+            <Input
+              id="cp-value"
+              name="discount_value"
+              type="number"
+              min="0"
+              step="0.01"
+              className="w-28"
+            />
+          </div>
+          <Button type="submit" disabled={createPromo.isPending}>
+            Créer le coupon
+          </Button>
+        </form>
+        {created && (
+          <p className="text-sm">
+            Coupon actif :{" "}
+            <span className="rounded bg-secondary px-2 py-0.5 font-mono font-semibold">
+              {created}
+            </span>
+          </p>
+        )}
+      </Card>
+    </section>
   );
 }
 

@@ -248,6 +248,7 @@ function EditEventDialog({
       event.categories.find((c) => c.is_primary)?.slug ?? "",
     is_free: event.is_free,
     price_cents: event.price_cents,
+    member_discount_pct: event.member_discount_pct,
     status: event.status,
     is_featured: event.is_featured,
   };
@@ -297,6 +298,7 @@ function EditEventDialog({
                     primary_category_slug: values.primary_category_slug,
                     is_free: values.is_free,
                     price_cents: values.price_cents,
+                    member_discount_pct: values.member_discount_pct,
                     currency: values.currency,
                     status: values.status,
                     is_featured: values.is_featured,

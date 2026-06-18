@@ -12,6 +12,18 @@ export type AdminPartner = Schemas["PartnerAdminView"];
 export type Invite = Schemas["PartnerInviteResponse"];
 export type AdminReport = Schemas["AdminReport"];
 
+// Create a NewHere promo code (ADR-025). For an event-scoped ticket coupon, pass
+// kind="event_payment" + event_id (backoffice.md).
+export function useCreateAdminPromo() {
+  return useMutation({
+    mutationFn: (body: Schemas["PromoCreate"]) =>
+      apiFetch<Schemas["PromoResponse"]>("/admin/promos", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+  });
+}
+
 export function useAdminScrapedEvents() {
   return useQuery({
     queryKey: qk.adminScraped,

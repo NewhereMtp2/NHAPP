@@ -28,6 +28,7 @@ export interface EventFormValues {
   occurrences?: { id?: string; start_at: string }[];
   is_free: boolean;
   price_cents: number | null;
+  member_discount_pct: number | null; // subscriber discount % on a paid event (backoffice.md)
   currency: string | null;
   capacity: number | null;
   status: string;
@@ -123,6 +124,7 @@ export function EventForm({
     const priceRaw = Number(data.get("price") || 0);
     if (!free && (!Number.isFinite(priceRaw) || priceRaw <= 0))
       next.price = "Indique un prix supérieur à 0 €.";
+    const discountRaw = String(data.get("member_discount_pct") || "").trim();
 
     if (Object.keys(next).length > 0) {
       setErrors(next);
@@ -146,6 +148,7 @@ export function EventForm({
         occurrences,
         is_free: free,
         price_cents: free ? null : Math.round(priceRaw * 100),
+        member_discount_pct: free || !discountRaw ? null : Number(discountRaw),
         currency: free ? null : "eur",
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
         status: String(data.get("status")),
@@ -455,6 +458,19 @@ export function EventForm({
               }
               className="w-28"
               aria-invalid={Boolean(errors.price)}
+            />
+          </Field>
+        )}
+        {!isFree && (
+          <Field label="Réduction abonnés (%)">
+            <Input
+              type="number"
+              name="member_discount_pct"
+              min="0"
+              max="100"
+              placeholder="ex. 20"
+              defaultValue={initialValues?.member_discount_pct ?? ""}
+              className="w-28"
             />
           </Field>
         )}
