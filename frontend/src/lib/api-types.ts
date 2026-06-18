@@ -1936,6 +1936,8 @@ export interface components {
             primary_category_slug?: string | null;
             /** Is Featured */
             is_featured?: boolean | null;
+            /** Occurrences */
+            occurrences?: components["schemas"]["OccurrenceEdit"][] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2289,6 +2291,20 @@ export interface components {
             created_at: string;
         };
         /**
+         * OccurrenceEdit
+         * @description One desired occurrence in an edit (ADR-031). `id` set → keep an existing occurrence; `id`
+         *     null → add a new date. Existing occurrences omitted from the list are removed (only if they
+         *     have no registered participants — else 409, use the cancel-occurrence flow).
+         */
+        OccurrenceEdit: {
+            /** Id */
+            id?: string | null;
+            /** Start At */
+            start_at?: string | null;
+            /** End At */
+            end_at?: string | null;
+        };
+        /**
          * OccurrenceInput
          * @description One explicit occurrence date for the custom-dates mode (ADR-031).
          */
@@ -2363,6 +2379,11 @@ export interface components {
             is_sold_out: boolean;
             /** Status */
             status: string;
+            /**
+             * Participant Count
+             * @default 0
+             */
+            participant_count: number;
         };
         /**
          * OfferBroadcastAudience

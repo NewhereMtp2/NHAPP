@@ -40,6 +40,16 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "order_not_found": (404, "Not Found", "Order not found."),
     # 409 — conflicts
     "occurrence_cancelled": (409, "Conflict", "This date is cancelled."),
+    "occurrence_has_participants": (
+        409,
+        "Conflict",
+        "This date has registered participants; cancel it via the occurrence cancel flow.",
+    ),
+    "event_requires_occurrence": (
+        422,
+        "Validation Error",
+        "An event must keep at least one date.",
+    ),
     "event_sold_out": (409, "Conflict", "This date is sold out."),
     "not_registered": (409, "Conflict", "You are not registered."),
     "no_active_subscription": (409, "Conflict", "No active subscription to cancel."),

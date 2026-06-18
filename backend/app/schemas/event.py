@@ -16,6 +16,7 @@ class OccurrenceResponse(BaseModel):
     seats_remaining: int | None
     is_sold_out: bool
     status: str
+    participant_count: int = 0  # registered participants (drives edit-time removal guard, ADR-031)
 
 
 class EventCategoryResponse(BaseModel):
@@ -132,6 +133,16 @@ class EventCreate(BaseModel):
         return self
 
 
+class OccurrenceEdit(BaseModel):
+    """One desired occurrence in an edit (ADR-031). `id` set → keep an existing occurrence; `id`
+    null → add a new date. Existing occurrences omitted from the list are removed (only if they
+    have no registered participants — else 409, use the cancel-occurrence flow)."""
+
+    id: uuid.UUID | None = None
+    start_at: datetime | None = None  # required only for new (id-less) occurrences
+    end_at: datetime | None = None
+
+
 class EventUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
@@ -146,3 +157,6 @@ class EventUpdate(BaseModel):
     category_slugs: list[str] | None = None
     primary_category_slug: str | None = None
     is_featured: bool | None = None  # privileged (ADR-048): staff-only, guarded in the service
+    # Add/remove occurrences (ADR-031). Reconciled by id; must keep ≥1; a removed occurrence with
+    # registered participants is rejected (409 → cancel-occurrence flow).
+    occurrences: list[OccurrenceEdit] | None = None

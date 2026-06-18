@@ -233,6 +233,11 @@ function EditEventDialog({
             categories={categories.data ?? []}
             withFeatured
             initialValues={initial}
+            initialOccurrences={event.occurrences.map((o) => ({
+              id: o.id,
+              start_at: o.start_at,
+              participant_count: o.participant_count,
+            }))}
             submitting={updateEvent.isPending}
             submitLabel="Enregistrer"
             onSubmit={(values, reset) =>
@@ -249,6 +254,7 @@ function EditEventDialog({
                     currency: values.currency,
                     status: values.status,
                     is_featured: values.is_featured,
+                    occurrences: values.occurrences,
                   },
                 },
                 {

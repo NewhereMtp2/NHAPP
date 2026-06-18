@@ -8,7 +8,7 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -19,6 +19,7 @@ from app.core.tenancy import resolve_current_city
 from app.models.category import Category
 from app.models.event import Event, EventCategory, EventOccurrence, Image
 from app.models.organization import OrganizationMember, Partner
+from app.models.participant import EventParticipant
 from app.schemas.event import (
     EventCategoryResponse,
     EventCreate,
@@ -26,6 +27,7 @@ from app.schemas.event import (
     EventSummary,
     EventUpdate,
     ImageResponse,
+    OccurrenceEdit,
     OccurrenceResponse,
 )
 from app.services.capacity import is_sold_out, seats_remaining
@@ -256,6 +258,10 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
                     event_id=event.id, category_id=cat.id, is_primary=(cat.slug == primary_slug)
                 )
             )
+
+    if body.occurrences is not None:
+        _reconcile_occurrences(db, event, body.occurrences)
+
     db.flush()
     if retranslate:
         # Source content changed → invalidate & regenerate the affected translations (ADR-022).
@@ -307,9 +313,61 @@ def _occurrence_responses(
                 seats_remaining=seats_remaining(db, occ),
                 is_sold_out=is_sold_out(db, occ),
                 status=occ.status,
+                participant_count=_registered_count(db, occ.id),
             )
         )
     return out
+
+
+def _registered_count(db: Session, occurrence_id: uuid.UUID) -> int:
+    """Registered (non-cancelled) participants on an occurrence — mirrors cancel_occurrence."""
+    return db.execute(
+        select(func.count())
+        .select_from(EventParticipant)
+        .where(
+            EventParticipant.occurrence_id == occurrence_id,
+            EventParticipant.status == "registered",
+        )
+    ).scalar_one()
+
+
+def _reconcile_occurrences(db: Session, event: Event, desired: list[OccurrenceEdit]) -> None:
+    """Add/remove occurrences for an edit (ADR-031). Reconciled by id: ids present are kept, new
+    (id-less) specs are added, existing occurrences omitted are removed — but only when they have
+    no registered participants (else 409; the organizer must use the cancel-occurrence flow). The
+    event must keep at least one occurrence."""
+    existing = {
+        o.id: o
+        for o in db.execute(
+            select(EventOccurrence).where(EventOccurrence.event_id == event.id)
+        ).scalars()
+    }
+    desired_ids = {o.id for o in desired if o.id is not None}
+    kept = desired_ids & set(existing)
+    to_add = [o for o in desired if o.id is None]
+    if len(kept) + len(to_add) == 0:
+        raise problem("event_requires_occurrence")
+
+    for occ_id, occ in existing.items():
+        if occ_id in desired_ids:
+            continue  # kept untouched (no time edit via this path)
+        if _registered_count(db, occ_id) > 0:
+            raise problem("occurrence_has_participants", occurrence_id=str(occ_id))
+        db.delete(occ)
+
+    for spec in to_add:
+        if spec.start_at is None:
+            raise problem("validation_error", detail="A new occurrence needs a start date.")
+        db.add(
+            EventOccurrence(
+                event_id=event.id,
+                start_at=spec.start_at,
+                end_at=spec.end_at,
+                capacity=None,
+                checkin_code=new_checkin_code(),
+                status="scheduled",
+            )
+        )
 
 
 def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> EventDetail:

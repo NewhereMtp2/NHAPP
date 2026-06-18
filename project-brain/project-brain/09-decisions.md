@@ -1606,3 +1606,25 @@ limit, offset }`). The first such endpoint is `GET /admin/events` (`first_party`
 
 Rationale: smallest correct step that gives real server pagination + a first-party filter without
 touching the shared member contract. Deferred: cursor pagination, a generic `Page[T]` generic.
+
+## ADR-031 update — editing an event's occurrences (add / remove-if-empty)
+
+Amends ADR-031 (events = definition + occurrences). `PATCH /events/{id}` now accepts an
+`occurrences` list (`EventUpdate.occurrences: list[OccurrenceEdit]`) to add/remove dates on an
+existing event, **reconciled by id**:
+
+- An item with an `id` keeps that occurrence (times are not edited via this path — remove + re-add
+  to move a date); an `id`-less item with a `start_at` adds a new occurrence; an existing occurrence
+  omitted from the list is removed.
+- **Removal is allowed only when the occurrence has no registered participants.** Removing a date
+  with participants returns **409 `occurrence_has_participants`** — the organizer must use the
+  dedicated **cancel-occurrence** flow (refunds + notifications, ADR-031), so that participant-facing
+  action keeps its single, safe entry point rather than being duplicated inside a generic edit.
+- An event must keep **≥ 1 occurrence** (empty list → 422 `event_requires_occurrence`).
+- `OccurrenceResponse.participant_count` is added so the edit UI can disable removal of
+  participant-bearing dates up front (the server still enforces the 409).
+
+Frontend: the admin EventForm (edit mode) lists existing occurrences with a remove control
+(hidden/disabled when `participant_count > 0`) plus an "add a date" control; it sends the desired
+set (kept ids + new dates). Out of scope: editing an occurrence's time in place, capacity per
+occurrence via this path.

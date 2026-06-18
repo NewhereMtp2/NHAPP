@@ -5575,6 +5575,20 @@
               }
             ],
             "title": "Is Featured"
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OccurrenceEdit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
           }
         },
         "type": "object",
@@ -6446,6 +6460,49 @@
         ],
         "title": "NotificationResponse"
       },
+      "OccurrenceEdit": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "end_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End At"
+          }
+        },
+        "type": "object",
+        "title": "OccurrenceEdit",
+        "description": "One desired occurrence in an edit (ADR-031). `id` set \u2192 keep an existing occurrence; `id`\nnull \u2192 add a new date. Existing occurrences omitted from the list are removed (only if they\nhave no registered participants \u2014 else 409, use the cancel-occurrence flow)."
+      },
       "OccurrenceInput": {
         "properties": {
           "start_at": {
@@ -6601,6 +6658,11 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "participant_count": {
+            "type": "integer",
+            "title": "Participant Count",
+            "default": 0
           }
         },
         "type": "object",

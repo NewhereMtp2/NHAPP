@@ -27,7 +27,8 @@ export interface EventFormValues {
   category_slugs: string[];
   primary_category_slug: string;
   start_at?: string; // ISO — single-date mode (with optional recurrence)
-  occurrences?: { start_at: string }[]; // custom-dates mode: arbitrary dates (ADR-031)
+  // create: arbitrary dates (custom-dates mode); edit: kept (with id) + new (id-less) dates (ADR-031).
+  occurrences?: { id?: string; start_at: string }[];
   is_free: boolean;
   price_cents: number | null;
   currency: string | null;
@@ -49,6 +50,7 @@ export function EventForm({
   submitLabel = "Créer",
   mode = "create",
   initialValues,
+  initialOccurrences,
   onSubmit,
 }: {
   categories: Category[];
@@ -57,8 +59,10 @@ export function EventForm({
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   submitting: boolean;
   submitLabel?: string;
-  mode?: "create" | "edit"; // edit → definition fields only (no dates/recurrence/capacity)
+  mode?: "create" | "edit"; // edit → definition fields + occurrence add/remove (no recurrence/capacity)
   initialValues?: Partial<EventFormValues>;
+  // Existing occurrences for edit mode (add/remove dates; removal blocked when participants > 0).
+  initialOccurrences?: { id: string; start_at: string; participant_count: number }[];
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
   const isEdit = mode === "edit";
@@ -66,6 +70,9 @@ export function EventForm({
   const [customDates, setCustomDates] = useState(false);
   const [dates, setDates] = useState<string[]>([""]);
   const [isFree, setIsFree] = useState(initialValues?.is_free ?? true);
+  // Edit-mode occurrence editing (ADR-031): keep existing (by id) + add new dates.
+  const [keptOcc, setKeptOcc] = useState(() => initialOccurrences ?? []);
+  const [newDates, setNewDates] = useState<string[]>([]);
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -78,20 +85,29 @@ export function EventForm({
     if (slugs.length === 0) next.categories = "Sélectionne au moins une catégorie.";
 
     let start_at: string | undefined;
-    let occurrences: { start_at: string }[] | undefined;
-    if (!isEdit) {
-      if (customDates) {
-        const picked = dates.map((d) => d.trim()).filter(Boolean);
-        if (picked.length === 0) next.dates = "Ajoute au moins une date.";
-        else
-          occurrences = picked.map((d) => ({
-            start_at: new Date(d).toISOString(),
-          }));
-      } else {
-        const raw = String(data.get("start_at") || "");
-        if (!raw) next.dates = "La date est requise.";
-        else start_at = new Date(raw).toISOString();
-      }
+    let occurrences: { id?: string; start_at: string }[] | undefined;
+    if (isEdit) {
+      const added = newDates
+        .map((d) => d.trim())
+        .filter(Boolean)
+        .map((d) => ({ start_at: new Date(d).toISOString() }));
+      const desired = [
+        ...keptOcc.map((o) => ({ id: o.id, start_at: o.start_at })),
+        ...added,
+      ];
+      if (desired.length === 0) next.dates = "Garde au moins une date.";
+      else occurrences = desired;
+    } else if (customDates) {
+      const picked = dates.map((d) => d.trim()).filter(Boolean);
+      if (picked.length === 0) next.dates = "Ajoute au moins une date.";
+      else
+        occurrences = picked.map((d) => ({
+          start_at: new Date(d).toISOString(),
+        }));
+    } else {
+      const raw = String(data.get("start_at") || "");
+      if (!raw) next.dates = "La date est requise.";
+      else start_at = new Date(raw).toISOString();
     }
 
     const free = data.get("is_free") === "on";
@@ -130,6 +146,7 @@ export function EventForm({
         setDates([""]);
         setCustomDates(false);
         setIsFree(true);
+        setNewDates([]);
       },
     );
   }
@@ -298,6 +315,68 @@ export function EventForm({
               )}
             </div>
           )}
+        </Field>
+      )}
+
+      {isEdit && (
+        <Field label="Dates (occurrences)" error={errors.dates}>
+          <div className="space-y-2 text-sm">
+            {keptOcc.map((o) => (
+              <div
+                key={o.id}
+                className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5"
+              >
+                <span>{new Date(o.start_at).toLocaleString()}</span>
+                {o.participant_count > 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    {o.participant_count} inscrit·e·s — annuler via le check-in
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Retirer cette date"
+                    onClick={() =>
+                      setKeptOcc((prev) => prev.filter((x) => x.id !== o.id))
+                    }
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+            {newDates.map((d, i) => (
+              <div key={`new-${i}`} className="flex items-center gap-2">
+                <Input
+                  type="datetime-local"
+                  value={d}
+                  onChange={(e) =>
+                    setNewDates((prev) =>
+                      prev.map((x, j) => (j === i ? e.target.value : x)),
+                    )
+                  }
+                  className="w-auto"
+                />
+                <button
+                  type="button"
+                  aria-label="Retirer cette date"
+                  onClick={() =>
+                    setNewDates((prev) => prev.filter((_, j) => j !== i))
+                  }
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setNewDates((prev) => [...prev, ""])}
+              className="text-brand-ink underline-offset-4 hover:underline"
+            >
+              + ajouter une date
+            </button>
+          </div>
         </Field>
       )}
 
