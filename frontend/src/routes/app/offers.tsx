@@ -1,7 +1,8 @@
 import { Tag } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
 
 import { OfferCard } from "@/components/offers/offer-card";
+import { OfferRedeemDialog } from "@/components/offers/offer-redeem-dialog";
 import {
   Empty,
   EmptyDescription,
@@ -9,23 +10,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { errorMessage } from "@/lib/errors";
-import { useOffers, useRedeemOffer } from "@/lib/queries";
+import { type OfferSummary, useOffers } from "@/lib/queries";
 
-// "Offres partenaires": redeemable partner offers (ADR-048).
+// "Offres partenaires": redeemable partner offers (ADR-048). Using an offer opens a modal
+// (offer.md) that summarizes the benefit + lets the member confirm "J'ai utilisé".
 export default function OffersRoute() {
   const offers = useOffers();
-  const redeem = useRedeemOffer();
-  const busy = redeem.isPending;
+  const [active, setActive] = useState<OfferSummary | null>(null);
   const list = offers.data ?? [];
-
-  function doRedeem(id: string, title: string) {
-    redeem.mutate(id, {
-      onSuccess: (res) =>
-        toast.success(`Offre utilisée : ${title} (${res.times_used}×).`),
-      onError: (e) => toast.error(errorMessage(e)),
-    });
-  }
+  // Keep the open dialog's data fresh after a redeem invalidates the list.
+  const current = active && (list.find((o) => o.id === active.id) ?? active);
 
   return (
     <section className="space-y-3">
@@ -44,10 +38,10 @@ export default function OffersRoute() {
           </EmptyHeader>
         </Empty>
       ) : (
-        list.map((o) => (
-          <OfferCard key={o.id} offer={o} busy={busy} onRedeem={doRedeem} />
-        ))
+        list.map((o) => <OfferCard key={o.id} offer={o} onUse={setActive} />)
       )}
+
+      <OfferRedeemDialog offer={current} onClose={() => setActive(null)} />
     </section>
   );
 }
