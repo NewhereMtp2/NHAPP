@@ -82,12 +82,9 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
     user_ids = {p.user_id for p in attendees if p.user_id is not None}
     avatars: dict[uuid.UUID, str | None] = {}
     if user_ids:
-        avatars = {
-            uid: url
-            for uid, url in db.execute(
-                select(User.id, User.avatar_url).where(User.id.in_(user_ids))
-            ).all()
-        }
+        avatars = dict(
+            db.execute(select(User.id, User.avatar_url).where(User.id.in_(user_ids))).tuples().all()
+        )
     checkin_url = f"{get_settings().app_url}/checkin?occ={occ.id}&code={occ.checkin_code}"
     reg_count = (
         select(func.count())

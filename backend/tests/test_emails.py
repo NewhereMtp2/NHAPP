@@ -16,7 +16,7 @@ def test_render_event_recommendation_mjml():
 
 
 def test_all_emails_share_the_header_and_localized_footer():
-    """Every email uses the common NewHere header + a footer localized via the layout (emails.md)."""
+    """Every email uses the common header + a footer localized via the shared layout (emails.md)."""
     en = render_email("event_recommendation", "en", {"title": "T", "body": "B"})
     assert "NewHere" in en  # shared header wordmark
     assert "you're a NewHere member" in en  # localized shared footer (en)

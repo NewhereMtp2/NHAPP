@@ -19,8 +19,8 @@ from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.schemas.event import EventCreate, EventDetail, EventPage, EventSummary, EventUpdate
 from app.services.events import build_detail, build_summary, create_event, update_event
-from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
 from app.services.images import cover_urls
+from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
 
 router = APIRouter(tags=["events"])
 

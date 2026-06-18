@@ -37,16 +37,19 @@ def localized_fields(
     re-read the row."""
     if not locale or locale == source_locale:
         return dict(fields)
-    rows = db.execute(
-        select(ContentTranslation.field, ContentTranslation.text).where(
-            ContentTranslation.entity_type == entity_type,
-            ContentTranslation.entity_id == entity_id,
-            ContentTranslation.locale == locale,
-            ContentTranslation.status == "done",
-            ContentTranslation.field.in_(list(fields)),
+    translated = dict(
+        db.execute(
+            select(ContentTranslation.field, ContentTranslation.text).where(
+                ContentTranslation.entity_type == entity_type,
+                ContentTranslation.entity_id == entity_id,
+                ContentTranslation.locale == locale,
+                ContentTranslation.status == "done",
+                ContentTranslation.field.in_(list(fields)),
+            )
         )
-    ).all()
-    translated = {field: text for field, text in rows}
+        .tuples()
+        .all()
+    )
     return {field: translated.get(field, source) for field, source in fields.items()}
 
 
