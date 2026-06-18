@@ -38,18 +38,27 @@ def verify_event(payload: bytes, signature: str) -> Any:
         raise problem("invalid_webhook_signature") from exc
 
 
+def _as_dict(obj: Any) -> dict:
+    """Normalize a Stripe payload object to a plain dict. The real SDK returns a `StripeObject`
+    (no `dict.get`, only `.to_dict()`); our tests pass plain dicts. Handle both (ADR-058)."""
+    if isinstance(obj, dict):
+        return obj
+    to_dict = getattr(obj, "to_dict", None)
+    return to_dict() if callable(to_dict) else dict(obj)
+
+
 def handle_event(db: Session, event: Any) -> None:
     """Process a verified Stripe event. Idempotent: a replayed event id is a no-op."""
     event_id = str(event["id"])
     event_type = str(event["type"])
 
     if event_type == "customer.subscription.deleted":
-        _handle_subscription_deleted(db, event_id, event_type, event["data"]["object"])
+        _handle_subscription_deleted(db, event_id, event_type, _as_dict(event["data"]["object"]))
         return
     if event_type != "checkout.session.completed":
         return  # renewal events deferred
 
-    session = event["data"]["object"]
+    session = _as_dict(event["data"]["object"])
     reference = session.get("client_reference_id")
     if not reference:
         return

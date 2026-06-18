@@ -28,8 +28,59 @@ def _event(reference: str, *, mode: str, event_id: str = "evt_1"):
     }
 
 
+class _StripeObjLike:
+    """Mimics the real stripe.StripeObject: no `dict.get`, only `.to_dict()` (regression guard)."""
+
+    def __init__(self, data: dict):
+        self._data = data
+
+    def to_dict(self) -> dict:
+        return dict(self._data)
+
+
+def _event_obj(reference: str, *, mode: str, event_id: str = "evt_obj"):
+    """An event whose data.object is a StripeObject-like (what construct_event really returns)."""
+    return {
+        "id": event_id,
+        "type": "checkout.session.completed",
+        "data": {
+            "object": _StripeObjLike(
+                {
+                    "id": "cs_1",
+                    "mode": mode,
+                    "client_reference_id": reference,
+                    "customer": "cus_1",
+                    "subscription": "sub_stripe_1",
+                }
+            )
+        },
+    }
+
+
 def _post_webhook(client):
     return client.post("/webhooks/stripe", content=b"{}", headers={"Stripe-Signature": "sig"})
+
+
+def test_webhook_handles_stripeobject_payload_not_just_dict(
+    client, db, make_city, make_user, auth_headers, monkeypatch
+):
+    """Regression (ADR-058): the real SDK delivers a StripeObject (no dict.get) — handle_event must
+    normalize it via .to_dict(), else checkout.session.completed 500s and the sub never wakes up."""
+    make_city()
+    user = make_user("wh-obj@ex.io", subscribed=False)
+    h = auth_headers(user)
+    sub_id = client.post(
+        "/billing/create-subscription-checkout", headers=h, json={"plan": "monthly"}
+    ).json()["subscription_id"]
+
+    monkeypatch.setattr(
+        stripe.Webhook,
+        "construct_event",
+        lambda payload, sig, secret: _event_obj(sub_id, mode="subscription"),
+    )
+    assert _post_webhook(client).status_code == 200
+    assert client.get("/events", headers=h).status_code == 200  # unlocked
+    assert db.get(Subscription, uuid.UUID(sub_id)).status == "active"
 
 
 def test_webhook_activates_subscription_and_is_idempotent(
