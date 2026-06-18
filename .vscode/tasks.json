@@ -11,7 +11,7 @@
       "options": { "cwd": "${workspaceFolder}/backend" },
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "group": "dev", "panel": "dedicated" }
+      "presentation": { "panel": "dedicated" }
     },
     {
       "label": "▶ Front (SPA :5273)",
@@ -20,7 +20,7 @@
       "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "group": "dev", "panel": "dedicated" }
+      "presentation": { "panel": "dedicated" }
     },
     {
       "label": "▶ Dev : API + Front",
@@ -38,7 +38,7 @@
       "command": "make up-full && make seed",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
-      "presentation": { "group": "dev", "panel": "dedicated" }
+      "presentation": { "panel": "dedicated" }
     },
     {
       // L'API attend la fin du setup (conteneurs + migrate/seed), puis démarre. Indépendant de TEI :
@@ -51,7 +51,7 @@
       "problemMatcher": [],
       "dependsOn": ["⚙ Setup : infra + DB (up-full + seed)"],
       "dependsOrder": "sequence",
-      "presentation": { "group": "dev", "panel": "dedicated" }
+      "presentation": { "panel": "dedicated" }
     },
     {
       // TEI BGE-M3 + reranker (embeddings réels) — lourd au 1er run (modèles), mais ne bloque pas
@@ -61,7 +61,7 @@
       "command": "make up-ml",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
-      "presentation": { "group": "dev", "panel": "dedicated" }
+      "presentation": { "panel": "dedicated" }
     },
     {
       // ⭐ La tâche à lancer : (Setup → API) + Front + ML, en parallèle → des terminaux séparés.
