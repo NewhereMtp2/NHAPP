@@ -11,8 +11,14 @@ import {
 
 // Post-event matching panel under an attended registration: lists the other matchable
 // participants and lets the member express a typed intent. Opt-out (403) shows a hint.
-export function MatchPanel({ occurrenceId }: { occurrenceId: string }) {
-  const [open, setOpen] = useState(false);
+export function MatchPanel({
+  occurrenceId,
+  defaultOpen = false,
+}: {
+  occurrenceId: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const participants = useParticipants(occurrenceId, open);
   const intent = useMatchIntent(occurrenceId);
   const block = useBlockParticipant(occurrenceId);

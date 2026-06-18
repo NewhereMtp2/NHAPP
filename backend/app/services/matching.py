@@ -195,7 +195,9 @@ def _prompt_account(db: Session, participant: EventParticipant) -> bool:
     if user is None:
         return False
     locale = user.locale if user.locale in _PROMPT_TITLE else "fr"
-    url = f"{get_settings().app_url}/app"
+    # Deep-link to the occurrence's matching page (lists the other matchable attendees + lets the
+    # member declare typed intents), not the generic app home (ADR-024/050).
+    url = f"{get_settings().app_url}/app/match/{participant.occurrence_id}"
     notif = create_notification(
         db,
         user.id,

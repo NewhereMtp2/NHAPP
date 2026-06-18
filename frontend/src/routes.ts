@@ -20,6 +20,7 @@ export default [
     route("events/:slug", "routes/app/event-detail.tsx"),
     route("registrations", "routes/app/registrations.tsx"),
     route("connections", "routes/app/connections.tsx"),
+    route("match/:occurrenceId", "routes/app/match.tsx"),
     route("offers", "routes/app/offers.tsx"),
     route("profile", "routes/app/profile.tsx"),
   ]),
