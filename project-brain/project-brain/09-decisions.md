@@ -1731,3 +1731,14 @@ Consequences / deferred:
   attachment / branded Boulevard skin yet (templates mirror the existing generic style). WhatsApp
   confirmation (approved template) and a Boulevard re-skin of the email templates are deferred.
 - Subscription **renewal** confirmation stays out of scope (renewal events still deferred, ADR-058).
+
+**Subscription Prices (ADR-058 follow-up).** Real subscription checkout needs static Stripe Price
+ids (`STRIPE_PRICE_MONTHLY/SEMIANNUAL`). They are created by an **idempotent command** behind the
+payment seam — `PaymentProvider.ensure_prices(product_name, specs)` (stub → deterministic fake ids,
+offline; Stripe → find-by-`lookup_key`-or-create under one shared Product) — run via
+`make stripe-prices` (`python -m app.cli.setup_stripe`), which prints the ids to paste into
+`backend/.env`. The plan catalog lives in `services/subscriptions.py` (`SUBSCRIPTION_PLANS`): amounts
+are **TTC** (VAT stays a manual Tax Rate at checkout, ADR-058) — monthly **9,99 €** (`999`), 6-month
+**47,95 €** (`4795` = monthly × 6 − 20 %), interval month × 1 / × 6. **Not in the DB seed**
+(`app.db.seed` must stay offline/stub; Stripe Prices are account objects, not DB rows). Deferred:
+auto-creating the Tax Rate, and writing the ids back to `.env` automatically.

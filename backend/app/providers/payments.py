@@ -41,9 +41,23 @@ class CheckoutIntent:
     tax_rate_id: str | None = None  # manual VAT TaxRate id (ADR-058)
 
 
+@dataclass
+class PriceSpec:
+    lookup_key: str  # stable key → idempotent find-or-create
+    unit_amount: int  # TTC (VAT inclusive via a manual Tax Rate at checkout, ADR-058)
+    currency: str
+    interval: str  # 'month'
+    interval_count: int  # 1 (monthly) | 6 (semiannual)
+
+
 class PaymentProvider(Protocol):
     def create_checkout_session(self, intent: CheckoutIntent) -> CheckoutSession:
         """Create a Checkout Session for a subscription or a ticket order."""
+        ...
+
+    def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
+        """Idempotently ensure the recurring Prices exist (matched by lookup_key) under one
+        Product; return {lookup_key: price_id}. Safe to re-run (ADR-066)."""
         ...
 
     def create_coupon(
@@ -93,6 +107,10 @@ class StubPaymentProvider:
         self, stripe_subscription_id: str, *, at_period_end: bool = True
     ) -> None:
         return None
+
+    def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
+        # Deterministic fake ids so stub-mode dev/tests are offline and idempotent.
+        return {spec.lookup_key: f"price_stub_{spec.lookup_key}" for spec in specs}
 
 
 class StripePaymentProvider:
@@ -179,6 +197,43 @@ class StripePaymentProvider:
             stripe.Subscription.modify(stripe_subscription_id, cancel_at_period_end=at_period_end)
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
+
+    def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
+        # Idempotent: a Price is matched by its lookup_key; the shared Product is found by a
+        # metadata marker, else created. Only re-creates Prices that don't already exist (ADR-066).
+        stripe = self._stripe()
+        out: dict[str, str] = {}
+        product_id: str | None = None
+        try:
+            for spec in specs:
+                found = stripe.Price.list(lookup_keys=[spec.lookup_key], active=True, limit=1)
+                if found.data:
+                    out[spec.lookup_key] = found.data[0].id
+                    continue
+                if product_id is None:
+                    product_id = self._ensure_product(stripe, product_name)
+                price = stripe.Price.create(
+                    product=product_id,
+                    unit_amount=spec.unit_amount,
+                    currency=spec.currency,
+                    recurring={"interval": spec.interval, "interval_count": spec.interval_count},
+                    lookup_key=spec.lookup_key,
+                )
+                out[spec.lookup_key] = price.id
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return out
+
+    def _ensure_product(self, stripe, product_name: str) -> str:  # type: ignore[no-untyped-def]
+        marker = "metadata['newhere_product']:'subscription'"
+        with contextlib.suppress(stripe.StripeError):  # Search may lag; fall back to create
+            found = stripe.Product.search(query=marker, limit=1)
+            if found.data:
+                return found.data[0].id
+        product = stripe.Product.create(
+            name=product_name, metadata={"newhere_product": "subscription"}
+        )
+        return product.id
 
 
 def get_payment_provider() -> PaymentProvider:

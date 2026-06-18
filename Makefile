@@ -4,7 +4,7 @@
 SHELL := bash
 .PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
 	dev-partner front front-install backend-test stories stories-spec backend-lint \
-	frontend-test test-verbose ci openapi types types-watch ingest-live
+	frontend-test test-verbose ci openapi types types-watch ingest-live stripe-prices
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -50,6 +50,10 @@ migrate:
 
 seed: migrate
 	cd backend && .venv/bin/python -m app.db.seed
+
+# Idempotent: create/reuse the Stripe subscription Prices, print ids for backend/.env (ADR-066).
+stripe-prices:
+	cd backend && .venv/bin/python -m app.cli.setup_stripe
 
 backend-test:
 	cd backend && .venv/bin/pytest -q
