@@ -1,0 +1,240 @@
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { ImageUpload } from "@/components/images/image-upload";
+import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import { errorMessage } from "@/lib/errors";
+import {
+  useCreateNewhereOffer,
+  useNewhereOffersPage,
+  useOfferDetail,
+  useUpdateNewhereOffer,
+} from "@/lib/queries";
+
+const PAGE_SIZE = 10;
+
+// First-party NewHere offers (ADR-048): paginated list + create/edit dialogs.
+export default function AdminOffersRoute() {
+  const [offset, setOffset] = useState(0);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const page = useNewhereOffersPage(PAGE_SIZE, offset);
+  const createOffer = useCreateNewhereOffer();
+
+  const items = page.data?.items ?? [];
+  const total = page.data?.total ?? 0;
+  const from = total === 0 ? 0 : offset + 1;
+  const to = Math.min(offset + PAGE_SIZE, total);
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-serif text-3xl">Offres NewHere</h1>
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm">Créer une offre</Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-2xl">
+                Nouvelle offre NewHere
+              </DialogTitle>
+              <DialogDescription>
+                Publiée directement par NewHere (sans partenaire).
+              </DialogDescription>
+            </DialogHeader>
+            <OfferForm
+              withFeatured
+              submitting={createOffer.isPending}
+              onSubmit={(values, reset) =>
+                createOffer.mutate(values, {
+                  onSuccess: () => {
+                    reset();
+                    setCreateOpen(false);
+                    toast.success("Offre NewHere créée.");
+                  },
+                  onError: (e) => toast.error(errorMessage(e)),
+                })
+              }
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {page.error && (
+        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+          {errorMessage(page.error)}
+        </p>
+      )}
+
+      {page.isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucune offre NewHere.</p>
+      ) : (
+        <div className="space-y-2">
+          {items.map((o) => (
+            <Card
+              key={o.id}
+              className="flex items-center justify-between gap-3 p-3 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                {o.cover_url && (
+                  <img
+                    src={o.cover_url}
+                    alt=""
+                    className="size-12 shrink-0 rounded-md object-cover"
+                    loading="lazy"
+                  />
+                )}
+                <div className="flex items-center gap-1.5">
+                  <span className="font-serif text-lg leading-tight">
+                    {o.title}
+                  </span>
+                  <Badge variant="secondary" className="font-sans font-normal">
+                    {o.status}
+                  </Badge>
+                  {o.is_featured && (
+                    <Badge className="border-transparent bg-brand/15 text-brand-ink">
+                      À la une
+                    </Badge>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
+                  </span>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <ImageUpload entityType="offer" entityId={o.id} />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingId(o.id)}
+                >
+                  Modifier
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {total > PAGE_SIZE && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>
+            {from}–{to} sur {total}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={offset === 0}
+              onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+            >
+              Précédent
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={offset + PAGE_SIZE >= total}
+              onClick={() => setOffset((o) => o + PAGE_SIZE)}
+            >
+              Suivant
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <EditOfferDialog id={editingId} onClose={() => setEditingId(null)} />
+    </section>
+  );
+}
+
+function EditOfferDialog({
+  id,
+  onClose,
+}: {
+  id: string | null;
+  onClose: () => void;
+}) {
+  const detail = useOfferDetail(id);
+  const updateOffer = useUpdateNewhereOffer();
+
+  const offer = detail.data;
+  const initial: Partial<OfferFormValues> | undefined = offer && {
+    title: offer.title,
+    description: offer.description,
+    offer_type: offer.offer_type,
+    ends_at: offer.ends_at,
+    status: offer.status === "published" ? "published" : "draft",
+    is_featured: offer.is_featured,
+  };
+
+  return (
+    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">
+            Modifier l'offre
+          </DialogTitle>
+          <DialogDescription>Édite la définition de l'offre.</DialogDescription>
+        </DialogHeader>
+        {detail.isLoading || !offer || !initial ? (
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-9 w-2/3" />
+          </div>
+        ) : (
+          <OfferForm
+            withFeatured
+            initialValues={initial}
+            submitting={updateOffer.isPending}
+            submitLabel="Enregistrer"
+            onSubmit={(values, reset) =>
+              updateOffer.mutate(
+                {
+                  id: offer.id,
+                  body: {
+                    title: values.title,
+                    description: values.description,
+                    offer_type: values.offer_type,
+                    ends_at: values.ends_at,
+                    status: values.status,
+                    is_featured: values.is_featured,
+                  },
+                },
+                {
+                  onSuccess: () => {
+                    reset();
+                    onClose();
+                    toast.success("Offre mise à jour.");
+                  },
+                  onError: (e) => toast.error(errorMessage(e)),
+                },
+              )
+            }
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -6,17 +6,19 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
-from app.core.authz import require_roles
+from app.core.authz import filter_by_city, require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.offer import Offer
 from app.schemas.offer import (
     OfferCreate,
     OfferDetail,
+    OfferPage,
     OfferRedeemRequest,
     OfferRedemptionResponse,
     OfferSummary,
@@ -53,6 +55,35 @@ def list_offers_route(
     for s in summaries:
         s.cover_url = covers.get(s.id)
     return summaries
+
+
+@router.get("/admin/offers", response_model=OfferPage)
+def admin_list_offers(
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+    first_party: bool = Query(default=False),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> OfferPage:
+    """Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
+    NewHere-published offers (no partner) for the back-office content screen."""
+    base = filter_by_city(select(Offer), Offer, current_user)
+    if first_party:
+        base = base.where(Offer.partner_id.is_(None))
+    if status:
+        base = base.where(Offer.status == status)
+
+    total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
+    stmt = (
+        base.order_by(Offer.is_featured.desc(), Offer.created_at.desc()).limit(limit).offset(offset)
+    )
+    offers = list(db.execute(stmt).scalars())
+    covers = cover_urls(db, "offer", [o.id for o in offers])
+    summaries = [build_summary(db, o, redeemed=False) for o in offers]
+    for s in summaries:
+        s.cover_url = covers.get(s.id)
+    return OfferPage(items=summaries, total=total, limit=limit, offset=offset)
 
 
 @router.get("/offers/{offer_id}", response_model=OfferDetail)

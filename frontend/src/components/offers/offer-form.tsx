@@ -1,10 +1,17 @@
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/ui/select-field";
+import { Textarea } from "@/components/ui/textarea";
 import { OFFER_TYPES } from "@/lib/constants";
 import type { AdminCity } from "@/lib/queries";
 
-// Uncontrolled, presentational offer-creation form. Owns its fields, parses FormData and calls
-// onSubmit(values, reset); the parent owns the mutation + invalidation. Reused by the partner
-// dashboard (partner's own city, no selector) and the admin NewHere surface (city selector).
+// Uncontrolled, presentational offer form (create + edit). Owns its fields, parses FormData and
+// calls onSubmit(values, reset); the parent owns the mutation + invalidation. Reused by the partner
+// dashboard and the admin NewHere surface. shadcn inputs keep the FormData contract; the Select
+// mirrors its value into a hidden input.
 export interface OfferFormValues {
   title: string;
   description: string | null;
@@ -15,25 +22,45 @@ export interface OfferFormValues {
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
 }
 
+// ISO → value for a <input type="datetime-local"> (local time, minute precision).
+function isoToLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}
+
 export function OfferForm({
   cities,
   withFeatured = false,
   submitting,
   submitLabel = "Créer l'offre",
+  initialValues,
   onSubmit,
 }: {
   cities?: AdminCity[]; // provided → render a city selector
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   submitting: boolean;
   submitLabel?: string;
+  initialValues?: Partial<OfferFormValues>;
   onSubmit: (values: OfferFormValues, reset: () => void) => void;
 }) {
+  const [error, setError] = useState<string | null>(null);
+
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
+    const title = String(data.get("title") || "").trim();
+    if (!title) {
+      setError("Le titre est requis.");
+      return;
+    }
+    setError(null);
+
     const endsLocal = String(data.get("ends_at") || "");
     onSubmit(
       {
-        title: String(data.get("title")),
+        title,
         description: String(data.get("description") || "") || null,
         offer_type: String(data.get("offer_type")),
         ends_at: endsLocal ? new Date(endsLocal).toISOString() : null,
@@ -47,65 +74,91 @@ export function OfferForm({
 
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         handle(e.currentTarget);
       }}
     >
-      <input
-        name="title"
-        placeholder="Titre"
-        required
-        className="w-full rounded-md border p-2"
-      />
-      <textarea
-        name="description"
-        placeholder="Description"
-        className="w-full rounded-md border p-2"
-      />
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="space-y-1.5">
+        <Label htmlFor="of-title">Titre</Label>
+        <Input
+          id="of-title"
+          name="title"
+          placeholder="Titre de l'offre"
+          defaultValue={initialValues?.title ?? ""}
+          aria-invalid={Boolean(error)}
+        />
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="of-desc">Description</Label>
+        <Textarea
+          id="of-desc"
+          name="description"
+          placeholder="Description"
+          defaultValue={initialValues?.description ?? ""}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4">
         {cities && (
-          <select name="city_id" required className="rounded-md border p-1">
-            <option value="">Ville…</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-1.5">
+            <Label>Ville</Label>
+            <SelectField
+              name="city_id"
+              placeholder="Ville…"
+              ariaLabel="Ville"
+              options={cities.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          </div>
         )}
-        <label className="flex items-center gap-1">
-          Type
-          <select name="offer_type" className="rounded-md border p-1">
-            {OFFER_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-1">
-          Fin
-          <input
+        <div className="flex flex-col gap-1.5">
+          <Label>Type</Label>
+          <SelectField
+            name="offer_type"
+            ariaLabel="Type d'offre"
+            defaultValue={initialValues?.offer_type ?? OFFER_TYPES[0]?.value}
+            options={OFFER_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="of-ends">Fin</Label>
+          <Input
+            id="of-ends"
             type="datetime-local"
             name="ends_at"
-            className="rounded-md border p-1"
+            className="w-auto"
+            defaultValue={
+              initialValues?.ends_at ? isoToLocalInput(initialValues.ends_at) : ""
+            }
           />
-        </label>
-        <label className="flex items-center gap-1">
-          Statut
-          <select name="status" className="rounded-md border p-1">
-            <option value="draft">Brouillon</option>
-            <option value="published">Publié</option>
-          </select>
-        </label>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label>Statut</Label>
+          <SelectField
+            name="status"
+            ariaLabel="Statut"
+            defaultValue={initialValues?.status ?? "draft"}
+            options={[
+              { value: "draft", label: "Brouillon" },
+              { value: "published", label: "Publié" },
+            ]}
+          />
+        </div>
         {withFeatured && (
-          <label className="flex items-center gap-1">
-            <input type="checkbox" name="featured" /> À la une
+          <label className="flex items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              name="featured"
+              defaultChecked={initialValues?.is_featured ?? false}
+            />
+            À la une
           </label>
         )}
       </div>
+
       <Button type="submit" disabled={submitting}>
         {submitLabel}
       </Button>

@@ -3,7 +3,6 @@ import { toast } from "sonner";
 
 import { EventForm, type EventFormValues } from "@/components/events/event-form";
 import { ImageUpload } from "@/components/images/image-upload";
-import { OfferForm } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,26 +19,15 @@ import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
   useCreateNewhereEvent,
-  useCreateNewhereOffer,
   useEventDetail,
   useNewhereEventsPage,
-  useNewhereOffers,
   useUpdateNewhereEvent,
 } from "@/lib/queries";
 
 const PAGE_SIZE = 10;
 
-// First-party NewHere content (ADR-048): events (paginated list + create/edit dialogs) and offers.
-export default function AdminContentRoute() {
-  return (
-    <div className="space-y-10">
-      <NewhereEventsSection />
-      <NewhereOffersSection />
-    </div>
-  );
-}
-
-function NewhereEventsSection() {
+// First-party NewHere events (ADR-048): paginated list + create/edit dialogs.
+export default function AdminEventsRoute() {
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
@@ -56,7 +44,7 @@ function NewhereEventsSection() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl">Événements NewHere</h2>
+        <h1 className="font-serif text-3xl">Événements NewHere</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button size="sm">Créer un événement</Button>
@@ -121,20 +109,18 @@ function NewhereEventsSection() {
                     loading="lazy"
                   />
                 )}
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-serif text-lg leading-tight">
-                      {e.title}
-                    </span>
-                    <Badge variant="secondary" className="font-sans font-normal">
-                      {e.status}
+                <div className="flex items-center gap-1.5">
+                  <span className="font-serif text-lg leading-tight">
+                    {e.title}
+                  </span>
+                  <Badge variant="secondary" className="font-sans font-normal">
+                    {e.status}
+                  </Badge>
+                  {e.is_featured && (
+                    <Badge className="border-transparent bg-brand/15 text-brand-ink">
+                      À la une
                     </Badge>
-                    {e.is_featured && (
-                      <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                        À la une
-                      </Badge>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -178,10 +164,7 @@ function NewhereEventsSection() {
         </div>
       )}
 
-      <EditEventDialog
-        slug={editingSlug}
-        onClose={() => setEditingSlug(null)}
-      />
+      <EditEventDialog slug={editingSlug} onClose={() => setEditingSlug(null)} />
     </section>
   );
 }
@@ -218,7 +201,7 @@ function EditEventDialog({
             Modifier l'événement
           </DialogTitle>
           <DialogDescription>
-            Les dates/occurrences ne sont pas modifiables ici (ADR-031).
+            Édite la définition et ajoute/retire des dates (ADR-031).
           </DialogDescription>
         </DialogHeader>
         {detail.isLoading || !event || !initial ? (
@@ -271,61 +254,5 @@ function EditEventDialog({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function NewhereOffersSection() {
-  const newhereOffers = useNewhereOffers();
-  const createOffer = useCreateNewhereOffer();
-
-  return (
-    <section className="space-y-3">
-      <h2 className="font-serif text-2xl">Offres NewHere</h2>
-
-      <Card className="space-y-3 p-4 shadow-sm">
-        <h3 className="text-sm font-medium">Créer une offre NewHere</h3>
-        <OfferForm
-          withFeatured
-          submitting={createOffer.isPending}
-          onSubmit={(values, reset) =>
-            createOffer.mutate(values, {
-              onSuccess: () => {
-                reset();
-                toast.success("Offre NewHere créée.");
-              },
-              onError: (e) => toast.error(errorMessage(e)),
-            })
-          }
-        />
-      </Card>
-
-      <div className="space-y-2">
-        {(newhereOffers.data ?? []).length === 0 && (
-          <p className="text-sm text-muted-foreground">Aucune offre NewHere.</p>
-        )}
-        {(newhereOffers.data ?? []).map((o) => (
-          <Card
-            key={o.id}
-            className="flex items-center justify-between gap-3 p-3 text-sm shadow-sm"
-          >
-            <div className="flex items-center gap-3">
-              {o.cover_url && (
-                <img
-                  src={o.cover_url}
-                  alt=""
-                  className="size-12 rounded-md object-cover"
-                  loading="lazy"
-                />
-              )}
-              <span className="font-serif text-lg leading-tight">{o.title}</span>
-              <Badge variant="secondary" className="font-sans font-normal">
-                {o.status}
-              </Badge>
-            </div>
-            <ImageUpload entityType="offer" entityId={o.id} />
-          </Card>
-        ))}
-      </div>
-    </section>
   );
 }

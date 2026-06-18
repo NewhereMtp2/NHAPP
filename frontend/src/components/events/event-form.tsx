@@ -3,17 +3,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdminCity, Category } from "@/lib/queries";
-import { cn } from "@/lib/utils";
 
 // Uncontrolled, presentational event form (create + edit). Owns its fields, parses FormData and
 // calls onSubmit(values, reset); the parent owns the mutation + invalidation. Two date modes
@@ -449,41 +441,5 @@ function Field({
       {children}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
-  );
-}
-
-// shadcn Select wired for an uncontrolled FormData form: a hidden input mirrors the chosen value.
-function SelectField({
-  name,
-  options,
-  defaultValue,
-  placeholder,
-  ariaLabel,
-}: {
-  name: string;
-  options: { value: string; label: string }[];
-  defaultValue?: string;
-  placeholder?: string;
-  ariaLabel?: string;
-}) {
-  const [value, setValue] = useState(defaultValue ?? "");
-  return (
-    <>
-      <input type="hidden" name={name} value={value} />
-      <Select value={value || undefined} onValueChange={setValue}>
-        <SelectTrigger className={cn("w-44")} aria-label={ariaLabel}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </>
   );
 }

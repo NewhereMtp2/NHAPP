@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
@@ -6,6 +11,8 @@ import type { Schemas } from "@/lib/api-schemas";
 import { qk } from "./keys";
 
 export type OfferSummary = Schemas["OfferSummary"];
+export type OfferDetail = Schemas["OfferDetail"];
+export type OfferPage = Schemas["OfferPage"];
 // Request body kept hand-written: the OfferCreate schema carries server-defaulted fields
 // (source_locale, is_featured) the offer form does not send.
 export interface OfferCreateInput {
@@ -34,6 +41,42 @@ export function useNewhereOffers() {
       (await apiFetch<OfferSummary[]>("/offers")).filter(
         (o) => o.publisher.is_first_party,
       ),
+  });
+}
+
+// Paginated, first-party admin offers list (ADR-064), keyed under qk.newhereOffers so create/
+// update invalidations (prefix match) refresh every page.
+export function useNewhereOffersPage(limit: number, offset: number) {
+  return useQuery({
+    queryKey: [...qk.newhereOffers, "page", limit, offset],
+    queryFn: () =>
+      apiFetch<OfferPage>(
+        `/admin/offers?first_party=true&limit=${limit}&offset=${offset}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Full offer definition (for prefilling the edit form). Enabled only when an id is set.
+export function useOfferDetail(id: string | null) {
+  return useQuery({
+    queryKey: [...qk.offers, "detail", id],
+    queryFn: () => apiFetch<OfferDetail>(`/offers/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+// Edit an offer definition via PATCH (ADR-026); the server regenerates translations on
+// title/description change (ADR-022).
+export function useUpdateNewhereOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: object }) =>
+      apiFetch(`/offers/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.offers });
+      void qc.invalidateQueries({ queryKey: qk.newhereOffers });
+    },
   });
 }
 

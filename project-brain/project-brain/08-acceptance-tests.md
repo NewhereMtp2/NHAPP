@@ -13,7 +13,7 @@
 - A partner member cannot edit another partner's resources.
 - An admin can review scraped events.
 - A super admin can manage organizations.
-- An admin sees a paginated (offset+total), first-party-only events list in the back-office; partner events are excluded (ADR-064).
+- An admin sees paginated (offset+total), first-party-only events and offers lists in the back-office (separate screens); partner items are excluded (ADR-064).
 - An admin can add/remove an event's occurrences via edit; removing a date with registered participants is rejected (409), and an event must keep at least one date (ADR-031).
 
 ## Frontend/API boundary

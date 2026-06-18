@@ -1080,6 +1080,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Offers
+         * @description Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
+         *     NewHere-published offers (no partner) for the back-office content screen.
+         */
+        get: operations["admin_list_offers_admin_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/offers/{offer_id}": {
         parameters: {
             query?: never;
@@ -2529,6 +2550,20 @@ export interface components {
              * @default false
              */
             redeemed_by_me: boolean;
+        };
+        /**
+         * OfferPage
+         * @description Offset-paginated page of offer summaries (admin lists, ADR-064).
+         */
+        OfferPage: {
+            /** Items */
+            items: components["schemas"]["OfferSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** OfferRedeemRequest */
         OfferRedeemRequest: {
@@ -4982,6 +5017,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_offers_admin_offers_get: {
+        parameters: {
+            query?: {
+                first_party?: boolean;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferPage"];
                 };
             };
             /** @description Validation Error */

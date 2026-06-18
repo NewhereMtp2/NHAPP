@@ -25,6 +25,15 @@ class OfferSummary(BaseModel):
     redemption_count: int | None = None  # populated on the partner surface only
 
 
+class OfferPage(BaseModel):
+    """Offset-paginated page of offer summaries (admin lists, ADR-064)."""
+
+    items: list[OfferSummary]
+    total: int
+    limit: int
+    offset: int
+
+
 class OfferDetail(BaseModel):
     id: uuid.UUID
     partner_id: uuid.UUID | None  # None = NewHere first-party (ADR-048)
