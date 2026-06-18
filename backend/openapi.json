@@ -8979,6 +8979,17 @@
             "title": "Source Url",
             "default": ""
           },
+          "raw_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Content"
+          },
           "extracted": {
             "$ref": "#/components/schemas/ScrapedCandidate"
           }

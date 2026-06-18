@@ -3169,6 +3169,8 @@ export interface components {
              * @default
              */
             source_url: string;
+            /** Raw Content */
+            raw_content?: string | null;
             extracted?: components["schemas"]["ScrapedCandidate"];
         };
         /** SubPlanStatusCount */

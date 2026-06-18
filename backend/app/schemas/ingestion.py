@@ -71,6 +71,7 @@ class ScrapedEventResponse(BaseModel):
     similarity_score: float | None
     candidate_event_id: uuid.UUID | None
     source_url: str = ""
+    raw_content: str | None = None  # unprocessed source text (the "voir plus" raw view)
     extracted: ScrapedCandidate = Field(default_factory=ScrapedCandidate)
 
     @classmethod
@@ -84,5 +85,6 @@ class ScrapedEventResponse(BaseModel):
             similarity_score=row.similarity_score,  # type: ignore[attr-defined]
             candidate_event_id=row.candidate_event_id,  # type: ignore[attr-defined]
             source_url=row.source_url or "",  # type: ignore[attr-defined]
+            raw_content=row.raw_content,  # type: ignore[attr-defined]
             extracted=ScrapedCandidate.model_validate(row.extracted_json or {}),  # type: ignore[attr-defined]
         )

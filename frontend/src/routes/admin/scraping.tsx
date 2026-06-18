@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -134,6 +134,8 @@ function ScrapedDetailDialog({
   onReject: (id: string) => void;
 }) {
   const e = row?.extracted;
+  const [showRaw, setShowRaw] = useState(false);
+  useEffect(() => setShowRaw(false), [row?.id]);
   return (
     <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -171,22 +173,27 @@ function ScrapedDetailDialog({
               )}
 
               {(e.category_slugs ?? []).length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {(e.category_slugs ?? []).map((c) => (
-                    <Badge
-                      key={c}
-                      className="border-transparent bg-brand/15 text-brand-ink"
-                    >
-                      {c}
-                    </Badge>
-                  ))}
+                <div className="space-y-1">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Catégories (Mistral)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(e.category_slugs ?? []).map((c) => (
+                      <Badge
+                        key={c}
+                        className="border-transparent bg-brand/15 text-brand-ink"
+                      >
+                        {c}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {(e.tags ?? []).length > 0 && (
                 <div className="space-y-1">
                   <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Thèmes extraits
+                    Thèmes extraits (Mistral)
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {(e.tags ?? []).map((t) => (
@@ -213,6 +220,23 @@ function ScrapedDetailDialog({
                 >
                   {row.source_url}
                 </a>
+              )}
+
+              {row.raw_content && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowRaw((v) => !v)}
+                    className="text-xs text-brand-ink underline underline-offset-4"
+                  >
+                    {showRaw ? "Voir moins" : "Voir plus — contenu source brut"}
+                  </button>
+                  {showRaw && (
+                    <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-2 font-sans text-xs text-muted-foreground">
+                      {row.raw_content}
+                    </pre>
+                  )}
+                </div>
               )}
             </div>
 
