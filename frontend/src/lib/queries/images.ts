@@ -63,3 +63,17 @@ export function useUploadImage() {
     },
   });
 }
+
+// Remove an attached image (event/offer gallery). Invalidates the event detail caches.
+export function useDeleteImage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) =>
+      apiFetch(`/images/${imageId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+    },
+  });
+}

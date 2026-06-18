@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { toast } from "sonner";
 
-import { EventForm, type EventFormValues } from "@/components/events/event-form";
+import {
+  EventForm,
+  type EventFormValues,
+} from "@/components/events/event-form";
+import { EventImageManager } from "@/components/images/event-image-manager";
 import { ImageUpload } from "@/components/images/image-upload";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +41,10 @@ export default function PartnerEventsRoute() {
   const busy = createEvent.isPending || setEventStatus.isPending;
 
   const error =
-    createEvent.error ?? setEventStatus.error ?? (events.error as unknown) ?? null;
+    createEvent.error ??
+    setEventStatus.error ??
+    (events.error as unknown) ??
+    null;
   const message = createEvent.isSuccess ? "Événement créé." : null;
 
   async function openManage(slug: string) {
@@ -151,7 +158,10 @@ export default function PartnerEventsRoute() {
         ))}
       </section>
 
-      <EditEventDialog slug={editingSlug} onClose={() => setEditingSlug(null)} />
+      <EditEventDialog
+        slug={editingSlug}
+        onClose={() => setEditingSlug(null)}
+      />
     </div>
   );
 }
@@ -171,8 +181,6 @@ function EditEventDialog({
   const uploadCover = useUploadImage();
 
   const event = detail.data;
-  const coverUrl =
-    event?.images.find((i) => i.is_cover)?.url ?? event?.images[0]?.url ?? null;
   const initial: Partial<EventFormValues> | undefined = event && {
     title: event.title,
     description: event.description,
@@ -205,54 +213,55 @@ function EditEventDialog({
             <Skeleton className="h-9 w-2/3" />
           </div>
         ) : (
-          <EventForm
-            mode="edit"
-            categories={categories.data ?? []}
-            withCover
-            initialCoverUrl={coverUrl}
-            initialValues={initial}
-            initialOccurrences={event.occurrences.map((o) => ({
-              id: o.id,
-              start_at: o.start_at,
-              participant_count: o.participant_count,
-            }))}
-            submitting={updateEvent.isPending || uploadCover.isPending}
-            submitLabel="Enregistrer"
-            onSubmit={async (values, reset) => {
-              try {
-                await updateEvent.mutateAsync({
-                  id: event.id,
-                  body: {
-                    title: values.title,
-                    description: values.description,
-                    venue_name: values.venue_name,
-                    address: values.address,
-                    category_slugs: values.category_slugs,
-                    primary_category_slug: values.primary_category_slug,
-                    is_free: values.is_free,
-                    price_cents: values.price_cents,
-                    member_discount_pct: values.member_discount_pct,
-                    currency: values.currency,
-                    status: values.status,
-                    occurrences: values.occurrences,
-                  },
-                });
-                if (values.coverFile) {
-                  await uploadCover.mutateAsync({
-                    entityType: "event",
-                    entityId: event.id,
-                    file: values.coverFile,
-                    isCover: true,
+          <div className="space-y-4">
+            <EventImageManager entityId={event.id} images={event.images} />
+            <EventForm
+              mode="edit"
+              categories={categories.data ?? []}
+              initialValues={initial}
+              initialOccurrences={event.occurrences.map((o) => ({
+                id: o.id,
+                start_at: o.start_at,
+                participant_count: o.participant_count,
+              }))}
+              submitting={updateEvent.isPending || uploadCover.isPending}
+              submitLabel="Enregistrer"
+              onSubmit={async (values, reset) => {
+                try {
+                  await updateEvent.mutateAsync({
+                    id: event.id,
+                    body: {
+                      title: values.title,
+                      description: values.description,
+                      venue_name: values.venue_name,
+                      address: values.address,
+                      category_slugs: values.category_slugs,
+                      primary_category_slug: values.primary_category_slug,
+                      is_free: values.is_free,
+                      price_cents: values.price_cents,
+                      member_discount_pct: values.member_discount_pct,
+                      currency: values.currency,
+                      status: values.status,
+                      occurrences: values.occurrences,
+                    },
                   });
+                  if (values.coverFile) {
+                    await uploadCover.mutateAsync({
+                      entityType: "event",
+                      entityId: event.id,
+                      file: values.coverFile,
+                      isCover: true,
+                    });
+                  }
+                  reset();
+                  onClose();
+                  toast.success("Événement mis à jour.");
+                } catch (e) {
+                  toast.error(errorMessage(e));
                 }
-                reset();
-                onClose();
-                toast.success("Événement mis à jour.");
-              } catch (e) {
-                toast.error(errorMessage(e));
-              }
-            }}
-          />
+              }}
+            />
+          </div>
         )}
       </DialogContent>
     </Dialog>
