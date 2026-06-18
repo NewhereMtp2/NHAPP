@@ -66,6 +66,41 @@ class ScrapedCandidate(BaseModel):
     image_url: str | None = None
 
 
+class SourceResponse(BaseModel):
+    """A configured ingestion source for the admin sources view (ADR-036)."""
+
+    id: uuid.UUID
+    name: str
+    type: str
+    adapter_key: str
+    is_active: bool
+    schedule: str | None = None
+    last_run_at: datetime | None = None
+    dataset_id: str | None = None  # surfaced from config for the back-office view
+    where: str | None = None
+    city_slug: str | None = None
+    total_scraped: int = 0
+    pending_scraped: int = 0
+
+    @classmethod
+    def from_row(cls, source: object, total: int = 0, pending: int = 0) -> SourceResponse:
+        config = getattr(source, "config", None) or {}
+        return cls(
+            id=source.id,  # type: ignore[attr-defined]
+            name=source.name,  # type: ignore[attr-defined]
+            type=source.type,  # type: ignore[attr-defined]
+            adapter_key=source.adapter_key,  # type: ignore[attr-defined]
+            is_active=source.is_active,  # type: ignore[attr-defined]
+            schedule=source.schedule,  # type: ignore[attr-defined]
+            last_run_at=source.last_run_at,  # type: ignore[attr-defined]
+            dataset_id=config.get("dataset_id"),
+            where=config.get("where"),
+            city_slug=config.get("city_slug"),
+            total_scraped=total,
+            pending_scraped=pending,
+        )
+
+
 class ScrapedEventResponse(BaseModel):
     id: uuid.UUID
     raw_title: str

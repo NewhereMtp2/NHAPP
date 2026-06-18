@@ -191,36 +191,37 @@ def _seed_opendatasoft_source(db: Session, city: City) -> Source:
     """Real `api` source (ADR-036): Occitanie "agenda des sorties" filtered to Montpellier.
     Run it via POST /internal/sources/{id}/run (needs network + LLM for categorization)."""
     name = "Occitanie — Agenda des sorties (Montpellier)"
+    config = {
+        "base_url": "https://data.laregion.fr",
+        "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
+        "where": 'commune="Montpellier"',
+        "min_date_field": "date_debut",  # incremental: only today-or-later (ADR-036)
+        "order_by": "date_debut asc",  # soonest upcoming first
+        "page_size": 100,  # paginated; pulls all upcoming, not a first-page slice
+        "max_records": 500,  # safety ceiling (logged if hit); a city agenda stays under
+        "city_slug": "montpellier",
+        "field_map": {
+            "title": "titre",
+            "description": "description",
+            "source_url": "url",
+            "start_at": "date_debut",
+            "venue_name": "commune",
+            "address": "adresse",
+        },
+    }
+    # Upsert by name: refresh the config of an existing row (so seeding re-applies tuning like the
+    # pagination/date-window keys) without creating a duplicate source.
     source = db.execute(select(Source).where(Source.name == name)).scalar_one_or_none()
     if source is None:
-        source = Source(
-            name=name,
-            type="api",
-            adapter_key="opendatasoft",
-            city_id=city.id,
-            config={
-                "base_url": "https://data.laregion.fr",
-                "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
-                "where": 'commune="Montpellier"',
-                "min_date_field": "date_debut",  # incremental: only today-or-later (ADR-036)
-                "order_by": "date_debut asc",  # soonest upcoming first
-                "page_size": 100,  # paginated; pulls all upcoming, not a first-page slice
-                "max_records": 500,  # safety ceiling (logged if hit); a city agenda stays under
-                "city_slug": "montpellier",
-                "field_map": {
-                    "title": "titre",
-                    "description": "description",
-                    "source_url": "url",
-                    "start_at": "date_debut",
-                    "venue_name": "commune",
-                    "address": "adresse",
-                },
-            },
-            schedule="0 7 * * *",
-            is_active=True,
-        )
+        source = Source(name=name, type="api", adapter_key="opendatasoft")
         db.add(source)
-        db.flush()
+    source.type = "api"
+    source.adapter_key = "opendatasoft"
+    source.city_id = city.id
+    source.config = config
+    source.schedule = "0 7 * * *"
+    source.is_active = True
+    db.flush()
     return source
 
 

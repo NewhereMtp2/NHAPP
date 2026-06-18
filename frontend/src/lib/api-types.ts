@@ -446,6 +446,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Sources
+         * @description Configured ingestion sources + their scraped-event counts (ADR-036).
+         */
+        get: operations["admin_list_sources_admin_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sources/{source_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Run Source
+         * @description Trigger a source run from the back-office (ADR-036): fetch → categorize → dedup → queue.
+         *     Idempotent — already-ingested records are skipped. Returns the freshly queued candidates.
+         */
+        post: operations["admin_run_source_admin_sources__source_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/scraped-events": {
         parameters: {
             query?: never;
@@ -3188,6 +3229,45 @@ export interface components {
             raw_content?: string | null;
             extracted?: components["schemas"]["ScrapedCandidate"];
         };
+        /**
+         * SourceResponse
+         * @description A configured ingestion source for the admin sources view (ADR-036).
+         */
+        SourceResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Adapter Key */
+            adapter_key: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Schedule */
+            schedule?: string | null;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Where */
+            where?: string | null;
+            /** City Slug */
+            city_slug?: string | null;
+            /**
+             * Total Scraped
+             * @default 0
+             */
+            total_scraped: number;
+            /**
+             * Pending Scraped
+             * @default 0
+             */
+            pending_scraped: number;
+        };
         /** SubPlanStatusCount */
         SubPlanStatusCount: {
             /** Plan */
@@ -3942,6 +4022,57 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_sources_admin_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceResponse"][];
+                };
+            };
+        };
+    };
+    admin_run_source_admin_sources__source_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrapedEventResponse"][];
                 };
             };
             /** @description Validation Error */

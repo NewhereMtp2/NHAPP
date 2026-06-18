@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -222,6 +222,23 @@ def run_source(
         extra={"extra_fields": {"source_id": str(source.id), "count": len(rows)}},
     )
     return rows
+
+
+def list_sources(db: Session) -> list[tuple[Source, int, int]]:
+    """Configured ingestion sources for the back-office view (ADR-036), each with its scraped-event
+    counts (total + pending). Newest sources first."""
+    counts = {
+        sid: (int(total), int(pending or 0))
+        for sid, total, pending in db.execute(
+            select(
+                ScrapedEvent.source_id,
+                func.count(ScrapedEvent.id),
+                func.sum(case((ScrapedEvent.review_status == "pending", 1), else_=0)),
+            ).group_by(ScrapedEvent.source_id)
+        ).all()
+    }
+    sources = db.execute(select(Source).order_by(Source.created_at.desc())).scalars().all()
+    return [(s, *counts.get(s.id, (0, 0))) for s in sources]
 
 
 def list_queue(db: Session, current_user: CurrentUser) -> list[ScrapedEvent]:

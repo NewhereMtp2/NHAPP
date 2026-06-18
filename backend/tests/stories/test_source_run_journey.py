@@ -151,6 +151,56 @@ def test_story_rerunning_a_source_is_idempotent(
     assert len(total) == len(payload["results"])
 
 
+def test_story_admin_sees_configured_sources(
+    client, db, make_city, make_user, grant_role, auth_headers, monkeypatch
+):
+    """Admin : je vois dans le back-office la liste des sources d'ingestion configurées, avec leur
+    statut, leur planification et le nombre d'événements scrappés (ADR-036)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("sources-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+
+    source = Source(
+        name="Occitanie — Agenda",
+        type="api",
+        adapter_key="opendatasoft",
+        city_id=city.id,
+        schedule="0 7 * * *",
+        config={
+            "base_url": "https://data.laregion.fr",
+            "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
+            "where": 'commune="Montpellier"',
+            "city_slug": city.slug,
+            "field_map": {
+                "title": "titre",
+                "description": "description",
+                "source_url": "url",
+                "start_at": "date_debut",
+                "venue_name": "commune",
+                "address": "adresse",
+            },
+        },
+    )
+    db.add(source)
+    db.flush()
+
+    payload = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp(payload))
+    ingested = client.post(f"/internal/sources/{source.id}/run", headers=_INTERNAL).json()
+
+    listing = client.get("/admin/sources", headers=auth_headers(admin))
+    assert listing.status_code == 200
+    row = next(s for s in listing.json() if s["id"] == str(source.id))
+    assert row["adapter_key"] == "opendatasoft"
+    assert row["schedule"] == "0 7 * * *"
+    assert row["dataset_id"] == "agendas-participatif-des-sorties-en-occitanie"
+    assert row["is_active"] is True
+    # Counts reflect what the run queued: all pending, none reviewed yet.
+    assert row["total_scraped"] == len(ingested) == len(payload["results"])
+    assert row["pending_scraped"] == len(ingested)
+
+
 def test_story_run_unknown_source_404(client):
     """Lancer une source inconnue renvoie 404."""
     res = client.post(

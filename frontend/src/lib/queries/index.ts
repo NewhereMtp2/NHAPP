@@ -13,6 +13,7 @@ export * from "./registrations";
 export * from "./recommendations";
 export * from "./partner";
 export * from "./admin";
+export * from "./sources";
 export * from "./invitations";
 export * from "./checkin";
 export * from "./matching";

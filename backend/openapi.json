@@ -1023,6 +1023,90 @@
         }
       }
     },
+    "/admin/sources": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin List Sources",
+        "description": "Configured ingestion sources + their scraped-event counts (ADR-036).",
+        "operationId": "admin_list_sources_admin_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Admin List Sources Admin Sources Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/sources/{source_id}/run": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Run Source",
+        "description": "Trigger a source run from the back-office (ADR-036): fetch \u2192 categorize \u2192 dedup \u2192 queue.\nIdempotent \u2014 already-ingested records are skipped. Returns the freshly queued candidates.",
+        "operationId": "admin_run_source_admin_sources__source_id__run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScrapedEventResponse"
+                  },
+                  "title": "Response Admin Run Source Admin Sources  Source Id  Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/scraped-events": {
       "get": {
         "tags": [
@@ -9065,6 +9149,107 @@
           "candidate_event_id"
         ],
         "title": "ScrapedEventResponse"
+      },
+      "SourceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "adapter_key": {
+            "type": "string",
+            "title": "Adapter Key"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "where": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Where"
+          },
+          "city_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Slug"
+          },
+          "total_scraped": {
+            "type": "integer",
+            "title": "Total Scraped",
+            "default": 0
+          },
+          "pending_scraped": {
+            "type": "integer",
+            "title": "Pending Scraped",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "adapter_key",
+          "is_active"
+        ],
+        "title": "SourceResponse",
+        "description": "A configured ingestion source for the admin sources view (ADR-036)."
       },
       "SubPlanStatusCount": {
         "properties": {

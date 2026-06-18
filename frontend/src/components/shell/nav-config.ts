@@ -2,6 +2,7 @@ import {
   Calendar,
   CalendarCheck,
   Compass,
+  Database,
   FileSearch,
   Gauge,
   Handshake,
@@ -48,7 +49,7 @@ export const PARTNER_NAV: NavItem[] = [
 ];
 
 // backoffice — collapsible sidebar. Maps to the routes Phase B extracts from today's tabs +
-// the `gestion` block (ADR-062). `promos`/`sources` arrive once their screens exist.
+// the `gestion` block (ADR-062). `promos` arrives once its screen exists.
 export const ADMIN_NAV: NavItem[] = [
   { to: "", labelKey: "nav.admin.dashboard", icon: Gauge, end: true },
   { to: "payments", labelKey: "nav.admin.payments", icon: Wallet },
@@ -58,6 +59,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "events", labelKey: "nav.admin.events", icon: Calendar },
   { to: "offers", labelKey: "nav.admin.offers", icon: Tag },
   { to: "partners", labelKey: "nav.admin.partners", icon: Handshake },
+  { to: "sources", labelKey: "nav.admin.sources", icon: Database },
   { to: "scraping", labelKey: "nav.admin.scraping", icon: Calendar },
   { to: "moderation", labelKey: "nav.admin.moderation", icon: ShieldAlert },
 ];

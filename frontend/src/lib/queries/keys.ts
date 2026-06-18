@@ -11,6 +11,7 @@ export const qk = {
   newhereEvents: ["newhere", "events"] as const,
   newhereOffers: ["newhere", "offers"] as const,
   adminScraped: ["admin", "scraped"] as const,
+  adminSources: ["admin", "sources"] as const,
   adminCities: ["admin", "cities"] as const,
   adminPartners: ["admin", "partners"] as const,
   registrations: ["registrations"] as const,
