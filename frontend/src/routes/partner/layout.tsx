@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 import { RoleGate } from "@/components/role-gate";
 import { AppShell } from "@/components/shell/app-shell";
 import { PARTNER_NAV } from "@/components/shell/nav-config";
+import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/errors";
 import { type PartnerCtx, usePartnerContext } from "@/lib/queries";
 
@@ -40,7 +41,9 @@ function PartnerShell() {
         </p>
       ) : partner ? (
         <Outlet context={{ partner } satisfies PartnerOutletContext} />
-      ) : null}
+      ) : (
+        <Skeleton className="h-32 w-full" />
+      )}
     </AppShell>
   );
 }

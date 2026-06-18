@@ -35,7 +35,10 @@ export function AppShell({
   const { t } = useTranslation();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const usesSidebar = surface !== "app";
-  const body = children ?? <Outlet />;
+  // Only fall back to the route Outlet when no `children` prop was passed at all. A layout that
+  // *does* pass children (e.g. PartnerShell while its context loads → null) must render those —
+  // never the context-less Outlet, which would mount a child that reads useOutletContext() → crash.
+  const body = children === undefined ? <Outlet /> : children;
 
   return (
     <div data-testid="app-root" className="flex min-h-screen flex-col">
