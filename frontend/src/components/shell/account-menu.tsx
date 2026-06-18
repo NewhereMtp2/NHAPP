@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import type { Surface } from "@/components/shell/nav-config";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -29,6 +29,7 @@ export function AccountMenu({
   onLocaleChange?: (locale: Locale) => void;
 }) {
   const { hasRole, signOut } = useAuth();
+  const navigate = useNavigate();
   const { t, locale, setLocale } = useTranslation();
   const me = useMe();
   const email = me.data?.email ?? "";
@@ -93,7 +94,12 @@ export function AccountMenu({
         </DropdownMenuRadioGroup>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem data-testid="sign-out" onSelect={() => void signOut()}>
+        <DropdownMenuItem
+          data-testid="sign-out"
+          onSelect={() =>
+            void signOut().then(() => navigate("/", { replace: true }))
+          }
+        >
           {t("nav.signout")}
         </DropdownMenuItem>
       </DropdownMenuContent>
