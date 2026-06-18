@@ -102,6 +102,7 @@ class OpendatasoftAdapter:
             start_at=_parse_date(field("start_at")),
             venue_name=(str(field("venue_name")) if field("venue_name") else None),
             address=(str(field("address")) if field("address") else None),
+            image_url=(str(field("image_url")) if field("image_url") else None),
         )
 
 

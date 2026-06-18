@@ -97,6 +97,9 @@ class Image(Base):
     url: Mapped[str] = mapped_column(String)
     is_cover: Mapped[bool] = mapped_column(Boolean, default=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    # False = uploaded to our storage (MinIO); True = remote URL referenced from another site
+    # (e.g. a scraped source's image). External URLs aren't deleted from our storage. (ADR-036)
+    is_external: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

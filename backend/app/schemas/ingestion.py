@@ -24,6 +24,7 @@ class NormalizedCandidate(BaseModel):
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
+    image_url: str | None = None  # remote cover image from the source, if any (ADR-036)
 
 
 class IngestRequest(BaseModel):
@@ -44,6 +45,7 @@ class RawCandidate(BaseModel):
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
+    image_url: str | None = None
 
 
 class IngestRawRequest(BaseModel):
@@ -61,6 +63,7 @@ class ScrapedCandidate(BaseModel):
     start_at: datetime | None = None
     venue_name: str | None = None
     address: str | None = None
+    image_url: str | None = None
 
 
 class ScrapedEventResponse(BaseModel):

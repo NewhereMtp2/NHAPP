@@ -36,7 +36,11 @@ def post_image(
     )
     track("image_attached", {"entity_type": body.entity_type})
     return ImageResponse(
-        id=image.id, url=image.url, is_cover=image.is_cover, sort_order=image.sort_order
+        id=image.id,
+        url=image.url,
+        is_cover=image.is_cover,
+        sort_order=image.sort_order,
+        is_external=image.is_external,
     )
 
 

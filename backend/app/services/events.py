@@ -397,7 +397,13 @@ def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> Ev
         publisher=resolve_publisher(db, event.partner_id),
         categories=_category_responses(db, event.id),
         images=[
-            ImageResponse(id=i.id, url=i.url, is_cover=i.is_cover, sort_order=i.sort_order)
+            ImageResponse(
+                id=i.id,
+                url=i.url,
+                is_cover=i.is_cover,
+                sort_order=i.sort_order,
+                is_external=i.is_external,
+            )
             for i in images
         ],
         occurrences=_occurrence_responses(db, event.id, upcoming_only=upcoming_only),

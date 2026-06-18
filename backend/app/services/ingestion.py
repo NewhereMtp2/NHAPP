@@ -222,6 +222,16 @@ def approve_scraped_event(
     event.source_type = "scraper"
     event.source_url = scraped.source_url
     event.tags = data.get("tags") or []  # free-form interest tags (ADR-019)
+    db.flush()
+
+    # Reference the source's remote cover image (ADR-036): stored as an external Image (not
+    # uploaded to our storage), so it shows on cards/detail like an uploaded one.
+    if data.get("image_url"):
+        from app.services.images import attach_image
+
+        attach_image(
+            db, current_user, "event", event.id, data["image_url"], is_cover=True, is_external=True
+        )
 
     scraped.candidate_event_id = event.id
     scraped.review_status = "approved"

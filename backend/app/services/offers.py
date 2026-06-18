@@ -341,7 +341,13 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         ends_at=offer.ends_at,
         is_featured=offer.is_featured,
         images=[
-            ImageResponse(id=i.id, url=i.url, is_cover=i.is_cover, sort_order=i.sort_order)
+            ImageResponse(
+                id=i.id,
+                url=i.url,
+                is_cover=i.is_cover,
+                sort_order=i.sort_order,
+                is_external=i.is_external,
+            )
             for i in list_images(db, "offer", offer.id)
         ],
         redemption_count=_redemption_count(db, offer.id),

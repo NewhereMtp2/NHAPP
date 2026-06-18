@@ -30,6 +30,7 @@ class ImageResponse(BaseModel):
     url: str
     is_cover: bool
     sort_order: int
+    is_external: bool = False  # True = remote URL referenced from another site (ADR-036)
 
 
 class ImageAttachRequest(BaseModel):

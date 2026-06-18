@@ -2060,6 +2060,11 @@ export interface components {
             is_cover: boolean;
             /** Sort Order */
             sort_order: number;
+            /**
+             * Is External
+             * @default false
+             */
+            is_external: boolean;
         };
         /** IngestRawRequest */
         IngestRawRequest: {
@@ -2327,6 +2332,8 @@ export interface components {
             venue_name?: string | null;
             /** Address */
             address?: string | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** NotificationPreferenceResponse */
         NotificationPreferenceResponse: {
@@ -3073,6 +3080,8 @@ export interface components {
             venue_name?: string | null;
             /** Address */
             address?: string | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** RecommendationItem */
         RecommendationItem: {
@@ -3146,6 +3155,8 @@ export interface components {
             venue_name?: string | null;
             /** Address */
             address?: string | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** ScrapedEventResponse */
         ScrapedEventResponse: {

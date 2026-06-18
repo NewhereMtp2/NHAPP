@@ -154,6 +154,14 @@ function ScrapedDetailDialog({
             </DialogHeader>
 
             <div className="space-y-3 text-sm">
+              {e.image_url && (
+                <img
+                  src={e.image_url}
+                  alt=""
+                  className="max-h-48 w-full rounded-md object-cover"
+                  loading="lazy"
+                />
+              )}
               {e.start_at && (
                 <div className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
                   {new Date(e.start_at).toLocaleDateString()}

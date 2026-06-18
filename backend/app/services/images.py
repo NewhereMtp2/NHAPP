@@ -54,6 +54,7 @@ def attach_image(
     *,
     is_cover: bool = False,
     sort_order: int = 0,
+    is_external: bool = False,
 ) -> Image:
     if entity_type not in _ENTITY_TYPES:
         raise problem("invalid_entity_type")
@@ -70,6 +71,7 @@ def attach_image(
         url=url,
         is_cover=is_cover,
         sort_order=sort_order,
+        is_external=is_external,
     )
     db.add(image)
     db.flush()
