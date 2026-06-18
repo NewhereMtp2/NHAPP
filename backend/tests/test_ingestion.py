@@ -57,6 +57,76 @@ def test_opendatasoft_incremental_where_appends_date_floor():
     )
 
 
+def _paginating_httpx(records: list[dict], calls: list[dict]):
+    """A fake httpx.get that serves `records` page-by-page using the request's offset/limit."""
+
+    class _Resp:
+        def __init__(self, results: list[dict]) -> None:
+            self._results = results
+
+        def raise_for_status(self) -> None: ...
+
+        def json(self) -> dict:
+            return {"results": self._results}
+
+    def fake_get(url, params=None, timeout=None):  # noqa: ANN001
+        params = params or {}
+        calls.append(dict(params))
+        offset, limit = params["offset"], params["limit"]
+        return _Resp(records[offset : offset + limit])
+
+    return fake_get
+
+
+def test_opendatasoft_paginates_across_pages(monkeypatch):
+    """The adapter paginates by offset (ODS caps limit at 100) and stops on the short last page,
+    so it pulls *all* matching records — never a silent first-page cap (ADR-036)."""
+    import httpx
+
+    from app.providers.scraper import OpendatasoftAdapter
+
+    records = [
+        {"titre": f"Event {i}", "url": f"https://src.test/e/{i}", "date_debut": "2026-09-01"}
+        for i in range(230)
+    ]
+    calls: list[dict] = []
+    monkeypatch.setattr(httpx, "get", _paginating_httpx(records, calls))
+
+    config = {
+        "base_url": "https://data.laregion.fr",
+        "dataset_id": "ds",
+        "field_map": {"title": "titre", "source_url": "url", "start_at": "date_debut"},
+    }
+    candidates = OpendatasoftAdapter().fetch(config)
+
+    assert len(candidates) == 230
+    # 3 pages of 100/100/30 — the short last page ends the loop.
+    assert [c["limit"] for c in calls] == [100, 100, 100]
+    assert [c["offset"] for c in calls] == [0, 100, 200]
+
+
+def test_opendatasoft_respects_max_records_ceiling(monkeypatch):
+    """`max_records` is a hard safety ceiling: pagination stops once it's reached (ADR-036)."""
+    import httpx
+
+    from app.providers.scraper import OpendatasoftAdapter
+
+    records = [{"titre": f"E{i}", "url": f"u{i}", "date_debut": "2026-09-01"} for i in range(500)]
+    calls: list[dict] = []
+    monkeypatch.setattr(httpx, "get", _paginating_httpx(records, calls))
+
+    candidates = OpendatasoftAdapter().fetch(
+        {
+            "base_url": "https://x",
+            "dataset_id": "ds",
+            "max_records": 150,
+            "field_map": {"title": "titre", "source_url": "url", "start_at": "date_debut"},
+        }
+    )
+    assert len(candidates) == 150
+    assert [c["limit"] for c in calls] == [100, 50]  # second page shrinks to fit the ceiling
+
+
 def test_ingest_requires_internal_key(client, db, make_city):
     make_city()
     resp = client.post("/internal/scraped-events", json={"candidates": [_candidate()]})

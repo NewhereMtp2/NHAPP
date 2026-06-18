@@ -204,7 +204,8 @@ def _seed_opendatasoft_source(db: Session, city: City) -> Source:
                 "where": 'commune="Montpellier"',
                 "min_date_field": "date_debut",  # incremental: only today-or-later (ADR-036)
                 "order_by": "date_debut asc",  # soonest upcoming first
-                "limit": 30,
+                "page_size": 100,  # paginated; pulls all upcoming, not a first-page slice
+                "max_records": 500,  # safety ceiling (logged if hit); a city agenda stays under
                 "city_slug": "montpellier",
                 "field_map": {
                     "title": "titre",

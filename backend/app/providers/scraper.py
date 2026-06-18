@@ -14,7 +14,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from app.core.logging import get_logger
 from app.schemas.ingestion import NormalizedCandidate
+
+logger = get_logger("app.scraper")
 
 
 class SourceAdapter(Protocol):
@@ -54,37 +57,64 @@ class OpendatasoftAdapter:
     by `config['field_map']` (logical key → source field) — the same adapter serves any ODS agenda.
 
     config: {
-      base_url, dataset_id, where?, order_by?, limit?, city_slug?, min_date_field?,
-      field_map: {title, description, source_url, start_at, venue_name, address},
+      base_url, dataset_id, where?, order_by?, page_size?, max_records?, city_slug?,
+      min_date_field?, field_map: {title, description, source_url, start_at, venue_name, address},
     }
     `min_date_field` makes the fetch *incremental* (ADR-036): when set, only records whose date
     field is today-or-later are pulled (`<field> >= date'<today>'`), so past events are never
     re-fetched. Combined with the source_url idempotency in `ingest_candidates`, re-running a source
-    (or the n8n cron) is safe and cheap. Categorization (category_slugs) is deferred to the LLM step
-    in the pipeline (ADR-054), not here.
+    (or the n8n cron) is safe and cheap. The fetch is **paginated** (ODS caps `limit` at 100 and
+    `offset+limit` at 10000), so we pull *all* matching records — never a silent first-page cap;
+    `max_records` is a safety ceiling and any truncation is logged. Categorization (category_slugs)
+    is deferred to the LLM step in the pipeline (ADR-054), not here.
     """
 
     adapter_key = "opendatasoft"
+
+    # ODS Explore v2.1 /records hard limits.
+    _MAX_PAGE = 100  # max `limit` per request
+    _MAX_WINDOW = 10_000  # max `offset + limit`; beyond this the /exports API is required
 
     def fetch(self, config: dict) -> list[NormalizedCandidate]:
         import httpx
 
         base = str(config["base_url"]).rstrip("/")
         dataset = config["dataset_id"]
-        params: dict[str, Any] = {"limit": config.get("limit", 20)}
+        url = f"{base}/api/explore/v2.1/catalog/datasets/{dataset}/records"
         where = self._build_where(config)
-        if where:
-            params["where"] = where
-        if config.get("order_by"):
-            params["order_by"] = config["order_by"]
+        order_by = config.get("order_by")
+        page_size = min(int(config.get("page_size", self._MAX_PAGE)), self._MAX_PAGE)
+        # Safety ceiling; `limit` kept as a backward-compatible alias.
+        max_records = config.get("max_records") or config.get("limit")
 
-        resp = httpx.get(
-            f"{base}/api/explore/v2.1/catalog/datasets/{dataset}/records",
-            params=params,
-            timeout=20.0,
-        )
-        resp.raise_for_status()
-        records = resp.json().get("results", [])
+        records: list[dict] = []
+        offset = 0
+        while True:
+            limit = min(page_size, self._MAX_WINDOW - offset)
+            if max_records is not None:
+                limit = min(limit, max_records - len(records))
+            if limit <= 0:
+                if max_records is None or len(records) < max_records:
+                    logger.warning(
+                        "opendatasoft_window_truncated",
+                        extra={"extra_fields": {"dataset": dataset, "fetched": len(records)}},
+                    )
+                break
+
+            params: dict[str, Any] = {"limit": limit, "offset": offset}
+            if where:
+                params["where"] = where
+            if order_by:
+                params["order_by"] = order_by
+
+            resp = httpx.get(url, params=params, timeout=20.0)
+            resp.raise_for_status()
+            page = resp.json().get("results", [])
+            records.extend(page)
+            if len(page) < limit:  # short page = last page
+                break
+            offset += limit
+
         return [self._to_candidate(rec, config) for rec in records]
 
     @staticmethod
