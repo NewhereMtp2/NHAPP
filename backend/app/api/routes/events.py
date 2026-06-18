@@ -69,16 +69,21 @@ def admin_list_events(
     db: Session = Depends(get_db),
     first_party: bool = Query(default=False),
     status: str | None = Query(default=None),
+    source: str | None = Query(default=None),  # "internal" (hand-made) | "scraped" (ingested)
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> EventPage:
     """Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only
-    NewHere-published events (no partner) for the back-office content screen."""
+    NewHere-published events (no partner). `source` splits hand-made vs ingested (ADR-036)."""
     base = filter_by_city(select(Event), Event, current_user)
     if first_party:
         base = base.where(Event.partner_id.is_(None))
     if status:
         base = base.where(Event.status == status)
+    if source == "internal":
+        base = base.where(Event.source_type == "manual")
+    elif source == "scraped":
+        base = base.where(Event.source_type != "manual")
 
     total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
     stmt = (

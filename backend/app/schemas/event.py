@@ -53,6 +53,7 @@ class EventSummary(BaseModel):
     publisher: PublisherInfo
     is_featured: bool = False
     cover_url: str | None = None
+    source_type: str = "manual"  # "manual" = first-party hand-made; else ingested (scraper/api…)
 
 
 class EventPage(BaseModel):

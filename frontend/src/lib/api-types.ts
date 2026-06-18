@@ -1054,7 +1054,7 @@ export interface paths {
         /**
          * Admin List Events
          * @description Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only
-         *     NewHere-published events (no partner) for the back-office content screen.
+         *     NewHere-published events (no partner). `source` splits hand-made vs ingested content (ADR-036).
          */
         get: operations["admin_list_events_admin_events_get"];
         put?: never;
@@ -1965,6 +1965,11 @@ export interface components {
             is_featured: boolean;
             /** Cover Url */
             cover_url?: string | null;
+            /**
+             * Source Type
+             * @default manual
+             */
+            source_type: string;
         };
         /** EventUpdate */
         EventUpdate: {
@@ -5008,6 +5013,7 @@ export interface operations {
             query?: {
                 first_party?: boolean;
                 status?: string | null;
+                source?: string | null;
                 limit?: number;
                 offset?: number;
             };

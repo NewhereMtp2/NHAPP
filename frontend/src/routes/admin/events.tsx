@@ -27,12 +27,21 @@ import {
 const PAGE_SIZE = 10;
 
 // First-party NewHere events (ADR-048): paginated list + create/edit dialogs.
+type SourceFilter = "" | "internal" | "scraped";
+
+const FILTERS: { value: SourceFilter; label: string }[] = [
+  { value: "", label: "Tous" },
+  { value: "internal", label: "Internes" },
+  { value: "scraped", label: "Scrapés" },
+];
+
 export default function AdminEventsRoute() {
   const [offset, setOffset] = useState(0);
+  const [source, setSource] = useState<SourceFilter>("");
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
 
-  const page = useNewhereEventsPage(PAGE_SIZE, offset);
+  const page = useNewhereEventsPage(PAGE_SIZE, offset, source || undefined);
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();
   const uploadCover = useUploadImage();
@@ -92,6 +101,22 @@ export default function AdminEventsRoute() {
         </Dialog>
       </div>
 
+      <div className="flex gap-1">
+        {FILTERS.map((f) => (
+          <Button
+            key={f.value}
+            size="sm"
+            variant={source === f.value ? "secondary" : "ghost"}
+            onClick={() => {
+              setSource(f.value);
+              setOffset(0);
+            }}
+          >
+            {f.label}
+          </Button>
+        ))}
+      </div>
+
       {page.error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {errorMessage(page.error)}
@@ -132,6 +157,11 @@ export default function AdminEventsRoute() {
                   {e.is_featured && (
                     <Badge className="border-transparent bg-brand/15 text-brand-ink">
                       À la une
+                    </Badge>
+                  )}
+                  {e.source_type && e.source_type !== "manual" && (
+                    <Badge className="border-transparent bg-accent-blue/15 text-accent-blue-ink">
+                      Scrapé
                     </Badge>
                   )}
                 </div>

@@ -427,4 +427,5 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         next_occurrence_start=next_occ,
         publisher=resolve_publisher(db, event.partner_id),
         is_featured=event.is_featured,
+        source_type=event.source_type,
     )
