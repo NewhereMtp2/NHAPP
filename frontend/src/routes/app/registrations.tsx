@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { toast } from "sonner";
 
 import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelRegistration,
@@ -16,39 +18,31 @@ export default function RegistrationsRoute() {
   const registrations = useMyRegistrations();
   const setMatchable = useSetMatchable();
   const cancelReg = useCancelRegistration();
-  const [msg, setMsg] = useState<string | null>(null);
   const busy = setMatchable.isPending || cancelReg.isPending;
-  const error = cancelReg.error ?? setMatchable.error ?? null;
 
   function doCancel(occurrenceId: string, title: string) {
-    setMsg(null);
     cancelReg.mutate(occurrenceId, {
-      onSuccess: () => setMsg(`Inscription annulée : ${title}.`),
+      onSuccess: () => toast.success(`Inscription annulée : ${title}.`),
+      onError: (e) => toast.error(errorMessage(e)),
     });
   }
 
   return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">Mes inscriptions</h2>
-      {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
-      {error && (
-        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
+    <section className="space-y-3">
+      <h2 className="font-serif text-2xl">Mes inscriptions</h2>
       {(registrations.data ?? []).length === 0 && (
         <p className="text-sm text-muted-foreground">Aucune inscription.</p>
       )}
       {(registrations.data ?? []).map((r) => (
-        <div key={r.occurrence_id} className="space-y-2 rounded-md border p-2">
+        <Card key={r.occurrence_id} className="space-y-2 p-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm">
-              <div className="flex items-center gap-1.5 font-medium">
+              <div className="flex items-center gap-1.5 font-serif text-lg leading-tight">
                 {r.event_title}
                 {r.access === "paid" && (
-                  <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
+                  <Badge variant="secondary" className="font-sans font-normal">
                     Payé
-                  </span>
+                  </Badge>
                 )}
               </div>
               <div className="text-muted-foreground">
@@ -88,7 +82,7 @@ export default function RegistrationsRoute() {
               <MatchPanel occurrenceId={r.occurrence_id} />
             </>
           )}
-        </div>
+        </Card>
       ))}
     </section>
   );

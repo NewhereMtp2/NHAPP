@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { errorMessage } from "@/lib/errors";
 import { useDeleteAccount, useExportAccount } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -12,12 +13,9 @@ export function DataPrivacySection() {
   const { signOut } = useAuth();
   const exportAccount = useExportAccount();
   const deleteAccount = useDeleteAccount();
-  const [msg, setMsg] = useState<string | null>(null);
   const busy = exportAccount.isPending || deleteAccount.isPending;
-  const error = exportAccount.error ?? deleteAccount.error ?? null;
 
   function doExport() {
-    setMsg(null);
     exportAccount.mutate(undefined, {
       onSuccess: (data) => {
         const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -29,34 +27,33 @@ export function DataPrivacySection() {
         a.download = "newhere-mes-donnees.json";
         a.click();
         URL.revokeObjectURL(url);
-        setMsg("Tes données ont été exportées (JSON téléchargé).");
+        toast.success("Tes données ont été exportées (JSON téléchargé).");
       },
+      onError: (e) => toast.error(errorMessage(e)),
     });
   }
 
   function doDeleteAccount() {
+    // TODO(ux): replace window.confirm with a shadcn Dialog during the screen-by-screen pass.
     if (
       !window.confirm(
         "Supprimer définitivement ton compte ? Tes données personnelles seront anonymisées. Cette action est irréversible.",
       )
     )
       return;
-    deleteAccount.mutate(undefined, { onSuccess: () => void signOut() });
+    deleteAccount.mutate(undefined, {
+      onSuccess: () => void signOut(),
+      onError: (e) => toast.error(errorMessage(e)),
+    });
   }
 
   return (
-    <section className="space-y-2 border-t pt-4">
-      <h2 className="font-semibold">Données &amp; confidentialité</h2>
+    <Card className="space-y-2 p-4 shadow-sm">
+      <h2 className="font-serif text-2xl">Données &amp; confidentialité</h2>
       <p className="text-sm text-muted-foreground">
         Exporte une copie de tes données, ou supprime ton compte (anonymisation
         immédiate, irréversible).
       </p>
-      {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
-      {error && (
-        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={doExport} disabled={busy}>
           Exporter mes données
@@ -65,6 +62,6 @@ export function DataPrivacySection() {
           Supprimer mon compte
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }

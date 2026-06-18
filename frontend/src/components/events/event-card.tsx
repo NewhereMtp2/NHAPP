@@ -1,8 +1,10 @@
 import { PublisherBadge } from "@/components/publisher-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { EventSummary } from "@/lib/queries";
 
-// Member-facing event row (browse + register), used on the /app dashboard.
+// Member-facing event row (browse + register), used on the discovery screen.
 export function EventCard({
   event,
   registered,
@@ -17,23 +19,25 @@ export function EventCard({
   onBuy: (event: EventSummary) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md border p-2">
-      <div className="flex items-center gap-2 text-sm">
+    <Card className="flex items-center justify-between gap-3 p-3 shadow-sm">
+      <div className="flex items-center gap-3 text-sm">
         {event.cover_url && (
           <img
             src={event.cover_url}
             alt=""
-            className="h-12 w-12 shrink-0 rounded-md object-cover"
+            className="size-12 shrink-0 rounded-md object-cover"
             loading="lazy"
           />
         )}
-        <div>
-          <div className="flex items-center gap-1.5 font-medium">
-            {event.title}
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5">
+            <span className="font-serif text-lg leading-tight">
+              {event.title}
+            </span>
             {event.is_featured && (
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-normal text-primary">
+              <Badge className="border-transparent bg-brand/15 text-brand-ink">
                 À la une
-              </span>
+              </Badge>
             )}
           </div>
           <div className="text-muted-foreground">
@@ -60,6 +64,6 @@ export function EventCard({
           Acheter (test)
         </Button>
       )}
-    </div>
+    </Card>
   );
 }

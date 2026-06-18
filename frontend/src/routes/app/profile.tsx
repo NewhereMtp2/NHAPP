@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { toast } from "sonner";
 
 import { DataPrivacySection } from "@/components/account/data-privacy";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PLAN_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -17,12 +19,10 @@ export default function ProfileRoute() {
   const subscription = useSubscription();
   const updateProfile = useUpdateProfile();
   const cancelSubscription = useCancelSubscription();
-  const [msg, setMsg] = useState<string | null>(null);
   const busy = updateProfile.isPending || cancelSubscription.isPending;
-  const error = updateProfile.error ?? cancelSubscription.error ?? null;
 
   function doCancelSubscription() {
-    setMsg(null);
+    // TODO(ux): replace window.confirm with a shadcn Dialog during the screen-by-screen pass.
     if (
       !window.confirm(
         "Annuler ton abonnement ? Tu gardes l'accès jusqu'à la fin de la période déjà payée, puis il ne sera pas renouvelé.",
@@ -31,34 +31,29 @@ export default function ProfileRoute() {
       return;
     cancelSubscription.mutate(undefined, {
       onSuccess: () =>
-        setMsg(
+        toast.success(
           "Abonnement annulé : accès maintenu jusqu'à la fin de la période en cours.",
         ),
+      onError: (e) => toast.error(errorMessage(e)),
     });
   }
 
   return (
     <div className="space-y-6">
-      {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
-      {error && (
-        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
-
       {profile.data && (
-        <section className="space-y-2">
-          <h2 className="font-semibold">Mes coordonnées</h2>
-          <p className="text-sm text-muted-foreground">
-            Révélées à tes connexions (matchs) selon ta préférence. Laisse un
-            champ vide pour ne pas le partager.
-          </p>
+        <Card className="space-y-3 p-4 shadow-sm">
+          <div>
+            <h2 className="font-serif text-2xl">Mes coordonnées</h2>
+            <p className="text-sm text-muted-foreground">
+              Révélées à tes connexions (matchs) selon ta préférence. Laisse un
+              champ vide pour ne pas le partager.
+            </p>
+          </div>
           <form
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
               const d = new FormData(e.currentTarget);
-              setMsg(null);
               updateProfile.mutate(
                 {
                   phone: String(d.get("phone") || ""),
@@ -67,40 +62,39 @@ export default function ProfileRoute() {
                   instagram: String(d.get("instagram") || ""),
                   social_visibility: String(d.get("social_visibility")),
                 },
-                { onSuccess: () => setMsg("Coordonnées enregistrées.") },
+                {
+                  onSuccess: () => toast.success("Coordonnées enregistrées."),
+                  onError: (err) => toast.error(errorMessage(err)),
+                },
               );
             }}
           >
-            <input
+            <Input
               name="phone"
               defaultValue={profile.data.phone ?? ""}
               placeholder="Téléphone"
-              className="w-full rounded-md border p-2 text-sm"
             />
-            <input
+            <Input
               name="whatsapp"
               defaultValue={profile.data.whatsapp ?? ""}
               placeholder="WhatsApp"
-              className="w-full rounded-md border p-2 text-sm"
             />
-            <input
+            <Input
               name="telegram"
               defaultValue={profile.data.telegram ?? ""}
               placeholder="Telegram (@pseudo)"
-              className="w-full rounded-md border p-2 text-sm"
             />
-            <input
+            <Input
               name="instagram"
               defaultValue={profile.data.instagram ?? ""}
               placeholder="Instagram (@pseudo)"
-              className="w-full rounded-md border p-2 text-sm"
             />
             <label className="flex items-center gap-2 text-sm">
               Visibilité
               <select
                 name="social_visibility"
                 defaultValue={profile.data.social_visibility}
-                className="rounded-md border p-1 text-sm"
+                className="rounded-md border bg-background p-1.5 text-sm"
               >
                 <option value="matches_only">Visible par mes matchs</option>
                 <option value="never">Jamais</option>
@@ -110,12 +104,12 @@ export default function ProfileRoute() {
               Enregistrer
             </Button>
           </form>
-        </section>
+        </Card>
       )}
 
       {subscription.data && subscription.data.status !== "none" && (
-        <section className="space-y-2 border-t pt-4">
-          <h2 className="font-semibold">Abonnement</h2>
+        <Card className="space-y-2 p-4 shadow-sm">
+          <h2 className="font-serif text-2xl">Abonnement</h2>
           {subscription.data.cancel_at_period_end ? (
             <p className="text-sm text-muted-foreground">
               Abonnement {PLAN_LABELS[subscription.data.plan ?? ""] ?? ""}{" "}
@@ -147,7 +141,7 @@ export default function ProfileRoute() {
               </Button>
             </>
           )}
-        </section>
+        </Card>
       )}
 
       <DataPrivacySection />

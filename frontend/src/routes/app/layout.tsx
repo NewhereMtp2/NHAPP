@@ -5,6 +5,7 @@ import { RoleGate } from "@/components/role-gate";
 import { AppShell } from "@/components/shell/app-shell";
 import { APP_NAV } from "@/components/shell/nav-config";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useEvents, useSubscribe, useUpdateProfile } from "@/lib/queries";
@@ -48,32 +49,33 @@ function AppShellGate() {
 function SubscriptionGate() {
   const subscribe = useSubscribe();
   return (
-    <section className="space-y-3 rounded-md border p-4 text-center">
-      <h2 className="font-semibold">Abonnement requis</h2>
-      <p className="text-sm text-muted-foreground">
+    <Card className="space-y-3 bg-gradient-to-br from-brand to-brand-strong p-6 text-center text-brand-foreground shadow">
+      <h2 className="font-serif text-3xl leading-none">Abonnement requis</h2>
+      <p className="text-sm text-brand-foreground/90">
         L'app est réservée aux abonnés. Active un abonnement de test pour
         débloquer.
       </p>
       {subscribe.error && (
-        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+        <p className="rounded-md bg-black/20 p-2 text-sm">
           {errorMessage(subscribe.error)}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-2">
         <Button
+          variant="secondary"
           onClick={() => subscribe.mutate("monthly")}
           disabled={subscribe.isPending}
         >
           Mensuel (test)
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           onClick={() => subscribe.mutate("semiannual")}
           disabled={subscribe.isPending}
         >
           6 mois (test)
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }

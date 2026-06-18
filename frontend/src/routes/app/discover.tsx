@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
+import { Card } from "@/components/ui/card";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -18,7 +20,6 @@ export default function DiscoverRoute() {
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
   const buyTicket = useBuyTicket();
-  const [msg, setMsg] = useState<string | null>(null);
   const busy = register.isPending || buyTicket.isPending;
 
   const registeredEventIds = useMemo(
@@ -30,49 +31,40 @@ export default function DiscoverRoute() {
     [events.data],
   );
 
-  const error = register.error ?? buyTicket.error ?? null;
-
   function doRegister(ev: EventSummary) {
-    setMsg(null);
     register.mutate(ev.slug, {
-      onSuccess: () => setMsg(`Inscription confirmée : ${ev.title}.`),
+      onSuccess: () => toast.success(`Inscription confirmée : ${ev.title}.`),
+      onError: (e) => toast.error(errorMessage(e)),
     });
   }
   function doBuyTicket(ev: EventSummary) {
-    setMsg(null);
     buyTicket.mutate(ev.slug, {
-      onSuccess: () => setMsg(`Billet acheté (test) : ${ev.title}.`),
+      onSuccess: () => toast.success(`Billet acheté (test) : ${ev.title}.`),
+      onError: (e) => toast.error(errorMessage(e)),
     });
   }
 
   return (
-    <div className="space-y-6">
-      {msg && <p className="rounded-md bg-secondary p-2 text-sm">{msg}</p>}
-      {error && (
-        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Recommandés pour vous</h2>
+    <div className="space-y-8">
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">Recommandés pour vous</h2>
         {(recos.data ?? []).length === 0 && (
           <p className="text-sm text-muted-foreground">
             Aucune reco (définis ta ville/intérêts).
           </p>
         )}
         {(recos.data ?? []).map((r) => (
-          <div key={r.event_id} className="rounded-md border p-2 text-sm">
-            <div className="font-medium">
+          <Card key={r.event_id} className="p-3 text-sm shadow-sm">
+            <div className="font-serif text-lg leading-tight">
               {titleById[r.event_id] ?? r.event_id}
             </div>
             <div className="text-muted-foreground">{r.reason}</div>
-          </div>
+          </Card>
         ))}
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Événements</h2>
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">Événements</h2>
         {(events.data ?? []).map((e) => (
           <EventCard
             key={e.id}

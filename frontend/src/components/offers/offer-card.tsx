@@ -1,9 +1,11 @@
 import { PublisherBadge } from "@/components/publisher-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { OFFER_TYPE_LABELS } from "@/lib/constants";
 import type { OfferSummary } from "@/lib/queries";
 
-// Member-facing offer row (browse + mark as used), used on the /app dashboard.
+// Member-facing offer row (browse + mark as used), used on the offers screen.
 export function OfferCard({
   offer,
   busy,
@@ -14,23 +16,25 @@ export function OfferCard({
   onRedeem: (id: string, title: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md border p-2">
-      <div className="flex items-center gap-2 text-sm">
+    <Card className="flex items-center justify-between gap-3 p-3 shadow-sm">
+      <div className="flex items-center gap-3 text-sm">
         {offer.cover_url && (
           <img
             src={offer.cover_url}
             alt=""
-            className="h-12 w-12 shrink-0 rounded-md object-cover"
+            className="size-12 shrink-0 rounded-md object-cover"
             loading="lazy"
           />
         )}
-        <div>
-          <div className="flex items-center gap-1.5 font-medium">
-            {offer.title}
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5">
+            <span className="font-serif text-lg leading-tight">
+              {offer.title}
+            </span>
             {offer.is_featured && (
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-normal text-primary">
+              <Badge className="border-transparent bg-brand/15 text-brand-ink">
                 À la une
-              </span>
+              </Badge>
             )}
           </div>
           <div className="text-muted-foreground">
@@ -56,6 +60,6 @@ export function OfferCard({
           Marquer utilisée
         </Button>
       )}
-    </div>
+    </Card>
   );
 }
