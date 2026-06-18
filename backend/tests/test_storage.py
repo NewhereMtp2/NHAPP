@@ -23,6 +23,21 @@ def test_presign_requires_editor_role(client, db, make_city, make_user, auth_hea
     assert resp.status_code == 403
 
 
+def test_avatar_presign_allowed_for_any_user(client, db, make_city, make_user, auth_headers):
+    """A plain authenticated user can presign their own avatar (the editor presign stays gated)."""
+    city = make_city()
+    user = make_user("u@example.com", city_id=city.id)
+    resp = client.post(
+        "/uploads/avatar-presign",
+        headers=auth_headers(user),
+        json={"filename": "me.png", "content_type": "image/png"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["key"].startswith("avatar/")
+    assert body["upload_url"] and body["object_url"]
+
+
 def test_presign_returns_urls_for_admin(client, db, make_city, make_user, grant_role, auth_headers):
     city = make_city()
     admin = make_user("admin@example.com", city_id=city.id)

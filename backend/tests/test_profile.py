@@ -23,6 +23,7 @@ def test_patch_profile_updates_fields(client, db, make_city, make_user, auth_hea
         headers=auth_headers(user),
         json={
             "display_name": "Vincent",
+            "avatar_url": "https://cdn.example/me.png",
             "locale": "en",
             "interests": ["live music", "natural wine"],
             "spoken_languages": ["fr", "en"],
@@ -33,10 +34,15 @@ def test_patch_profile_updates_fields(client, db, make_city, make_user, auth_hea
     assert resp.status_code == 200
     body = resp.json()
     assert body["display_name"] == "Vincent"
+    assert body["avatar_url"] == "https://cdn.example/me.png"
     assert body["locale"] == "en"
     assert body["interests"] == ["live music", "natural wine"]
     assert set(body["preferred_category_slugs"]) == {"concert", "networking"}
     assert body["allow_contact_requests"] is False
+
+    # Clearing the avatar with an empty string nulls it.
+    cleared = client.patch("/profile", headers=auth_headers(user), json={"avatar_url": ""})
+    assert cleared.json()["avatar_url"] is None
 
 
 def test_patch_profile_rejects_bad_locale(client, db, make_city, make_user, auth_headers):

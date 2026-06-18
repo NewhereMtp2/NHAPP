@@ -9,6 +9,11 @@ class PresignRequest(BaseModel):
     content_type: str = "application/octet-stream"
 
 
+class AvatarPresignRequest(BaseModel):
+    filename: str
+    content_type: str = "application/octet-stream"
+
+
 class PresignResponse(BaseModel):
     key: str
     upload_url: str  # PUT the file here (direct-to-storage)

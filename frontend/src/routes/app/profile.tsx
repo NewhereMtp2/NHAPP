@@ -1,19 +1,29 @@
+import { Loader2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DataPrivacySection } from "@/components/account/data-privacy";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/ui/select-field";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { PLAN_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelSubscription,
+  useCategories,
   useProfile,
   useSubscription,
   useUpdateProfile,
+  useUploadAvatar,
 } from "@/lib/queries";
 
-// Account screen: contact details (revealed to matches), subscription management, GDPR actions.
+// Account screen: identity (avatar/name), interests (categories + free-text tags for matching),
+// contact details (revealed to matches), subscription management, GDPR actions.
 export default function ProfileRoute() {
   const profile = useProfile();
   const subscription = useSubscription();
@@ -22,7 +32,6 @@ export default function ProfileRoute() {
   const busy = updateProfile.isPending || cancelSubscription.isPending;
 
   function doCancelSubscription() {
-    // TODO(ux): replace window.confirm with a shadcn Dialog during the screen-by-screen pass.
     if (
       !window.confirm(
         "Annuler ton abonnement ? Tu gardes l'accès jusqu'à la fin de la période déjà payée, puis il ne sera pas renouvelé.",
@@ -40,6 +49,9 @@ export default function ProfileRoute() {
 
   return (
     <div className="space-y-6">
+      {profile.data && <IdentityCard profile={profile.data} />}
+      {profile.data && <InterestsCard profile={profile.data} />}
+
       {profile.data && (
         <Card className="space-y-3 p-4 shadow-sm">
           <div>
@@ -89,17 +101,18 @@ export default function ProfileRoute() {
               defaultValue={profile.data.instagram ?? ""}
               placeholder="Instagram (@pseudo)"
             />
-            <label className="flex items-center gap-2 text-sm">
-              Visibilité
-              <select
+            <div className="flex items-center gap-2 text-sm">
+              <Label>Visibilité</Label>
+              <SelectField
                 name="social_visibility"
+                ariaLabel="Visibilité"
                 defaultValue={profile.data.social_visibility}
-                className="rounded-md border bg-background p-1.5 text-sm"
-              >
-                <option value="matches_only">Visible par mes matchs</option>
-                <option value="never">Jamais</option>
-              </select>
-            </label>
+                options={[
+                  { value: "matches_only", label: "Visible par mes matchs" },
+                  { value: "never", label: "Jamais" },
+                ]}
+              />
+            </div>
             <Button type="submit" size="sm" disabled={busy}>
               Enregistrer
             </Button>
@@ -146,5 +159,196 @@ export default function ProfileRoute() {
 
       <DataPrivacySection />
     </div>
+  );
+}
+
+type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
+
+// Avatar (used in match + attendee lists, ADR-024) + display name.
+function IdentityCard({ profile }: { profile: Profile }) {
+  const upload = useUploadAvatar();
+  const update = useUpdateProfile();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <Card className="space-y-3 p-4 shadow-sm">
+      <h2 className="font-serif text-2xl">Mon profil</h2>
+      <div className="flex items-center gap-4">
+        <UserAvatar
+          name={profile.display_name}
+          src={profile.avatar_url}
+          className="size-16"
+        />
+        <div className="space-y-1">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              upload.mutate(file, {
+                onSuccess: () => toast.success("Photo mise à jour."),
+                onError: (err) => toast.error(errorMessage(err)),
+              });
+              e.target.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={upload.isPending}
+            onClick={() => fileRef.current?.click()}
+          >
+            {upload.isPending && (
+              <Loader2 className="mr-1.5 size-4 animate-spin" />
+            )}
+            Changer la photo
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Visible par les autres participant·es de tes événements.
+          </p>
+        </div>
+      </div>
+      <form
+        className="flex items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          update.mutate(
+            { display_name: String(d.get("display_name") || "") },
+            {
+              onSuccess: () => toast.success("Nom enregistré."),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          );
+        }}
+      >
+        <div className="flex-1 space-y-1">
+          <Label htmlFor="display_name">Nom affiché</Label>
+          <Input
+            id="display_name"
+            name="display_name"
+            defaultValue={profile.display_name}
+          />
+        </div>
+        <Button type="submit" size="sm" disabled={update.isPending}>
+          Enregistrer
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+// Static categories (controlled taxonomy) + free-text interest tags — both feed BGE matching
+// (ADR-019). Saved together.
+function InterestsCard({ profile }: { profile: Profile }) {
+  const categories = useCategories();
+  const update = useUpdateProfile();
+  const [selected, setSelected] = useState<string[]>(
+    profile.preferred_category_slugs,
+  );
+  const [interests, setInterests] = useState<string[]>(profile.interests);
+  const [draft, setDraft] = useState("");
+
+  function toggle(slug: string) {
+    setSelected((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
+  }
+  function addInterest() {
+    const v = draft.trim();
+    if (v && !interests.includes(v)) setInterests((prev) => [...prev, v]);
+    setDraft("");
+  }
+
+  return (
+    <Card className="space-y-4 p-4 shadow-sm">
+      <div>
+        <h2 className="font-serif text-2xl">Centres d'intérêt</h2>
+        <p className="text-sm text-muted-foreground">
+          Tes catégories et tes tags servent à te recommander des événements et
+          à te connecter aux bonnes personnes.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Catégories</Label>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {(categories.data ?? []).map((c) => (
+            <Label
+              key={c.slug}
+              htmlFor={`pref-${c.slug}`}
+              className="flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-normal"
+            >
+              <Checkbox
+                id={`pref-${c.slug}`}
+                checked={selected.includes(c.slug)}
+                onCheckedChange={() => toggle(c.slug)}
+              />
+              {c.label}
+            </Label>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="interest-draft">Tags libres</Label>
+        <div className="flex gap-2">
+          <Input
+            id="interest-draft"
+            value={draft}
+            placeholder="ex. musique live, vin nature…"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addInterest();
+              }
+            }}
+          />
+          <Button type="button" variant="outline" onClick={addInterest}>
+            Ajouter
+          </Button>
+        </div>
+        {interests.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {interests.map((tag) => (
+              <Badge key={tag} variant="secondary" className="gap-1 font-normal">
+                {tag}
+                <button
+                  type="button"
+                  aria-label={`Retirer ${tag}`}
+                  onClick={() =>
+                    setInterests((prev) => prev.filter((t) => t !== tag))
+                  }
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <X className="size-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Button
+        size="sm"
+        disabled={update.isPending}
+        onClick={() =>
+          update.mutate(
+            { preferred_category_slugs: selected, interests },
+            {
+              onSuccess: () => toast.success("Centres d'intérêt enregistrés."),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          )
+        }
+      >
+        Enregistrer
+      </Button>
+    </Card>
   );
 }

@@ -4630,6 +4630,53 @@
           }
         ]
       }
+    },
+    "/uploads/avatar-presign": {
+      "post": {
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Presign Avatar",
+        "description": "Any authenticated user can upload their own profile picture (object stored under\nthe `avatar` prefix; the URL is then saved via PATCH /profile).",
+        "operationId": "presign_avatar_uploads_avatar_presign_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarPresignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5275,6 +5322,24 @@
           "checked_in_at"
         ],
         "title": "Attendee"
+      },
+      "AvatarPresignRequest": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "default": "application/octet-stream"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename"
+        ],
+        "title": "AvatarPresignRequest"
       },
       "CategoryResponse": {
         "properties": {
@@ -8551,6 +8616,17 @@
             "type": "string",
             "title": "Display Name"
           },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
           "locale": {
             "type": "string",
             "title": "Locale"
@@ -8645,6 +8721,7 @@
         "required": [
           "user_id",
           "display_name",
+          "avatar_url",
           "locale",
           "city_id",
           "interests",
@@ -8671,6 +8748,17 @@
               }
             ],
             "title": "Display Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
           },
           "locale": {
             "anyOf": [

@@ -1608,6 +1608,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/uploads/avatar-presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presign Avatar
+         * @description Any authenticated user can upload their own profile picture (object stored under
+         *     the `avatar` prefix; the URL is then saved via PATCH /profile).
+         */
+        post: operations["presign_avatar_uploads_avatar_presign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1867,6 +1888,16 @@ export interface components {
             checkin_method: string | null;
             /** Checked In At */
             checked_in_at: string | null;
+        };
+        /** AvatarPresignRequest */
+        AvatarPresignRequest: {
+            /** Filename */
+            filename: string;
+            /**
+             * Content Type
+             * @default application/octet-stream
+             */
+            content_type: string;
         };
         /** CategoryResponse */
         CategoryResponse: {
@@ -3091,6 +3122,8 @@ export interface components {
             user_id: string;
             /** Display Name */
             display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
             /** Locale */
             locale: string;
             /** City Id */
@@ -3118,6 +3151,8 @@ export interface components {
         ProfileUpdate: {
             /** Display Name */
             display_name?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** Locale */
             locale?: string | null;
             /** Interests */
@@ -6343,6 +6378,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PresignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    presign_avatar_uploads_avatar_presign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarPresignRequest"];
             };
         };
         responses: {

@@ -10,6 +10,7 @@ SUPPORTED_LOCALES = ("fr", "en", "es")
 class ProfileResponse(BaseModel):
     user_id: uuid.UUID
     display_name: str
+    avatar_url: str | None
     locale: str
     city_id: uuid.UUID | None
     interests: list[str]
@@ -26,6 +27,7 @@ class ProfileResponse(BaseModel):
 
 class ProfileUpdate(BaseModel):
     display_name: str | None = None
+    avatar_url: str | None = None  # profile picture (object-storage URL, "" clears it)
     locale: str | None = None
     interests: list[str] | None = None
     spoken_languages: list[str] | None = None

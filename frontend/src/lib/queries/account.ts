@@ -56,6 +56,41 @@ export function useDeleteAccount() {
   });
 }
 
+/** Upload a profile picture (presign → PUT to storage → save the URL on the profile). */
+export function useUploadAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const contentType = file.type || "application/octet-stream";
+      const presign = await apiFetch<{ upload_url: string; object_url: string }>(
+        "/uploads/avatar-presign",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            filename: file.name,
+            content_type: contentType,
+          }),
+        },
+      );
+      const put = await fetch(presign.upload_url, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": contentType },
+      });
+      if (!put.ok) throw new Error("Échec de l'envoi de l'image au stockage");
+      await apiFetch("/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ avatar_url: presign.object_url }),
+      });
+      return presign.object_url;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.profile });
+    },
+  });
+}
+
 export function useSubscribe() {
   const qc = useQueryClient();
   return useMutation({
