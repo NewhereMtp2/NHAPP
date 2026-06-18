@@ -29,34 +29,48 @@
       "problemMatcher": []
     },
 
-    // ── TOUT lancer (infra + ML + DB + API + Front), chacun dans son terminal ────
+    // ── TOUT lancer (infra + DB + API + Front + ML), chacun dans son terminal ────
     {
-      // Démarre les conteneurs (Postgres + GoTrue + MinIO + Qdrant + Mailpit) puis TEI
-      // (BGE-M3 + reranker), puis migre + seed. `up -d` rend la main tout de suite ; les
-      // modèles BGE/reranker se téléchargent en fond au 1er run.
-      "label": "⚙ Setup : infra + ML + DB (up-full + up-ml + seed)",
+      // Essentiels rapides : conteneurs (Postgres + GoTrue + MinIO + Qdrant + Mailpit) + migrate
+      // + seed. `up -d` rend la main tout de suite. L'API n'attend QUE ça (pas le TEM lourd).
+      "label": "⚙ Setup : infra + DB (up-full + seed)",
       "type": "shell",
-      "command": "make up-full && make up-ml && make seed",
+      "command": "make up-full && make seed",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "group": "dev", "panel": "dedicated" }
     },
     {
-      // L'API attend que le setup (conteneurs + migrate/seed) soit terminé avant de démarrer.
+      // L'API attend la fin du setup (conteneurs + migrate/seed), puis démarre. Indépendant de TEI :
+      // en ML_MODE=real sans TEI prêt, l'embedding est best-effort (l'API boote quand même).
       "label": "▶ API (après setup)",
       "type": "shell",
       "command": ".venv/bin/uvicorn app.main:app --reload",
       "options": { "cwd": "${workspaceFolder}/backend" },
       "isBackground": true,
       "problemMatcher": [],
-      "dependsOn": ["⚙ Setup : infra + ML + DB (up-full + up-ml + seed)"],
+      "dependsOn": ["⚙ Setup : infra + DB (up-full + seed)"],
       "dependsOrder": "sequence",
       "presentation": { "group": "dev", "panel": "dedicated" }
     },
     {
-      // ⭐ La tâche à lancer : Setup → API (séquentiel) + Front (en parallèle), 3 terminaux.
-      "label": "🚀 Tout lancer (infra + ML + DB + API + Front)",
-      "dependsOn": ["▶ API (après setup)", "▶ Front (SPA :5273)"],
+      // TEI BGE-M3 + reranker (embeddings réels) — lourd au 1er run (modèles), mais ne bloque pas
+      // l'API. Tourne dans son propre terminal, en parallèle.
+      "label": "▶ ML : BGE + reranker (up-ml)",
+      "type": "shell",
+      "command": "make up-ml",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      // ⭐ La tâche à lancer : (Setup → API) + Front + ML, en parallèle → des terminaux séparés.
+      "label": "🚀 Tout lancer (infra + DB + API + Front + ML)",
+      "dependsOn": [
+        "▶ API (après setup)",
+        "▶ Front (SPA :5273)",
+        "▶ ML : BGE + reranker (up-ml)"
+      ],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
