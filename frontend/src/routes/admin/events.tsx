@@ -2,7 +2,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { EventForm, type EventFormValues } from "@/components/events/event-form";
-import { ImageUpload } from "@/components/images/image-upload";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,6 +21,7 @@ import {
   useEventDetail,
   useNewhereEventsPage,
   useUpdateNewhereEvent,
+  useUploadImage,
 } from "@/lib/queries";
 
 const PAGE_SIZE = 10;
@@ -35,6 +35,7 @@ export default function AdminEventsRoute() {
   const page = useNewhereEventsPage(PAGE_SIZE, offset);
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();
+  const uploadCover = useUploadImage();
 
   const items = page.data?.items ?? [];
   const total = page.data?.total ?? 0;
@@ -62,18 +63,30 @@ export default function AdminEventsRoute() {
               categories={categories.data ?? []}
               withRecurrence
               withFeatured
-              submitting={createEvent.isPending}
+              withCover
+              submitting={createEvent.isPending || uploadCover.isPending}
               submitLabel="Créer l'événement"
-              onSubmit={(values, reset) =>
-                createEvent.mutate(values, {
-                  onSuccess: () => {
-                    reset();
-                    setCreateOpen(false);
-                    toast.success("Événement NewHere créé.");
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                })
-              }
+              onSubmit={async (values, reset) => {
+                const { coverFile, ...body } = values;
+                try {
+                  const created = (await createEvent.mutateAsync(body)) as {
+                    id: string;
+                  };
+                  if (coverFile) {
+                    await uploadCover.mutateAsync({
+                      entityType: "event",
+                      entityId: created.id,
+                      file: coverFile,
+                      isCover: true,
+                    });
+                  }
+                  reset();
+                  setCreateOpen(false);
+                  toast.success("Événement NewHere créé.");
+                } catch (e) {
+                  toast.error(errorMessage(e));
+                }
+              }}
             />
           </DialogContent>
         </Dialog>
@@ -123,16 +136,14 @@ export default function AdminEventsRoute() {
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <ImageUpload entityType="event" entityId={e.id} />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditingSlug(e.slug)}
-                >
-                  Modifier
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => setEditingSlug(e.slug)}
+              >
+                Modifier
+              </Button>
             </Card>
           ))}
         </div>
@@ -179,8 +190,11 @@ function EditEventDialog({
   const detail = useEventDetail(slug);
   const categories = useCategories();
   const updateEvent = useUpdateNewhereEvent();
+  const uploadCover = useUploadImage();
 
   const event = detail.data;
+  const coverUrl =
+    event?.images.find((i) => i.is_cover)?.url ?? event?.images[0]?.url ?? null;
   const initial: Partial<EventFormValues> | undefined = event && {
     title: event.title,
     description: event.description,
@@ -215,17 +229,19 @@ function EditEventDialog({
             mode="edit"
             categories={categories.data ?? []}
             withFeatured
+            withCover
+            initialCoverUrl={coverUrl}
             initialValues={initial}
             initialOccurrences={event.occurrences.map((o) => ({
               id: o.id,
               start_at: o.start_at,
               participant_count: o.participant_count,
             }))}
-            submitting={updateEvent.isPending}
+            submitting={updateEvent.isPending || uploadCover.isPending}
             submitLabel="Enregistrer"
-            onSubmit={(values, reset) =>
-              updateEvent.mutate(
-                {
+            onSubmit={async (values, reset) => {
+              try {
+                await updateEvent.mutateAsync({
                   id: event.id,
                   body: {
                     title: values.title,
@@ -239,17 +255,22 @@ function EditEventDialog({
                     is_featured: values.is_featured,
                     occurrences: values.occurrences,
                   },
-                },
-                {
-                  onSuccess: () => {
-                    reset();
-                    onClose();
-                    toast.success("Événement mis à jour.");
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                },
-              )
-            }
+                });
+                if (values.coverFile) {
+                  await uploadCover.mutateAsync({
+                    entityType: "event",
+                    entityId: event.id,
+                    file: values.coverFile,
+                    isCover: true,
+                  });
+                }
+                reset();
+                onClose();
+                toast.success("Événement mis à jour.");
+              } catch (e) {
+                toast.error(errorMessage(e));
+              }
+            }}
           />
         )}
       </DialogContent>

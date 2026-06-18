@@ -29,6 +29,7 @@ export interface EventFormValues {
   recurrence_type: string;
   city_id?: string; // set only when a city selector is shown
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
+  coverFile?: File | null; // selected cover image (uploaded by the parent after create/update)
 }
 
 type FieldErrors = Partial<Record<"title" | "categories" | "dates" | "price", string>>;
@@ -38,6 +39,8 @@ export function EventForm({
   cities,
   withRecurrence = false,
   withFeatured = false,
+  withCover = false,
+  initialCoverUrl,
   submitting,
   submitLabel = "Créer",
   mode = "create",
@@ -49,6 +52,8 @@ export function EventForm({
   cities?: AdminCity[]; // provided → render a city selector
   withRecurrence?: boolean;
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
+  withCover?: boolean; // render a cover-image picker (uploaded by the parent after save)
+  initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
   mode?: "create" | "edit"; // edit → definition fields + occurrence add/remove (no recurrence/capacity)
@@ -113,6 +118,10 @@ export function EventForm({
     }
     setErrors({});
 
+    const coverInput = data.get("cover");
+    const coverFile =
+      coverInput instanceof File && coverInput.size > 0 ? coverInput : null;
+
     onSubmit(
       {
         title,
@@ -132,6 +141,7 @@ export function EventForm({
             : "none",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
+        coverFile,
       },
       () => {
         form.reset();
@@ -169,6 +179,21 @@ export function EventForm({
           defaultValue={initialValues?.description ?? ""}
         />
       </Field>
+
+      {withCover && (
+        <Field label="Image de couverture">
+          <div className="flex items-center gap-3">
+            {initialCoverUrl && (
+              <img
+                src={initialCoverUrl}
+                alt=""
+                className="size-14 shrink-0 rounded-md object-cover"
+              />
+            )}
+            <Input type="file" name="cover" accept="image/*" className="w-auto" />
+          </div>
+        </Field>
+      )}
 
       <Field label="Catégories" error={errors.categories}>
         <div className="flex flex-wrap gap-2 text-sm">

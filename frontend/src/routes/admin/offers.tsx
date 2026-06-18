@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import {
   useNewhereOffersPage,
   useOfferDetail,
   useUpdateNewhereOffer,
+  useUploadImage,
 } from "@/lib/queries";
 
 const PAGE_SIZE = 10;
@@ -34,6 +34,7 @@ export default function AdminOffersRoute() {
 
   const page = useNewhereOffersPage(PAGE_SIZE, offset);
   const createOffer = useCreateNewhereOffer();
+  const uploadCover = useUploadImage();
 
   const items = page.data?.items ?? [];
   const total = page.data?.total ?? 0;
@@ -59,17 +60,29 @@ export default function AdminOffersRoute() {
             </DialogHeader>
             <OfferForm
               withFeatured
-              submitting={createOffer.isPending}
-              onSubmit={(values, reset) =>
-                createOffer.mutate(values, {
-                  onSuccess: () => {
-                    reset();
-                    setCreateOpen(false);
-                    toast.success("Offre NewHere créée.");
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                })
-              }
+              withCover
+              submitting={createOffer.isPending || uploadCover.isPending}
+              onSubmit={async (values, reset) => {
+                const { coverFile, ...body } = values;
+                try {
+                  const created = (await createOffer.mutateAsync(body)) as {
+                    id: string;
+                  };
+                  if (coverFile) {
+                    await uploadCover.mutateAsync({
+                      entityType: "offer",
+                      entityId: created.id,
+                      file: coverFile,
+                      isCover: true,
+                    });
+                  }
+                  reset();
+                  setCreateOpen(false);
+                  toast.success("Offre NewHere créée.");
+                } catch (e) {
+                  toast.error(errorMessage(e));
+                }
+              }}
             />
           </DialogContent>
         </Dialog>
@@ -122,16 +135,14 @@ export default function AdminOffersRoute() {
                   </span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <ImageUpload entityType="offer" entityId={o.id} />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditingId(o.id)}
-                >
-                  Modifier
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => setEditingId(o.id)}
+              >
+                Modifier
+              </Button>
             </Card>
           ))}
         </div>
@@ -177,8 +188,11 @@ function EditOfferDialog({
 }) {
   const detail = useOfferDetail(id);
   const updateOffer = useUpdateNewhereOffer();
+  const uploadCover = useUploadImage();
 
   const offer = detail.data;
+  const coverUrl =
+    offer?.images.find((i) => i.is_cover)?.url ?? offer?.images[0]?.url ?? null;
   const initial: Partial<OfferFormValues> | undefined = offer && {
     title: offer.title,
     description: offer.description,
@@ -206,12 +220,14 @@ function EditOfferDialog({
         ) : (
           <OfferForm
             withFeatured
+            withCover
+            initialCoverUrl={coverUrl}
             initialValues={initial}
-            submitting={updateOffer.isPending}
+            submitting={updateOffer.isPending || uploadCover.isPending}
             submitLabel="Enregistrer"
-            onSubmit={(values, reset) =>
-              updateOffer.mutate(
-                {
+            onSubmit={async (values, reset) => {
+              try {
+                await updateOffer.mutateAsync({
                   id: offer.id,
                   body: {
                     title: values.title,
@@ -221,17 +237,22 @@ function EditOfferDialog({
                     status: values.status,
                     is_featured: values.is_featured,
                   },
-                },
-                {
-                  onSuccess: () => {
-                    reset();
-                    onClose();
-                    toast.success("Offre mise à jour.");
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                },
-              )
-            }
+                });
+                if (values.coverFile) {
+                  await uploadCover.mutateAsync({
+                    entityType: "offer",
+                    entityId: offer.id,
+                    file: values.coverFile,
+                    isCover: true,
+                  });
+                }
+                reset();
+                onClose();
+                toast.success("Offre mise à jour.");
+              } catch (e) {
+                toast.error(errorMessage(e));
+              }
+            }}
           />
         )}
       </DialogContent>

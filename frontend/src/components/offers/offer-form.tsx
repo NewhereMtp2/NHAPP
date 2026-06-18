@@ -20,6 +20,7 @@ export interface OfferFormValues {
   status: "draft" | "published";
   city_id?: string; // set only when a city selector is shown
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
+  coverFile?: File | null; // selected cover image (uploaded by the parent after create/update)
 }
 
 // ISO → value for a <input type="datetime-local"> (local time, minute precision).
@@ -34,6 +35,8 @@ function isoToLocalInput(iso: string): string {
 export function OfferForm({
   cities,
   withFeatured = false,
+  withCover = false,
+  initialCoverUrl,
   submitting,
   submitLabel = "Créer l'offre",
   initialValues,
@@ -41,6 +44,8 @@ export function OfferForm({
 }: {
   cities?: AdminCity[]; // provided → render a city selector
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
+  withCover?: boolean; // render a cover-image picker (uploaded by the parent after save)
+  initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
   initialValues?: Partial<OfferFormValues>;
@@ -58,6 +63,9 @@ export function OfferForm({
     setError(null);
 
     const endsLocal = String(data.get("ends_at") || "");
+    const coverInput = data.get("cover");
+    const coverFile =
+      coverInput instanceof File && coverInput.size > 0 ? coverInput : null;
     onSubmit(
       {
         title,
@@ -67,6 +75,7 @@ export function OfferForm({
         status: data.get("status") === "published" ? "published" : "draft",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
+        coverFile,
       },
       () => form.reset(),
     );
@@ -101,6 +110,28 @@ export function OfferForm({
           defaultValue={initialValues?.description ?? ""}
         />
       </div>
+
+      {withCover && (
+        <div className="space-y-1.5">
+          <Label htmlFor="of-cover">Image de couverture</Label>
+          <div className="flex items-center gap-3">
+            {initialCoverUrl && (
+              <img
+                src={initialCoverUrl}
+                alt=""
+                className="size-14 shrink-0 rounded-md object-cover"
+              />
+            )}
+            <Input
+              id="of-cover"
+              type="file"
+              name="cover"
+              accept="image/*"
+              className="w-auto"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-end gap-4">
         {cities && (
