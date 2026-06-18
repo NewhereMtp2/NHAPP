@@ -15,5 +15,17 @@ export default [
   route("styleguide", "routes/styleguide.tsx"), // temp design preview (ADR-063)
   route("app/*", "routes/app.tsx"),
   route("partner/*", "routes/partner.tsx"),
-  route("admin/*", "routes/admin.tsx"),
+  // Backoffice: nested layout route + thin child routes (ADR-062). The layout renders the
+  // shared AppShell; ADMIN_NAV drives the sidebar.
+  route("admin", "routes/admin/layout.tsx", [
+    index("routes/admin/dashboard.tsx"),
+    route("payments", "routes/admin/payments.tsx"),
+    route("matching", "routes/admin/matching.tsx"),
+    route("members", "routes/admin/members.tsx"),
+    route("audit", "routes/admin/audit.tsx"),
+    route("content", "routes/admin/content.tsx"),
+    route("partners", "routes/admin/partners.tsx"),
+    route("scraping", "routes/admin/scraping.tsx"),
+    route("moderation", "routes/admin/moderation.tsx"),
+  ]),
 ] satisfies RouteConfig;
