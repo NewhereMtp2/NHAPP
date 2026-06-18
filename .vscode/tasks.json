@@ -64,14 +64,34 @@
       "presentation": { "panel": "dedicated" }
     },
     {
-      // ⭐ La tâche à lancer : (Setup → API) + Front + ML, en parallèle → des terminaux séparés.
-      "label": "🚀 Tout lancer (infra + DB + API + Front + ML)",
+      // Libère les ports des serveurs avant relance (évite "Port already in use"). Ne touche PAS
+      // aux conteneurs Docker (gérés idempotemment par up-full/up-ml). Termine et se ferme.
+      "label": "🧹 Reset serveurs (kill :8000 + :5273)",
+      "type": "shell",
+      "command": "for p in 8000 5273; do fuser -k $p/tcp 2>/dev/null || true; done; sleep 1; echo 'Ports 8000/5273 libérés ✅'",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "close": true }
+    },
+    {
+      // Les 3 serveurs, en parallèle, chacun dans son terminal.
+      "label": "▶ Serveurs : API + Front + ML",
       "dependsOn": [
         "▶ API (après setup)",
         "▶ Front (SPA :5273)",
         "▶ ML : BGE + reranker (up-ml)"
       ],
       "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      // ⭐ La tâche à lancer : d'abord kill des serveurs, PUIS (Setup → API) + Front + ML.
+      "label": "🚀 Tout lancer (infra + DB + API + Front + ML)",
+      "dependsOn": [
+        "🧹 Reset serveurs (kill :8000 + :5273)",
+        "▶ Serveurs : API + Front + ML"
+      ],
+      "dependsOrder": "sequence",
       "problemMatcher": []
     },
 
