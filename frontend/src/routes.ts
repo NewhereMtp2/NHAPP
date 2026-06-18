@@ -13,7 +13,15 @@ export default [
   route("partner/accept", "routes/partner-accept.tsx"),
   route("match", "routes/match-landing.tsx"),
   route("styleguide", "routes/styleguide.tsx"), // temp design preview (ADR-063)
-  route("app/*", "routes/app.tsx"),
+  // End-user: nested layout route + thin child routes (ADR-062). The layout holds the
+  // subscription gate (402, ADR-016); APP_NAV drives the bottom tab bar / top nav.
+  route("app", "routes/app/layout.tsx", [
+    index("routes/app/discover.tsx"),
+    route("registrations", "routes/app/registrations.tsx"),
+    route("connections", "routes/app/connections.tsx"),
+    route("offers", "routes/app/offers.tsx"),
+    route("profile", "routes/app/profile.tsx"),
+  ]),
   // Partner: nested layout route + thin child routes (ADR-062). The layout resolves the
   // partner context and shares it via Outlet context.
   route("partner", "routes/partner/layout.tsx", [
