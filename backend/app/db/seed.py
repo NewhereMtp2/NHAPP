@@ -179,7 +179,7 @@ def _seed_source(db: Session, city: City) -> Source:
             adapter_key="fixture_scraper",
             city_id=city.id,
             config={"fixture_path": fixture},
-            schedule="0 6 * * *",
+            schedule=None,  # fixture/offline source: manual-only, never auto-run by the scheduler
             is_active=True,
         )
         db.add(source)
@@ -219,7 +219,9 @@ def _seed_opendatasoft_source(db: Session, city: City) -> Source:
     source.adapter_key = "opendatasoft"
     source.city_id = city.id
     source.config = config
-    source.schedule = "0 7 * * *"
+    # Weekly, Monday 07:00 UTC. Spread additional sources onto distinct weekdays (`0 7 * * <N>`)
+    # so they don't all run the same day; the run-due scheduler honors each source's cron (ADR-036).
+    source.schedule = "0 7 * * 1"
     source.is_active = True
     db.flush()
     return source

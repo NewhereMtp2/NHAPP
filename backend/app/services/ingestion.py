@@ -170,11 +170,51 @@ def ingest_candidates(
     return rows
 
 
+def _is_due(schedule: str, last_run_at: datetime | None, now: datetime) -> bool:
+    """True if a cron `schedule` ticked since the source last ran (ADR-036). Uses the most recent
+    scheduled time ≤ now, so a coarse timer (e.g. daily) still fires weekly schedules correctly —
+    the timer cadence only needs to be finer than the schedule's."""
+    from croniter import croniter
+
+    prev_scheduled = croniter(schedule, now).get_prev(datetime)
+    if last_run_at is None:
+        return True  # never run → due immediately
+    if last_run_at.tzinfo is None:
+        last_run_at = last_run_at.replace(tzinfo=UTC)
+    return last_run_at < prev_scheduled
+
+
+def run_due_sources(
+    db: Session, index: VectorIndex | None = None, now: datetime | None = None
+) -> list[dict]:
+    """Run every active source whose cron `schedule` is due (ADR-036). Called by a deploy-managed
+    systemd timer via POST /internal/sources/run-due. Per-source best-effort: one failing source
+    doesn't block the others. Idempotent downstream, so a re-tick never duplicates."""
+    now = now or datetime.now(UTC)
+    sources = db.execute(select(Source).where(Source.is_active.is_(True))).scalars().all()
+    results: list[dict] = []
+    for source in sources:
+        if not source.schedule or not _is_due(source.schedule, source.last_run_at, now):
+            continue
+        try:
+            rows = run_source(db, source.id, index)
+            results.append({"source_id": str(source.id), "ran": True, "ingested": len(rows)})
+        except Exception as exc:  # noqa: BLE001 - one source must not abort the whole tick
+            logger.warning(
+                "source_run_failed",
+                extra={"extra_fields": {"source_id": str(source.id), "error": str(exc)}},
+            )
+            results.append({"source_id": str(source.id), "ran": False, "error": str(exc)})
+    logger.info("sources_run_due", extra={"extra_fields": {"ran": len(results)}})
+    return results
+
+
 def run_source(
     db: Session, source_id: uuid.UUID, index: VectorIndex | None = None
 ) -> list[ScrapedEvent]:
     """Run one source end-to-end (ADR-036): adapter.fetch → LLM categorization (ADR-019/054) →
-    dedup + review queue. Triggered by /internal/sources/{id}/run (n8n on schedule later)."""
+    dedup + review queue. Triggered on demand (/internal or /admin .../run) or by the weekly
+    scheduler (run_due_sources via the deploy-managed systemd timer; ADR-036)."""
     source = db.get(Source, source_id)
     if source is None:
         raise problem("source_not_found")

@@ -14,7 +14,12 @@ from app.api.deps import require_internal
 from app.db.session import get_db
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.ingestion import IngestRawRequest, IngestRequest, ScrapedEventResponse
-from app.services.ingestion import ingest_candidates, run_source, structure_candidate
+from app.services.ingestion import (
+    ingest_candidates,
+    run_due_sources,
+    run_source,
+    structure_candidate,
+)
 from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.services.occurrences import extend_recurring_horizon
@@ -56,6 +61,16 @@ def post_run_source(
     """Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue."""
     rows = run_source(db, source_id, index)
     return [ScrapedEventResponse.from_row(r) for r in rows]
+
+
+@router.post("/internal/sources/run-due")
+def post_run_due_sources(
+    db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
+) -> dict[str, list[dict]]:
+    """Run every active source whose cron `schedule` is due (ADR-036). Driven by a deploy-managed
+    systemd timer ticking daily; the weekly cadence lives in each source's `schedule`."""
+    return {"ran": run_due_sources(db, index)}
 
 
 @router.post("/internal/embeddings/run")

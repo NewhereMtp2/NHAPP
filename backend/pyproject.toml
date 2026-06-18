@@ -20,6 +20,7 @@ dependencies = [
     "qrcode>=7.4",
     "structlog>=24.1",
     "stripe>=11.1",
+    "croniter>=3.0",  # parse Source.schedule cron for the weekly run-due scheduler (ADR-036)
 ]
 
 [project.optional-dependencies]

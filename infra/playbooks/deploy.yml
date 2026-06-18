@@ -18,6 +18,9 @@
     minio_access_key: minioadmin
     minio_secret_key: minioadmin
     backend_port: 8000
+    # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and calls the API's
+    # run-due endpoint. Set enable_scrape_timer=false to skip (e.g. an env that runs scrapes by hand).
+    enable_scrape_timer: true
   tasks:
     - name: Ensure app dir exists (owned by the deploy user)
       ansible.builtin.file:
@@ -71,3 +74,27 @@
       delay: 4
       until: health.status == 200
       changed_when: false
+
+    # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and POSTs the API's
+    # run-due endpoint, which runs only the sources whose cron schedule is due.
+    - name: Install the ingestion scheduler service (run-due; contains the internal key → 0600)
+      ansible.builtin.template:
+        src: newhere-scrape.service.j2
+        dest: /etc/systemd/system/newhere-scrape.service
+        mode: "0600"
+      when: enable_scrape_timer | bool
+
+    - name: Install the ingestion scheduler timer
+      ansible.builtin.template:
+        src: newhere-scrape.timer.j2
+        dest: /etc/systemd/system/newhere-scrape.timer
+        mode: "0644"
+      when: enable_scrape_timer | bool
+
+    - name: Enable + start the ingestion scheduler timer
+      ansible.builtin.systemd:
+        name: newhere-scrape.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+      when: enable_scrape_timer | bool

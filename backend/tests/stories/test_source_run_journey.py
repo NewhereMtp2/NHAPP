@@ -201,6 +201,50 @@ def test_story_admin_sees_configured_sources(
     assert row["pending_scraped"] == len(ingested)
 
 
+def test_story_scheduler_runs_only_due_sources(
+    client, db, make_city, make_user, grant_role, monkeypatch
+):
+    """Le planificateur (timer systemd → /internal/sources/run-due) ne lance que les sources dont
+    le cron `schedule` est dû : une jamais-lancée part, une lancée à l'instant est sautée."""
+    from datetime import UTC, datetime
+
+    seed_categories(db)
+    city = make_city()
+
+    def _make(name: str, schedule: str | None, last_run_at: datetime | None) -> Source:
+        s = Source(
+            name=name,
+            type="api",
+            adapter_key="opendatasoft",
+            city_id=city.id,
+            schedule=schedule,
+            last_run_at=last_run_at,
+            config={
+                "base_url": "https://data.laregion.fr",
+                "dataset_id": "ds",
+                "city_slug": city.slug,
+                "field_map": {"title": "titre", "source_url": "url", "start_at": "date_debut"},
+            },
+        )
+        db.add(s)
+        db.flush()
+        return s
+
+    due = _make("Due — jamais lancée", "0 7 * * 1", None)
+    fresh = _make("Pas due — lancée à l'instant", "0 7 * * 1", datetime.now(UTC))
+    manual = _make("Manuelle — sans schedule", None, None)
+
+    payload = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp(payload))
+
+    res = client.post("/internal/sources/run-due", headers=_INTERNAL)
+    assert res.status_code == 200
+    ran_ids = {r["source_id"] for r in res.json()["ran"]}
+    assert str(due.id) in ran_ids
+    assert str(fresh.id) not in ran_ids  # ran too recently for a weekly schedule
+    assert str(manual.id) not in ran_ids  # no schedule = manual-only
+
+
 def test_story_run_unknown_source_404(client):
     """Lancer une source inconnue renvoie 404."""
     res = client.post(

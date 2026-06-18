@@ -203,6 +203,25 @@ ansible-vault rekey secrets/prod.vault.yml           # changer le mot de passe d
 
 ---
 
+## 6b. Scraping planifié (timer systemd — ADR-036)
+
+`deploy.yml` installe un **timer systemd** (`newhere-scrape.timer` → `newhere-scrape.service`, rendus
+depuis `playbooks/templates/`) qui **tick chaque jour à 07:05 UTC** et appelle
+`POST /internal/sources/run-due` (clé interne inline → service en `0600`). L'endpoint ne lance que les
+sources **dues** : la vraie cadence est **hebdomadaire** et vit dans le cron `schedule` de chaque
+source (`0 7 * * <jour>`), à étaler sur des jours différents pour ne pas tout lancer le même jour
+(Occitanie = lundi). Idempotent (dédup `source_url`) → un tick rejoué ne crée pas de doublon.
+
+```bash
+systemctl list-timers newhere-scrape.timer     # prochain déclenchement
+systemctl start newhere-scrape.service         # forcer un run-due maintenant
+journalctl -u newhere-scrape.service           # logs du dernier run
+```
+- Désactiver : déployer avec `-e enable_scrape_timer=false` (l'env lance alors les scrapes à la main).
+- Une source `schedule=null` (ex. la source fixture) n'est **jamais** lancée par le timer.
+
+---
+
 ## 7. Backups & restauration (M10)
 
 ```bash
