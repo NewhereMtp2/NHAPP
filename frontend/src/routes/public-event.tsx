@@ -1,6 +1,9 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
@@ -105,23 +108,15 @@ export default function PublicEventWidget({
             submit(e.currentTarget);
           }}
         >
-          <input
-            name="name"
-            placeholder="Nom"
-            required
-            className="w-full rounded-md border p-2"
-          />
-          <input
-            name="email"
-            type="email"
-            placeholder="Email"
-            required
-            className="w-full rounded-md border p-2"
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="match_opt_in" /> Apparaître dans la
-            liste de rencontres
-          </label>
+          <Input name="name" placeholder="Nom" required />
+          <Input name="email" type="email" placeholder="Email" required />
+          <Label
+            htmlFor="pub-match-opt-in"
+            className="flex items-center gap-2 text-sm font-normal"
+          >
+            <Checkbox id="pub-match-opt-in" name="match_opt_in" /> Apparaître
+            dans la liste de rencontres
+          </Label>
           <Button type="submit" disabled={action.isPending}>
             {event.is_free ? "S'inscrire" : "Acheter (test)"}
           </Button>

@@ -1,6 +1,8 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import { useSelfCheckin } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -49,6 +51,13 @@ export default function CheckinScan() {
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">Validation…</p>
+      )}
+      {!isAnon && (
+        <Button asChild variant="outline" size="sm">
+          <Link to="/app">
+            <ArrowLeft className="mr-1.5 size-4" /> Retour à l'app
+          </Link>
+        </Button>
       )}
     </main>
   );

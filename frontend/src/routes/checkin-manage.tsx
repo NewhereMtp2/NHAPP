@@ -1,7 +1,15 @@
+import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelOccurrence,
@@ -48,7 +56,15 @@ function ManagePanel() {
 
   if (!data) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <main className="mx-auto max-w-2xl space-y-4 p-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft className="mr-1.5 size-4" /> Retour
+        </Button>
         {error ? (
           <p className="text-sm text-destructive">{error}</p>
         ) : (
@@ -60,25 +76,35 @@ function ManagePanel() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-2"
+        onClick={() => navigate(-1)}
+      >
+        <ArrowLeft className="mr-1.5 size-4" /> Retour
+      </Button>
       <header className="space-y-2 border-b pb-3">
-        <h1 className="text-xl font-bold">Check-in — {data.event_title}</h1>
+        <h1 className="font-serif text-2xl">Check-in — {data.event_title}</h1>
         {data.occurrences.length > 1 ? (
           <label className="flex items-center gap-2 text-sm">
             Date
-            <select
+            <Select
               value={data.occurrence_id}
-              onChange={(e) =>
-                navigate(`/occurrence/${e.target.value}/checkin`)
-              }
-              className="rounded-md border p-1"
+              onValueChange={(v) => navigate(`/occurrence/${v}/checkin`)}
             >
-              {data.occurrences.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {new Date(o.start_at).toLocaleString()} — {o.registered_count}{" "}
-                  inscrit(s)
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-auto min-w-64" aria-label="Date">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {data.occurrences.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {new Date(o.start_at).toLocaleString()} —{" "}
+                    {o.registered_count} inscrit(s)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         ) : (
           <p className="text-sm text-muted-foreground">

@@ -2,8 +2,10 @@ import { useState } from "react";
 
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdminCity, Category } from "@/lib/queries";
@@ -234,18 +236,19 @@ export function EventForm({
             </p>
           )}
           {categories.map((c) => (
-            <label
+            <Label
               key={c.slug}
-              className="flex items-center gap-1.5 rounded-md border px-2.5 py-1"
+              htmlFor={`cat-${c.slug}`}
+              className="flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-normal"
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                id={`cat-${c.slug}`}
                 name="cat"
                 value={c.slug}
                 defaultChecked={initialValues?.category_slugs?.includes(c.slug)}
               />
               {c.label}
-            </label>
+            </Label>
           ))}
         </div>
       </Field>
@@ -291,10 +294,10 @@ export function EventForm({
           error={errors.dates}
           hint={
             <label className="flex items-center gap-1.5 font-normal text-muted-foreground">
-              <input
-                type="checkbox"
+              <Switch
                 checked={customDates}
-                onChange={(e) => setCustomDates(e.target.checked)}
+                onCheckedChange={(v) => setCustomDates(v === true)}
+                aria-label="Dates personnalisées"
               />
               Dates personnalisées
             </label>
@@ -430,11 +433,11 @@ export function EventForm({
 
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
+          <Switch
             name="is_free"
             checked={isFree}
-            onChange={(e) => setIsFree(e.target.checked)}
+            onCheckedChange={(v) => setIsFree(v === true)}
+            aria-label="Gratuit"
           />
           Gratuit
         </label>
@@ -457,10 +460,10 @@ export function EventForm({
         )}
         {withFeatured && (
           <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
+            <Switch
               name="featured"
               defaultChecked={initialValues?.is_featured ?? false}
+              aria-label="À la une"
             />
             À la une
           </label>

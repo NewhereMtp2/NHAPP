@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { errorMessage } from "@/lib/errors";
 import {
   type UserRecommendations,
@@ -128,12 +129,12 @@ export default function AdminRecommendationsRoute() {
                     key={it.event_id}
                     className="flex items-center gap-3 rounded-md bg-secondary/40 p-2 text-sm"
                   >
-                    <input
-                      type="checkbox"
-                      className="size-4 shrink-0 accent-primary"
+                    <Checkbox
+                      className="shrink-0"
                       checked={selected.has(key)}
                       disabled={it.already_sent}
-                      onChange={() => toggle(r.user_id, it.event_id)}
+                      onCheckedChange={() => toggle(r.user_id, it.event_id)}
+                      aria-label={`Sélectionner ${it.title}`}
                     />
                     <ScoreBadge score={it.score} />
                     <div className="min-w-0 flex-1">
