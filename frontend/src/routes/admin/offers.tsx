@@ -197,6 +197,8 @@ function EditOfferDialog({
     title: offer.title,
     description: offer.description,
     offer_type: offer.offer_type,
+    discount_pct: offer.discount_pct,
+    gift_text: offer.gift_text,
     ends_at: offer.ends_at,
     status: offer.status === "published" ? "published" : "draft",
     is_featured: offer.is_featured,

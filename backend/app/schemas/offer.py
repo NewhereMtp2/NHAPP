@@ -16,13 +16,16 @@ class OfferSummary(BaseModel):
     title: str
     offer_type: str
     status: str
+    discount_pct: int | None = None  # member discount % (local_promotion)
+    gift_text: str | None = None  # free gift, if any
     starts_at: datetime | None
     ends_at: datetime | None
     publisher: PublisherInfo
     is_featured: bool = False
     cover_url: str | None = None
     redeemed_by_me: bool = False
-    redemption_count: int | None = None  # populated on the partner surface only
+    my_times_used: int = 0  # how many times the current user has used it
+    redemption_count: int | None = None  # total uses (members see it too for social proof)
 
 
 class OfferPage(BaseModel):
@@ -45,12 +48,15 @@ class OfferDetail(BaseModel):
     source_locale: str
     offer_type: str
     status: str
+    discount_pct: int | None = None
+    gift_text: str | None = None
     starts_at: datetime | None
     ends_at: datetime | None
     is_featured: bool = False
     images: list[ImageResponse] = []
-    redemption_count: int = 0
+    redemption_count: int = 0  # total uses across all members (summary screen, user.md)
     redeemed_by_me: bool = False
+    my_times_used: int = 0  # the current user's own use count
 
 
 class OfferCreate(BaseModel):
@@ -60,8 +66,10 @@ class OfferCreate(BaseModel):
     description: str | None = None
     source_locale: str = "fr"
     offer_type: str = "local_promotion"
+    discount_pct: int | None = Field(default=None, ge=0, le=100)
+    gift_text: str | None = None
     starts_at: datetime | None = None
-    ends_at: datetime | None = None
+    ends_at: datetime | None = None  # null = no end date
     status: str = "draft"  # draft | published
     is_featured: bool = False  # privileged (ADR-048): staff-only, guarded in the service
 
@@ -70,8 +78,11 @@ class OfferUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     offer_type: str | None = None
+    discount_pct: int | None = Field(default=None, ge=0, le=100)
+    gift_text: str | None = None
     starts_at: datetime | None = None
     ends_at: datetime | None = None
+    clear_ends_at: bool = False  # explicitly drop the end date (null = no end date)
     status: str | None = None  # draft | published | archived
     is_featured: bool | None = None  # privileged (ADR-048): staff-only, guarded in the service
 
@@ -84,6 +95,7 @@ class OfferRedeemRequest(BaseModel):
 class OfferRedemptionResponse(BaseModel):
     offer_id: uuid.UUID
     status: str
+    times_used: int
     redeemed_at: datetime | None
     rating: int | None
     comment: str | None

@@ -131,7 +131,9 @@ export function useRedeemOffer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (offerId: string) =>
-      apiFetch(`/offers/${offerId}/redeem`, { method: "POST" }),
+      apiFetch<Schemas["OfferRedemptionResponse"]>(`/offers/${offerId}/redeem`, {
+        method: "POST",
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
   });
 }

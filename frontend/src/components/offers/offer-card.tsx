@@ -27,39 +27,48 @@ export function OfferCard({
           />
         )}
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-serif text-lg leading-tight">
               {offer.title}
             </span>
+            {offer.discount_pct != null && (
+              <Badge className="border-transparent bg-brand/15 text-brand-ink">
+                −{offer.discount_pct}%
+              </Badge>
+            )}
             {offer.is_featured && (
               <Badge className="border-transparent bg-brand/15 text-brand-ink">
                 À la une
               </Badge>
             )}
           </div>
+          {offer.gift_text && (
+            <div className="text-brand-ink">🎁 {offer.gift_text}</div>
+          )}
           <div className="text-muted-foreground">
             {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
             {offer.ends_at
               ? ` · jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
-              : ""}
+              : " · sans date de fin"}
           </div>
           <PublisherBadge publisher={offer.publisher} />
         </div>
       </div>
-      {offer.redeemed_by_me ? (
-        <Button size="sm" variant="secondary" disabled>
-          Utilisée ✓
-        </Button>
-      ) : (
+      <div className="flex shrink-0 flex-col items-end gap-1">
         <Button
           size="sm"
-          variant="outline"
+          variant={offer.my_times_used > 0 ? "secondary" : "outline"}
           disabled={busy}
           onClick={() => onRedeem(offer.id, offer.title)}
         >
-          Marquer utilisée
+          {offer.my_times_used > 0 ? "Réutiliser" : "J'ai utilisé l'offre"}
         </Button>
-      )}
+        {offer.my_times_used > 0 && (
+          <span className="text-xs text-muted-foreground">
+            Utilisée {offer.my_times_used} fois
+          </span>
+        )}
+      </div>
     </Card>
   );
 }

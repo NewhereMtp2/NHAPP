@@ -87,10 +87,12 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         description=body.description,
         source_locale=body.source_locale,
         offer_type=body.offer_type,
+        discount_pct=body.discount_pct,
+        gift_text=body.gift_text or None,
         status=body.status,
         is_featured=body.is_featured,
         starts_at=body.starts_at,
-        ends_at=body.ends_at,
+        ends_at=body.ends_at,  # null = no end date
         published_at=datetime.now(UTC) if body.status == "published" else None,
     )
     db.add(offer)
@@ -131,10 +133,12 @@ def update_offer(
     if body.offer_type is not None:
         _validate_type(body.offer_type)
         offer.offer_type = body.offer_type
-    for field in ("title", "description", "starts_at", "ends_at"):
+    for field in ("title", "description", "starts_at", "ends_at", "discount_pct", "gift_text"):
         value = getattr(body, field)
         if value is not None:
             setattr(offer, field, value)
+    if body.clear_ends_at:
+        offer.ends_at = None  # "no end date"
     if body.status is not None:
         _validate_status(body.status)
         if body.status == "published" and offer.published_at is None:
@@ -159,9 +163,9 @@ def redeem_offer(
     rating: int | None = None,
     comment: str | None = None,
 ) -> OfferRedemption:
-    """Mark a published offer as used by the current user. Idempotent on (offer_id, user_id):
-    re-redeeming returns the existing row; an optional 1-5 rating/comment (ADR-027) can be
-    attached on the first or a later call."""
+    """Mark a published offer as used by the current user. One row per (offer, user); a repeat
+    use increments `times_used` (reusable local promo, user.md). An optional 1-5 rating/comment
+    (ADR-027) can be attached on the first or a later call."""
     offer = db.get(Offer, offer_id)
     visible = offer is not None and (
         current_user.can_access_all_cities or offer.city_id in current_user.allowed_city_ids
@@ -176,6 +180,8 @@ def redeem_offer(
         )
     ).scalar_one_or_none()
     if existing is not None:
+        existing.times_used += 1
+        existing.redeemed_at = datetime.now(UTC)
         if rating is not None:
             existing.rating = rating
         if comment is not None:
@@ -187,6 +193,7 @@ def redeem_offer(
         offer_id=offer_id,
         user_id=current_user.id,
         status="redeemed",
+        times_used=1,
         redeemed_at=datetime.now(UTC),
         rating=rating,
         comment=comment,
@@ -211,12 +218,25 @@ def redeem_offer(
 
 
 def _redemption_count(db: Session, offer_id: uuid.UUID) -> int:
+    """Total uses of an offer = sum of every member's `times_used` (user.md summary)."""
     return int(
         db.execute(
-            select(func.count())
-            .select_from(OfferRedemption)
-            .where(OfferRedemption.offer_id == offer_id)
+            select(func.coalesce(func.sum(OfferRedemption.times_used), 0)).where(
+                OfferRedemption.offer_id == offer_id
+            )
         ).scalar_one()
+    )
+
+
+def _my_times_used(db: Session, user_id: uuid.UUID, offer_id: uuid.UUID) -> int:
+    return int(
+        db.execute(
+            select(func.coalesce(OfferRedemption.times_used, 0)).where(
+                OfferRedemption.offer_id == offer_id,
+                OfferRedemption.user_id == user_id,
+            )
+        ).scalar_one_or_none()
+        or 0
     )
 
 
@@ -283,19 +303,39 @@ def redeemed_offer_ids(
 
 
 def redemption_counts(db: Session, offer_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-    """Redemption count per offer in a single grouped query (for the partner surface)."""
+    """Total uses per offer (sum of times_used) in one grouped query."""
     if not offer_ids:
         return {}
     rows = db.execute(
-        select(OfferRedemption.offer_id, func.count())
+        select(OfferRedemption.offer_id, func.coalesce(func.sum(OfferRedemption.times_used), 0))
         .where(OfferRedemption.offer_id.in_(offer_ids))
         .group_by(OfferRedemption.offer_id)
     ).all()
     return {offer_id: int(count) for offer_id, count in rows}
 
 
+def my_times_used_map(
+    db: Session, user_id: uuid.UUID, offer_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """The current user's use count per offer (one query, for listings)."""
+    if not offer_ids:
+        return {}
+    rows = db.execute(
+        select(OfferRedemption.offer_id, OfferRedemption.times_used).where(
+            OfferRedemption.user_id == user_id,
+            OfferRedemption.offer_id.in_(offer_ids),
+        )
+    ).all()
+    return {offer_id: int(count) for offer_id, count in rows}
+
+
 def build_summary(
-    db: Session, offer: Offer, *, redeemed: bool = False, redemption_count: int | None = None
+    db: Session,
+    offer: Offer,
+    *,
+    redeemed: bool = False,
+    redemption_count: int | None = None,
+    my_times_used: int = 0,
 ) -> OfferSummary:
     return OfferSummary(
         id=offer.id,
@@ -304,11 +344,14 @@ def build_summary(
         title=offer.title,
         offer_type=offer.offer_type,
         status=offer.status,
+        discount_pct=offer.discount_pct,
+        gift_text=offer.gift_text,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         publisher=resolve_publisher(db, offer.partner_id),
         is_featured=offer.is_featured,
         redeemed_by_me=redeemed,
+        my_times_used=my_times_used,
         redemption_count=redemption_count,
     )
 
@@ -316,16 +359,7 @@ def build_summary(
 def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None) -> OfferDetail:
     # NULL partner = NewHere (ADR-048); the proper publisher block (name+logo) lands next slice.
     partner = db.get(Partner, offer.partner_id) if offer.partner_id else None
-    redeemed_by_me = False
-    if user_id is not None:
-        redeemed_by_me = (
-            db.execute(
-                select(OfferRedemption.id).where(
-                    OfferRedemption.offer_id == offer.id, OfferRedemption.user_id == user_id
-                )
-            ).first()
-            is not None
-        )
+    my_uses = _my_times_used(db, user_id, offer.id) if user_id is not None else 0
     return OfferDetail(
         id=offer.id,
         partner_id=offer.partner_id,
@@ -337,6 +371,8 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         source_locale=offer.source_locale,
         offer_type=offer.offer_type,
         status=offer.status,
+        discount_pct=offer.discount_pct,
+        gift_text=offer.gift_text,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         is_featured=offer.is_featured,
@@ -351,5 +387,6 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
             for i in list_images(db, "offer", offer.id)
         ],
         redemption_count=_redemption_count(db, offer.id),
-        redeemed_by_me=redeemed_by_me,
+        redeemed_by_me=my_uses > 0,
+        my_times_used=my_uses,
     )

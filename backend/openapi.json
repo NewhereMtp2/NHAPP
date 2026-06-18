@@ -7718,6 +7718,30 @@
             "title": "Offer Type",
             "default": "local_promotion"
           },
+          "discount_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Pct"
+          },
+          "gift_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Text"
+          },
           "starts_at": {
             "anyOf": [
               {
@@ -7817,6 +7841,28 @@
             "type": "string",
             "title": "Status"
           },
+          "discount_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Pct"
+          },
+          "gift_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Text"
+          },
           "starts_at": {
             "anyOf": [
               {
@@ -7863,6 +7909,11 @@
             "type": "boolean",
             "title": "Redeemed By Me",
             "default": false
+          },
+          "my_times_used": {
+            "type": "integer",
+            "title": "My Times Used",
+            "default": 0
           }
         },
         "type": "object",
@@ -7955,6 +8006,10 @@
             "type": "string",
             "title": "Status"
           },
+          "times_used": {
+            "type": "integer",
+            "title": "Times Used"
+          },
           "redeemed_at": {
             "anyOf": [
               {
@@ -7994,6 +8049,7 @@
         "required": [
           "offer_id",
           "status",
+          "times_used",
           "redeemed_at",
           "rating",
           "comment"
@@ -8035,6 +8091,28 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "discount_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Pct"
+          },
+          "gift_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Text"
           },
           "starts_at": {
             "anyOf": [
@@ -8083,6 +8161,11 @@
             "type": "boolean",
             "title": "Redeemed By Me",
             "default": false
+          },
+          "my_times_used": {
+            "type": "integer",
+            "title": "My Times Used",
+            "default": 0
           },
           "redemption_count": {
             "anyOf": [
@@ -8145,6 +8228,30 @@
             ],
             "title": "Offer Type"
           },
+          "discount_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Pct"
+          },
+          "gift_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Text"
+          },
           "starts_at": {
             "anyOf": [
               {
@@ -8168,6 +8275,11 @@
               }
             ],
             "title": "Ends At"
+          },
+          "clear_ends_at": {
+            "type": "boolean",
+            "title": "Clear Ends At",
+            "default": false
           },
           "status": {
             "anyOf": [

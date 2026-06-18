@@ -30,8 +30,10 @@ from app.services.offers import (
     build_summary,
     create_offer,
     list_offers,
+    my_times_used_map,
     redeem_offer,
     redeemed_offer_ids,
+    redemption_counts,
     update_offer,
 )
 
@@ -49,9 +51,21 @@ def list_offers_route(
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[OfferSummary]:
     offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
-    redeemed = redeemed_offer_ids(db, current_user.id, [o.id for o in offers])
-    covers = cover_urls(db, "offer", [o.id for o in offers])
-    summaries = [build_summary(db, o, redeemed=o.id in redeemed) for o in offers]
+    ids = [o.id for o in offers]
+    redeemed = redeemed_offer_ids(db, current_user.id, ids)
+    covers = cover_urls(db, "offer", ids)
+    mine = my_times_used_map(db, current_user.id, ids)
+    totals = redemption_counts(db, ids)
+    summaries = [
+        build_summary(
+            db,
+            o,
+            redeemed=o.id in redeemed,
+            my_times_used=mine.get(o.id, 0),
+            redemption_count=totals.get(o.id, 0),
+        )
+        for o in offers
+    ]
     for s in summaries:
         s.cover_url = covers.get(s.id)
     return summaries
@@ -137,6 +151,7 @@ def redeem_offer_route(
     return OfferRedemptionResponse(
         offer_id=offer_id,
         status=redemption.status,
+        times_used=redemption.times_used,
         redeemed_at=redemption.redeemed_at,
         rating=redemption.rating,
         comment=redemption.comment,

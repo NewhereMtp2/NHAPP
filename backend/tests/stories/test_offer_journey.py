@@ -135,8 +135,9 @@ def test_story_member_sees_published_offers_only(db, actor, make_city, make_user
 
 
 def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user, make_partner):
-    """En tant que membre, je marque une offre comme utilisée (idempotent), puis j'y attache une
-    note ; l'usage n'est compté qu'une fois."""
+    """En tant que membre, je marque une offre « utilisée » : chaque clic incrémente mon compteur
+    d'usage (promo réutilisable, user.md) ; je peux y attacher une note (ADR-027) ; le détail
+    montre mon nombre d'usages et le total."""
     city = make_city()
     owner = make_user("owner4@acme.io", city_id=city.id)
     partner = make_partner(city.id, owner)
@@ -144,7 +145,13 @@ def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user
         actor(owner)
         .post(
             "/offers",
-            {"partner_id": str(partner.id), "title": "Dessert offert", "status": "published"},
+            {
+                "partner_id": str(partner.id),
+                "title": "Dessert offert",
+                "status": "published",
+                "discount_pct": 20,
+                "gift_text": "un café offert",
+            },
         )
         .json()
     )
@@ -154,17 +161,21 @@ def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user
     first = member.post(f"/offers/{offer['id']}/redeem")
     assert first.status_code == 200, first.text
     assert first.json()["status"] == "redeemed"
+    assert first.json()["times_used"] == 1
     assert first.json()["redeemed_at"] is not None
 
-    # Re-redeeming is idempotent and lets the member attach a rating (ADR-027).
+    # Re-using increments the count and lets the member attach a rating (ADR-027).
     again = member.post(f"/offers/{offer['id']}/redeem", {"rating": 5, "comment": "Top !"})
     assert again.status_code == 200
+    assert again.json()["times_used"] == 2
     assert again.json()["rating"] == 5
 
-    # Usage counted once; the member's own redemption is reflected in the detail.
+    # The detail shows the member's own use count + the total + the offer benefit fields.
     detail = member.get(f"/offers/{offer['id']}").json()
-    assert detail["redemption_count"] == 1
+    assert detail["my_times_used"] == 2
+    assert detail["redemption_count"] == 2  # total uses (sum of times_used)
     assert detail["redeemed_by_me"] is True
+    assert detail["discount_pct"] == 20 and detail["gift_text"] == "un café offert"
 
 
 def test_story_member_cannot_redeem_unpublished_offer(

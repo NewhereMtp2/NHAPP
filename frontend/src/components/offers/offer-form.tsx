@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/ui/select-field";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { OFFER_TYPES } from "@/lib/constants";
 import type { AdminCity } from "@/lib/queries";
@@ -16,7 +17,10 @@ export interface OfferFormValues {
   title: string;
   description: string | null;
   offer_type: string;
-  ends_at: string | null; // ISO
+  discount_pct: number | null; // % member discount (local_promotion)
+  gift_text: string | null; // free gift, if any
+  ends_at: string | null; // ISO; null = no end date
+  clear_ends_at: boolean; // edit: explicitly drop an existing end date
   status: "draft" | "published";
   city_id?: string; // set only when a city selector is shown
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
@@ -52,6 +56,10 @@ export function OfferForm({
   onSubmit: (values: OfferFormValues, reset: () => void) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  // "Pas de date de fin": when on, ends_at is sent as null (open-ended offer, user.md).
+  const [noEndDate, setNoEndDate] = useState(
+    initialValues ? initialValues.ends_at == null : false,
+  );
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -63,6 +71,7 @@ export function OfferForm({
     setError(null);
 
     const endsLocal = String(data.get("ends_at") || "");
+    const discountRaw = String(data.get("discount_pct") || "").trim();
     const coverInput = data.get("cover");
     const coverFile =
       coverInput instanceof File && coverInput.size > 0 ? coverInput : null;
@@ -71,13 +80,19 @@ export function OfferForm({
         title,
         description: String(data.get("description") || "") || null,
         offer_type: String(data.get("offer_type")),
-        ends_at: endsLocal ? new Date(endsLocal).toISOString() : null,
+        discount_pct: discountRaw ? Number(discountRaw) : null,
+        gift_text: String(data.get("gift_text") || "") || null,
+        ends_at: noEndDate || !endsLocal ? null : new Date(endsLocal).toISOString(),
+        clear_ends_at: noEndDate,
         status: data.get("status") === "published" ? "published" : "draft",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
         coverFile,
       },
-      () => form.reset(),
+      () => {
+        form.reset();
+        setNoEndDate(false);
+      },
     );
   }
 
@@ -134,6 +149,31 @@ export function OfferForm({
       )}
 
       <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="of-discount">Réduction (%)</Label>
+          <Input
+            id="of-discount"
+            type="number"
+            name="discount_pct"
+            min="0"
+            max="100"
+            placeholder="ex. 20"
+            className="w-28"
+            defaultValue={initialValues?.discount_pct ?? ""}
+          />
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Label htmlFor="of-gift">Cadeau offert</Label>
+          <Input
+            id="of-gift"
+            name="gift_text"
+            placeholder="ex. un café offert"
+            defaultValue={initialValues?.gift_text ?? ""}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4">
         {cities && (
           <div className="flex flex-col gap-1.5">
             <Label>Ville</Label>
@@ -161,10 +201,19 @@ export function OfferForm({
             type="datetime-local"
             name="ends_at"
             className="w-auto"
+            disabled={noEndDate}
             defaultValue={
               initialValues?.ends_at ? isoToLocalInput(initialValues.ends_at) : ""
             }
           />
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Switch
+              checked={noEndDate}
+              onCheckedChange={(v) => setNoEndDate(v === true)}
+              aria-label="Pas de date de fin"
+            />
+            Pas de date de fin
+          </label>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Statut</Label>
@@ -180,10 +229,10 @@ export function OfferForm({
         </div>
         {withFeatured && (
           <label className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
+            <Switch
               name="featured"
               defaultChecked={initialValues?.is_featured ?? false}
+              aria-label="À la une"
             />
             À la une
           </label>

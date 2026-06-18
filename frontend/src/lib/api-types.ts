@@ -2772,6 +2772,10 @@ export interface components {
              * @default local_promotion
              */
             offer_type: string;
+            /** Discount Pct */
+            discount_pct?: number | null;
+            /** Gift Text */
+            gift_text?: string | null;
             /** Starts At */
             starts_at?: string | null;
             /** Ends At */
@@ -2814,6 +2818,10 @@ export interface components {
             offer_type: string;
             /** Status */
             status: string;
+            /** Discount Pct */
+            discount_pct?: number | null;
+            /** Gift Text */
+            gift_text?: string | null;
             /** Starts At */
             starts_at: string | null;
             /** Ends At */
@@ -2838,6 +2846,11 @@ export interface components {
              * @default false
              */
             redeemed_by_me: boolean;
+            /**
+             * My Times Used
+             * @default 0
+             */
+            my_times_used: number;
         };
         /**
          * OfferPage
@@ -2869,6 +2882,8 @@ export interface components {
             offer_id: string;
             /** Status */
             status: string;
+            /** Times Used */
+            times_used: number;
             /** Redeemed At */
             redeemed_at: string | null;
             /** Rating */
@@ -2896,6 +2911,10 @@ export interface components {
             offer_type: string;
             /** Status */
             status: string;
+            /** Discount Pct */
+            discount_pct?: number | null;
+            /** Gift Text */
+            gift_text?: string | null;
             /** Starts At */
             starts_at: string | null;
             /** Ends At */
@@ -2913,6 +2932,11 @@ export interface components {
              * @default false
              */
             redeemed_by_me: boolean;
+            /**
+             * My Times Used
+             * @default 0
+             */
+            my_times_used: number;
             /** Redemption Count */
             redemption_count?: number | null;
         };
@@ -2924,10 +2948,19 @@ export interface components {
             description?: string | null;
             /** Offer Type */
             offer_type?: string | null;
+            /** Discount Pct */
+            discount_pct?: number | null;
+            /** Gift Text */
+            gift_text?: string | null;
             /** Starts At */
             starts_at?: string | null;
             /** Ends At */
             ends_at?: string | null;
+            /**
+             * Clear Ends At
+             * @default false
+             */
+            clear_ends_at: boolean;
             /** Status */
             status?: string | null;
             /** Is Featured */

@@ -38,6 +38,9 @@ class Offer(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     offer_type: Mapped[str] = mapped_column(String, default="local_promotion")
+    # Member benefit, shown on the offer: a % discount (local_promotion) and/or a free gift text.
+    discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0-100
+    gift_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
     # Privileged first-party prominence (ADR-048); only platform staff may set it.
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -47,7 +50,8 @@ class Offer(Base, TimestampMixin):
 
 
 class OfferRedemption(Base):
-    """A member marking an offer as used. One row per (offer, user) — idempotent."""
+    """A member marking an offer as used. One row per (offer, user); `times_used` counts repeat
+    uses of a reusable promo (the row stays unique, the counter increments — user.md)."""
 
     __tablename__ = "offer_redemptions"
     __table_args__ = (UniqueConstraint("offer_id", "user_id"),)
@@ -55,6 +59,7 @@ class OfferRedemption(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("offers.id"), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    times_used: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     status: Mapped[str] = mapped_column(String, default="redeemed")  # redeemed
     redeemed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # optional 1-5 (ADR-027)
