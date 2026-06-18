@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,7 +195,7 @@ export function EventForm({
           />
         </Field>
         <Field label="Adresse" htmlFor="ev-address">
-          <Input
+          <AddressAutocomplete
             id="ev-address"
             name="address"
             placeholder="Adresse complète (ex. 2 Place de la Comédie, Montpellier)"

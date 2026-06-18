@@ -1628,3 +1628,29 @@ Frontend: the admin EventForm (edit mode) lists existing occurrences with a remo
 (hidden/disabled when `participant_count > 0`) plus an "add a date" control; it sends the desired
 set (kept ids + new dates). Out of scope: editing an occurrence's time in place, capacity per
 occurrence via this path.
+
+## ADR-065: Address autocomplete via Photon (OpenStreetMap), proxied server-side
+
+Decision: events carry a free-text `venue_name` + `address` (already in the model); the back-office
+form gets **address autocomplete** powered by **Photon (OpenStreetMap)** — free, **no API key** — and
+a member-facing **"open in Google Maps"** deep link built from the address text (no key either).
+
+- **Photon over Nominatim**: Photon is built for type-ahead (fast partial-match), CORS-friendly, and
+  has no hard 1 req/s rule; Nominatim is search/geocoding-oriented with a stricter usage policy. Both
+  are OSM. **Google Places rejected**: API key + billing + loading Google JS in the browser (GDPR).
+- **Proxied server-side** (`GET /geocode?q=&limit=`, editor-only): the browser never calls the third
+  party, so no user IP/query leaks to komoot — consistent with our GDPR posture (self-hosted fonts, no
+  Google CDN). It also lets us swap to a **self-hosted Photon** by changing `geocoding_url`, add
+  caching/rate-limit, and keep the frontend independent of Photon's GeoJSON shape (normalized to
+  `GeocodeResult{label,lat,lon}`).
+- **Provider seam + stub** (like ML/payments, ADR-052/058): `geocoding_mode` gates Stub (deterministic,
+  offline — keeps tests/CI hermetic, no network) vs `PhotonGeocodingProvider`. Default stub.
+- **Scope now**: autocomplete fills the `address` text (biased to the active city); `lat`/`lon` are
+  returned and stored only on create (EventCreate already has them; EventUpdate does not — coordinates
+  aren't editable yet). The Maps link uses the address text, so it works without coordinates.
+- **OSM attribution**: data © OpenStreetMap contributors — surface the attribution where suggestions
+  are shown. Send a descriptive `User-Agent` (OSM policy).
+
+Rationale: zero-key, zero-cost, GDPR-clean autocomplete that reuses the existing venue/address fields;
+reversible (flip `geocoding_mode` back to stub, or self-host Photon). Deferred: self-hosted Photon
+instance, caching, editable coordinates (add lat/lon to EventUpdate), a precise map pin/embed.

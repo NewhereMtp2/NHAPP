@@ -17,6 +17,7 @@ from app.api.routes import (
     categories,
     checkin,
     events,
+    geocoding,
     health,
     images,
     internal,
@@ -51,6 +52,8 @@ api_router.include_router(admin_offers.router)
 api_router.include_router(admin_promos.router)
 api_router.include_router(admin_moderation.router)
 api_router.include_router(partner.router)
+# Address autocomplete proxy — editor-only role guard, not subscription-gated (ADR-065).
+api_router.include_router(geocoding.router)
 api_router.include_router(invitations.router)
 api_router.include_router(checkin.router)
 # Match-only magic-link access for anonymous attendees — token is the credential, gate bypassed.

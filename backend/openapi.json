@@ -2027,6 +2027,70 @@
         ]
       }
     },
+    "/geocode": {
+      "get": {
+        "tags": [
+          "geocoding"
+        ],
+        "summary": "Geocode",
+        "operationId": "geocode_geocode_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 1,
+              "default": 5,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeocodeResult"
+                  },
+                  "title": "Response Geocode Geocode Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner/invitations/{token}": {
       "get": {
         "tags": [
@@ -5681,6 +5745,30 @@
         },
         "type": "object",
         "title": "EventUpdate"
+      },
+      "GeocodeResult": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "lat",
+          "lon"
+        ],
+        "title": "GeocodeResult",
+        "description": "One address suggestion (ADR-065). `label` is the human-readable line used to fill the\nevent address; lat/lon are kept for a future precise map pin."
       },
       "HTTPValidationError": {
         "properties": {

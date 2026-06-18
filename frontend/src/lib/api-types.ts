@@ -801,6 +801,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geocode */
+        get: operations["geocode_geocode_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner/invitations/{token}": {
         parameters: {
             query?: never;
@@ -1959,6 +1976,19 @@ export interface components {
             is_featured?: boolean | null;
             /** Occurrences */
             occurrences?: components["schemas"]["OccurrenceEdit"][] | null;
+        };
+        /**
+         * GeocodeResult
+         * @description One address suggestion (ADR-065). `label` is the human-readable line used to fill the
+         *     event address; lat/lon are kept for a future precise map pin.
+         */
+        GeocodeResult: {
+            /** Label */
+            label: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4442,6 +4472,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferSummary"][];
+                };
+            };
+        };
+    };
+    geocode_geocode_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeocodeResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

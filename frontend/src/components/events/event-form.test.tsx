@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -7,10 +8,20 @@ import type { Category } from "@/lib/queries";
 
 const categories = [{ slug: "concert", label: "Concert" }] as Category[];
 
+// EventForm's address field autocompletes via a TanStack Query hook → needs a client in context.
+function renderForm(ui: React.ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
+}
+
 describe("EventForm", () => {
   it("blocks submit and shows inline errors when required fields are empty", async () => {
     const onSubmit = vi.fn();
-    render(
+    renderForm(
       <EventForm categories={categories} submitting={false} onSubmit={onSubmit} />,
     );
 
@@ -24,7 +35,7 @@ describe("EventForm", () => {
   });
 
   it("edit mode hides the date fields (PATCH can't change occurrences)", () => {
-    render(
+    renderForm(
       <EventForm
         mode="edit"
         categories={categories}

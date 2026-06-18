@@ -6,6 +6,7 @@ export { qk } from "./keys";
 export type { Publisher } from "./common";
 export * from "./account";
 export * from "./events";
+export * from "./geocoding";
 export * from "./offers";
 export * from "./images";
 export * from "./registrations";

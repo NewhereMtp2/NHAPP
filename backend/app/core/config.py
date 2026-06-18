@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     storage_mode: str = ""  # "" | "stub" | "real"
     ml_mode: str = ""  # "" | "stub" | "real" — embeddings/rerank/LLM only (ADR-052)
     payment_mode: str = ""  # "" | "stub" | "real" — Stripe checkout/webhook/coupons (ADR-008)
+    geocoding_mode: str = ""  # "" | "stub" | "real" — address autocomplete via Photon/OSM (ADR-065)
     # Browser origins allowed to call the API (SPA dev server). Comma-separated.
     cors_origins: str = "http://localhost:5273,http://localhost:5173"
     database_url: str = "postgresql+psycopg://newhere:newhere@localhost:5432/newhere"
@@ -111,6 +112,12 @@ class Settings(BaseSettings):
     mistral_base_url: str = "https://api.mistral.ai/v1"
     mistral_model: str = "mistral-small-latest"
 
+    # Geocoding/address autocomplete (ADR-065): Photon (OpenStreetMap), no API key. The public
+    # komoot instance by default; self-host later by changing this URL. Proxied server-side (the
+    # browser never calls the third party). Send a descriptive User-Agent (OSM usage policy).
+    geocoding_url: str = "https://photon.komoot.io"
+    geocoding_user_agent: str = "NewHere/1.0 (+https://newhere.app)"
+
     # Real-mode placeholders (unused while integrations_mode == "stub").
     stripe_secret_key: str = ""
     stripe_price_monthly: str = ""  # static Stripe Price id (monthly plan)
@@ -142,6 +149,11 @@ class Settings(BaseSettings):
     def payment_is_real(self) -> bool:
         # Payments only — real Stripe checkout/webhook/coupons (ADR-008/058).
         return (self.payment_mode or self.integrations_mode) == "real"
+
+    @property
+    def geocoding_is_real(self) -> bool:
+        # Geocoding only — real Photon/OSM autocomplete; stub stays offline/deterministic (ADR-065).
+        return (self.geocoding_mode or self.integrations_mode) == "real"
 
     @property
     def cors_origins_list(self) -> list[str]:
