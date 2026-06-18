@@ -39,13 +39,12 @@ export const APP_NAV: NavItem[] = [
   { to: "profile", labelKey: "nav.app.profile", icon: User },
 ];
 
-// partner — sidebar/drawer (rail on lg+, panel on mobile).
+// partner — sidebar/drawer (rail on lg+, panel on mobile). team/profile screens are deferred
+// (no content yet); account actions live in the AccountMenu.
 export const PARTNER_NAV: NavItem[] = [
   { to: "", labelKey: "nav.partner.dashboard", icon: LayoutDashboard, end: true },
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
-  { to: "team", labelKey: "nav.partner.team", icon: Users },
-  { to: "profile", labelKey: "nav.partner.profile", icon: User },
 ];
 
 // backoffice — collapsible sidebar. Maps to the routes Phase B extracts from today's tabs +

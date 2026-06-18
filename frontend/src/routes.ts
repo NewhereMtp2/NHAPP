@@ -14,7 +14,13 @@ export default [
   route("match", "routes/match-landing.tsx"),
   route("styleguide", "routes/styleguide.tsx"), // temp design preview (ADR-063)
   route("app/*", "routes/app.tsx"),
-  route("partner/*", "routes/partner.tsx"),
+  // Partner: nested layout route + thin child routes (ADR-062). The layout resolves the
+  // partner context and shares it via Outlet context.
+  route("partner", "routes/partner/layout.tsx", [
+    index("routes/partner/dashboard.tsx"),
+    route("events", "routes/partner/events.tsx"),
+    route("offers", "routes/partner/offers.tsx"),
+  ]),
   // Backoffice: nested layout route + thin child routes (ADR-062). The layout renders the
   // shared AppShell; ADMIN_NAV drives the sidebar.
   route("admin", "routes/admin/layout.tsx", [
