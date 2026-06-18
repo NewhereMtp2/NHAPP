@@ -29,6 +29,38 @@
       "problemMatcher": []
     },
 
+    // ── TOUT lancer (infra + ML + DB + API + Front), chacun dans son terminal ────
+    {
+      // Démarre les conteneurs (Postgres + GoTrue + MinIO + Qdrant + Mailpit) puis TEI
+      // (BGE-M3 + reranker), puis migre + seed. `up -d` rend la main tout de suite ; les
+      // modèles BGE/reranker se téléchargent en fond au 1er run.
+      "label": "⚙ Setup : infra + ML + DB (up-full + up-ml + seed)",
+      "type": "shell",
+      "command": "make up-full && make up-ml && make seed",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      // L'API attend que le setup (conteneurs + migrate/seed) soit terminé avant de démarrer.
+      "label": "▶ API (après setup)",
+      "type": "shell",
+      "command": ".venv/bin/uvicorn app.main:app --reload",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "dependsOn": ["⚙ Setup : infra + ML + DB (up-full + up-ml + seed)"],
+      "dependsOrder": "sequence",
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      // ⭐ La tâche à lancer : Setup → API (séquentiel) + Front (en parallèle), 3 terminaux.
+      "label": "🚀 Tout lancer (infra + ML + DB + API + Front)",
+      "dependsOn": ["▶ API (après setup)", "▶ Front (SPA :5273)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+
     // ── Infra Docker ───────────────────────────────────────────────────────────
     {
       "label": "Docker : up-full (pg+mailpit+auth+minio+qdrant)",
