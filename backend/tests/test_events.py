@@ -99,6 +99,26 @@ def test_list_only_published_and_detail(client, db, make_city, make_user, grant_
     assert "Hidden draft" not in titles
 
 
+def test_list_events_filters_by_is_free(client, db, make_city, make_user, grant_role, auth_headers):
+    """GET /events?is_free=true|false filters the catalog by price (user.md 'Trouver')."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin@example.com", city_id=city.id)
+    grant_role(admin, "admin", city_id=city.id)
+    h = auth_headers(admin)
+    _create_event(client, h, city.id, title="Free gig", is_free=True)
+    _create_event(
+        client, h, city.id, title="Paid gig", is_free=False, price_cents=1500, currency="eur"
+    )
+
+    user = make_user("u@example.com", city_id=city.id)
+    uh = auth_headers(user)
+    free = [e["title"] for e in client.get("/events?is_free=true", headers=uh).json()]
+    paid = [e["title"] for e in client.get("/events?is_free=false", headers=uh).json()]
+    assert free == ["Free gig"]
+    assert paid == ["Paid gig"]
+
+
 def test_register_cancel_and_idempotent(client, db, make_city, make_user, grant_role, auth_headers):
     seed_categories(db)
     city = make_city()

@@ -1,24 +1,67 @@
+import { CalendarX, Search } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { EventCard } from "@/components/events/event-card";
 import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/errors";
 import {
+  type EventSummary,
+  useBuyTicket,
   useCancelRegistration,
+  useCategories,
+  useFilteredEvents,
   useMyRegistrations,
+  useRegisterToEvent,
   useSetMatchable,
 } from "@/lib/queries";
 
-// "Mes inscriptions": upcoming/attended admissions, per-occurrence matching opt-in (ADR-024),
-// post-event rating + match panel for attended occurrences.
+// "Événements": my bookings + a finder to browse the catalog with filters (user.md).
 export default function RegistrationsRoute() {
+  return (
+    <Tabs defaultValue="mine" className="space-y-4">
+      <TabsList>
+        <TabsTrigger value="mine">Mes inscriptions</TabsTrigger>
+        <TabsTrigger value="find">Trouver des événements</TabsTrigger>
+      </TabsList>
+      <TabsContent value="mine">
+        <MyBookings />
+      </TabsContent>
+      <TabsContent value="find">
+        <FindEvents />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function MyBookings() {
   const registrations = useMyRegistrations();
   const setMatchable = useSetMatchable();
   const cancelReg = useCancelRegistration();
   const busy = setMatchable.isPending || cancelReg.isPending;
+  const list = registrations.data ?? [];
 
   function doCancel(occurrenceId: string, title: string) {
     cancelReg.mutate(occurrenceId, {
@@ -27,13 +70,25 @@ export default function RegistrationsRoute() {
     });
   }
 
+  if (list.length === 0)
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarX />
+          </EmptyMedia>
+          <EmptyTitle>Aucune inscription</EmptyTitle>
+          <EmptyDescription>
+            Tes événements à venir et passés apparaîtront ici. Trouve ton premier
+            événement dans l'onglet « Trouver ».
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+
   return (
-    <section className="space-y-3">
-      <h2 className="font-serif text-2xl">Mes inscriptions</h2>
-      {(registrations.data ?? []).length === 0 && (
-        <p className="text-sm text-muted-foreground">Aucune inscription.</p>
-      )}
-      {(registrations.data ?? []).map((r) => (
+    <div className="space-y-3">
+      {list.map((r) => (
         <Card key={r.occurrence_id} className="space-y-2 p-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm">
@@ -50,16 +105,16 @@ export default function RegistrationsRoute() {
                 {r.attendance_status === "attended" ? " · présent ✓" : ""}
               </div>
               <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={r.is_matchable}
                   disabled={busy}
-                  onChange={(e) =>
+                  onCheckedChange={(v) =>
                     setMatchable.mutate({
                       occurrenceId: r.occurrence_id,
-                      optIn: e.target.checked,
+                      optIn: v === true,
                     })
                   }
+                  aria-label="Visible pour les rencontres"
                 />
                 Visible pour les rencontres
               </label>
@@ -84,6 +139,113 @@ export default function RegistrationsRoute() {
           )}
         </Card>
       ))}
-    </section>
+    </div>
+  );
+}
+
+function FindEvents() {
+  const categories = useCategories();
+  const [category, setCategory] = useState("all");
+  const [price, setPrice] = useState("all"); // all | free | paid
+  const [date, setDate] = useState("");
+  const registrations = useMyRegistrations();
+  const register = useRegisterToEvent();
+  const buyTicket = useBuyTicket();
+  const busy = register.isPending || buyTicket.isPending;
+
+  const events = useFilteredEvents({
+    category: category === "all" ? undefined : category,
+    isFree: price === "all" ? undefined : price === "free",
+    startAfter: date ? new Date(date).toISOString() : undefined,
+  });
+  const registeredEventIds = new Set(
+    (registrations.data ?? []).map((r) => r.event_id),
+  );
+  const list = events.data ?? [];
+
+  function doRegister(ev: EventSummary) {
+    register.mutate(ev.slug, {
+      onSuccess: () => toast.success(`Inscription confirmée : ${ev.title}.`),
+      onError: (e) => toast.error(errorMessage(e)),
+    });
+  }
+  function doBuyTicket(ev: EventSummary) {
+    buyTicket.mutate(ev.slug, {
+      onSuccess: () => toast.success(`Billet acheté (test) : ${ev.title}.`),
+      onError: (e) => toast.error(errorMessage(e)),
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-wrap items-end gap-3 p-3">
+        <div className="flex flex-col gap-1.5">
+          <Label>Catégorie</Label>
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger className="w-44" aria-label="Catégorie">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toutes</SelectItem>
+              {(categories.data ?? []).map((c) => (
+                <SelectItem key={c.slug} value={c.slug}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label>Tarif</Label>
+          <Select value={price} onValueChange={setPrice}>
+            <SelectTrigger className="w-36" aria-label="Tarif">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tous</SelectItem>
+              <SelectItem value="free">Gratuit</SelectItem>
+              <SelectItem value="paid">Payant</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="find-date">À partir du</Label>
+          <Input
+            id="find-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-auto"
+          />
+        </div>
+      </Card>
+
+      {list.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Search />
+            </EmptyMedia>
+            <EmptyTitle>Aucun événement</EmptyTitle>
+            <EmptyDescription>
+              Aucun événement ne correspond à ces filtres. Élargis ta recherche.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="space-y-3">
+          {list.map((e) => (
+            <EventCard
+              key={e.id}
+              event={e}
+              registered={registeredEventIds.has(e.id)}
+              busy={busy}
+              onRegister={doRegister}
+              onBuy={doBuyTicket}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,8 +1,17 @@
+import { Compass, Sparkles } from "lucide-react";
 import { useMemo } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -13,7 +22,8 @@ import {
   useRegisterToEvent,
 } from "@/lib/queries";
 
-// Discovery (index): personalized recommendations + the full events list.
+// Discovery (index): personalized recommendations only. Browsing the full catalog + filters lives
+// under the Événements tab (user.md).
 export default function DiscoverRoute() {
   const events = useEvents();
   const recos = useRecommendations();
@@ -26,10 +36,17 @@ export default function DiscoverRoute() {
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
     [registrations.data],
   );
-  const titleById = useMemo(
-    () => Object.fromEntries((events.data ?? []).map((e) => [e.id, e.title])),
+  const summaryById = useMemo(
+    () => new Map((events.data ?? []).map((e) => [e.id, e])),
     [events.data],
   );
+
+  // Pair each recommendation with its full summary (for the card) + keep the reason.
+  const recommended = (recos.data ?? [])
+    .map((r) => ({ summary: summaryById.get(r.event_id), reason: r.reason }))
+    .filter((x): x is { summary: EventSummary; reason: string } =>
+      Boolean(x.summary),
+    );
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
@@ -45,37 +62,53 @@ export default function DiscoverRoute() {
   }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="font-serif text-2xl">Recommandés pour vous</h2>
-        {(recos.data ?? []).length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Aucune reco (définis ta ville/intérêts).
-          </p>
-        )}
-        {(recos.data ?? []).map((r) => (
-          <Card key={r.event_id} className="p-3 text-sm shadow-sm">
-            <div className="font-serif text-lg leading-tight">
-              {titleById[r.event_id] ?? r.event_id}
-            </div>
-            <div className="text-muted-foreground">{r.reason}</div>
-          </Card>
-        ))}
-      </section>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/app/registrations">Trouver des événements →</Link>
+        </Button>
+      </div>
 
-      <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Événements</h2>
-        {(events.data ?? []).map((e) => (
-          <EventCard
-            key={e.id}
-            event={e}
-            registered={registeredEventIds.has(e.id)}
-            busy={busy}
-            onRegister={doRegister}
-            onBuy={doBuyTicket}
-          />
-        ))}
-      </section>
+      {recommended.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Sparkles />
+            </EmptyMedia>
+            <EmptyTitle>Pas encore de recommandation</EmptyTitle>
+            <EmptyDescription>
+              Renseigne tes centres d'intérêt dans ton profil pour des suggestions
+              sur mesure — ou explore tous les événements.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/app/registrations">
+              <Compass className="mr-1.5 size-4" /> Explorer les événements
+            </Link>
+          </Button>
+        </Empty>
+      ) : (
+        <div className="space-y-3">
+          {recommended.map(({ summary, reason }) => (
+            <div key={summary.id} className="space-y-1">
+              <EventCard
+                event={summary}
+                registered={registeredEventIds.has(summary.id)}
+                busy={busy}
+                onRegister={doRegister}
+                onBuy={doBuyTicket}
+              />
+              {reason && (
+                <p className="px-1 text-xs text-muted-foreground">
+                  <Sparkles className="mr-1 inline size-3 text-brand-ink" />
+                  {reason}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

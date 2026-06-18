@@ -5605,6 +5605,7 @@ export interface operations {
                 status?: string | null;
                 category?: string | null;
                 start_after?: string | null;
+                is_free?: boolean | null;
                 limit?: number;
             };
             header?: never;

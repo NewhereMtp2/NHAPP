@@ -34,9 +34,12 @@ def list_events(
     status: str | None = Query(default=None),
     category: str | None = Query(default=None),
     start_after: datetime | None = Query(default=None),
+    is_free: bool | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[EventSummary]:
     stmt = filter_by_city(select(Event), Event, current_user)
+    if is_free is not None:
+        stmt = stmt.where(Event.is_free.is_(is_free))
 
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if is_staff and status:

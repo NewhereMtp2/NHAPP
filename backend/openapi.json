@@ -3122,6 +3122,22 @@
             }
           },
           {
+            "name": "is_free",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Free"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,

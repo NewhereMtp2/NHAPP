@@ -25,6 +25,25 @@ export function useEvents() {
   });
 }
 
+export interface EventFilters {
+  category?: string; // category slug
+  isFree?: boolean | null; // true = free only, false = paid only, null/undefined = all
+  startAfter?: string; // ISO — events with an occurrence on/after this date
+}
+
+// Filtered published events for the "Trouver des événements" tab (user.md).
+export function useFilteredEvents(filters: EventFilters) {
+  const params = new URLSearchParams({ status: "published" });
+  if (filters.category) params.set("category", filters.category);
+  if (filters.isFree != null) params.set("is_free", String(filters.isFree));
+  if (filters.startAfter) params.set("start_after", filters.startAfter);
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...qk.events, "filtered", qs],
+    queryFn: () => apiFetch<EventSummary[]>(`/events?${qs}`),
+  });
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: qk.categories,
@@ -108,7 +127,11 @@ export function useRegisterToEvent() {
       );
       const occ = detail.occurrences[0];
       if (!occ) throw new Error("Aucune date à venir pour cet événement.");
-      await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
+      // Default opt-in to matching + visibility on register (user.md).
+      await apiFetch(`/occurrences/${occ.id}/register`, {
+        method: "POST",
+        body: JSON.stringify({ match_opt_in: true }),
+      });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
   });
@@ -128,7 +151,7 @@ export function useBuyTicket() {
       if (!occ) throw new Error("Aucune date à venir pour cet événement.");
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occ.id}/checkout`,
-        { method: "POST", body: JSON.stringify({}) },
+        { method: "POST", body: JSON.stringify({ match_opt_in: true }) },
       );
       await completeOrRedirect(checkout, {
         kind: "order",
@@ -145,7 +168,10 @@ export function useRegisterToOccurrence() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (occurrenceId: string) =>
-      apiFetch(`/occurrences/${occurrenceId}/register`, { method: "POST" }),
+      apiFetch(`/occurrences/${occurrenceId}/register`, {
+        method: "POST",
+        body: JSON.stringify({ match_opt_in: true }),
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.registrations });
       void qc.invalidateQueries({ queryKey: qk.events });
@@ -159,7 +185,7 @@ export function useBuyOccurrenceTicket() {
     mutationFn: async (occurrenceId: string) => {
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occurrenceId}/checkout`,
-        { method: "POST", body: JSON.stringify({}) },
+        { method: "POST", body: JSON.stringify({ match_opt_in: true }) },
       );
       await completeOrRedirect(checkout, {
         kind: "order",
