@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
+import { completeOrRedirect } from "./checkout";
 import { qk } from "./keys";
 
 // Generated from the backend Pydantic schemas (see api-schemas.ts). `locale` is narrowed to the
@@ -59,16 +60,13 @@ export function useSubscribe() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (plan: "monthly" | "semiannual") => {
-      const checkout = await apiFetch<{ subscription_id: string }>(
+      const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         "/billing/create-subscription-checkout",
         { method: "POST", body: JSON.stringify({ plan }) },
       );
-      await apiFetch("/dev/stripe/complete", {
-        method: "POST",
-        body: JSON.stringify({
-          kind: "subscription",
-          id: checkout.subscription_id,
-        }),
+      await completeOrRedirect(checkout, {
+        kind: "subscription",
+        id: String(checkout.subscription_id),
       });
     },
     onSuccess: () => {

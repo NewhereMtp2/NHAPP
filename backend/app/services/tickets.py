@@ -150,7 +150,34 @@ def complete_order(db: Session, order_id: uuid.UUID) -> EventParticipant:
         "ticket_issued",
         extra={"extra_fields": {"order_id": str(order.id), "participant_id": str(participant.id)}},
     )
+    _send_confirmation(db, order, participant)
     return participant
+
+
+def _send_confirmation(db: Session, order: EventOrder, participant: EventParticipant) -> None:
+    """Email the buyer their ticket confirmation (ADR-066). Best-effort: a delivery failure must
+    never fail the webhook (Stripe would retry the whole event)."""
+    from app.services.notifications import notify_ticket_confirmation
+
+    try:
+        occ = db.get(EventOccurrence, order.occurrence_id)
+        event = db.get(Event, occ.event_id) if occ is not None else None
+        notify_ticket_confirmation(
+            db,
+            user_id=order.user_id,
+            email=order.email,
+            event_title=event.title if event is not None else "NewHere",
+            event_date=occ.start_at.strftime("%d/%m/%Y %H:%M") if occ is not None else None,
+            amount_cents=order.amount_cents,
+            currency=order.currency,
+            qr_code=participant.qr_code,
+        )
+    except Exception:  # noqa: BLE001 - never let a confirmation email break order completion
+        logger.warning(
+            "ticket_confirmation_failed",
+            extra={"extra_fields": {"order_id": str(order.id)}},
+            exc_info=True,
+        )
 
 
 def _find_existing(db: Session, order: EventOrder) -> EventParticipant | None:

@@ -1,0 +1,33 @@
+<mjml>
+  <mj-head>
+    <mj-attributes>
+      <mj-all font-family="Helvetica, Arial, sans-serif" />
+    </mj-attributes>
+    <mj-preview>{{ title }}</mj-preview>
+  </mj-head>
+  <mj-body background-color="#f4f4f5">
+    <mj-section padding-bottom="0">
+      <mj-column>
+        <mj-text font-size="22px" font-weight="bold" color="#2563eb">NewHere</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" border-radius="8px">
+      <mj-column>
+        <mj-text font-size="18px" font-weight="bold" color="#0f172a">{{ title }}</mj-text>
+        {% if event_title %}<mj-text font-size="16px" color="#2563eb" font-weight="bold">{{ event_title }}</mj-text>{% endif %}
+        <mj-text font-size="15px" color="#334155">{{ body }}</mj-text>
+        {% if event_date %}<mj-text font-size="14px" color="#334155">📅 {{ event_date }}</mj-text>{% endif %}
+        {% if amount %}<mj-text font-size="14px" color="#334155">💳 Montant payé : {{ amount }}</mj-text>{% endif %}
+        {% if qr_code %}<mj-text font-size="14px" color="#334155">🎟️ Votre billet : <strong>{{ qr_code }}</strong> — présentez ce code à l'entrée.</mj-text>{% endif %}
+        <mj-button background-color="#2563eb" border-radius="6px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
+          Voir mon billet
+        </mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section padding-top="8px">
+      <mj-column>
+        <mj-text font-size="12px" color="#94a3b8">Vous recevez cet email à la suite de votre achat sur NewHere.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

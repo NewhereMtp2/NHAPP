@@ -36,6 +36,17 @@ _RECO_BODY = {
     "es": "Descubre «{title}» y otros eventos recomendados.",
 }
 
+_TICKET_TITLE = {
+    "fr": "Votre billet est confirmé",
+    "en": "Your ticket is confirmed",
+    "es": "Tu entrada está confirmada",
+}
+_TICKET_BODY = {
+    "fr": "Merci ! Votre paiement pour « {title} » est confirmé.",
+    "en": "Thank you! Your payment for “{title}” is confirmed.",
+    "es": "¡Gracias! Tu pago por «{title}» está confirmado.",
+}
+
 
 def get_or_create_preferences(db: Session, user_id: uuid.UUID) -> NotificationPreference:
     pref = db.get(NotificationPreference, user_id)
@@ -171,6 +182,58 @@ def notify_recommendation(
     )
     delivery = dispatch(db, notif, user)
     return notif, delivery
+
+
+def _format_amount(amount_cents: int | None, currency: str | None) -> str | None:
+    if not amount_cents:
+        return None
+    return f"{amount_cents / 100:.2f} {(currency or 'eur').upper()}"
+
+
+def notify_ticket_confirmation(
+    db: Session,
+    *,
+    user_id: uuid.UUID | None,
+    email: str | None,
+    event_title: str,
+    event_date: str | None,
+    amount_cents: int | None,
+    currency: str | None,
+    qr_code: str | None,
+) -> None:
+    """Confirm a paid ticket purchase (ADR-066). A member gets a localized notification via the
+    standard layer (opt-in aware); an anonymous buyer (no account, public iframe) gets a direct
+    FR email, mirroring the anonymous match path (ADR-050)."""
+    payload = {
+        "event_title": event_title,
+        "event_date": event_date,
+        "amount": _format_amount(amount_cents, currency),
+        "qr_code": qr_code,
+    }
+    if user_id is not None:
+        user = db.get(User, user_id)
+        if user is None:
+            return
+        locale = user.locale if user.locale in _TICKET_TITLE else "fr"
+        notif = create_notification(
+            db,
+            user_id,
+            type="ticket_confirmation",
+            channel="email",
+            title=_TICKET_TITLE[locale],
+            body=_TICKET_BODY[locale].format(title=event_title),
+            payload=payload,
+        )
+        dispatch(db, notif, user)
+        return
+    if not email:
+        return
+    body = _TICKET_BODY["fr"].format(title=event_title)
+    context = {"title": _TICKET_TITLE["fr"], "body": body, **payload}
+    html = render_email("ticket_confirmation", "fr", context)
+    get_notification_provider().send(
+        channel="email", to=email, title=_TICKET_TITLE["fr"], body=body, html=html
+    )
 
 
 def send_pending(db: Session) -> int:

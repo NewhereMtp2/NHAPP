@@ -1688,3 +1688,46 @@ first real ingestion source (Opendatasoft, ADR-036):
 Rationale: lets the real LLM be exercised cheaply in dev (no heavy ML stack) and completes the
 ingestion loop (source → categorized candidates → admin queue) on a real source. Deferred: n8n/cron
 scheduling, semantic dedup in dev (needs real BGE).
+
+## ADR-066: Ticket purchase confirmation email + front redirect to hosted Checkout in real mode
+
+Decision (realizes the two `TODO(real)` items left by ADR-058 once real test-mode Stripe keys were
+wired): paid-ticket buyers receive a **confirmation email**, and the SPA **redirects to the hosted
+Stripe Checkout** when payments run in real mode.
+
+- **Confirmation email** (was missing — `complete_order()` notified nothing). A single helper
+  `notifications.notify_ticket_confirmation(...)` is called once, on first completion, inside
+  `services/tickets.py::complete_order` — so it fires for **both** triggers that reuse `complete_order`
+  (the stub `/dev/stripe/complete` and the real signed `/webhooks/stripe`), and never twice (the
+  idempotent dedup branch returns earlier on replay). It is **best-effort**: a delivery failure is
+  caught + logged and never fails the webhook (Stripe would otherwise retry the whole event).
+  - **Member** (`order.user_id` set): the standard layer — `create_notification(type=
+    "ticket_confirmation", channel="email")` + `dispatch()` — so it's localized to `users.locale`
+    (fr/en/es) and respects notification opt-ins (ADR-020/022).
+  - **Anonymous** (public iframe, `user_id` null): a **direct FR email** via
+    `get_notification_provider().send(...)`, mirroring the anonymous match path (ADR-050) — no
+    `notifications` row (that table is user-keyed). FR-only at MVP (the anonymous buyer has no locale).
+  - Templates: MJML `ticket_confirmation.{fr,en,es}.mjml` (ADR-040), variables `event_title`,
+    `event_date`, `amount`, `qr_code` (the ticket code), `app_url`.
+- **Front redirect** (completes ADR-058's deferred note): a shared `lib/queries/checkout.ts::
+  completeOrRedirect(checkout, {kind,id})` used by the 3 checkout mutations (subscription, member
+  ticket, public ticket). **Mode is detected from the returned `checkout_url`**, no new backend flag:
+  a stub URL (`https://stub.checkout.local…`, or absent) → keep completing locally via
+  `/dev/stripe/complete`; otherwise → `window.location.assign(checkout_url)` (the hosted Stripe
+  Checkout), and the signed webhook completes the order/subscription. `CheckoutResponse` already
+  carries `checkout_url` (ADR-060), so no `make types` / contract change.
+
+Rationale: both pieces are small, additive, and reuse existing seams — the notification layer
+(ADR-007/020/040) and the typed `CheckoutResponse`. URL-based mode detection avoids leaking a
+server flag to the client. Confirmation email coverage of members + anonymous matches the
+participant-first model (ADR-024): a paid admission exists for both, both should be confirmed.
+
+Consequences / deferred:
+- Story `tests/stories/test_paid_event_purchase_journey.py` (mock the Stripe SDK, ADR-058): admin
+  sells a paid event → member pays via webhook (asserts paid participant + `ticket_confirmation`
+  notification/delivery) → anonymous public buyer (asserts the direct email send, no notifications
+  row).
+- The confirmation email is **not** localized for anonymous buyers (FR only) and has no ICS
+  attachment / branded Boulevard skin yet (templates mirror the existing generic style). WhatsApp
+  confirmation (approved template) and a Boulevard re-skin of the email templates are deferred.
+- Subscription **renewal** confirmation stays out of scope (renewal events still deferred, ADR-058).

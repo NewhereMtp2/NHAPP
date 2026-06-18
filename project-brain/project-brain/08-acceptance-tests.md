@@ -114,6 +114,8 @@
 - A member can cancel their subscription at period end: access continues until `current_period_end`, then the app re-gates (402); no refund. Re-cancelling is idempotent; cancelling without an active subscription returns `no_active_subscription` (409). The `customer.subscription.deleted` webhook marks the subscription `canceled` when the period closes (ADR-059).
 - Event ticket payment creates event_order tied to an occurrence.
 - Stripe event payment webhook issues ticket.
+- On a completed paid order, a confirmation email is sent to the buyer — a member via the
+  notification layer (localized, opt-in aware), an anonymous buyer via a direct FR email (ADR-066).
 - Subscription and event ticket payments are stored separately.
 - A subscriber pays the discounted price when `member_discount_pct` is set; an anonymous buyer always pays the facial price (no member discount) (ADR-016/017).
 - A valid `account_signup` promo applies its Stripe coupon at subscription checkout and records a redemption; an `event_payment` promo applies at event checkout, anonymous included (`user_id = null`) (ADR-025).
