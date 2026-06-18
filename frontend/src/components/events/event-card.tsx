@@ -55,6 +55,10 @@ export function EventCard({
         <Button size="sm" variant="secondary" disabled>
           Inscrit ✓
         </Button>
+      ) : !event.next_occurrence_start ? (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          Plus de date à venir
+        </span>
       ) : event.is_free ? (
         <Button size="sm" disabled={busy} onClick={() => onRegister(event)}>
           S'inscrire

@@ -101,7 +101,7 @@ export function useRegisterToEvent() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error("Aucune date disponible");
+      if (!occ) throw new Error("Aucune date à venir pour cet événement.");
       await apiFetch(`/occurrences/${occ.id}/register`, { method: "POST" });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
@@ -119,7 +119,7 @@ export function useBuyTicket() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error("Aucune date disponible");
+      if (!occ) throw new Error("Aucune date à venir pour cet événement.");
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occ.id}/checkout`,
         { method: "POST", body: JSON.stringify({}) },

@@ -84,22 +84,28 @@ export function EventForm({
     const slugs = data.getAll("cat").map(String);
     if (slugs.length === 0) next.categories = "Sélectionne au moins une catégorie.";
 
+    // Block past dates at creation / when adding a date: a past-only occurrence is hidden from
+    // discovery & buying (detail returns upcoming only), which is the "no date available" footgun.
+    const isPast = (v: string) => new Date(v).getTime() < Date.now();
+
     let start_at: string | undefined;
     let occurrences: { id?: string; start_at: string }[] | undefined;
     if (isEdit) {
-      const added = newDates
-        .map((d) => d.trim())
-        .filter(Boolean)
-        .map((d) => ({ start_at: new Date(d).toISOString() }));
+      const addedRaw = newDates.map((d) => d.trim()).filter(Boolean);
+      if (addedRaw.some(isPast))
+        next.dates = "Les dates ajoutées doivent être dans le futur.";
+      const added = addedRaw.map((d) => ({ start_at: new Date(d).toISOString() }));
       const desired = [
         ...keptOcc.map((o) => ({ id: o.id, start_at: o.start_at })),
         ...added,
       ];
       if (desired.length === 0) next.dates = "Garde au moins une date.";
-      else occurrences = desired;
+      else if (!next.dates) occurrences = desired;
     } else if (customDates) {
       const picked = dates.map((d) => d.trim()).filter(Boolean);
       if (picked.length === 0) next.dates = "Ajoute au moins une date.";
+      else if (picked.some(isPast))
+        next.dates = "Les dates doivent être dans le futur.";
       else
         occurrences = picked.map((d) => ({
           start_at: new Date(d).toISOString(),
@@ -107,6 +113,7 @@ export function EventForm({
     } else {
       const raw = String(data.get("start_at") || "");
       if (!raw) next.dates = "La date est requise.";
+      else if (isPast(raw)) next.dates = "La date doit être dans le futur.";
       else start_at = new Date(raw).toISOString();
     }
 
