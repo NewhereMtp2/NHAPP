@@ -89,7 +89,7 @@ class OpendatasoftAdapter:
         def field(key: str) -> Any:
             return rec.get(fmap.get(key, key))
 
-        title = str(field("title") or "").strip()
+        title = _clean_html(str(field("title") or ""))  # unescape entities / strip stray markup
         raw_desc = str(field("description") or "")
         return NormalizedCandidate(
             source_url=str(field("source_url") or ""),
