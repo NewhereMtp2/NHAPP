@@ -76,6 +76,7 @@ class EventDetail(BaseModel):
     partner_id: uuid.UUID | None
     publisher: PublisherInfo
     source_locale: str
+    display_locale: str  # locale the title/description are rendered in (ADR-022)
     languages: list[str]
     venue_name: str | None
     address: str | None

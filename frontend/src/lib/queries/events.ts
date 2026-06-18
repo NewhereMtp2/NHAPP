@@ -62,11 +62,16 @@ export function useNewhereEventsPage(
   });
 }
 
-// Full event definition (for prefilling the edit form). Enabled only when a slug is set.
-export function useEventDetail(slug: string | null) {
+// Full event definition (for prefilling the edit form or the detail page). Enabled only when a
+// slug is set. An optional `locale` previews the content in another language (ADR-022): the server
+// returns the translated title/description + the display_locale.
+export function useEventDetail(slug: string | null, locale?: string) {
   return useQuery({
-    queryKey: [...qk.events, "detail", slug],
-    queryFn: () => apiFetch<EventDetail>(`/events/${slug}`),
+    queryKey: [...qk.events, "detail", slug, locale ?? ""],
+    queryFn: () =>
+      apiFetch<EventDetail>(
+        locale ? `/events/${slug}?locale=${locale}` : `/events/${slug}`,
+      ),
     enabled: Boolean(slug),
   });
 }

@@ -3256,6 +3256,22 @@
               "type": "string",
               "title": "Slug"
             }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
           }
         ],
         "responses": {
@@ -5806,6 +5822,10 @@
             "type": "string",
             "title": "Source Locale"
           },
+          "display_locale": {
+            "type": "string",
+            "title": "Display Locale"
+          },
           "languages": {
             "items": {
               "type": "string"
@@ -5917,6 +5937,7 @@
           "partner_id",
           "publisher",
           "source_locale",
+          "display_locale",
           "languages",
           "venue_name",
           "address",

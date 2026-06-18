@@ -37,7 +37,7 @@ from app.services.occurrences import (
     new_checkin_code,
 )
 from app.services.publisher import resolve_publisher
-from app.services.translations import regenerate_translations
+from app.services.translations import localized_fields, regenerate_translations
 
 logger = get_logger("app.events")
 
@@ -370,20 +370,33 @@ def _reconcile_occurrences(db: Session, event: Event, desired: list[OccurrenceEd
         )
 
 
-def build_detail(db: Session, event: Event, *, upcoming_only: bool = True) -> EventDetail:
+def build_detail(
+    db: Session, event: Event, *, upcoming_only: bool = True, locale: str | None = None
+) -> EventDetail:
     images = db.execute(
         select(Image)
         .where(Image.entity_type == "event", Image.entity_id == event.id)
         .order_by(Image.sort_order)
     ).scalars()
+    # Render title/description in `locale` when asked (ADR-022), falling back to the source text.
+    fields = localized_fields(
+        db,
+        "event",
+        event.id,
+        {"title": event.title, "description": event.description},
+        event.source_locale,
+        locale,
+    )
+    display_locale = locale or event.source_locale
     return EventDetail(
         id=event.id,
         slug=event.slug,
-        title=event.title,
-        description=event.description,
+        title=fields["title"] or event.title,
+        description=fields["description"],
         city_id=event.city_id,
         partner_id=event.partner_id,
         source_locale=event.source_locale,
+        display_locale=display_locale,
         languages=list(event.languages or []),
         venue_name=event.venue_name,
         address=event.address,

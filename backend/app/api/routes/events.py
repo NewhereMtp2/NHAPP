@@ -19,6 +19,7 @@ from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.schemas.event import EventCreate, EventDetail, EventPage, EventSummary, EventUpdate
 from app.services.events import build_detail, build_summary, create_event, update_event
+from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
 from app.services.images import cover_urls
 
 router = APIRouter(tags=["events"])
@@ -110,6 +111,7 @@ def admin_list_events(
 @router.get("/events/{slug}", response_model=EventDetail)
 def get_event(
     slug: str,
+    locale: str | None = None,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> EventDetail:
@@ -120,7 +122,10 @@ def get_event(
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if event is None or not visible_city or (event.status != "published" and not is_staff):
         raise problem("event_not_found")
-    return build_detail(db, event, upcoming_only=not is_staff)
+    # Content locale: an explicit ?locale= (creator preview / language switch, ADR-022) overrides
+    # the viewer's own locale (members read in their language).
+    shown = locale if locale in SUPPORTED_LOCALES else current_user.locale
+    return build_detail(db, event, upcoming_only=not is_staff, locale=shown)
 
 
 @router.post("/events", response_model=EventDetail, status_code=201)

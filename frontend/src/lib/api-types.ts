@@ -2054,6 +2054,8 @@ export interface components {
             publisher: components["schemas"]["PublisherInfo"];
             /** Source Locale */
             source_locale: string;
+            /** Display Locale */
+            display_locale: string;
             /** Languages */
             languages: string[];
             /** Venue Name */
@@ -5563,7 +5565,9 @@ export interface operations {
     };
     get_event_events__slug__get: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string | null;
+            };
             header?: never;
             path: {
                 slug: string;

@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.logging import get_logger
@@ -22,6 +22,32 @@ from app.providers.llm import get_llm_provider
 logger = get_logger("app.translations")
 
 TARGET_LOCALES = ("fr", "en", "es")
+
+
+def localized_fields(
+    db: Session,
+    entity_type: str,
+    entity_id: uuid.UUID,
+    fields: dict[str, str | None],
+    source_locale: str,
+    locale: str | None,
+) -> dict[str, str | None]:
+    """Return `fields` rendered in `locale`, falling back to the source text when no translation
+    exists or `locale` is the source/None (ADR-022). The source text is passed in so callers don't
+    re-read the row."""
+    if not locale or locale == source_locale:
+        return dict(fields)
+    rows = db.execute(
+        select(ContentTranslation.field, ContentTranslation.text).where(
+            ContentTranslation.entity_type == entity_type,
+            ContentTranslation.entity_id == entity_id,
+            ContentTranslation.locale == locale,
+            ContentTranslation.status == "done",
+            ContentTranslation.field.in_(list(fields)),
+        )
+    ).all()
+    translated = {field: text for field, text in rows}
+    return {field: translated.get(field, source) for field, source in fields.items()}
 
 
 def regenerate_translations(

@@ -97,3 +97,50 @@ def test_story_admin_edits_event_and_translations_follow(
     )
     assert len(rows) == 2
     assert {r.text for r in rows} == {"[en] Soirée folk", "[es] Soirée folk"}
+
+
+def test_story_creator_previews_event_in_each_language(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    """En tant que créateur, je consulte la fiche de mon événement dans chaque langue gérée
+    (ADR-022) : GET /events/{slug}?locale=xx renvoie le titre/description traduits + le
+    display_locale ; une locale inconnue retombe sur la langue source."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("preview-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    headers = auth_headers(admin)
+
+    detail = client.post(
+        "/events",
+        headers=headers,
+        json={
+            "title": "Marché nocturne",
+            "description": "Tapas et concerts",
+            "city_id": str(city.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=5)).isoformat(),
+            "status": "published",
+        },
+    ).json()
+    slug = detail["slug"]
+    assert detail["source_locale"] == "fr"
+
+    # Source language: title untouched.
+    fr = client.get(f"/events/{slug}?locale=fr", headers=headers).json()
+    assert fr["title"] == "Marché nocturne" and fr["display_locale"] == "fr"
+
+    # English / Spanish previews return the (stubbed) translated text + the display locale.
+    en = client.get(f"/events/{slug}?locale=en", headers=headers).json()
+    assert en["title"] == "[en] Marché nocturne"
+    assert en["description"] == "[en] Tapas et concerts"
+    assert en["display_locale"] == "en"
+
+    es = client.get(f"/events/{slug}?locale=es", headers=headers).json()
+    assert es["title"] == "[es] Marché nocturne" and es["display_locale"] == "es"
+
+    # Unknown locale falls back to the viewer's locale (here fr) — never errors.
+    de = client.get(f"/events/{slug}?locale=de", headers=headers).json()
+    assert de["title"] == "Marché nocturne" and de["display_locale"] == "fr"

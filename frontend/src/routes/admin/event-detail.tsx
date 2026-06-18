@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
@@ -30,9 +31,17 @@ type Occ = {
 // (capacity, registered, revenue) and the attendee list for the selected date. Actions (QR, mark
 // attendance, cancel a date, prompts) live on the dedicated /occurrence/:id/checkin screen — linked
 // here rather than duplicated.
+const LOCALES = [
+  { value: "fr", label: "FR" },
+  { value: "en", label: "EN" },
+  { value: "es", label: "ES" },
+] as const;
+
 export default function AdminEventDetailRoute() {
   const { slug = "" } = useParams();
-  const event = useEventDetail(slug);
+  // Creator language preview (event.md / ADR-022): refetch the content in the chosen locale.
+  const [locale, setLocale] = useState("fr");
+  const event = useEventDetail(slug, locale);
   const revenue = useEventRevenue();
 
   if (event.isLoading)
@@ -50,15 +59,62 @@ export default function AdminEventDetailRoute() {
     );
 
   const e = event.data;
-  return <AdminEventDetail event={e} revenue={revenue.data ?? []} />;
+  return (
+    <AdminEventDetail
+      event={e}
+      revenue={revenue.data ?? []}
+      locale={locale}
+      onLocale={setLocale}
+    />
+  );
+}
+
+function LanguagePreview({
+  value,
+  source,
+  onChange,
+}: {
+  value: string;
+  source: string;
+  onChange: (l: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+        Aperçu
+      </span>
+      <div className="inline-flex overflow-hidden rounded-md border">
+        {LOCALES.map((l) => (
+          <button
+            key={l.value}
+            type="button"
+            onClick={() => onChange(l.value)}
+            className={
+              "px-2.5 py-1 text-xs font-medium " +
+              (l.value === value
+                ? "bg-primary text-primary-foreground"
+                : "bg-background hover:bg-secondary")
+            }
+          >
+            {l.label}
+            {l.value === source ? " ·" : ""}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function AdminEventDetail({
   event: e,
   revenue,
+  locale,
+  onLocale,
 }: {
   event: NonNullable<ReturnType<typeof useEventDetail>["data"]>;
   revenue: EventRevenueRow[];
+  locale: string;
+  onLocale: (l: string) => void;
 }) {
   const occs = e.occurrences as Occ[];
   const revByOcc = new Map(
@@ -123,9 +179,19 @@ function AdminEventDetail({
 
   return (
     <div className="space-y-6">
-      <Link to="/admin/events" className="text-sm text-brand-ink hover:underline">
-        ← Événements
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/admin/events"
+          className="text-sm text-brand-ink hover:underline"
+        >
+          ← Événements
+        </Link>
+        <LanguagePreview
+          value={locale}
+          source={e.source_locale}
+          onChange={onLocale}
+        />
+      </div>
 
       <Card className="space-y-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -140,6 +206,11 @@ function AdminEventDetail({
           )}
         </div>
         <PublisherBadge publisher={e.publisher} />
+        {e.description && (
+          <p className="whitespace-pre-line text-sm text-muted-foreground">
+            {e.description}
+          </p>
+        )}
         <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
           {e.is_free
             ? "Gratuit"
@@ -184,7 +255,20 @@ function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
   const manage = useOccurrenceManage(occurrenceId);
 
   const columns: Column<Attendee>[] = [
-    { key: "name", header: "Nom", cell: (a) => a.name ?? "—" },
+    {
+      key: "name",
+      header: "Nom",
+      cell: (a) => (
+        <span className="flex items-center gap-2">
+          <UserAvatar
+            name={a.name ?? a.email ?? "?"}
+            src={a.avatar_url}
+            className="size-7"
+          />
+          {a.name ?? "—"}
+        </span>
+      ),
+    },
     { key: "email", header: "Email", cell: (a) => a.email ?? "—" },
     {
       key: "access",
