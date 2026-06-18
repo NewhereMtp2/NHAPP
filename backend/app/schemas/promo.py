@@ -20,12 +20,17 @@ class PromoCreate(BaseModel):
 
 
 class PartnerPromoCreate(BaseModel):
-    """A partner-created subscription discount (account_signup, percent) — partner.md."""
+    """A partner-created discount (partner.md): a single-use subscription coupon, or a %/fixed
+    coupon scoped to one of the partner's paid events with a manageable redeem count."""
 
     partner_id: uuid.UUID
     code: str
-    discount_value: int = Field(ge=0, le=100, default=20)  # percent off the subscription
-    max_uses: int | None = None
+    kind: str = "account_signup"  # account_signup | event_payment
+    discount_type: str = "percent"  # percent | amount
+    discount_value: int = Field(ge=0, default=20)  # percent 0-100, or cents for amount
+    currency: str | None = None  # required for an amount discount
+    event_id: uuid.UUID | None = None  # required for event_payment (an owned paid event)
+    max_uses: int | None = None  # event_payment: redeem count; account_signup: forced to 1
     valid_until: datetime | None = None
 
 
@@ -35,7 +40,9 @@ class PromoResponse(BaseModel):
     kind: str
     discount_type: str
     discount_value: int
+    currency: str | None = None
     owner_partner_id: uuid.UUID | None = None
+    event_id: uuid.UUID | None = None
     max_uses: int | None = None
     used_count: int = 0
     status: str

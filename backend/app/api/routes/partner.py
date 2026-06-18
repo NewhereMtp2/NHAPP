@@ -4,6 +4,8 @@ event service (_check_partner)."""
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -13,13 +15,19 @@ from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.event import EventSummary
 from app.schemas.offer import OfferSummary
-from app.schemas.partner import PartnerContext
+from app.schemas.partner import PartnerContext, PartnerProfile, PartnerProfileUpdate
 from app.schemas.promo import PartnerPromoCreate, PromoResponse
 from app.services.events import build_summary
 from app.services.images import cover_urls
 from app.services.offers import build_summary as build_offer_summary
 from app.services.offers import list_partner_offers, redemption_counts
-from app.services.partner import list_partner_events, managed_partner_ids, managed_partners
+from app.services.partner import (
+    get_managed_partner,
+    list_partner_events,
+    managed_partner_ids,
+    managed_partners,
+    update_partner_profile,
+)
 from app.services.promo import create_partner_promo, list_partner_promos
 
 router = APIRouter(tags=["partner"])
@@ -34,7 +42,9 @@ def _promo_response(promo) -> PromoResponse:  # type: ignore[no-untyped-def]
         kind=promo.kind,
         discount_type=promo.discount_type,
         discount_value=promo.discount_value,
+        currency=promo.currency,
         owner_partner_id=promo.owner_partner_id,
+        event_id=promo.event_id,
         max_uses=promo.max_uses,
         used_count=promo.used_count,
         status=promo.status,
@@ -72,6 +82,28 @@ def partner_events(
     return summaries
 
 
+@router.get("/partner/profile/{partner_id}", response_model=PartnerProfile)
+def get_partner_profile(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> PartnerProfile:
+    return PartnerProfile.model_validate(get_managed_partner(db, current_user, partner_id))
+
+
+@router.patch("/partner/profile/{partner_id}", response_model=PartnerProfile)
+def patch_partner_profile(
+    partner_id: uuid.UUID,
+    body: PartnerProfileUpdate,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> PartnerProfile:
+    partner = update_partner_profile(
+        db, current_user, partner_id, body.model_dump(exclude_unset=True)
+    )
+    return PartnerProfile.model_validate(partner)
+
+
 @router.get("/partner/promo-codes", response_model=list[PromoResponse])
 def partner_promo_codes(
     current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
@@ -93,7 +125,11 @@ def create_partner_promo_code(
         current_user,
         partner_id=body.partner_id,
         code=body.code,
+        kind=body.kind,
+        discount_type=body.discount_type,
         discount_value=body.discount_value,
+        currency=body.currency,
+        event_id=body.event_id,
         max_uses=body.max_uses,
         valid_until=body.valid_until,
     )

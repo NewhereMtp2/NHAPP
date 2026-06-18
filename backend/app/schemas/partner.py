@@ -27,6 +27,35 @@ class PartnerResponse(BaseModel):
     status: str
 
 
+class PartnerProfile(BaseModel):
+    """The full editable partner profile (partner.md): logo, description, address, social links."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    city_id: uuid.UUID
+    description: str | None
+    logo_url: str | None
+    website_url: str | None
+    address: str | None
+    instagram: str | None
+    facebook: str | None
+    linkedin: str | None
+    status: str
+
+
+class PartnerProfileUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    logo_url: str | None = None
+    website_url: str | None = None
+    address: str | None = None
+    instagram: str | None = None
+    facebook: str | None = None
+    linkedin: str | None = None
+
+
 class PartnerContext(BaseModel):
     """A partner the current user can manage (via organization membership)."""
 

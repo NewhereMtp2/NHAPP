@@ -926,6 +926,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner/profile/{partner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Partner Profile */
+        get: operations["get_partner_profile_partner_profile__partner_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Partner Profile */
+        patch: operations["patch_partner_profile_partner_profile__partner_id__patch"];
+        trace?: never;
+    };
     "/partner/promo-codes": {
         parameters: {
             query?: never;
@@ -3111,8 +3129,62 @@ export interface components {
             joined_at: string;
         };
         /**
+         * PartnerProfile
+         * @description The full editable partner profile (partner.md): logo, description, address, social links.
+         */
+        PartnerProfile: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * City Id
+             * Format: uuid
+             */
+            city_id: string;
+            /** Description */
+            description: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Website Url */
+            website_url: string | null;
+            /** Address */
+            address: string | null;
+            /** Instagram */
+            instagram: string | null;
+            /** Facebook */
+            facebook: string | null;
+            /** Linkedin */
+            linkedin: string | null;
+            /** Status */
+            status: string;
+        };
+        /** PartnerProfileUpdate */
+        PartnerProfileUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Website Url */
+            website_url?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Instagram */
+            instagram?: string | null;
+            /** Facebook */
+            facebook?: string | null;
+            /** Linkedin */
+            linkedin?: string | null;
+        };
+        /**
          * PartnerPromoCreate
-         * @description A partner-created subscription discount (account_signup, percent) — partner.md.
+         * @description A partner-created discount (partner.md): a single-use subscription coupon, or a %/fixed
+         *     coupon scoped to one of the partner's paid events with a manageable redeem count.
          */
         PartnerPromoCreate: {
             /**
@@ -3123,10 +3195,24 @@ export interface components {
             /** Code */
             code: string;
             /**
+             * Kind
+             * @default account_signup
+             */
+            kind: string;
+            /**
+             * Discount Type
+             * @default percent
+             */
+            discount_type: string;
+            /**
              * Discount Value
              * @default 20
              */
             discount_value: number;
+            /** Currency */
+            currency?: string | null;
+            /** Event Id */
+            event_id?: string | null;
             /** Max Uses */
             max_uses?: number | null;
             /** Valid Until */
@@ -3292,8 +3378,12 @@ export interface components {
             discount_type: string;
             /** Discount Value */
             discount_value: number;
+            /** Currency */
+            currency?: string | null;
             /** Owner Partner Id */
             owner_partner_id?: string | null;
+            /** Event Id */
+            event_id?: string | null;
             /** Max Uses */
             max_uses?: number | null;
             /**
@@ -5139,6 +5229,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventSummary"][];
+                };
+            };
+        };
+    };
+    get_partner_profile_partner_profile__partner_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_partner_profile_partner_profile__partner_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

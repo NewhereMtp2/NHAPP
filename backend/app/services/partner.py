@@ -67,6 +67,39 @@ def managed_partner_ids(db: Session, user_id: uuid.UUID) -> set[uuid.UUID]:
     return {p.id for p, _ in managed_partners(db, user_id)}
 
 
+def get_managed_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UUID) -> Partner:
+    """Resolve a partner the caller manages (org membership) or may administer (staff city)."""
+    from app.core.errors import problem
+
+    partner = db.get(Partner, partner_id)
+    if partner is None:
+        raise problem("partner_not_found")
+    if partner_id in managed_partner_ids(db, current_user.id):
+        return partner
+    if current_user.has_role("admin", "super_admin"):
+        assert_same_city(current_user, partner.city_id)
+        return partner
+    raise problem("forbidden", "Not a member of this partner.")
+
+
+def update_partner_profile(
+    db: Session, current_user: CurrentUser, partner_id: uuid.UUID, fields: dict
+) -> Partner:
+    """Update the partner's public profile (partner.md). Only set keys are applied; '' clears
+    an optional field."""
+    partner = get_managed_partner(db, current_user, partner_id)
+    for key, value in fields.items():
+        if value is None:
+            continue
+        if key == "name":
+            partner.name = value or partner.name  # name stays required
+        else:
+            setattr(partner, key, value or None)
+    db.flush()
+    logger.info("partner_profile_updated", extra={"extra_fields": {"partner_id": str(partner_id)}})
+    return partner
+
+
 def admin_partner_overview(db: Session, current_user: CurrentUser) -> list[dict]:
     """Partners (city-scoped) with their members and pending-invite count, for the admin UI."""
     stmt = select(Partner).order_by(Partner.name)

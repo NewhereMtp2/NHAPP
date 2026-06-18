@@ -117,12 +117,20 @@ def create_partner_promo(
     *,
     partner_id: uuid.UUID,
     code: str,
+    kind: str = "account_signup",
+    discount_type: str = "percent",
     discount_value: int,
+    currency: str | None = None,
+    event_id: uuid.UUID | None = None,
     max_uses: int | None = None,
     valid_until: datetime | None = None,
 ) -> PromoCode:
-    """A partner creates an `account_signup` subscription discount they own (ADR-025, partner.md).
-    Ownership is by org membership (not staff city access); the city derives from the partner."""
+    """A partner creates a discount they own (ADR-025, partner.md):
+    - `account_signup`: a subscription discount, **single-use** (max_uses forced to 1).
+    - `event_payment`: a % or fixed discount scoped to one of the partner's own **paid** events,
+      with a manageable `max_uses` (number of redeems).
+    Ownership is by org membership; the city derives from the partner."""
+    from app.models.event import Event
     from app.models.organization import Partner
     from app.services.partner import managed_partner_ids
 
@@ -133,18 +141,37 @@ def create_partner_promo(
     partner = db.get(Partner, partner_id)
     if partner is None:
         raise problem("partner_not_found")
-    if not 0 <= discount_value <= 100:
+    if kind not in PROMO_KINDS:
+        raise problem("validation_error", "Unknown promo kind.")
+    if discount_type not in DISCOUNT_TYPES:
+        raise problem("validation_error", "discount_type must be percent|amount.")
+    if discount_type == "percent" and not 0 <= discount_value <= 100:
         raise problem("validation_error", "percent discount must be 0-100.")
+    if discount_type == "amount" and not currency:
+        raise problem("validation_error", "currency is required for an amount discount.")
     if db.execute(select(PromoCode).where(PromoCode.code == code)).scalar_one_or_none():
         raise problem("validation_error", "A promo with this code already exists.")
 
+    if kind == "account_signup":
+        # Subscription coupons are single-use (partner.md "une seule utilisation par coupon").
+        event_id = None
+        max_uses = 1
+    else:  # event_payment: scope to one of the partner's own paid events
+        event = db.get(Event, event_id) if event_id else None
+        if event is None or event.partner_id != partner_id:
+            raise problem("event_not_found", "Event not found for this partner.")
+        if event.is_free:
+            raise problem("event_not_free", "A coupon only applies to a paid event.")
+
     promo = PromoCode(
         code=code,
-        kind="account_signup",
+        kind=kind,
         owner_partner_id=partner_id,
         city_id=partner.city_id,
-        discount_type="percent",
+        discount_type=discount_type,
         discount_value=discount_value,
+        currency=currency,
+        event_id=event_id,
         max_uses=max_uses,
         valid_until=valid_until,
         status="disabled",

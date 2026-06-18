@@ -88,6 +88,7 @@ def test_story_partner_creates_subscription_coupon(
     assert created.json()["kind"] == "account_signup"
     assert created.json()["discount_value"] == 20
     assert created.json()["owner_partner_id"] == partner_id
+    assert created.json()["max_uses"] == 1  # subscription coupons are single-use (partner.md)
     assert created.json()["status"] == "active"  # Stripe coupon mirrored (stub)
     assert created.json()["stripe_coupon_id"]
 
@@ -106,6 +107,84 @@ def test_story_partner_creates_subscription_coupon(
 
     promo = db.execute(select(PromoCode).where(PromoCode.code == "ACME20")).scalar_one()
     assert promo.used_count == 1
+
+
+def test_story_partner_creates_event_coupon_on_paid_event(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant que partenaire, je crée un coupon (% ou fixe) sur un de mes events PAYANTS, avec
+    un nombre de redeems ; impossible sur un event gratuit (partner.md)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin-ec@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    partner_id = a.post("/admin/partners", {"name": "Acme", "city_id": str(city.id)}).json()["id"]
+    token = a.post(f"/admin/partners/{partner_id}/invite", {}).json()["token"]
+    partner = signup("owner-ec@acme.io")
+    partner.post("/partner/invitations/accept", {"token": token})
+
+    paid = partner.post(
+        "/events",
+        {
+            "title": "Paid gig",
+            "partner_id": partner_id,
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": "2026-09-01T19:00:00+00:00",
+            "status": "published",
+            "is_free": False,
+            "price_cents": 2000,
+            "currency": "eur",
+        },
+    ).json()
+    free = partner.post(
+        "/events",
+        {
+            "title": "Free gig",
+            "partner_id": partner_id,
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": "2026-09-02T19:00:00+00:00",
+            "status": "published",
+            "is_free": True,
+        },
+    ).json()
+
+    # A fixed-amount coupon (€5) on the paid event, capped at 50 redeems.
+    created = partner.post(
+        "/partner/promo-codes",
+        {
+            "partner_id": partner_id,
+            "code": "GIG5",
+            "kind": "event_payment",
+            "discount_type": "amount",
+            "discount_value": 500,
+            "currency": "eur",
+            "event_id": paid["id"],
+            "max_uses": 50,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["kind"] == "event_payment"
+    assert created.json()["event_id"] == paid["id"]
+    assert created.json()["discount_type"] == "amount" and created.json()["max_uses"] == 50
+
+    # A coupon on a FREE event is rejected.
+    refused = partner.post(
+        "/partner/promo-codes",
+        {
+            "partner_id": partner_id,
+            "code": "FREE5",
+            "kind": "event_payment",
+            "discount_type": "percent",
+            "discount_value": 10,
+            "event_id": free["id"],
+        },
+    )
+    assert refused.status_code == 422 and refused.json()["code"] == "event_not_free"
 
 
 def test_story_partner_cannot_create_promo_for_another_partner(
@@ -129,6 +208,45 @@ def test_story_partner_cannot_create_promo_for_another_partner(
         {"partner_id": other, "code": "STEAL20", "discount_value": 20},
     )
     assert refused.status_code == 403
+
+
+def test_story_partner_edits_its_public_profile(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant que partenaire, je renseigne mon profil (logo, description, adresse, réseaux
+    sociaux) ; un partenaire que je ne gère pas m'est interdit (partner.md)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin-pp@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    mine = a.post("/admin/partners", {"name": "Café Riche", "city_id": str(city.id)}).json()["id"]
+    other = a.post("/admin/partners", {"name": "Autre", "city_id": str(city.id)}).json()["id"]
+    token = a.post(f"/admin/partners/{mine}/invite", {}).json()["token"]
+    partner = signup("owner-pp@acme.io")
+    partner.post("/partner/invitations/accept", {"token": token})
+
+    updated = partner.patch(
+        f"/partner/profile/{mine}",
+        {
+            "description": "Bar à vins nature",
+            "logo_url": "https://cdn.example/logo.png",
+            "address": "2 Place de la Comédie, Montpellier",
+            "instagram": "@caferiche",
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    body = updated.json()
+    assert body["description"] == "Bar à vins nature"
+    assert body["logo_url"] == "https://cdn.example/logo.png"
+    assert body["instagram"] == "@caferiche"
+
+    # GET reflects the saved profile.
+    fetched = partner.get(f"/partner/profile/{mine}").json()
+    assert fetched["address"] == "2 Place de la Comédie, Montpellier"
+
+    # A partner I don't manage is forbidden.
+    assert partner.patch(f"/partner/profile/{other}", {"description": "x"}).status_code == 403
 
 
 def test_story_partner_cannot_manage_another_partners_event(

@@ -48,4 +48,9 @@ class Partner(Base, TimestampMixin):
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     logo_url: Mapped[str | None] = mapped_column(String, nullable=True)
     website_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Public profile (partner.md): activity address + social links.
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String, nullable=True)
+    facebook: Mapped[str | None] = mapped_column(String, nullable=True)
+    linkedin: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, default="active")
