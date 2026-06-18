@@ -720,6 +720,11 @@ Consequences:
 - The contract is the single validation point; malformed candidates are rejected/queued for review.
 - New source *types* (ics/api/manual) are new adapters implementing the same contract, not pipeline changes.
 
+Update (2026-06-18) — **runs are idempotent + fetches are incremental** (so a source can be re-run, and a future n8n cron can loop, without recreating queue rows or re-paying the LLM):
+
+- **Idempotency (storage side, source-agnostic)**: a candidate is keyed by `(source_id, source_url)`. `ingest_candidates` skips any candidate whose `source_url` was already ingested for that source (across pending **and** already-reviewed rows), and also de-dups repeats within a single batch. `run_source` applies the same filter *before* the LLM categorization step so already-seen events don't re-pay Mistral. Direct `/scraped-events` posts (no `source_id`) keep their prior behaviour — there's no stable per-source identity to dedup on. This is distinct from the ADR-029 *similarity* dedup (which flags likely duplicates of **published events** for human review); idempotency prevents re-ingesting the **same source record** at all.
+- **Incremental fetch (adapter side, optional)**: an adapter may expose a date floor so it never pulls the past. The Opendatasoft adapter takes `config.min_date_field`; when set, it ANDs `<field> >= date'<today>'` (ODSQL date literal) onto the static `where`, so only today-or-later records are fetched. The Occitanie/Montpellier source uses `min_date_field="date_debut"` + `order_by="date_debut asc"` (soonest upcoming first). Sources with a true *modification* timestamp could later watermark on `sources.last_run_at` instead; this dataset only exposes event dates, so the realistic increment is a date-of-event window. On a re-fetch of an already-seen-but-edited record we currently **skip** (no refresh of the pending row) — a later enhancement can refresh `extracted_json` in place.
+
 ## ADR-037: One React app for user, partner and admin surfaces, role-gated and lazy-loaded
 
 Decision: The user app, the partner dashboard and the admin back-office are the same React Router v7 SPA (same auth — self-hosted GoTrue, ADR-039 — and same FastAPI). Surfaces are gated by role (ADR-014) and split with route-level lazy loading / code-splitting so each audience only downloads its bundle.

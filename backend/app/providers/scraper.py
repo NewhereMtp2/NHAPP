@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -54,10 +54,14 @@ class OpendatasoftAdapter:
     by `config['field_map']` (logical key → source field) — the same adapter serves any ODS agenda.
 
     config: {
-      base_url, dataset_id, where?, order_by?, limit?, city_slug?,
+      base_url, dataset_id, where?, order_by?, limit?, city_slug?, min_date_field?,
       field_map: {title, description, source_url, start_at, venue_name, address},
     }
-    Categorization (category_slugs) is deferred to the LLM step in the pipeline (ADR-054), not here.
+    `min_date_field` makes the fetch *incremental* (ADR-036): when set, only records whose date
+    field is today-or-later are pulled (`<field> >= date'<today>'`), so past events are never
+    re-fetched. Combined with the source_url idempotency in `ingest_candidates`, re-running a source
+    (or the n8n cron) is safe and cheap. Categorization (category_slugs) is deferred to the LLM step
+    in the pipeline (ADR-054), not here.
     """
 
     adapter_key = "opendatasoft"
@@ -68,8 +72,9 @@ class OpendatasoftAdapter:
         base = str(config["base_url"]).rstrip("/")
         dataset = config["dataset_id"]
         params: dict[str, Any] = {"limit": config.get("limit", 20)}
-        if config.get("where"):
-            params["where"] = config["where"]
+        where = self._build_where(config)
+        if where:
+            params["where"] = where
         if config.get("order_by"):
             params["order_by"] = config["order_by"]
 
@@ -81,6 +86,18 @@ class OpendatasoftAdapter:
         resp.raise_for_status()
         records = resp.json().get("results", [])
         return [self._to_candidate(rec, config) for rec in records]
+
+    @staticmethod
+    def _build_where(config: dict) -> str | None:
+        """Combine the static `where` with an optional incremental date floor (`min_date_field`).
+        ODSQL date literal syntax: `<field> >= date'YYYY-MM-DD'`."""
+        where = config.get("where")
+        min_date_field = config.get("min_date_field")
+        if min_date_field:
+            today = datetime.now(UTC).date().isoformat()
+            clause = f"{min_date_field} >= date'{today}'"
+            where = f"({where}) and {clause}" if where else clause
+        return where
 
     @staticmethod
     def _to_candidate(rec: dict, config: dict) -> NormalizedCandidate:

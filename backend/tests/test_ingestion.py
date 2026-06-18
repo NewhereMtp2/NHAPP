@@ -33,6 +33,30 @@ def test_fixture_adapter_produces_candidates():
     assert "concert" in candidates[0].category_slugs
 
 
+def test_opendatasoft_incremental_where_appends_date_floor():
+    """min_date_field makes the fetch incremental: it ANDs a today-or-later floor onto `where`
+    using ODSQL date-literal syntax, so past events are never re-fetched (ADR-036)."""
+    from datetime import UTC, datetime
+
+    from app.providers.scraper import OpendatasoftAdapter
+
+    today = datetime.now(UTC).date().isoformat()
+    where = OpendatasoftAdapter._build_where(
+        {"where": 'commune="Montpellier"', "min_date_field": "date_debut"}
+    )
+    assert where == f"(commune=\"Montpellier\") and date_debut >= date'{today}'"
+
+    # No floor configured -> the static where is passed through untouched.
+    assert OpendatasoftAdapter._build_where({"where": 'commune="Montpellier"'}) == (
+        'commune="Montpellier"'
+    )
+    # Floor alone (no static where) -> just the date clause.
+    assert (
+        OpendatasoftAdapter._build_where({"min_date_field": "date_debut"})
+        == f"date_debut >= date'{today}'"
+    )
+
+
 def test_ingest_requires_internal_key(client, db, make_city):
     make_city()
     resp = client.post("/internal/scraped-events", json={"candidates": [_candidate()]})

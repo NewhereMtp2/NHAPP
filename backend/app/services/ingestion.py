@@ -108,14 +108,40 @@ def _dedup(
     return "unique", None, None
 
 
+def _seen_source_urls(db: Session, source_id: uuid.UUID | None, urls: list[str]) -> set[str]:
+    """source_urls already ingested for this source (ADR-036 idempotency). Empty when the source
+    is unknown (direct `/scraped-events` posts) — no stable per-source identity to dedup on."""
+    if source_id is None or not urls:
+        return set()
+    return set(
+        db.execute(
+            select(ScrapedEvent.source_url).where(
+                ScrapedEvent.source_id == source_id,
+                ScrapedEvent.source_url.in_(urls),
+            )
+        ).scalars()
+    )
+
+
 def ingest_candidates(
     db: Session,
     source_id: uuid.UUID | None,
     candidates: list[NormalizedCandidate],
     index: VectorIndex | None = None,
 ) -> list[ScrapedEvent]:
+    """Persist candidates into the review queue, idempotently (ADR-036): a candidate whose
+    `source_url` was already ingested for this source is skipped (covers re-runs and same-batch
+    repeats), so re-running a source never recreates queue rows."""
+    seen = _seen_source_urls(db, source_id, [c.source_url for c in candidates if c.source_url])
     rows: list[ScrapedEvent] = []
+    skipped = 0
     for candidate in candidates:
+        url = candidate.source_url
+        if url and url in seen:
+            skipped += 1
+            continue
+        if url:
+            seen.add(url)  # also dedups repeats within this same batch
         dup_status, dup_of, score = _dedup(db, candidate, index)
         row = ScrapedEvent(
             source_id=source_id,
@@ -134,7 +160,11 @@ def ingest_candidates(
     logger.info(
         "candidates_ingested",
         extra={
-            "extra_fields": {"source_id": str(source_id) if source_id else None, "count": len(rows)}
+            "extra_fields": {
+                "source_id": str(source_id) if source_id else None,
+                "count": len(rows),
+                "skipped": skipped,
+            }
         },
     )
     return rows
@@ -150,6 +180,23 @@ def run_source(
         raise problem("source_not_found")
 
     candidates = get_adapter(source.adapter_key).fetch(source.config)
+
+    # Idempotency (ADR-036): drop candidates already ingested for this source *before* the LLM step,
+    # so re-runs don't re-pay Mistral on events we've already queued. The adapter's incremental
+    # date window (min_date_field) already trims the past upstream; this covers the overlap.
+    seen = _seen_source_urls(db, source.id, [c.source_url for c in candidates if c.source_url])
+    fresh = [c for c in candidates if not (c.source_url and c.source_url in seen)]
+    if len(fresh) != len(candidates):
+        logger.info(
+            "source_run_skipped_seen",
+            extra={
+                "extra_fields": {
+                    "source_id": str(source.id),
+                    "skipped": len(candidates) - len(fresh),
+                }
+            },
+        )
+    candidates = fresh
 
     # Map each candidate to the controlled taxonomy (ADR-019) via the LLM seam, unless the adapter
     # already provided categories. Allowed slugs come from the DB so the model can't invent any.

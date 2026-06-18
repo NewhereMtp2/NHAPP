@@ -202,7 +202,8 @@ def _seed_opendatasoft_source(db: Session, city: City) -> Source:
                 "base_url": "https://data.laregion.fr",
                 "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
                 "where": 'commune="Montpellier"',
-                "order_by": "date_debut desc",
+                "min_date_field": "date_debut",  # incremental: only today-or-later (ADR-036)
+                "order_by": "date_debut asc",  # soonest upcoming first
                 "limit": 30,
                 "city_slug": "montpellier",
                 "field_map": {

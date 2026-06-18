@@ -102,6 +102,55 @@ def test_story_admin_sees_ingested_opendatasoft_events(
     assert event is not None and isinstance(event.tags, list)
 
 
+def test_story_rerunning_a_source_is_idempotent(
+    client, db, make_city, make_user, grant_role, auth_headers, monkeypatch
+):
+    """Admin : relancer une source déjà ingérée ne recrée pas de doublons dans la file — les
+    candidats déjà vus (même source_url) sont ignorés, donc le cron peut boucler (ADR-036)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("ingest-idem@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+
+    source = Source(
+        name="Occitanie idempotence",
+        type="api",
+        adapter_key="opendatasoft",
+        city_id=city.id,
+        config={
+            "base_url": "https://data.laregion.fr",
+            "dataset_id": "agendas-participatif-des-sorties-en-occitanie",
+            "city_slug": city.slug,
+            "field_map": {
+                "title": "titre",
+                "description": "description",
+                "source_url": "url",
+                "start_at": "date_debut",
+                "venue_name": "commune",
+                "address": "adresse",
+            },
+        },
+    )
+    db.add(source)
+    db.flush()
+
+    payload = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp(payload))
+
+    first = client.post(f"/internal/sources/{source.id}/run", headers=_INTERNAL)
+    assert first.status_code == 200 and len(first.json()) == len(payload["results"])
+
+    # Same source, same records: the second run finds them already ingested and creates nothing.
+    second = client.post(f"/internal/sources/{source.id}/run", headers=_INTERNAL)
+    assert second.status_code == 200 and second.json() == []
+
+    # The queue still holds exactly one row per source record — no duplicates accumulated.
+    total = (
+        db.execute(select(ScrapedEvent).where(ScrapedEvent.source_id == source.id)).scalars().all()
+    )
+    assert len(total) == len(payload["results"])
+
+
 def test_story_run_unknown_source_404(client):
     """Lancer une source inconnue renvoie 404."""
     res = client.post(
