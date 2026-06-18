@@ -31,6 +31,7 @@ export default [
     route("events", "routes/partner/events.tsx"),
     route("offers", "routes/partner/offers.tsx"),
     route("coupons", "routes/partner/coupons.tsx"),
+    route("profile", "routes/partner/profile.tsx"),
   ]),
   // Backoffice: nested layout route + thin child routes (ADR-062). The layout renders the
   // shared AppShell; ADMIN_NAV drives the sidebar.

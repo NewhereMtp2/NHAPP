@@ -54,6 +54,7 @@ export const PARTNER_NAV: NavItem[] = [
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
+  { to: "profile", labelKey: "nav.partner.profile", icon: User },
 ];
 
 // backoffice — collapsible sidebar. Maps to the routes Phase B extracts from today's tabs +
