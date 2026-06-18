@@ -56,6 +56,19 @@ export default function AdminScrapingRoute() {
                 <div className="font-serif text-lg leading-tight">
                   {s.raw_title}
                 </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  {s.source_name && <span>{s.source_name}</span>}
+                  {s.extracted?.start_at && (
+                    <span>
+                      📅 {new Date(s.extracted.start_at).toLocaleDateString()}
+                    </span>
+                  )}
+                  {s.created_at && (
+                    <span>
+                      🕷 scrappé le {new Date(s.created_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {s.duplicate_status !== "unique" && (
                     <Badge variant="secondary" className="font-sans font-normal">

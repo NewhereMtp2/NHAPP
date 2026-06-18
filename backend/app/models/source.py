@@ -11,7 +11,7 @@ from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, uuid_pk
 
@@ -39,6 +39,7 @@ class ScrapedEvent(Base):
     source_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("sources.id"), nullable=True, index=True
     )
+    source: Mapped[Source | None] = relationship("Source", lazy="joined")
     source_url: Mapped[str] = mapped_column(String)
     raw_title: Mapped[str] = mapped_column(String)
     raw_content: Mapped[str | None] = mapped_column(Text, nullable=True)

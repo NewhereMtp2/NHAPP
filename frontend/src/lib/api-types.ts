@@ -3180,6 +3180,10 @@ export interface components {
              * @default
              */
             source_url: string;
+            /** Source Name */
+            source_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
             /** Raw Content */
             raw_content?: string | null;
             extracted?: components["schemas"]["ScrapedCandidate"];

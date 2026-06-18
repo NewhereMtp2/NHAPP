@@ -74,12 +74,15 @@ class ScrapedEventResponse(BaseModel):
     similarity_score: float | None
     candidate_event_id: uuid.UUID | None
     source_url: str = ""
+    source_name: str | None = None  # name of the ingestion source (the "scrape source")
+    created_at: datetime | None = None  # when it was scraped/ingested
     raw_content: str | None = None  # unprocessed source text (the "voir plus" raw view)
     extracted: ScrapedCandidate = Field(default_factory=ScrapedCandidate)
 
     @classmethod
     def from_row(cls, row: object) -> ScrapedEventResponse:
         """Build from a ScrapedEvent ORM row, surfacing the extracted_json detail (ADR-036)."""
+        source = getattr(row, "source", None)
         return cls(
             id=row.id,  # type: ignore[attr-defined]
             raw_title=row.raw_title,  # type: ignore[attr-defined]
@@ -88,6 +91,8 @@ class ScrapedEventResponse(BaseModel):
             similarity_score=row.similarity_score,  # type: ignore[attr-defined]
             candidate_event_id=row.candidate_event_id,  # type: ignore[attr-defined]
             source_url=row.source_url or "",  # type: ignore[attr-defined]
+            source_name=(source.name if source is not None else None),
+            created_at=row.created_at,  # type: ignore[attr-defined]
             raw_content=row.raw_content,  # type: ignore[attr-defined]
             extracted=ScrapedCandidate.model_validate(row.extracted_json or {}),  # type: ignore[attr-defined]
         )
