@@ -1,5 +1,7 @@
-import { AdminAuditLog } from "@/components/admin/audit-log";
+import { ActivityFeed } from "@/components/admin/activity-feed";
 
-export default function AdminAuditRoute() {
-  return <AdminAuditLog />;
+// Admin activity feed (ADR-068): coarse business events, derived on read. Admin actions
+// (admin_audit_logs) are one type among others in the feed.
+export default function AdminActivityRoute() {
+  return <ActivityFeed />;
 }

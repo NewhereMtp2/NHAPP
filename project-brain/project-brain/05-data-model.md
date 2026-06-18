@@ -611,10 +611,15 @@ Generic image storage so events/offers can carry several images (cover + gallery
 
 ### job_logs
 
+Implemented (ADR-068). Append-only operational job log; ORM attribute is `meta` (the DB column
+stays `metadata`, reserved by SQLAlchemy). First writer: the ingestion runner, one `started` + one
+`finished` row per scrape run (`job_type='scrape'`, `meta` = source name + candidate count); read by
+the admin activity feed (`GET /admin/activity`).
+
 - id uuid pk
-- job_type text
-- job_id text nullable
-- status text
+- job_type text                # 'scrape'
+- job_id text nullable          # correlate started/finished of one run
+- status text                  # 'started' | 'finished' | 'failed'
 - message text nullable
 - metadata jsonb
 - created_at timestamp

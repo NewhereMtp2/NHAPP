@@ -13,6 +13,7 @@ from app.models.city import City
 from app.models.embedding import EmbeddingJob, IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence, Image
 from app.models.invitation import PartnerInvitation
+from app.models.job_log import JobLog
 from app.models.match import Match, MatchAccessToken, MatchIntent
 from app.models.moderation import UserBlock, UserReport
 from app.models.notification import (
@@ -45,6 +46,7 @@ __all__ = [
     "EventParticipant",
     "Image",
     "IndexedEntity",
+    "JobLog",
     "Match",
     "MatchAccessToken",
     "MatchIntent",

@@ -455,6 +455,10 @@ The sections above remain the canonical spec; these reflect endpoints added/chan
 - `GET /admin/dashboard` — KPI bundle (members/subs, ticket revenue, events/attendance, offers, matching, ingestion/moderation/notifications).
 - `GET /admin/users?q=&limit=` — members (email/city/plan+status/registrations/roles), email search.
 - `GET /admin/audit-logs?action=&limit=` — admin action log (reads `admin_audit_logs`).
+- `GET /admin/activity?types=&limit=` — coarse business-activity feed (ADR-068): typed
+  `ActivityItem`s merged on read from existing tables (subscriptions, registrations, paid orders,
+  approved events, offers, partners, match intents/matches, redemptions, RGPD deletions, reports,
+  scrape runs via `job_logs`, admin actions). `types` = CSV filter; city-scoped (scrape/admin = global).
 - `GET /admin/payments/summary` — ticket gross/refunded/net (+30j) + subscription counts by plan×status.
 - `GET /admin/payments/events?limit=` — revenue per occurrence (orders/tickets paid, refunded, gross/net).
 - `GET /admin/payments/subscriptions?plan=&status=&limit=` — subscriptions per user (+ promo if any).

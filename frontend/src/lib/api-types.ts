@@ -352,6 +352,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/sources/run-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Run Due Sources
+         * @description Run every active source whose cron `schedule` is due (ADR-036). Driven by a deploy-managed
+         *     systemd timer ticking daily; the weekly cadence lives in each source's `schedule`.
+         */
+        post: operations["post_run_due_sources_internal_sources_run_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/embeddings/run": {
         parameters: {
             query?: never;
@@ -581,6 +602,26 @@ export interface paths {
         };
         /** Audit Logs */
         get: operations["audit_logs_admin_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity Feed
+         * @description Coarse business-activity feed for admins (ADR-068), derived on read + city-scoped.
+         */
+        get: operations["activity_feed_admin_activity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1535,6 +1576,27 @@ export interface components {
         AcceptInviteRequest: {
             /** Token */
             token: string;
+        };
+        /** ActivityItem */
+        ActivityItem: {
+            /** Type */
+            type: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Summary */
+            summary: string;
+            /** Actor */
+            actor?: string | null;
+            /**
+             * Meta
+             * @default {}
+             */
+            meta: {
+                [key: string]: unknown;
+            };
         };
         /** AdminAuditRow */
         AdminAuditRow: {
@@ -3870,6 +3932,41 @@ export interface operations {
             };
         };
     };
+    post_run_due_sources_internal_sources_run_due_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_embeddings_internal_embeddings_run_post: {
         parameters: {
             query?: never;
@@ -4239,6 +4336,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAuditRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_feed_admin_activity_get: {
+        parameters: {
+            query?: {
+                /** @description CSV of activity types to keep */
+                types?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityItem"][];
                 };
             };
             /** @description Validation Error */

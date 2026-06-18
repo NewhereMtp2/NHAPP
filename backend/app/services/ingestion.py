@@ -17,6 +17,7 @@ from app.core.logging import get_logger
 from app.models.category import Category
 from app.models.city import City
 from app.models.event import Event
+from app.models.job_log import JobLog
 from app.models.source import ScrapedEvent, Source
 from app.providers.embeddings import get_embedding_provider
 from app.providers.llm import get_llm_provider
@@ -219,6 +220,9 @@ def run_source(
     if source is None:
         raise problem("source_not_found")
 
+    run_id = str(uuid.uuid4())
+    _log_job(db, "scrape", run_id, "started", source)
+
     candidates = get_adapter(source.adapter_key).fetch(source.config)
 
     # Idempotency (ADR-036): drop candidates already ingested for this source *before* the LLM step,
@@ -256,12 +260,33 @@ def run_source(
 
     rows = ingest_candidates(db, source.id, candidates, index)
     source.last_run_at = datetime.now(UTC)
+    _log_job(db, "scrape", run_id, "finished", source, candidates=len(rows))
     db.flush()
     logger.info(
         "source_run",
         extra={"extra_fields": {"source_id": str(source.id), "count": len(rows)}},
     )
     return rows
+
+
+def _log_job(
+    db: Session,
+    job_type: str,
+    job_id: str,
+    status: str,
+    source: Source,
+    *,
+    candidates: int | None = None,
+) -> None:
+    """Persist a scrape run boundary (ADR-068) so the admin activity feed can show it. Best-effort:
+    a logging failure must never abort the run."""
+    meta: dict[str, object] = {"source_id": str(source.id), "source_name": source.name}
+    if source.city_id is not None:
+        meta["city_id"] = str(source.city_id)
+    if candidates is not None:
+        meta["candidates"] = candidates
+    db.add(JobLog(job_type=job_type, job_id=job_id, status=status, message=source.name, meta=meta))
+    db.flush()
 
 
 def list_sources(db: Session) -> list[tuple[Source, int, int]]:

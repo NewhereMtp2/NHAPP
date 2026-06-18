@@ -42,6 +42,19 @@ export function useAdminAuditLogs() {
   });
 }
 
+export type ActivityItem = Schemas["ActivityItem"];
+
+// Coarse admin activity feed (ADR-068). `types` is a CSV of activity types to keep ("" = all).
+export function useAdminActivity(types: string) {
+  return useQuery({
+    queryKey: qk.adminActivity(types || "all"),
+    queryFn: () =>
+      apiFetch<ActivityItem[]>(
+        `/admin/activity${types ? `?types=${encodeURIComponent(types)}` : ""}`,
+      ),
+  });
+}
+
 export function usePaymentSummary() {
   return useQuery({
     queryKey: qk.paymentSummary,

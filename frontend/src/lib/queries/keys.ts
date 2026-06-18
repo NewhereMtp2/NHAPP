@@ -26,6 +26,7 @@ export const qk = {
   adminDashboard: ["admin", "dashboard"] as const,
   adminUsers: (q: string) => ["admin", "users", q] as const,
   adminAuditLogs: ["admin", "audit-logs"] as const,
+  adminActivity: (types: string) => ["admin", "activity", types] as const,
   paymentSummary: ["admin", "payments", "summary"] as const,
   eventRevenue: ["admin", "payments", "events"] as const,
   subscriptions: ["admin", "payments", "subscriptions"] as const,

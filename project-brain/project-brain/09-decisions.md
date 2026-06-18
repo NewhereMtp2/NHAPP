@@ -1774,3 +1774,42 @@ Consequences: no migration, no new endpoint, no new pytest story (the underlying
 existing stories). `data-testid="event-detail"` added for a future E2E journey (ADR-061). Deferred:
 inline admin actions on the show page, an aggregated admin event-detail endpoint (composed client-side
 for now), and i18n extraction of the new FR strings (consistent with the rest of the SPA).
+
+## ADR-068: Admin activity feed — coarse business events, derived on read (+ job_logs for scrape)
+
+Decision: give admins a single **activity timeline** of the system's main business events
+("grosses mailles"), **derived on read** from existing tables — no write-everywhere event table, no
+overlap with **Mixpanel** (which will get the granular product events, ADR-038). One endpoint
+`GET /admin/activity?types=&limit=` (admin/super_admin, city-scoped like ADR-055) merges per-domain
+builders into typed `ActivityItem { type, at, summary (FR), actor?, meta }`, newest-first.
+
+- **Sources (existing rows)**: `subscription_started` (subscriptions active), `free_registration`
+  (event_participants free), `paid_order` (event_orders paid — **the buyer's email is shown when there
+  is no account**), `event_approved` (scraped_events approved, "(scrapé)" when from a source),
+  `offer_created` (partner name or NewHere), `partner_onboarded` (partner_invitations accepted),
+  `match_intent_declared` (who→who + type), `match_formed` (who↔who + types), plus extras
+  `offer_redeemed`, `account_deleted` (RGPD), `user_reported`, and `admin_action` (admin_audit_logs).
+- **Scrape runs** had no history (`Source.last_run_at` is overwritten), so the spec'd **`job_logs`**
+  table (05-data-model) is **now implemented** (`JobLog`, ORM attr `meta` / DB column `metadata`, like
+  audit) and the ingestion runner writes a `started` + `finished` row per `run_source` (source name +
+  candidate count). The feed surfaces them as `scrape_started`/`scrape_finished`. Scrape + admin
+  actions are **platform-ops → global** (not city-restricted), consistent with ADR-055's global
+  counters; everything else is city-scoped via `Event.city_id` / `User.city_id` / `Offer.city_id`.
+- **Affiliate-link clicks: deferred.** There is **no click/redirect tracking** today and public
+  affiliate redirects are themselves deferred (ADR-017). Building it = a redirect endpoint
+  (`/r/{code}` → record a click row → 302) + a `affiliate_clicks` table — a separate mini-feature.
+  Until then the feed shows **offer redemptions** (`offer_redeemed`) as the comparable engagement
+  signal. Flagged, not silently dropped.
+- **Frontend**: the admin `audit` route becomes the **Activité** feed (`components/admin/activity-feed.tsx`)
+  with grouped filter chips (CSV of types) → `useAdminActivity`; admin actions are one type among
+  others. Nav label `nav.admin.audit` → Activité/Activity/Actividad. `data-testid="admin-activity"`.
+
+Rationale: derive-on-read keeps it cheap, leak-free and consistent with the read-only pilotage already
+chosen (ADR-055), and avoids duplicating Mixpanel. `job_logs` is the one new persistence, and it was
+already in the data model — implementing it (not a bespoke scrape-run table) keeps the schema honest.
+
+Consequences: new `JobLog` model + migration `f3a9c2d1e5b7`; `services/activity.py` +
+`schemas/activity.py` + `GET /admin/activity`; ingestion writes job_logs; story
+`test_admin_activity_journey`. Deferred: affiliate-click tracking, manual-event-published as its own
+type (only scraped-approved is surfaced as "modéré"), per-type pagination/cursor, i18n of the FR
+summaries (server-rendered FR for now), and a job_logs read for non-scrape jobs.

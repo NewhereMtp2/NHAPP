@@ -755,6 +755,64 @@
         }
       }
     },
+    "/internal/sources/run-due": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Post Run Due Sources",
+        "description": "Run every active source whose cron `schedule` is due (ADR-036). Driven by a deploy-managed\nsystemd timer ticking daily; the weekly cadence lives in each source's `schedule`.",
+        "operationId": "post_run_due_sources_internal_sources_run_due_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "title": "Response Post Run Due Sources Internal Sources Run Due Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/embeddings/run": {
       "post": {
         "tags": [
@@ -1382,6 +1440,79 @@
                     "$ref": "#/components/schemas/AdminAuditRow"
                   },
                   "title": "Response Audit Logs Admin Audit Logs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/activity": {
+      "get": {
+        "tags": [
+          "admin-backoffice"
+        ],
+        "summary": "Activity Feed",
+        "description": "Coarse business-activity feed for admins (ADR-068), derived on read + city-scoped.",
+        "operationId": "activity_feed_admin_activity_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "CSV of activity types to keep",
+              "title": "Types"
+            },
+            "description": "CSV of activity types to keep"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityItem"
+                  },
+                  "title": "Response Activity Feed Admin Activity Get"
                 }
               }
             }
@@ -4415,6 +4546,47 @@
           "token"
         ],
         "title": "AcceptInviteRequest"
+      },
+      "ActivityItem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "at",
+          "summary"
+        ],
+        "title": "ActivityItem"
       },
       "AdminAuditRow": {
         "properties": {

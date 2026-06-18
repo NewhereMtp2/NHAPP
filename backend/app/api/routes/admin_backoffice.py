@@ -15,6 +15,7 @@ from app.api.deps import CurrentUser
 from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
+from app.schemas.activity import ActivityItem
 from app.schemas.admin_backoffice import (
     AdminAuditRow,
     AdminMetrics,
@@ -25,7 +26,7 @@ from app.schemas.admin_backoffice import (
     PaymentSummary,
     SubscriptionRow,
 )
-from app.services import admin_matching, admin_metrics, admin_payments
+from app.services import activity, admin_matching, admin_metrics, admin_payments
 
 router = APIRouter(tags=["admin-backoffice"])
 
@@ -59,6 +60,19 @@ def audit_logs(
     db: Session = Depends(get_db),
 ) -> list[AdminAuditRow]:
     return admin_metrics.list_audit_logs(db, current_user, action=action, limit=limit)
+
+
+@router.get("/admin/activity", response_model=list[ActivityItem])
+def activity_feed(
+    types: str | None = Query(default=None, description="CSV of activity types to keep"),
+    limit: int = Query(default=50, ge=1, le=200),
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[ActivityItem]:
+    """Coarse business-activity feed for admins (ADR-068), derived on read + city-scoped."""
+    track("admin_backoffice_viewed", {"view": "activity"})
+    type_set = {t for t in types.split(",") if t} if types else None
+    return activity.recent_activity(db, current_user, limit=limit, types=type_set)
 
 
 @router.get("/admin/payments/summary", response_model=PaymentSummary)
