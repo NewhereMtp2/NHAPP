@@ -17,6 +17,7 @@ from app.api.deps import CurrentUser
 from app.core.authz import assert_can_set_privileged, assert_same_city
 from app.core.errors import problem
 from app.core.logging import get_logger
+from app.core.tenancy import resolve_current_city
 from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
 from app.models.organization import OrganizationMember, Partner
 from app.schemas.event import ImageResponse
@@ -65,13 +66,12 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         partner = _resolve_partner(db, current_user, body.partner_id)
         city_id = partner.city_id  # tenant denormalized from the partner (ADR-013)
     else:
-        # NewHere first-party offer (NULL owner, ADR-048): platform admin only, explicit city.
+        # NewHere first-party offer (NULL owner, ADR-048): platform admin only; the city defaults
+        # to the active city when omitted, like first-party events (ADR-057).
         if not current_user.has_role("admin", "super_admin"):
             raise problem("partner_required")
-        if body.city_id is None:
-            raise problem("invalid_city", "city_id is required for a NewHere offer.")
-        assert_same_city(current_user, body.city_id)
-        city_id = body.city_id
+        city_id = body.city_id or resolve_current_city(db).id
+        assert_same_city(current_user, city_id)
 
     _validate_type(body.offer_type)
     _validate_status(body.status)

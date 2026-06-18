@@ -56,3 +56,25 @@ def test_story_admin_creates_event_without_city(actor, db, make_city, make_user,
         .json()
     )
     assert detail["city_id"] == str(active.id)
+
+
+def test_story_admin_creates_offer_without_city(actor, db, make_city, make_user, grant_role):
+    """Admin : je crée une offre NewHere sans champ ville ; elle atterrit dans la ville active."""
+    seed_categories(db)
+    active = make_city()  # la ville active (ACTIVE_CITY_SLUG)
+    admin = make_user("active-city-offer-admin@newhere.io", city_id=active.id)
+    grant_role(admin, "super_admin")
+
+    detail = (
+        actor(admin)
+        .post(
+            "/offers",
+            {
+                "title": "Offre sans ville",
+                "offer_type": "local_promotion",
+                "status": "published",
+            },
+        )
+        .json()
+    )
+    assert detail["city_id"] == str(active.id)
