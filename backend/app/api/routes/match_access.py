@@ -42,6 +42,7 @@ def match_access(
         participants=[
             ParticipantResponse(
                 participant_id=p.id,
+                user_id=p.user_id,
                 display_name=p.display_name,
                 avatar_url=avatar_of(db, p),
             )

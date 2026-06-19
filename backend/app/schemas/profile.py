@@ -11,6 +11,7 @@ class ProfileResponse(BaseModel):
     user_id: uuid.UUID
     display_name: str
     avatar_url: str | None
+    bio: str | None
     locale: str
     city_id: uuid.UUID | None
     interests: list[str]
@@ -25,9 +26,22 @@ class ProfileResponse(BaseModel):
     instagram: str | None
 
 
+class PublicUserProfile(BaseModel):
+    """Public view of a member, shown on their show page + linked from people lists. Only
+    low-sensitivity fields — no contact channels, email or locale (ADR-024 privacy)."""
+
+    id: uuid.UUID
+    display_name: str
+    avatar_url: str | None
+    bio: str | None
+    interests: list[str]
+    preferred_category_slugs: list[str]
+
+
 class ProfileUpdate(BaseModel):
     display_name: str | None = None
     avatar_url: str | None = None  # profile picture (object-storage URL, "" clears it)
+    bio: str | None = None  # short public bio shown on the profile page
     locale: str | None = None
     interests: list[str] | None = None
     spoken_languages: list[str] | None = None

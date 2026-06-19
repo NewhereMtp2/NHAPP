@@ -18,8 +18,19 @@ from app.core.errors import problem
 from app.db.session import get_db
 from app.models.organization import Partner
 from app.schemas.partner import PartnerResponse
+from app.schemas.publisher import PublisherInfo
+from app.services.publisher import resolve_publisher
 
 router = APIRouter(tags=["partners"])
+
+
+@router.get("/brand", response_model=PublisherInfo)
+def get_brand(
+    _: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PublisherInfo:
+    """The NewHere first-party brand identity (name/logo), for its publisher page (ADR-048)."""
+    return resolve_publisher(db, None)
 
 
 @router.get("/partners", response_model=list[PartnerResponse])

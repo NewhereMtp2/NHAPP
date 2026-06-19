@@ -1153,6 +1153,46 @@ export interface paths {
         patch: operations["patch_profile_profile_patch"];
         trace?: never;
     };
+    "/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public User
+         * @description Public show-page view of a member (ADR-024), linked from people lists.
+         */
+        get: operations["get_public_user_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Brand
+         * @description The NewHere first-party brand identity (name/logo), for its publisher page (ADR-048).
+         */
+        get: operations["get_brand_brand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partners": {
         parameters: {
             query?: never;
@@ -1913,6 +1953,8 @@ export interface components {
              * Format: uuid
              */
             participant_id: string;
+            /** User Id */
+            user_id?: string | null;
             /** Access */
             access: string;
             /** Name */
@@ -2445,6 +2487,8 @@ export interface components {
              * Format: uuid
              */
             match_id: string;
+            /** User Id */
+            user_id?: string | null;
             /** Display Name */
             display_name: string;
             /** Avatar Url */
@@ -3012,6 +3056,8 @@ export interface components {
              * Format: uuid
              */
             participant_id: string;
+            /** User Id */
+            user_id?: string | null;
             /** Display Name */
             display_name: string;
             /** Avatar Url */
@@ -3238,6 +3284,14 @@ export interface components {
             website_url: string | null;
             /** Logo Url */
             logo_url: string | null;
+            /** Address */
+            address?: string | null;
+            /** Instagram */
+            instagram?: string | null;
+            /** Facebook */
+            facebook?: string | null;
+            /** Linkedin */
+            linkedin?: string | null;
             /** Status */
             status: string;
         };
@@ -3288,6 +3342,8 @@ export interface components {
             display_name: string;
             /** Avatar Url */
             avatar_url: string | null;
+            /** Bio */
+            bio: string | null;
             /** Locale */
             locale: string;
             /** City Id */
@@ -3317,6 +3373,8 @@ export interface components {
             display_name?: string | null;
             /** Avatar Url */
             avatar_url?: string | null;
+            /** Bio */
+            bio?: string | null;
             /** Locale */
             locale?: string | null;
             /** Interests */
@@ -3437,11 +3495,34 @@ export interface components {
             is_sold_out: boolean;
         };
         /**
+         * PublicUserProfile
+         * @description Public view of a member, shown on their show page + linked from people lists. Only
+         *     low-sensitivity fields — no contact channels, email or locale (ADR-024 privacy).
+         */
+        PublicUserProfile: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Bio */
+            bio: string | null;
+            /** Interests */
+            interests: string[];
+            /** Preferred Category Slugs */
+            preferred_category_slugs: string[];
+        };
+        /**
          * PublisherInfo
          * @description Display identity of whoever published an event/offer (ADR-048).
          *
          *     Resolved from the owning partner, or from the NewHere brand when the row is first-party
-         *     (partner_id NULL). The frontend renders both cases identically (name + logo).
+         *     (partner_id NULL). The frontend renders both cases identically (name + logo) and links to
+         *     the publisher's profile page.
          */
         PublisherInfo: {
             /** Name */
@@ -3455,6 +3536,8 @@ export interface components {
              * @default false
              */
             is_first_party: boolean;
+            /** Partner Id */
+            partner_id?: string | null;
         };
         /**
          * RawCandidate
@@ -5704,6 +5787,57 @@ export interface operations {
             };
         };
     };
+    get_public_user_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUserProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brand_brand_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublisherInfo"];
+                };
+            };
+        };
+    };
     list_partners_partners_get: {
         parameters: {
             query?: never;
@@ -5762,6 +5896,8 @@ export interface operations {
                 category?: string | null;
                 start_after?: string | null;
                 is_free?: boolean | null;
+                partner_id?: string | null;
+                first_party?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -5931,6 +6067,8 @@ export interface operations {
             query?: {
                 status?: string | null;
                 offer_type?: string | null;
+                partner_id?: string | null;
+                first_party?: boolean;
                 limit?: number;
             };
             header?: never;

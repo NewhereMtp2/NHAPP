@@ -48,9 +48,19 @@ def list_offers_route(
     db: Session = Depends(get_db),
     status: str | None = Query(default=None),
     offer_type: str | None = Query(default=None),
+    partner_id: uuid.UUID | None = Query(default=None),
+    first_party: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[OfferSummary]:
-    offers = list_offers(db, current_user, status=status, offer_type=offer_type, limit=limit)
+    offers = list_offers(
+        db,
+        current_user,
+        status=status,
+        offer_type=offer_type,
+        partner_id=partner_id,
+        first_party=first_party,
+        limit=limit,
+    )
     ids = [o.id for o in offers]
     redeemed = redeemed_offer_ids(db, current_user.id, ids)
     covers = cover_urls(db, "offer", ids)

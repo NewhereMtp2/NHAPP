@@ -246,10 +246,13 @@ def list_offers(
     *,
     status: str | None = None,
     offer_type: str | None = None,
+    partner_id: uuid.UUID | None = None,
+    first_party: bool = False,
     limit: int = 20,
 ) -> list[Offer]:
     """City-scoped offer listing. Members see only `published` offers within their active
-    window (starts_at ≤ now ≤ ends_at, nulls = open-ended). Staff/partner may filter by status."""
+    window (starts_at ≤ now ≤ ends_at, nulls = open-ended). Staff/partner may filter by status.
+    `partner_id`/`first_party` scope to a publisher's profile page."""
     from app.core.authz import filter_by_city
 
     stmt = filter_by_city(select(Offer), Offer, current_user)
@@ -264,6 +267,10 @@ def list_offers(
             (Offer.starts_at.is_(None)) | (Offer.starts_at <= now),
             (Offer.ends_at.is_(None)) | (Offer.ends_at >= now),
         )
+    if partner_id is not None:
+        stmt = stmt.where(Offer.partner_id == partner_id)
+    if first_party:
+        stmt = stmt.where(Offer.partner_id.is_(None))
     if offer_type:
         _validate_type(offer_type)
         stmt = stmt.where(Offer.offer_type == offer_type)

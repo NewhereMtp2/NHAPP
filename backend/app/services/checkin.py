@@ -115,6 +115,7 @@ def manage_view(db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
         "attendees": [
             {
                 "participant_id": p.id,
+                "user_id": p.user_id,
                 "access": p.access,
                 "name": p.display_name,
                 "avatar_url": avatars.get(p.user_id) if p.user_id else None,

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 class ParticipantResponse(BaseModel):
     participant_id: uuid.UUID
+    user_id: uuid.UUID | None = None  # account → links to their profile; None = anonymous
     display_name: str
     avatar_url: str | None = None  # account participant's profile picture (ADR-024)
 
@@ -82,6 +83,7 @@ class MatchContact(BaseModel):
 
 class MatchSummary(BaseModel):
     match_id: uuid.UUID
+    user_id: uuid.UUID | None = None  # the matched person's account → profile link (None = anon)
     display_name: str
     avatar_url: str | None = None  # the matched person's profile picture (ADR-024)
     event_title: str

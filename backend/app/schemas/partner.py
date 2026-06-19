@@ -24,6 +24,10 @@ class PartnerResponse(BaseModel):
     description: str | None
     website_url: str | None
     logo_url: str | None
+    address: str | None = None
+    instagram: str | None = None
+    facebook: str | None = None
+    linkedin: str | None = None
     status: str
 
 

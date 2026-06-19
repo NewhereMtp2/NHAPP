@@ -32,6 +32,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "occurrence_not_found": (404, "Not Found", "Occurrence not found."),
     "registration_not_found": (404, "Not Found", "No matching registration."),
     "partner_not_found": (404, "Not Found", "Partner not found."),
+    "user_not_found": (404, "Not Found", "User not found."),
     "offer_not_found": (404, "Not Found", "Offer not found."),
     "image_not_found": (404, "Not Found", "Image not found."),
     "invitation_not_found": (404, "Not Found", "Invitation not found."),

@@ -210,6 +210,67 @@ def test_story_partner_cannot_create_promo_for_another_partner(
     assert refused.status_code == 403
 
 
+def test_story_member_views_publisher_profiles_and_content(
+    db, signup, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant que membre, je consulte le profil public d'un partenaire et la marque NewHere, et
+    je liste leurs contenus respectifs (badge publisher cliquable, ADR-048)."""
+    seed_categories(db)
+    city = make_city()
+    owner = make_user("pub-owner@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    a = actor(owner)
+
+    # The partner publishes an event; an admin publishes a NewHere first-party event.
+    partner_ev = a.post(
+        "/events",
+        {
+            "title": "Concert Acme",
+            "partner_id": str(partner.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": "2026-09-01T19:00:00+00:00",
+            "status": "published",
+        },
+    ).json()
+    admin = make_user("pub-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    actor(admin).post(
+        "/events",
+        {
+            "title": "NewHere Night",
+            "city_id": str(city.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": "2026-09-02T19:00:00+00:00",
+            "status": "published",
+        },
+    )
+
+    member = make_user("pub-viewer@newhere.io", city_id=city.id)
+    h = actor(member)
+
+    # The event detail's publisher block carries the partner id (links the badge).
+    detail = h.get(f"/events/{partner_ev['slug']}").json()
+    assert detail["publisher"]["partner_id"] == str(partner.id)
+    assert detail["publisher"]["is_first_party"] is False
+
+    # Public partner profile + the NewHere brand.
+    prof = h.get(f"/partners/{partner.id}").json()
+    assert prof["name"] == partner.name
+    assert "address" in prof and "instagram" in prof
+    brand = h.get("/brand").json()
+    assert brand["is_first_party"] is True and brand["partner_id"] is None
+
+    # Content scoping: a partner's events vs the NewHere first-party events.
+    partner_events = [e["title"] for e in h.get(f"/events?partner_id={partner.id}").json()]
+    assert partner_events == ["Concert Acme"]
+    np_events = [e["title"] for e in h.get("/events?first_party=true").json()]
+    assert np_events == ["NewHere Night"]
+
+
 def test_story_partner_edits_its_public_profile(
     db, signup, actor, make_city, make_user, grant_role
 ):

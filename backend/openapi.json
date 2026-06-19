@@ -3085,6 +3085,82 @@
         ]
       }
     },
+    "/users/{user_id}": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Public User",
+        "description": "Public show-page view of a member (ADR-024), linked from people lists.",
+        "operationId": "get_public_user_users__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserProfile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/brand": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Get Brand",
+        "description": "The NewHere first-party brand identity (name/logo), for its publisher page (ADR-048).",
+        "operationId": "get_brand_brand_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublisherInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/partners": {
       "get": {
         "tags": [
@@ -3239,6 +3315,33 @@
                 }
               ],
               "title": "Is Free"
+            }
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "first_party",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "First Party"
             }
           },
           {
@@ -3594,6 +3697,33 @@
                 }
               ],
               "title": "Offer Type"
+            }
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "first_party",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "First Party"
             }
           },
           {
@@ -5457,6 +5587,18 @@
             "format": "uuid",
             "title": "Participant Id"
           },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
           "access": {
             "type": "string",
             "title": "Access"
@@ -7014,6 +7156,18 @@
             "format": "uuid",
             "title": "Match Id"
           },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
           "display_name": {
             "type": "string",
             "title": "Display Name"
@@ -8509,6 +8663,18 @@
             "format": "uuid",
             "title": "Participant Id"
           },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
           "display_name": {
             "type": "string",
             "title": "Display Name"
@@ -9120,6 +9286,50 @@
             ],
             "title": "Logo Url"
           },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
+          "linkedin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -9246,6 +9456,17 @@
             ],
             "title": "Avatar Url"
           },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
           "locale": {
             "type": "string",
             "title": "Locale"
@@ -9341,6 +9562,7 @@
           "user_id",
           "display_name",
           "avatar_url",
+          "bio",
           "locale",
           "city_id",
           "interests",
@@ -9378,6 +9600,17 @@
               }
             ],
             "title": "Avatar Url"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
           },
           "locale": {
             "anyOf": [
@@ -9855,6 +10088,66 @@
         ],
         "title": "PublicOccurrence"
       },
+      "PublicUserProfile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "preferred_category_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preferred Category Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "avatar_url",
+          "bio",
+          "interests",
+          "preferred_category_slugs"
+        ],
+        "title": "PublicUserProfile",
+        "description": "Public view of a member, shown on their show page + linked from people lists. Only\nlow-sensitivity fields \u2014 no contact channels, email or locale (ADR-024 privacy)."
+      },
       "PublisherInfo": {
         "properties": {
           "name": {
@@ -9887,6 +10180,18 @@
             "type": "boolean",
             "title": "Is First Party",
             "default": false
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
           }
         },
         "type": "object",
@@ -9894,7 +10199,7 @@
           "name"
         ],
         "title": "PublisherInfo",
-        "description": "Display identity of whoever published an event/offer (ADR-048).\n\nResolved from the owning partner, or from the NewHere brand when the row is first-party\n(partner_id NULL). The frontend renders both cases identically (name + logo)."
+        "description": "Display identity of whoever published an event/offer (ADR-048).\n\nResolved from the owning partner, or from the NewHere brand when the row is first-party\n(partner_id NULL). The frontend renders both cases identically (name + logo) and links to\nthe publisher's profile page."
       },
       "RawCandidate": {
         "properties": {

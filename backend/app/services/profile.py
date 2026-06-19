@@ -36,12 +36,32 @@ def _preferred_slugs(db: Session, user_id: uuid.UUID) -> list[str]:
     return list(db.execute(stmt).scalars())
 
 
+def public_profile(db: Session, user_id: uuid.UUID):
+    """The public show-page view of a member (ADR-024). Active accounts only — an anonymized
+    (deleted) or missing user is treated as not found."""
+    from app.schemas.profile import PublicUserProfile
+
+    user = db.get(User, user_id)
+    if user is None or user.status != "active":
+        raise problem("user_not_found")
+    profile = _ensure_profile(db, user.id)
+    return PublicUserProfile(
+        id=user.id,
+        display_name=user.display_name,
+        avatar_url=user.avatar_url,
+        bio=user.bio,
+        interests=list(profile.interests or []),
+        preferred_category_slugs=_preferred_slugs(db, user.id),
+    )
+
+
 def build_response(db: Session, user: User) -> ProfileResponse:
     profile = _ensure_profile(db, user.id)
     return ProfileResponse(
         user_id=user.id,
         display_name=user.display_name,
         avatar_url=user.avatar_url,
+        bio=user.bio,
         locale=user.locale,
         city_id=user.city_id,
         interests=list(profile.interests or []),
@@ -88,6 +108,8 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
         user.display_name = body.display_name
     if body.avatar_url is not None:
         user.avatar_url = body.avatar_url or None  # "" clears the picture
+    if body.bio is not None:
+        user.bio = body.bio or None
     if body.city_slug is not None:
         city = db.execute(select(City).where(City.slug == body.city_slug)).scalar_one_or_none()
         if city is None:

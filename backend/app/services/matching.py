@@ -380,6 +380,7 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
         out.append(
             {
                 "match_id": match.id,
+                "user_id": other.user_id if other else None,
                 "display_name": other.display_name if other else "Participant",
                 "avatar_url": avatar_of(db, other) if other else None,
                 "event_title": event_title,

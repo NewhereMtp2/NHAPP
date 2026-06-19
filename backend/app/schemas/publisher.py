@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from pydantic import BaseModel
 
 
@@ -7,10 +9,12 @@ class PublisherInfo(BaseModel):
     """Display identity of whoever published an event/offer (ADR-048).
 
     Resolved from the owning partner, or from the NewHere brand when the row is first-party
-    (partner_id NULL). The frontend renders both cases identically (name + logo).
+    (partner_id NULL). The frontend renders both cases identically (name + logo) and links to
+    the publisher's profile page.
     """
 
     name: str
     logo_url: str | None = None
     website_url: str | None = None
     is_first_party: bool = False
+    partner_id: uuid.UUID | None = None  # set for a partner; None = NewHere brand (links the badge)
