@@ -51,6 +51,12 @@ migrate:
 seed: migrate
 	cd backend && .venv/bin/python -m app.db.seed
 
+# Exhaustive DEMO data: login-able accounts (GoTrue, password "coucou") + every DB state
+# typology (partners/users/subs/events/registrations/matches/offers/promos/moderation…).
+# Needs the stack up (make up-full) + migrate. See DEMO.md for the accounts & their states.
+seed-demo: migrate
+	cd backend && .venv/bin/python -m app.db.seed_demo
+
 # Re-runnable demo data for the matching UX (ADR-024): yy@yy.com gets co-attendees + reciprocal
 # matches so /app/match/<occ> and /app/connections are populated. Override with TARGET_EMAIL=...
 seed-match-demo:
