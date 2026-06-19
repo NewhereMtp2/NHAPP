@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 
 import { ContactLinks } from "@/components/matching/contact-links";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { PersonLink } from "@/components/ui/person-link";
 import { Card } from "@/components/ui/card";
 import {
@@ -21,8 +22,13 @@ export default function ConnectionsRoute() {
   const list = matches.data ?? [];
 
   return (
-    <section className="space-y-3">
-      <h2 className="font-serif text-2xl">Mes connexions</h2>
+    <section className="space-y-4">
+      <PageHeader
+        eyebrow="Ta communauté"
+        title="Mes"
+        accent="connexions"
+        subtitle="Les personnes rencontrées qui ont matché avec toi — et leurs coordonnées."
+      />
       {list.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>

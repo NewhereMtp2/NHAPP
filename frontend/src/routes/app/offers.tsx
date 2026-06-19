@@ -10,6 +10,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { PageHeader } from "@/components/ui/page-header";
 import { type OfferSummary, useOffers } from "@/lib/queries";
 
 // "Offres partenaires": redeemable partner offers (ADR-048). Using an offer opens a modal
@@ -22,8 +23,13 @@ export default function OffersRoute() {
   const current = active && (list.find((o) => o.id === active.id) ?? active);
 
   return (
-    <section className="space-y-3">
-      <h2 className="font-serif text-2xl">Offres partenaires</h2>
+    <section className="space-y-4">
+      <PageHeader
+        eyebrow="Partenaires locaux"
+        title="Bons"
+        accent="plans"
+        subtitle="Réductions et cadeaux de nos partenaires vérifiés."
+      />
       {list.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>

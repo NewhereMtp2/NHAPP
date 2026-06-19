@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -58,6 +59,7 @@ export default function ProfileRoute() {
 
   return (
     <div className="space-y-6">
+      <PageHeader eyebrow="Ton profil" title="Mon" accent="compte" />
       {profile.data && <IdentityCard profile={profile.data} />}
       <LanguageCard />
       {profile.data && <InterestsCard profile={profile.data} />}

@@ -12,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { PageHeader } from "@/components/ui/page-header";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -62,13 +63,17 @@ export default function DiscoverRoute() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl">Recommandés pour vous</h2>
-        <Button asChild size="sm" variant="ghost">
-          <Link to="/app/registrations">Trouver des événements →</Link>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Montpellier"
+        title="Rien que"
+        accent="pour toi"
+        subtitle="Une sélection d'événements d'après tes centres d'intérêt."
+      >
+        <Button asChild size="sm" variant="ghost" className="shrink-0">
+          <Link to="/app/registrations">Trouver →</Link>
         </Button>
-      </div>
+      </PageHeader>
 
       {recommended.length === 0 ? (
         <Empty className="border">

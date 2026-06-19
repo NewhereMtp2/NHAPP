@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -42,6 +43,12 @@ import {
 export default function RegistrationsRoute() {
   return (
     <Tabs defaultValue="mine" className="space-y-4">
+      <PageHeader
+        eyebrow="Montpellier · à venir"
+        title="Tes"
+        accent="événements"
+        subtitle="Tes inscriptions, et de quoi trouver ta prochaine sortie."
+      />
       <TabsList>
         <TabsTrigger value="mine">Mes inscriptions</TabsTrigger>
         <TabsTrigger value="find">Trouver des événements</TabsTrigger>

@@ -1,14 +1,13 @@
-import { Gift, ImageIcon, Tag } from "lucide-react";
+import { Gift } from "lucide-react";
 
 import { PublisherBadge } from "@/components/publisher-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OFFER_TYPE_LABELS } from "@/lib/constants";
 import type { OfferSummary } from "@/lib/queries";
 
-// Member-facing offer card (browse + use), used on the offers screen. `onUse` opens the redeem
-// modal (offer.md); the card itself never redeems directly.
+// Member-facing offer card. Photo-forward, editorial (Boulevard, ADR-063): cover + floating
+// −X%/🎁 pills, mono type/validity kicker, serif title. `onUse` opens the redeem modal.
 export function OfferCard({
   offer,
   onUse,
@@ -17,57 +16,56 @@ export function OfferCard({
   onUse: (offer: OfferSummary) => void;
 }) {
   const used = offer.my_times_used > 0;
+  const kicker = [
+    OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type,
+    offer.ends_at
+      ? `jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
+      : "sans date de fin",
+  ].join(" · ");
+
   return (
     <Card className="overflow-hidden shadow-sm transition hover:shadow-md">
-      <div className="flex gap-3 p-3">
-        <div className="size-20 shrink-0 overflow-hidden rounded-lg border bg-secondary">
-          {offer.cover_url ? (
-            <img
-              src={offer.cover_url}
-              alt=""
-              className="h-full w-full object-cover"
-              loading="lazy"
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-muted-foreground">
-              <ImageIcon className="size-6" />
-            </span>
-          )}
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate font-serif text-lg leading-tight">
+      <div className="relative h-40 w-full">
+        {offer.cover_url ? (
+          <img
+            src={offer.cover_url}
+            alt=""
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-full w-full items-end bg-gradient-to-br from-brand to-brand-strong p-3">
+            <span className="line-clamp-2 font-serif text-xl leading-tight text-background">
               {offer.title}
             </span>
-            {offer.discount_pct != null && (
-              <Badge className="border-transparent bg-brand text-background">
-                −{offer.discount_pct}%
-              </Badge>
-            )}
-            {offer.is_featured && (
-              <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                À la une
-              </Badge>
-            )}
           </div>
+        )}
+        {offer.discount_pct != null && (
+          <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] font-semibold text-background">
+            −{offer.discount_pct}%
+          </span>
+        )}
+        {offer.is_featured && (
+          <span className="absolute right-3 top-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-ink">
+            À la une
+          </span>
+        )}
+      </div>
 
-          {offer.gift_text && (
-            <p className="flex items-center gap-1.5 text-sm text-brand-ink">
-              <Gift className="size-3.5 shrink-0" />
-              {offer.gift_text}
-            </p>
-          )}
-
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Tag className="size-3.5 shrink-0" />
-            {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
-            {offer.ends_at
-              ? ` · jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
-              : " · sans date de fin"}
+      <div className="space-y-1.5 p-3">
+        <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+          {kicker}
+        </p>
+        <span className="block font-serif text-xl leading-tight tracking-tight">
+          {offer.title}
+        </span>
+        {offer.gift_text && (
+          <p className="flex items-center gap-1.5 text-sm text-brand-ink">
+            <Gift className="size-3.5 shrink-0" />
+            {offer.gift_text}
           </p>
-          <PublisherBadge publisher={offer.publisher} />
-        </div>
+        )}
+        <PublisherBadge publisher={offer.publisher} />
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t bg-secondary/30 px-3 py-2">
