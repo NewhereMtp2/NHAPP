@@ -222,6 +222,42 @@ journalctl -u newhere-scrape.service           # logs du dernier run
 
 ---
 
+## 6c. Mot de passe sur le staging (`enable_basic_auth`)
+
+En **staging**, on met les **UI navigables** derrière un seul mot de passe (basicAuth Traefik) :
+l'app (`DOMAIN` — front + écrans admin du SPA), **Mailpit** (`mail.`) et un **dashboard Qdrant**
+(`qdrant.`, exposé *uniquement* quand le flag est actif). `api.`/`auth.`/`s3.` **restent ouverts** :
+le SPA les appelle en XHR cross-sous-domaine, où basicAuth ne peut pas s'afficher et casserait
+CORS + l'iframe publique (ils sont déjà protégés par le login/RBAC de l'app). Par défaut **off** →
+la **prod** n'a ni mot de passe ni route `qdrant.`.
+
+Générer la ligne htpasswd (le `$` doit être protégé par des quotes simples) :
+
+```bash
+htpasswd -nbB admin 'mon-mot-de-passe'                       # → admin:$2y$...  (bcrypt)
+printf 'admin:%s\n' "$(openssl passwd -apr1 'mon-mot-de-passe')"   # → admin:$apr1$...
+```
+
+Déployer le staging **avec** le mur (mettre `basic_auth_users` dans le Vault de staging, ou en
+`--extra-vars` quotté) :
+
+```bash
+ansible-playbook -i inventory/staging.ini playbooks/deploy.yml \
+  -e @secrets/staging.vault.yml --ask-vault-pass \
+  -e enable_basic_auth=true
+# (ou en lab, sans Vault :)
+ansible-playbook -i inventory/local.ini playbooks/deploy.yml \
+  -e enable_basic_auth=true -e 'basic_auth_users=admin:$2y$...'
+```
+
+- Dashboard Qdrant : `http://qdrant.<DOMAIN>/dashboard`. `qdrant.` exige le même DNS wildcard
+  `*.DOMAIN` que `api.`/`mail.` (automatique sous sslip.io).
+- **Astuce** : mettre `enable_basic_auth=true` dans `[newhere:vars]` de `inventory/staging.ini`
+  pour ne pas le repasser à chaque déploiement ; la prod garde le défaut (flag omis → off).
+- Traefik est en file-provider *watché* : le fichier re-rendu est rechargé sans redémarrage.
+
+---
+
 ## 7. Backups & restauration (M10)
 
 ```bash

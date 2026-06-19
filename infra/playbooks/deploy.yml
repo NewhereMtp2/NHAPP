@@ -21,6 +21,13 @@
     # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and calls the API's
     # run-due endpoint. Set enable_scrape_timer=false to skip (e.g. an env that runs scrapes by hand).
     enable_scrape_timer: true
+    # Staging-only password wall on the browsable UIs (frontend app, Mailpit, Qdrant dashboard).
+    # Default off (production). Enable for staging: -e enable_basic_auth=true and supply
+    # basic_auth_users (an htpasswd line) via the staging Vault or --extra-vars (single-quote it,
+    # the hash contains $). Generate: htpasswd -nbB admin 'pw'  (or openssl passwd -apr1 'pw').
+    enable_basic_auth: false
+    basic_auth_users: "admin:$apr1$dev0000$placeholderHASHchangeMe."
+    basic_auth_realm: "NewHere staging"
   tasks:
     - name: Ensure app dir exists (owned by the deploy user)
       ansible.builtin.file:

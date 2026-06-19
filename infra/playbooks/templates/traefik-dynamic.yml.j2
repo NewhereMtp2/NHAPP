@@ -1,11 +1,27 @@
 # Traefik dynamic config (file provider), rendered by Ansible (ADR-056). Host-based routing to
 # each service by its compose DNS name — no docker socket needed.
+#
+# Staging password wall: when `enable_basic_auth` is true (staging only), a single basicAuth
+# middleware guards the *browsable* UIs — the app (frontend), Mailpit and a Qdrant dashboard.
+# api./auth./s3. stay open (the SPA calls them via cross-subdomain XHR, where basic-auth can't
+# prompt and would break CORS + the public iframe; they're protected by the app's own login/RBAC).
+# Production omits the flag (default false) → no middleware, no qdrant route.
 http:
+{% if enable_basic_auth | default(false) | bool %}
+  middlewares:
+    staging-auth:
+      basicAuth:
+        users: ["{{ basic_auth_users }}"]
+        realm: "{{ basic_auth_realm | default('NewHere staging') }}"
+{% endif %}
   routers:
     frontend:
       rule: "Host(`{{ domain }}`)"
       service: frontend
       entryPoints: [web]
+{% if enable_basic_auth | default(false) | bool %}
+      middlewares: [staging-auth]
+{% endif %}
     api:
       rule: "Host(`api.{{ domain }}`)"
       service: api
@@ -22,6 +38,14 @@ http:
       rule: "Host(`mail.{{ domain }}`)"
       service: mail
       entryPoints: [web]
+{% if enable_basic_auth | default(false) | bool %}
+      middlewares: [staging-auth]
+    qdrant:
+      rule: "Host(`qdrant.{{ domain }}`)"
+      service: qdrant
+      entryPoints: [web]
+      middlewares: [staging-auth]
+{% endif %}
   services:
     frontend:
       loadBalancer:
@@ -43,3 +67,9 @@ http:
       loadBalancer:
         servers:
           - url: "http://mailpit:8025"
+{% if enable_basic_auth | default(false) | bool %}
+    qdrant:
+      loadBalancer:
+        servers:
+          - url: "http://qdrant:6333"
+{% endif %}
