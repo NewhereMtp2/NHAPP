@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SelectField } from "@/components/ui/select-field";
+import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LOCALES, type Locale, useTranslation } from "@/i18n";
 import { PLAN_LABELS } from "@/lib/constants";
@@ -271,25 +272,37 @@ function IdentityCard({ profile }: { profile: Profile }) {
         </div>
       </div>
       <form
-        className="flex items-end gap-2"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           const d = new FormData(e.currentTarget);
           update.mutate(
-            { display_name: String(d.get("display_name") || "") },
             {
-              onSuccess: () => toast.success("Nom enregistré."),
+              display_name: String(d.get("display_name") || ""),
+              bio: String(d.get("bio") || ""),
+            },
+            {
+              onSuccess: () => toast.success("Profil enregistré."),
               onError: (err) => toast.error(errorMessage(err)),
             },
           );
         }}
       >
-        <div className="flex-1 space-y-1">
+        <div className="space-y-1">
           <Label htmlFor="display_name">Nom affiché</Label>
           <Input
             id="display_name"
             name="display_name"
             defaultValue={profile.display_name}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="bio">Bio</Label>
+          <Textarea
+            id="bio"
+            name="bio"
+            defaultValue={profile.bio ?? ""}
+            placeholder="Quelques mots sur toi (visible sur ton profil public)…"
           />
         </div>
         <Button type="submit" size="sm" disabled={update.isPending}>
