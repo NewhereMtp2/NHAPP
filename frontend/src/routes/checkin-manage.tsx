@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { RoleGate } from "@/components/role-gate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PersonLink } from "@/components/ui/person-link";
 import {
   Select,
   SelectContent,
@@ -176,7 +177,7 @@ function ManagePanel() {
               <UserAvatar name={a.name ?? a.email ?? "?"} src={a.avatar_url} />
               <div>
                 <div className="flex items-center gap-1.5 font-medium">
-                  {a.name ?? a.email ?? "—"}
+                  <PersonLink userId={a.user_id} name={a.name ?? a.email ?? "—"} />
                   <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
                     {a.access === "paid" ? "Payé" : "Gratuit"}
                   </span>

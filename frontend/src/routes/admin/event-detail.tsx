@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PersonLink } from "@/components/ui/person-link";
 import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
 import { SelectField } from "@/components/ui/select-field";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -368,7 +369,7 @@ function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
             src={a.avatar_url}
             className="size-7"
           />
-          {a.name ?? "—"}
+          <PersonLink userId={a.user_id} name={a.name ?? "—"} />
         </span>
       ),
     },

@@ -1,10 +1,23 @@
+import { Link } from "react-router";
+
 import type { Publisher } from "@/lib/queries";
 
 // Renders who published an event/offer (ADR-048): partner or NewHere, identically — logo (when
-// available) + name. First-party content gets a subtle accent so NewHere is recognizable.
-export function PublisherBadge({ publisher }: { publisher: Publisher }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+// available) + name. Links to the publisher's profile page (a partner page, or the NewHere brand
+// page for first-party content). Set `linkable={false}` to render plain text.
+export function PublisherBadge({
+  publisher,
+  linkable = true,
+}: {
+  publisher: Publisher;
+  linkable?: boolean;
+}) {
+  const to = publisher.partner_id
+    ? `/app/partners/${publisher.partner_id}`
+    : "/app/newhere";
+
+  const inner = (
+    <>
       {publisher.logo_url ? (
         <img
           src={publisher.logo_url}
@@ -20,6 +33,23 @@ export function PublisherBadge({ publisher }: { publisher: Publisher }) {
       >
         {publisher.name}
       </span>
-    </span>
+    </>
+  );
+
+  if (!linkable) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        {inner}
+      </span>
+    );
+  }
+  return (
+    <Link
+      to={to}
+      onClick={(e) => e.stopPropagation()}
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+    >
+      {inner}
+    </Link>
   );
 }

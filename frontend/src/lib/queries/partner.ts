@@ -14,6 +14,25 @@ export function usePartnerContext() {
   });
 }
 
+export type PublicPartner = Schemas["PartnerResponse"];
+
+// Public partner profile (any member), for the partner show page (ADR-048).
+export function usePublicPartner(partnerId: string | null) {
+  return useQuery({
+    queryKey: [...qk.partnerContext, "public", partnerId],
+    queryFn: () => apiFetch<PublicPartner>(`/partners/${partnerId}`),
+    enabled: Boolean(partnerId),
+  });
+}
+
+// The NewHere first-party brand identity, for its publisher page.
+export function useBrand() {
+  return useQuery({
+    queryKey: ["brand"],
+    queryFn: () => apiFetch<Schemas["PublisherInfo"]>("/brand"),
+  });
+}
+
 export type PartnerProfile = Schemas["PartnerProfile"];
 
 export function usePartnerProfile(partnerId: string | null) {

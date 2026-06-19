@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 
 import { ContactLinks } from "@/components/matching/contact-links";
 import { Badge } from "@/components/ui/badge";
+import { PersonLink } from "@/components/ui/person-link";
 import { Card } from "@/components/ui/card";
 import {
   Empty,
@@ -43,9 +44,11 @@ export default function ConnectionsRoute() {
               <UserAvatar name={m.display_name} src={m.avatar_url} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-serif text-lg leading-tight">
-                    {m.display_name}
-                  </span>
+                  <PersonLink
+                    userId={m.user_id}
+                    name={m.display_name}
+                    className="font-serif text-lg leading-tight"
+                  />
                   <Badge variant="secondary" className="font-sans font-normal">
                     {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
                     {" / "}

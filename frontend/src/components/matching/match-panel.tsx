@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { PersonLink } from "@/components/ui/person-link";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { ApiError } from "@/lib/api";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
@@ -75,7 +76,11 @@ export function MatchPanel({
                 src={p.avatar_url}
                 className="size-8"
               />
-              <span className="truncate">{p.display_name}</span>
+              <PersonLink
+                userId={p.user_id}
+                name={p.display_name}
+                className="truncate"
+              />
             </span>
             <div className="flex items-center gap-2">
               {outcome[p.participant_id] === "matched" ? (

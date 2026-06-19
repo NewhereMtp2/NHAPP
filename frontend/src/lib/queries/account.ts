@@ -20,6 +20,16 @@ export function useMe(options?: { enabled?: boolean }) {
 }
 
 export type Profile = Schemas["ProfileResponse"];
+export type PublicUser = Schemas["PublicUserProfile"];
+
+// Public profile of another member, for their show page (ADR-024).
+export function usePublicUser(userId: string | null) {
+  return useQuery({
+    queryKey: ["user", userId],
+    queryFn: () => apiFetch<PublicUser>(`/users/${userId}`),
+    enabled: Boolean(userId),
+  });
+}
 
 export function useProfile() {
   return useQuery({

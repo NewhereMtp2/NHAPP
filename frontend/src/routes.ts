@@ -23,6 +23,9 @@ export default [
     route("match/:occurrenceId", "routes/app/match.tsx"),
     route("offers", "routes/app/offers.tsx"),
     route("profile", "routes/app/profile.tsx"),
+    route("partners/:id", "routes/app/partner-show.tsx"),
+    route("newhere", "routes/app/newhere.tsx"),
+    route("users/:id", "routes/app/user-show.tsx"),
   ]),
   // Partner: nested layout route + thin child routes (ADR-062). The layout resolves the
   // partner context and shares it via Outlet context.

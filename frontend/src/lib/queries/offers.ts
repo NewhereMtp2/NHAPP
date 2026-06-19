@@ -33,6 +33,21 @@ export function useOffers() {
   });
 }
 
+// Published offers scoped to a publisher (partner page) or NewHere (brand page), ADR-048.
+export function usePublisherOffers(opts: {
+  partnerId?: string;
+  firstParty?: boolean;
+}) {
+  const params = new URLSearchParams();
+  if (opts.partnerId) params.set("partner_id", opts.partnerId);
+  if (opts.firstParty) params.set("first_party", "true");
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...qk.offers, "publisher", qs],
+    queryFn: () => apiFetch<OfferSummary[]>(`/offers?${qs}`),
+  });
+}
+
 export function useNewhereOffers() {
   // Staff call (all statuses), kept to first-party (NewHere) offers.
   return useQuery({

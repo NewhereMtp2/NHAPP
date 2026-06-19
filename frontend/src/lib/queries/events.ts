@@ -29,18 +29,24 @@ export interface EventFilters {
   category?: string; // category slug
   isFree?: boolean | null; // true = free only, false = paid only, null/undefined = all
   startAfter?: string; // ISO — events with an occurrence on/after this date
+  partnerId?: string; // a publisher's events (their profile page)
+  firstParty?: boolean; // NewHere-published events (the brand page)
+  enabled?: boolean;
 }
 
-// Filtered published events for the "Trouver des événements" tab (user.md).
+// Filtered published events for the "Trouver des événements" tab + publisher pages (user.md/ADR-048).
 export function useFilteredEvents(filters: EventFilters) {
   const params = new URLSearchParams({ status: "published" });
   if (filters.category) params.set("category", filters.category);
   if (filters.isFree != null) params.set("is_free", String(filters.isFree));
   if (filters.startAfter) params.set("start_after", filters.startAfter);
+  if (filters.partnerId) params.set("partner_id", filters.partnerId);
+  if (filters.firstParty) params.set("first_party", "true");
   const qs = params.toString();
   return useQuery({
     queryKey: [...qk.events, "filtered", qs],
     queryFn: () => apiFetch<EventSummary[]>(`/events?${qs}`),
+    enabled: filters.enabled ?? true,
   });
 }
 
