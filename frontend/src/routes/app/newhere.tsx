@@ -22,6 +22,7 @@ export default function NewhereShowRoute() {
       </Link>
       {brand.data ? (
         <PublisherHeader
+          eyebrow="Officiel"
           name={brand.data.name}
           logoUrl={brand.data.logo_url}
           websiteUrl={brand.data.website_url}

@@ -7,6 +7,7 @@ import { googleMapsUrl } from "@/lib/maps";
 
 interface PublisherHeaderProps {
   name: string;
+  eyebrow?: string;
   logoUrl?: string | null;
   description?: string | null;
   address?: string | null;
@@ -44,6 +45,11 @@ export function PublisherHeader(p: PublisherHeaderProps) {
       <div className="flex items-center gap-4">
         <UserAvatar name={p.name} src={p.logoUrl} className="size-16" />
         <div className="min-w-0">
+          {p.eyebrow && (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              {p.eyebrow}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-serif text-3xl leading-none">{p.name}</h1>
             {p.isBrand && (

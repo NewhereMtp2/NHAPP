@@ -45,6 +45,7 @@ export default function PartnerShowRoute() {
         ← Découvrir
       </Link>
       <PublisherHeader
+        eyebrow="Partenaire"
         name={p.name}
         logoUrl={p.logo_url}
         description={p.description}
