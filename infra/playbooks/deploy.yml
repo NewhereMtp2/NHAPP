@@ -33,6 +33,14 @@
     stripe_price_semiannual: ""
     stripe_webhook_secret: ""
     stripe_tax_rate_id: ""
+    # LLM (Mistral): stub by default. Set llm_mode=real + mistral_api_key (Vault) for real hosted
+    # extract/categorize/translate/explain (no TEI containers; embeddings/rerank stay stub).
+    llm_mode: stub
+    mistral_api_key: ""
+    # Embeddings/rerank (TEI, ADR-052) + address autocomplete (Photon, ADR-065). Stub by default;
+    # staging sets both real via the Vault. ml_mode=real needs the TEI containers (RAM-heavy).
+    ml_mode: stub
+    geocoding_mode: stub
     # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and calls the API's
     # run-due endpoint. Set enable_scrape_timer=false to skip (e.g. an env that runs scrapes by hand).
     enable_scrape_timer: true

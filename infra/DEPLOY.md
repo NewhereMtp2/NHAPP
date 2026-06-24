@@ -235,10 +235,21 @@ ansible-vault rekey secrets/prod.vault.yml           # changer le mot de passe d
 
 ## 6. Modes (par domaine — ADR-039)
 
-`compose.prod.yml` tourne : `INTEGRATIONS_MODE=stub` (ML), **`AUTH_MODE=real`** (GoTrue),
-**`STORAGE_MODE=real`** (MinIO), `NOTIFICATION_TRANSPORT=dev_email` (→ Mailpit), et
-**`PAYMENT_MODE`** indépendant (`stub` par défaut ; `real` + clés Stripe test via le Vault sur le
-staging — ADR-058). Passer une intégration en réel = brancher sa clé (Vault) + flipper son mode.
+**Cible staging = « tout réel sauf les notifications ».** Le Vault staging active : **`AUTH_MODE`**
+(GoTrue) + **`STORAGE_MODE`** (MinIO) déjà réels, **`PAYMENT_MODE=real`** (Stripe test, ADR-058),
+**`LLM_MODE=real`** (Mistral via clé API, ADR-054), **`ML_MODE=real`** (embeddings BGE-M3 + reranker
+via les conteneurs **TEI** `tei-embeddings`/`tei-reranker`, ADR-052) et **`GEOCODING_MODE=real`**
+(Photon/OSM, ADR-065). `INTEGRATIONS_MODE` reste `stub` mais chaque domaine est surchargé.
+
+> **Seule exception : les notifications.** `NOTIFICATION_TRANSPORT=real` (Brevo/Twilio) **n'est pas
+> codé** (`BrevoTwilioProvider` → `NotImplementedError`) ; le mettre crasherait le dispatch. Le
+> staging garde donc **`dev_email` → Mailpit** (`mail.staging.newhere.fr`). Le rendre réel = écrire le
+> provider + compte Brevo (SPF/DKIM/DMARC) + templates WhatsApp approuvés Meta (délai long).
+
+> **TEI = lourd.** ~3,4 Go de modèles téléchargés au 1er boot (quelques minutes) + plusieurs Go de RAM
+> résidents. Le backend n'attend PAS leur santé (warm-up en arrière-plan) ; la 1ʳᵉ reco/dédup après
+> boot peut patienter. **Après déploiement, peupler Qdrant** : `POST /internal/embeddings/run` (header
+> `X-Internal-Key: <internal_api_key>`) pour générer les vecteurs des events, sinon la reco est vide.
 
 ---
 

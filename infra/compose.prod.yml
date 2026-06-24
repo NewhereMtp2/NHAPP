@@ -50,6 +50,33 @@ services:
       - qdrantdata:/qdrant/storage
     restart: unless-stopped
 
+  # ML inference (ADR-052). HuggingFace TEI (CPU) serves BGE-M3 (embeddings) + BGE-reranker-base.
+  # Heavy: ~3.4GB of models downloaded to teicache on first boot (minutes) + a few GB RAM resident.
+  # The backend calls them only when ML_MODE=real; it is NOT gated on their health (they warm up in
+  # the background — the first reco/dedup after boot may wait for the model to be ready).
+  tei-embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.7
+    # bge-m3 has an 8192 context; the default max-batch-tokens (16384) spikes memory at warm-up and
+    # OOM-kills on CPU. Cap the batch (queries are short) + auto-truncate long inputs (ADR-052).
+    command:
+      - "--model-id"
+      - "BAAI/bge-m3"
+      - "--max-batch-tokens"
+      - "4096"
+      - "--max-client-batch-size"
+      - "8"
+      - "--auto-truncate"
+    volumes:
+      - teicache:/data
+    restart: unless-stopped
+
+  tei-reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.7
+    command: ["--model-id", "BAAI/bge-reranker-base"]
+    volumes:
+      - teicache:/data
+    restart: unless-stopped
+
   minio:
     image: minio/minio:latest
     command: server /data --console-address ":9001"
@@ -111,7 +138,18 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere
-      INTEGRATIONS_MODE: stub          # ML / notifications stay stub
+      # Notifications stay dev_email (Mailpit): the real Brevo/Twilio provider is unbuilt (TODO).
+      INTEGRATIONS_MODE: stub
+      # LLM (Mistral) — hosted API key, no TEI (ADR-054). Real extract/categorize/translate/explain.
+      LLM_MODE: ${LLM_MODE:-stub}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      # Embeddings + reranker (ADR-052): ML_MODE=real → reco ranking + embedding dedup use the TEI
+      # services below. EMBEDDINGS_URL/RERANKER_URL are internal compose DNS (TEI listens on :80).
+      ML_MODE: ${ML_MODE:-stub}
+      EMBEDDINGS_URL: http://tei-embeddings:80
+      RERANKER_URL: http://tei-reranker:80
+      # Address autocomplete (ADR-065): real Photon/OSM (no key) vs offline stub.
+      GEOCODING_MODE: ${GEOCODING_MODE:-stub}
       # Payments: PAYMENT_MODE overrides the per-domain mode (ADR-058). Set to "real" + supply the
       # Stripe test keys (Vault) to run real hosted Checkout + signed webhooks; defaults to stub.
       PAYMENT_MODE: ${PAYMENT_MODE:-stub}
@@ -158,3 +196,4 @@ volumes:
   qdrantdata:
   miniodata:
   acme:
+  teicache:
