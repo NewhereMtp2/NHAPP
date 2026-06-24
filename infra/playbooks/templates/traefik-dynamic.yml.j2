@@ -1,13 +1,21 @@
-# Traefik dynamic config (file provider), rendered by Ansible (ADR-056). Host-based routing to
-# each service by its compose DNS name — no docker socket needed.
+# Traefik DYNAMIC config (file provider), rendered by Ansible (ADR-056). Host-based routing to each
+# service by its compose DNS name — no docker socket needed. Entrypoints/ACME are in the STATIC
+# config (traefik-static.yml); here we just bind routers to the right entrypoint + cert resolver.
+#
+# TLS: when enable_tls, every router serves on `websecure` with the `le` (Let's Encrypt) resolver;
+# otherwise on plain `web` (HTTP lab). The front lives on its own host (`app_host`, e.g.
+# app.staging.newhere.fr); api./auth./s3./mail. derive from `domain` (e.g. staging.newhere.fr).
 #
 # Staging password wall: when `enable_basic_auth` is true (staging only), a single basicAuth
 # middleware guards the *browsable* UIs — the app (frontend), Mailpit and a Qdrant dashboard.
 # api./auth./s3. stay open (the SPA calls them via cross-subdomain XHR, where basic-auth can't
 # prompt and would break CORS + the public iframe; they're protected by the app's own login/RBAC).
 # Production omits the flag (default false) → no middleware, no qdrant route.
+{% set tls = enable_tls | default(false) | bool %}
+{% set ep = 'websecure' if tls else 'web' %}
+{% set basic = enable_basic_auth | default(false) | bool %}
 http:
-{% if enable_basic_auth | default(false) | bool %}
+{% if basic %}
   middlewares:
     staging-auth:
       basicAuth:
@@ -16,34 +24,58 @@ http:
 {% endif %}
   routers:
     frontend:
-      rule: "Host(`{{ domain }}`)"
+      rule: "Host(`{{ app_host | default(domain) }}`)"
       service: frontend
-      entryPoints: [web]
-{% if enable_basic_auth | default(false) | bool %}
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
+{% if basic %}
       middlewares: [staging-auth]
 {% endif %}
     api:
       rule: "Host(`api.{{ domain }}`)"
       service: api
-      entryPoints: [web]
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
     auth:
       rule: "Host(`auth.{{ domain }}`)"
       service: auth
-      entryPoints: [web]
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
     minio:
       rule: "Host(`s3.{{ domain }}`)"
       service: minio
-      entryPoints: [web]
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
     mail:
       rule: "Host(`mail.{{ domain }}`)"
       service: mail
-      entryPoints: [web]
-{% if enable_basic_auth | default(false) | bool %}
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
+{% if basic %}
       middlewares: [staging-auth]
     qdrant:
       rule: "Host(`qdrant.{{ domain }}`)"
       service: qdrant
-      entryPoints: [web]
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
       middlewares: [staging-auth]
 {% endif %}
   services:
@@ -67,7 +99,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://mailpit:8025"
-{% if enable_basic_auth | default(false) | bool %}
+{% if basic %}
     qdrant:
       loadBalancer:
         servers:

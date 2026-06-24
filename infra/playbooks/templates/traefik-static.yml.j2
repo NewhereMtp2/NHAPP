@@ -1,0 +1,35 @@
+# Traefik STATIC config, rendered by Ansible (ADR-056). Auto-loaded from /etc/traefik/traefik.yml.
+# Entrypoints + (staging/prod) ACME/TLS live here so they can be toggled per-env without touching
+# compose.prod.yml: HTTP-only in the lab (sslip.io), :443 + Let's Encrypt when enable_tls (real domain).
+# Dynamic routing (hosts → services) is in traefik-dynamic.yml (file provider, watched, no docker socket).
+entryPoints:
+  web:
+    address: ":80"
+{% if enable_tls | default(false) | bool %}
+    # Real domain: bounce every plain-HTTP request to HTTPS.
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+{% endif %}
+
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true
+
+{% if enable_tls | default(false) | bool %}
+certificatesResolvers:
+  le:
+    acme:
+      email: "{{ acme_email }}"
+      storage: /acme/acme.json
+      # HTTP-01 challenge over :80 — every host (app./api./auth./s3./mail.) must already resolve to
+      # this VPS (wildcard A record *.staging.newhere.fr) before the first deploy, or issuance fails.
+      httpChallenge:
+        entryPoint: web
+{% endif %}

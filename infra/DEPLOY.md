@@ -4,10 +4,11 @@ Réf. ADR-010 (local→staging→prod), ADR-011 (Ansible), ADR-033 (secrets/Vaul
 (GoTrue/MinIO self-hosted), ADR-056 (conteneurisation + pipeline de déploiement).
 
 > **État actuel** : stack complète **validée sur une VM Multipass locale** en mode *stub-first*
-> (auth GoTrue + storage MinIO réels ; paiements / notifications / ML en stub). **Ansible Vault
-> scaffoldé** (template `secrets/prod.vault.example.yml`, inventaire `inventory/production.ini`,
-> runbook §5) — le fichier chiffré reste à créer par l'opérateur. TLS et copie off-site des backups
-> sont **documentés mais pas encore branchés** — voir la checklist prod.
+> (auth GoTrue + storage MinIO réels ; notifications / ML en stub). **TLS Let's Encrypt branché**
+> (toggle `enable_tls`, voir « Staging réel ») et **Stripe test réel** câblé (toggle `payment_mode`).
+> **Ansible Vault scaffoldé** (templates `secrets/{prod,staging}.vault.example.yml`, inventaires
+> `inventory/{production,staging}.ini`, runbook §5) — le fichier chiffré reste à créer par l'opérateur.
+> Copie off-site des backups **documentée mais pas encore branchée** — voir la checklist prod.
 
 ---
 
@@ -105,7 +106,44 @@ ansible-playbook playbooks/deploy.yml \
   --extra-vars "jwt_secret=$(openssl rand -hex 16) gotrue_jwt_secret=$(openssl rand -hex 16) internal_api_key=$(openssl rand -hex 16)"
 ```
 
-### Vrai VPS (staging/prod) — déploiement MANUEL
+### Staging réel (domaine + TLS + Stripe test) — `staging.newhere.fr`
+
+Cible : app sur `app.staging.newhere.fr`, API `api.staging.newhere.fr`, plus `auth.`/`s3.`/`mail.`,
+le tout en **HTTPS Let's Encrypt**, **Stripe en mode test réel**, derrière le **mur basic-auth**.
+Tout pilote depuis le **Vault de staging** (`secrets/staging.vault.yml`, injecté `-e @`).
+
+1. **DNS** (zone `newhere.fr`) — un seul wildcard suffit ; tout doit résoudre **avant** le déploiement
+   (Let's Encrypt valide en HTTP-01 sur :80) :
+   ```
+   *.staging.newhere.fr.   A   <IP-du-VPS>
+   ```
+   Vérifier : `dig +short app.staging.newhere.fr api.staging.newhere.fr` → l'IP.
+2. **Inventaire** : renseigner l'IP dans `inventory/staging.ini` + déposer la clé SSH publique sur l'hôte.
+3. **Vault** : `cp secrets/staging.vault.example.yml secrets/staging.vault.yml`, remplir (secrets
+   `openssl rand -hex 32`, `acme_email`, clé `sk_test_…`, ligne `basic_auth_users` via `htpasswd -nbB`),
+   puis `ansible-vault encrypt secrets/staging.vault.yml`. Le Vault porte **toute** la config staging
+   (`domain`, `app_host`, `enable_tls`, `payment_mode`, `enable_basic_auth`…) car les `vars:` du play
+   priment sur l'inventaire → seul `-e @` (extra-vars) gagne.
+4. **Prices Stripe** (compte test) : `make stripe-prices` → colle les 2 ids dans le Vault
+   (`stripe_price_monthly` / `stripe_price_semiannual`).
+5. **Déployer** :
+   ```bash
+   cd infra
+   ansible-playbook -i inventory/staging.ini playbooks/bootstrap.yml --ask-vault-pass
+   ansible-playbook -i inventory/staging.ini playbooks/deploy.yml -e @secrets/staging.vault.yml --ask-vault-pass
+   ```
+6. **Webhook Stripe** : dans le dashboard Stripe (test), créer un endpoint vers
+   **`https://api.staging.newhere.fr/webhooks/stripe`** → récupérer le `whsec_…`, le mettre dans le
+   Vault (`stripe_webhook_secret`), **redéployer** (étape 5, deploy seul). Tant qu'il est vide, le
+   webhook réel n'est pas vérifié.
+7. **Smoke** : `https://app.staging.newhere.fr` (mur basic-auth → login app → `/auth/sync` → `/me`),
+   un achat de billet test (carte `4242 4242 4242 4242`) → l'event arrive sur le webhook.
+
+> TLS bascule via `enable_tls=true` (Vault) → `traefik-static.yml` rendu avec `:443` + resolver ACME
+> + redirect `80→443`, et tous les routers passent en `websecure`. En lab (`enable_tls` absent) la
+> stack reste en HTTP sur sslip.io, inchangée.
+
+### Vrai VPS (prod) — déploiement MANUEL
 1. Un VPS **EU** (GDPR, ADR-039). (TLS/domaine réel = étape de durcissement suivante ; pour démarrer
    on reste en HTTP via `<ip>.sslip.io`, comme le lab.)
 2. Renseigner l'IP/host dans `infra/inventory/production.ini` + déposer la clé SSH publique sur l'hôte.
@@ -197,9 +235,10 @@ ansible-vault rekey secrets/prod.vault.yml           # changer le mot de passe d
 
 ## 6. Modes (par domaine — ADR-039)
 
-`compose.prod.yml` tourne aujourd'hui : `INTEGRATIONS_MODE=stub` (paiements/ML),
-**`AUTH_MODE=real`** (GoTrue), **`STORAGE_MODE=real`** (MinIO), `NOTIFICATION_TRANSPORT=dev_email`
-(→ Mailpit). Passer une intégration en réel = brancher sa clé (Vault) + flipper son mode.
+`compose.prod.yml` tourne : `INTEGRATIONS_MODE=stub` (ML), **`AUTH_MODE=real`** (GoTrue),
+**`STORAGE_MODE=real`** (MinIO), `NOTIFICATION_TRANSPORT=dev_email` (→ Mailpit), et
+**`PAYMENT_MODE`** indépendant (`stub` par défaut ; `real` + clés Stripe test via le Vault sur le
+staging — ADR-058). Passer une intégration en réel = brancher sa clé (Vault) + flipper son mode.
 
 ---
 

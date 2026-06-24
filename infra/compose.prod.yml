@@ -1,8 +1,9 @@
 # NewHere full prod-ish stack (ADR-056). Single host, all containers, fronted by Traefik with
 # Host-based routing (the API shares path prefixes like /admin,/partner,/match with the SPA, so a
-# same-origin split is impossible → subdomains). Auth (GoTrue) + storage (MinIO) run real; payments/
-# notifications/ML stay stub. TLS is off here (local sslip.io over HTTP); flip on Let's Encrypt for a
-# real domain. Env (DOMAIN + secrets) comes from infra/.env (rendered by Ansible, never committed).
+# same-origin split is impossible → subdomains). Auth (GoTrue) + storage (MinIO) run real; ML/
+# notifications stay stub. Payments follow PAYMENT_MODE (real Stripe test when set). TLS toggles via
+# the rendered traefik-static.yml + PUBLIC_SCHEME (HTTP lab / HTTPS Let's Encrypt on a real domain).
+# Env (DOMAIN/APP_HOST/PUBLIC_SCHEME + secrets) comes from infra/.env (rendered by Ansible, never committed).
 #
 # Traefik uses the **file provider** (not the docker provider): routes are in traefik-dynamic.yml
 # (rendered by Ansible) and target services by their compose DNS name. This avoids the docker-socket
@@ -14,14 +15,17 @@ name: newhere-prod
 services:
   traefik:
     image: traefik:v3.1
-    command:
-      - --providers.file.filename=/etc/traefik/dynamic.yml
-      - --providers.file.watch=true
-      - --entrypoints.web.address=:80
+    # Static config is a rendered file (traefik-static.yml, from Ansible) instead of command flags so
+    # entrypoints/ACME can be toggled per-env: HTTP-only in the lab, :443 + Let's Encrypt when
+    # enable_tls (real domain). Traefik auto-loads /etc/traefik/traefik.yml. Dynamic routes stay in
+    # traefik-dynamic.yml (file provider, no docker socket).
     ports:
       - "80:80"
+      - "443:443"
     volumes:
+      - ./traefik-static.yml:/etc/traefik/traefik.yml:ro
       - ./traefik-dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - acme:/acme        # Let's Encrypt cert storage (persisted across redeploys)
     restart: unless-stopped
 
   postgres:
@@ -78,12 +82,12 @@ services:
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: "9999"
-      API_EXTERNAL_URL: http://auth.${DOMAIN}
+      API_EXTERNAL_URL: ${PUBLIC_SCHEME:-http}://auth.${DOMAIN}
       GOTRUE_DB_DRIVER: postgres
       DATABASE_URL: postgres://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere?search_path=auth&sslmode=disable
       GOTRUE_DB_DATABASE_URL: postgres://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere?search_path=auth&sslmode=disable
-      GOTRUE_SITE_URL: http://${DOMAIN}
-      GOTRUE_URI_ALLOW_LIST: http://${DOMAIN},http://${DOMAIN}/*
+      GOTRUE_SITE_URL: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}
+      GOTRUE_URI_ALLOW_LIST: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}},${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}/*
       GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_EXP: "3600"
@@ -107,7 +111,15 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://newhere:${POSTGRES_PASSWORD:-newhere}@postgres:5432/newhere
-      INTEGRATIONS_MODE: stub          # payments / ML stay stub
+      INTEGRATIONS_MODE: stub          # ML / notifications stay stub
+      # Payments: PAYMENT_MODE overrides the per-domain mode (ADR-058). Set to "real" + supply the
+      # Stripe test keys (Vault) to run real hosted Checkout + signed webhooks; defaults to stub.
+      PAYMENT_MODE: ${PAYMENT_MODE:-stub}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PRICE_MONTHLY: ${STRIPE_PRICE_MONTHLY:-}
+      STRIPE_PRICE_SEMIANNUAL: ${STRIPE_PRICE_SEMIANNUAL:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_TAX_RATE_ID: ${STRIPE_TAX_RATE_ID:-}
       AUTH_MODE: real                  # GoTrue (ADR-039)
       STORAGE_MODE: real               # MinIO
       NOTIFICATION_TRANSPORT: dev_email
@@ -116,10 +128,10 @@ services:
       GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
-      CORS_ORIGINS: http://${DOMAIN}
-      APP_URL: http://${DOMAIN}
+      CORS_ORIGINS: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}
+      APP_URL: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_PUBLIC_URL: http://s3.${DOMAIN}
+      MINIO_PUBLIC_URL: ${PUBLIC_SCHEME:-http}://s3.${DOMAIN}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: newhere
@@ -128,18 +140,21 @@ services:
       LOG_FORMAT: json
       ENVIRONMENT: staging
     ports:
-      - "${BACKEND_PORT:-8000}:8000"   # kept for the deploy healthcheck / debugging
+      # Bound to loopback only: reachable for the deploy healthcheck / debugging on the host, never
+      # published to the public interface (Traefik is the only public ingress).
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     restart: unless-stopped
 
   frontend:
     build:
       context: ../frontend
       args:
-        VITE_API_BASE: http://api.${DOMAIN}
-        VITE_GOTRUE_URL: http://auth.${DOMAIN}
+        VITE_API_BASE: ${PUBLIC_SCHEME:-http}://api.${DOMAIN}
+        VITE_GOTRUE_URL: ${PUBLIC_SCHEME:-http}://auth.${DOMAIN}
     restart: unless-stopped
 
 volumes:
   pgdata:
   qdrantdata:
   miniodata:
+  acme:
