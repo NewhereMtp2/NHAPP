@@ -1,0 +1,49 @@
+---
+# Seed the deployed stack with the exhaustive DEMO data (login-able GoTrue accounts, password
+# "coucou", + every DB state typology — see backend/app/db/seed_demo.py / DEMO.md). Idempotent on
+# natural keys (email/slug/code) → safe to re-run. Runs `python -m app.db.seed_demo` INSIDE the
+# backend container (it already has the right DATABASE_URL/GOTRUE_URL env + migrations applied at boot).
+#
+# Then (ml_mode=real) populates Qdrant via the embedding worker so recommendations aren't empty.
+#
+#   cd infra
+#   ansible-playbook -i inventory/staging.ini playbooks/seed-demo.yml \
+#     -e @secrets/staging.vault.yml --ask-vault-pass
+#
+# Skip the embedding step:  -e run_embeddings=false
+- name: Seed the demo data on the deployed stack
+  hosts: newhere
+  become: true
+  vars:
+    app_dir: /opt/newhere
+    backend_port: 8000
+    internal_api_key: dev-internal-key   # overridden by the Vault (-e @) in staging/prod
+    run_embeddings: true
+  tasks:
+    - name: Run the exhaustive demo seeder inside the backend container
+      ansible.builtin.command:
+        cmd: docker compose --env-file {{ app_dir }}/infra/.env -f compose.prod.yml exec -T backend python -m app.db.seed_demo
+        chdir: "{{ app_dir }}/infra"
+      register: seed
+      changed_when: true
+
+    - name: Show the seeder output (accounts + states)
+      ansible.builtin.debug:
+        var: seed.stdout_lines
+
+    # Generate embeddings for the seeded events → Qdrant, so the recommendation surface is populated
+    # for the demo. Retried: with ml_mode=real the TEI models may still be warming up after boot.
+    - name: Populate Qdrant with event embeddings (X-Internal-Key on the loopback API)
+      ansible.builtin.uri:
+        url: "http://localhost:{{ backend_port }}/internal/embeddings/run"
+        method: POST
+        headers:
+          X-Internal-Key: "{{ internal_api_key }}"
+        status_code: [200, 201, 202]
+        timeout: 120
+      register: emb
+      retries: 10
+      delay: 15
+      until: emb.status in [200, 201, 202]
+      when: run_embeddings | bool
+      changed_when: true

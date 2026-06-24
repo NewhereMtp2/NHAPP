@@ -136,8 +136,17 @@ Tout pilote depuis le **Vault de staging** (`secrets/staging.vault.yml`, inject�
    **`https://api.staging.newhere.fr/webhooks/stripe`** → récupérer le `whsec_…`, le mettre dans le
    Vault (`stripe_webhook_secret`), **redéployer** (étape 5, deploy seul). Tant qu'il est vide, le
    webhook réel n'est pas vérifié.
-7. **Smoke** : `https://app.staging.newhere.fr` (mur basic-auth → login app → `/auth/sync` → `/me`),
-   un achat de billet test (carte `4242 4242 4242 4242`) → l'event arrive sur le webhook.
+7. **Seed démo** (pour la démo client — comptes connectables + tous les états, ADR/DEMO.md) :
+   ```bash
+   ansible-playbook -i inventory/staging.ini playbooks/seed-demo.yml \
+     -e @secrets/staging.vault.yml --ask-vault-pass
+   ```
+   Lance `python -m app.db.seed_demo` **dans le conteneur backend** (idempotent, rejouable), puis
+   peuple Qdrant via l'embedding worker (sauter : `-e run_embeddings=false`). Comptes créés (mot de
+   passe **`coucou`**) : `admin@admin.com`, `user1..5@user.com`, `partner1..3@partner.com`.
+8. **Smoke** : `https://app.staging.newhere.fr` (mur basic-auth → login `admin@admin.com`/`coucou` →
+   `/auth/sync` → `/me`), un achat de billet test (carte `4242 4242 4242 4242`) → l'event arrive sur
+   le webhook ; la reco affiche des events (embeddings peuplés à l'étape 7).
 
 > TLS bascule via `enable_tls=true` (Vault) → `traefik-static.yml` rendu avec `:443` + resolver ACME
 > + redirect `80→443`, et tous les routers passent en `websecure`. En lab (`enable_tls` absent) la
