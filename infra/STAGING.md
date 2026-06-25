@@ -68,10 +68,14 @@ Coller les 2 ids dans le Vault (`ansible-vault edit …`).
 
 ## 4. Provisionner + déployer
 
+Le **1er bootstrap se connecte en `root`** (défaut Hostinger) et crée un user **`newhere`**
+(moindre privilège : sudo + groupe docker + la clé SSH). `deploy.yml`/`seed` tournent ensuite **en
+`newhere`** (déjà dans l'inventaire). Le **login root reste actif** (filet de sécurité).
+
 ```bash
-ansible-playbook -i inventory/staging.ini playbooks/bootstrap.yml --ask-vault-pass     # installe Docker
+ansible-playbook -i inventory/staging.ini playbooks/bootstrap.yml -e ansible_user=root   # Docker + user newhere
 ansible-playbook -i inventory/staging.ini playbooks/deploy.yml \
-  -e @secrets/staging.vault.yml --ask-vault-pass                                        # build + up + TLS
+  -e @secrets/staging.vault.yml --ask-vault-pass                                          # build + up + TLS (as newhere)
 ```
 Au 1er boot, Traefik émet les certs Let's Encrypt et les conteneurs **TEI téléchargent ~3,4 Go** de
 modèles (quelques minutes). La migration Alembic tourne au boot du backend.

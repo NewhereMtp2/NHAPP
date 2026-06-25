@@ -4,6 +4,12 @@
 - name: Bootstrap host (Docker + prerequisites)
   hosts: newhere
   become: true
+  # The first bootstrap connects as root (Hostinger default): pass -e ansible_user=root. It creates a
+  # least-privilege `newhere` user (sudo + docker group + the deploy SSH key) that deploy.yml/seed run
+  # as. Root login is intentionally LEFT ENABLED (operator fallback); SSH hardening is deferred.
+  vars:
+    deploy_user: newhere
+    deploy_user_pubkey: ~/.ssh/id_newhere_vm.pub   # control-machine public key, installed for newhere
   tasks:
     - name: Update apt cache
       ansible.builtin.apt:
@@ -26,8 +32,23 @@
         state: started
         enabled: true
 
-    - name: Add the deploy user to the docker group
+    - name: Create the least-privilege deploy user (sudo + docker)
       ansible.builtin.user:
-        name: "{{ ansible_user | default('ubuntu') }}"
-        groups: docker
+        name: "{{ deploy_user }}"
+        groups: [sudo, docker]      # docker group exists now (installed above)
         append: true
+        shell: /bin/bash
+        create_home: true
+
+    - name: Authorize the deploy SSH key for the deploy user
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ lookup('file', deploy_user_pubkey) }}"
+        state: present
+
+    - name: Grant passwordless sudo to the deploy user
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/{{ deploy_user }}"
+        content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        mode: "0440"
+        validate: "visudo -cf %s"

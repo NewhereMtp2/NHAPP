@@ -126,10 +126,10 @@ Tout pilote depuis le **Vault de staging** (`secrets/staging.vault.yml`, inject�
    priment sur l'inventaire → seul `-e @` (extra-vars) gagne.
 4. **Prices Stripe** (compte test) : `make stripe-prices` → colle les 2 ids dans le Vault
    (`stripe_price_monthly` / `stripe_price_semiannual`).
-5. **Déployer** :
+5. **Déployer** (bootstrap se connecte en root + crée le user `newhere` ; deploy tourne en `newhere`) :
    ```bash
    cd infra
-   ansible-playbook -i inventory/staging.ini playbooks/bootstrap.yml --ask-vault-pass
+   ansible-playbook -i inventory/staging.ini playbooks/bootstrap.yml -e ansible_user=root
    ansible-playbook -i inventory/staging.ini playbooks/deploy.yml -e @secrets/staging.vault.yml --ask-vault-pass
    ```
 6. **Webhook Stripe** : dans le dashboard Stripe (test), créer un endpoint vers

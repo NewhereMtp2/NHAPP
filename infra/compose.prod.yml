@@ -56,8 +56,11 @@ services:
   # the background — the first reco/dedup after boot may wait for the model to be ready).
   tei-embeddings:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.7
-    # bge-m3 has an 8192 context; the default max-batch-tokens (16384) spikes memory at warm-up and
-    # OOM-kills on CPU. Cap the batch (queries are short) + auto-truncate long inputs (ADR-052).
+    # In the `ml` profile: started only when the deploy passes --profile ml (ml_mode=real), so a stub
+    # deploy (e.g. the lab) never pulls the ~3.4GB models. bge-m3 has an 8192 context; the default
+    # max-batch-tokens (16384) spikes memory at warm-up and OOM-kills on CPU. Cap the batch (queries
+    # are short) + auto-truncate long inputs (ADR-052).
+    profiles: ["ml"]
     command:
       - "--model-id"
       - "BAAI/bge-m3"
@@ -72,6 +75,7 @@ services:
 
   tei-reranker:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.7
+    profiles: ["ml"]
     command: ["--model-id", "BAAI/bge-reranker-base"]
     volumes:
       - teicache:/data

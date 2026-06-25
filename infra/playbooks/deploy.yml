@@ -52,13 +52,16 @@
     basic_auth_users: "admin:$apr1$dev0000$placeholderHASHchangeMe."
     basic_auth_realm: "NewHere staging"
   tasks:
-    - name: Ensure app dir exists (owned by the deploy user)
+    - name: Ensure app dir exists and is owned by the deploy user (recursively)
+      # recurse: true so a prior deploy under a different user (e.g. root/ubuntu) doesn't leave a tree
+      # the current deploy user can't rsync into. Cheap: /opt/newhere is just code + infra (no volumes).
       ansible.builtin.file:
         path: "{{ app_dir }}"
         state: directory
         owner: "{{ ansible_user | default('ubuntu') }}"
         group: "{{ ansible_user | default('ubuntu') }}"
         mode: "0755"
+        recurse: true
 
     - name: Sync backend + infra to the host
       ansible.posix.synchronize:
@@ -72,6 +75,7 @@
           - "--exclude=node_modules"
           - "--exclude=build"
           - "--exclude=.env"
+          - "--exclude=secrets"   # vaults are read from the control machine (-e @), never shipped
       loop:
         - "{{ playbook_dir }}/../../backend"
         - "{{ playbook_dir }}/../../frontend"
@@ -97,8 +101,9 @@
         mode: "0644"
 
     - name: Build and (re)start the stack
+      # --profile ml starts the heavy TEI embedding/reranker containers only when ml_mode=real.
       ansible.builtin.command:
-        cmd: docker compose --env-file {{ app_dir }}/infra/.env -f compose.prod.yml up -d --build
+        cmd: docker compose --env-file {{ app_dir }}/infra/.env -f compose.prod.yml{{ ' --profile ml' if (ml_mode | default('stub')) == 'real' else '' }} up -d --build
         chdir: "{{ app_dir }}/infra"
 
     - name: Wait for the API to be healthy
