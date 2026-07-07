@@ -1,5 +1,4 @@
-import { useState } from "react";
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RELATIONSHIP_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { useMatchingOccurrences, useMemberMatches } from "@/lib/queries";
@@ -102,24 +101,25 @@ function MemberMatchesTable() {
 }
 
 export function AdminMatching() {
-  const [view, setView] = useState<"funnel" | "matches">("funnel");
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2 text-sm">
-        <button
-          onClick={() => setView("funnel")}
-          className={view === "funnel" ? "font-semibold underline" : "text-muted-foreground"}
-        >
-          Par événement
-        </button>
-        <button
-          onClick={() => setView("matches")}
-          className={view === "matches" ? "font-semibold underline" : "text-muted-foreground"}
-        >
-          Matches membres
-        </button>
-      </div>
-      {view === "funnel" ? <OccurrenceFunnel /> : <MemberMatchesTable />}
-    </div>
+    <Tabs defaultValue="funnel" className="space-y-3">
+      <TabsList>
+        <TabsTrigger value="funnel">Par événement</TabsTrigger>
+        <TabsTrigger value="matches">Matches membres</TabsTrigger>
+      </TabsList>
+      <TabsContent value="funnel" className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Funnel par occurrence : participants → matchables → intentions → matches réciproques.
+        </p>
+        <OccurrenceFunnel />
+      </TabsContent>
+      <TabsContent value="matches" className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Le détail de chaque match réciproque (qui ↔ qui), tous événements confondus — partenaires
+          inclus.
+        </p>
+        <MemberMatchesTable />
+      </TabsContent>
+    </Tabs>
   );
 }
