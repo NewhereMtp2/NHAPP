@@ -212,7 +212,10 @@ function AdminEventDetail({
             </Badge>
           )}
         </div>
-        <PublisherBadge publisher={e.publisher} />
+        <PublisherBadge
+          publisher={e.publisher}
+          curated={e.source_type === "scraper" && e.publisher.is_first_party}
+        />
         {e.description && (
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {e.description}

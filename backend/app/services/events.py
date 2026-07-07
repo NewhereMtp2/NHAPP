@@ -408,6 +408,7 @@ def build_detail(
         status=event.status,
         is_featured=event.is_featured,
         publisher=resolve_publisher(db, event.partner_id),
+        source_type=event.source_type,
         categories=_category_responses(db, event.id),
         images=[
             ImageResponse(

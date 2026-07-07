@@ -75,6 +75,7 @@ class EventDetail(BaseModel):
     city_id: uuid.UUID
     partner_id: uuid.UUID | None
     publisher: PublisherInfo
+    source_type: str  # "manual" = hand-made; "scraper" = curated/ingested (→ "Sélectionné par…")
     source_locale: str
     display_locale: str  # locale the title/description are rendered in (ADR-022)
     languages: list[str]

@@ -6155,6 +6155,10 @@
           "publisher": {
             "$ref": "#/components/schemas/PublisherInfo"
           },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
           "source_locale": {
             "type": "string",
             "title": "Source Locale"
@@ -6273,6 +6277,7 @@
           "city_id",
           "partner_id",
           "publisher",
+          "source_type",
           "source_locale",
           "display_locale",
           "languages",

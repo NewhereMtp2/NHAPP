@@ -2133,6 +2133,8 @@ export interface components {
             /** Partner Id */
             partner_id: string | null;
             publisher: components["schemas"]["PublisherInfo"];
+            /** Source Type */
+            source_type: string;
             /** Source Locale */
             source_locale: string;
             /** Display Locale */

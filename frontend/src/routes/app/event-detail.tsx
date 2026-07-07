@@ -137,7 +137,10 @@ export default function EventDetailRoute() {
         )}
         <div className="space-y-3 p-5">
           <div className="flex items-center justify-between gap-2">
-            <PublisherBadge publisher={e.publisher} />
+            <PublisherBadge
+              publisher={e.publisher}
+              curated={e.source_type === "scraper" && e.publisher.is_first_party}
+            />
             <div className="inline-flex overflow-hidden rounded-md border">
               {LOCALES.map((l) => (
                 <button

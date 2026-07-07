@@ -4,17 +4,30 @@ import type { Publisher } from "@/lib/queries";
 
 // Renders who published an event/offer (ADR-048): partner or NewHere, identically — logo (when
 // available) + name. Links to the publisher's profile page (a partner page, or the NewHere brand
-// page for first-party content). Set `linkable={false}` to render plain text.
+// page for first-party content). Set `linkable={false}` to render plain text. `curated` marks
+// NewHere-ingested (scraped) content as "Sélectionné par NewHere" rather than authored by it.
 export function PublisherBadge({
   publisher,
   linkable = true,
+  curated = false,
 }: {
   publisher: Publisher;
   linkable?: boolean;
+  curated?: boolean;
 }) {
   const to = publisher.partner_id
     ? `/app/partners/${publisher.partner_id}`
     : "/app/newhere";
+
+  const name = (
+    <span
+      className={
+        publisher.is_first_party ? "font-medium text-foreground" : undefined
+      }
+    >
+      {publisher.name}
+    </span>
+  );
 
   const inner = (
     <>
@@ -26,13 +39,7 @@ export function PublisherBadge({
           loading="lazy"
         />
       ) : null}
-      <span
-        className={
-          publisher.is_first_party ? "font-medium text-foreground" : undefined
-        }
-      >
-        {publisher.name}
-      </span>
+      {curated ? <span>Sélectionné par {name}</span> : name}
     </>
   );
 

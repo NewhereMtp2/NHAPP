@@ -93,7 +93,10 @@ export function EventCard({
         >
           {event.title}
         </Link>
-        <PublisherBadge publisher={event.publisher} />
+        <PublisherBadge
+          publisher={event.publisher}
+          curated={event.source_type === "scraper" && event.publisher.is_first_party}
+        />
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t bg-secondary/30 px-3 py-2">
