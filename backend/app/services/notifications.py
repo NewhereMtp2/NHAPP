@@ -60,6 +60,26 @@ _PLAN_LABELS = {
     "monthly": {"fr": "Mensuel", "en": "Monthly", "es": "Mensual"},
     "semiannual": {"fr": "6 mois", "en": "6 months", "es": "6 meses"},
 }
+_WELCOME_TITLE = {
+    "fr": "Bienvenue sur NewHere",
+    "en": "Welcome to NewHere",
+    "es": "Bienvenido a NewHere",
+}
+_WELCOME_BODY = {
+    "fr": "Votre compte est créé. Découvrez les événements près de chez vous et les offres partenaires.",  # noqa: E501
+    "en": "Your account is ready. Discover events near you and partner offers.",
+    "es": "Tu cuenta está lista. Descubre eventos cerca de ti y ofertas de socios.",
+}
+_PARTNER_WELCOME_TITLE = {
+    "fr": "Bienvenue sur NewHere Partenaires",
+    "en": "Welcome to NewHere for partners",
+    "es": "Bienvenido a NewHere para socios",
+}
+_PARTNER_WELCOME_BODY = {
+    "fr": "Vous gérez désormais « {partner} » sur NewHere. Publiez vos événements et vos offres.",
+    "en": "You now manage “{partner}” on NewHere. Publish your events and offers.",
+    "es": "Ahora gestionas «{partner}» en NewHere. Publica tus eventos y ofertas.",
+}
 
 
 def get_or_create_preferences(db: Session, user_id: uuid.UUID) -> NotificationPreference:
@@ -272,6 +292,39 @@ def notify_subscription_confirmation(
         title=_SUB_TITLE[locale],
         body=_SUB_BODY[locale],
         payload=payload,
+    )
+    dispatch(db, notif, user)
+
+
+def notify_welcome(db: Session, user: User) -> None:
+    """Welcome email on account creation (ADR-071). Localized; best-effort — never blocks signup."""
+    locale = user.locale if user.locale in _WELCOME_TITLE else "fr"
+    notif = create_notification(
+        db,
+        user.id,
+        type="welcome",
+        channel="email",
+        title=_WELCOME_TITLE[locale],
+        body=_WELCOME_BODY[locale],
+        payload={},
+    )
+    dispatch(db, notif, user)
+
+
+def notify_partner_welcome(db: Session, *, user_id: uuid.UUID, partner_name: str) -> None:
+    """Welcome email when a partner is onboarded via invitation accept (ADR-071). Best-effort."""
+    user = db.get(User, user_id)
+    if user is None:
+        return
+    locale = user.locale if user.locale in _PARTNER_WELCOME_TITLE else "fr"
+    notif = create_notification(
+        db,
+        user_id,
+        type="partner_welcome",
+        channel="email",
+        title=_PARTNER_WELCOME_TITLE[locale],
+        body=_PARTNER_WELCOME_BODY[locale].format(partner=partner_name),
+        payload={"partner_name": partner_name},
     )
     dispatch(db, notif, user)
 

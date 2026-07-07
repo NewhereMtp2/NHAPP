@@ -143,6 +143,30 @@ def test_story_member_gets_a_subscription_confirmation_email(signup, db):
     assert len(confirmations()) == 1
 
 
+def test_story_new_member_gets_a_welcome_email(signup, db):
+    """En tant que nouveau membre : mon inscription déclenche un email de bienvenue (une seule fois,
+    même si le client resynchronise la session)."""
+    me = signup("welcome-me@newhere.io")
+    uid = uuid.UUID(me.get("/me").json()["id"])
+
+    def welcomes():
+        return (
+            db.execute(
+                select(Notification).where(
+                    Notification.type == "welcome", Notification.user_id == uid
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    assert len(welcomes()) == 1
+
+    # A repeat /auth/sync (re-login) must not re-welcome.
+    me.post("/auth/sync")
+    assert len(welcomes()) == 1
+
+
 def test_story_member_gets_typed_errors(signup, actor, db, make_city, make_user, grant_role):
     """Les erreurs portent un code spécifique (ADR-045) : draft → event_not_published,
     occurrence inexistante → occurrence_not_found."""

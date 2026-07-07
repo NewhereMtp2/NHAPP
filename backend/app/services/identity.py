@@ -36,18 +36,24 @@ def provision_user(db: Session, claims: dict) -> User:
     # city picker. LATER the active city is resolved from the request host (per-domain).
     city = resolve_current_city(db)
 
-    # Idempotent + race-safe insert of the user (column defaults fill id/timestamps).
-    db.execute(
-        pg_insert(User)
-        .values(
-            auth_user_id=auth_user_id,
-            email=email,
-            display_name=display_name,
-            city_id=city.id,
-            locale="fr",
-            status="active",
-        )
-        .on_conflict_do_nothing(index_elements=["auth_user_id"])
+    # Idempotent + race-safe insert of the user (column defaults fill id/timestamps). RETURNING
+    # tells us whether THIS call created the row (vs a conflict on a repeat /auth/sync), so the
+    # welcome email fires exactly once, at first signup.
+    created = (
+        db.execute(
+            pg_insert(User)
+            .values(
+                auth_user_id=auth_user_id,
+                email=email,
+                display_name=display_name,
+                city_id=city.id,
+                locale="fr",
+                status="active",
+            )
+            .on_conflict_do_nothing(index_elements=["auth_user_id"])
+            .returning(User.id)
+        ).first()
+        is not None
     )
     user = db.execute(select(User).where(User.auth_user_id == auth_user_id)).scalar_one()
 
@@ -73,4 +79,12 @@ def provision_user(db: Session, claims: dict) -> User:
         "user_provisioned",
         extra={"extra_fields": {"user_id": str(user.id), "email": email}},
     )
+    # Welcome email, exactly once, at first signup (ADR-071). Best-effort — never blocks /auth/sync.
+    if created:
+        try:
+            from app.services.notifications import notify_welcome
+
+            notify_welcome(db, user)
+        except Exception:
+            logger.warning("welcome_email_failed", exc_info=True)
     return user

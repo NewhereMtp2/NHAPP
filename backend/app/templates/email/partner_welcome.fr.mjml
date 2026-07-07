@@ -1,0 +1,10 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+{% if partner_name %}<mj-text font-size="16px" font-weight="bold" color="#B4403F">{{ partner_name }}</mj-text>{% endif %}
+<mj-text>{{ body }}</mj-text>
+<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/partner">
+  {% if locale == 'en' %}Go to my partner space{% elif locale == 'es' %}Ir a mi espacio de socio{% else %}Accéder à mon espace partenaire{% endif %}
+</mj-button>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}You're receiving this email because you joined NewHere as a partner.{% elif locale == 'es' %}Recibes este correo porque te uniste a NewHere como socio.{% else %}Vous recevez cet email car vous avez rejoint NewHere en tant que partenaire.{% endif %}{% endblock %}

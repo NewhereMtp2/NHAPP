@@ -1,0 +1,9 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
+  {% if locale == 'en' %}Explore events{% elif locale == 'es' %}Explorar eventos{% else %}Découvrir les événements{% endif %}
+</mj-button>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}You're receiving this email because you just created a NewHere account.{% elif locale == 'es' %}Recibes este correo porque acabas de crear una cuenta en NewHere.{% else %}Vous recevez cet email car vous venez de créer un compte NewHere.{% endif %}{% endblock %}

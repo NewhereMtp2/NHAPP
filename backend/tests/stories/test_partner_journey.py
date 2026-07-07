@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 from sqlalchemy import select
 
 from app.db.seed import seed_categories
+from app.models.notification import Notification
 
 pytestmark = pytest.mark.story
 
@@ -62,6 +65,35 @@ def test_story_admin_invites_partner_who_publishes_and_checks_in(
     assert marked.status_code == 200
     assert marked.json()["attendance_status"] == "attended"
     assert marked.json()["checkin_method"] == "manual"
+
+
+def test_story_partner_gets_a_welcome_email_on_accept(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant que nouveau partenaire : accepter l'invitation déclenche un email de bienvenue."""
+    city = make_city()
+    admin = make_user("welcome-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    partner_id = a.post("/admin/partners", {"name": "Kebab X", "city_id": str(city.id)}).json()[
+        "id"
+    ]
+    token = a.post(f"/admin/partners/{partner_id}/invite", {}).json()["token"]
+
+    partner = signup("owner@kebabx.io")
+    uid = uuid.UUID(partner.get("/me").json()["id"])
+    assert partner.post("/partner/invitations/accept", {"token": token}).status_code == 200
+
+    welcomes = (
+        db.execute(
+            select(Notification).where(
+                Notification.type == "partner_welcome", Notification.user_id == uid
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(welcomes) == 1
 
 
 def test_story_partner_creates_subscription_coupon(

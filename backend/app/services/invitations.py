@@ -146,4 +146,11 @@ def accept_invitation(db: Session, current_user: CurrentUser, token: str) -> Par
             }
         },
     )
+    # Partner welcome email, once — a re-accept is blocked above by the invite status (ADR-071).
+    try:
+        from app.services.notifications import notify_partner_welcome
+
+        notify_partner_welcome(db, user_id=current_user.id, partner_name=partner.name)
+    except Exception:
+        logger.warning("partner_welcome_email_failed", exc_info=True)
     return partner
