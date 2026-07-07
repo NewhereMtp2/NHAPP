@@ -9,8 +9,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 
 from app.db.seed import seed_categories
+from app.models.notification import Notification
 from app.models.subscription import Subscription
 
 pytestmark = pytest.mark.story
@@ -118,6 +120,27 @@ def test_story_member_without_subscription_is_gated(signup, published_occurrence
     me = signup("bob@newhere.io")
     assert me.get("/recommendations/events").status_code == 402
     assert me.post(f"/occurrences/{published_occurrence.id}/register").status_code == 402
+
+
+def test_story_member_gets_a_subscription_confirmation_email(signup, db):
+    """En tant que membre : quand mon paiement d'abonnement est confirmé, je reçois un email de
+    confirmation (une seule fois — les relances webhook ne redéclenchent pas d'envoi)."""
+    me = signup("subconfirm@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+
+    def confirmations():
+        return (
+            db.execute(select(Notification).where(Notification.type == "subscription_confirmation"))
+            .scalars()
+            .all()
+        )
+
+    assert len(confirmations()) == 1
+
+    # Idempotent: completing again (a Stripe retry) does not re-email.
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+    assert len(confirmations()) == 1
 
 
 def test_story_member_gets_typed_errors(signup, actor, db, make_city, make_user, grant_role):

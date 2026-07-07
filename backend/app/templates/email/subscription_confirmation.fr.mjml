@@ -1,0 +1,11 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+{% if plan_label %}<mj-text>📋 {% if locale == 'en' %}Plan{% elif locale == 'es' %}Plan{% else %}Formule{% endif %} : <strong>{{ plan_label }}</strong></mj-text>{% endif %}
+{% if period_end %}<mj-text>🗓️ {% if locale == 'en' %}Access until{% elif locale == 'es' %}Acceso hasta{% else %}Accès jusqu'au{% endif %} : {{ period_end }}</mj-text>{% endif %}
+<mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
+  {% if locale == 'en' %}Explore events{% elif locale == 'es' %}Explorar eventos{% else %}Découvrir les événements{% endif %}
+</mj-button>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}You're receiving this email following your subscription on NewHere.{% elif locale == 'es' %}Recibes este correo tras tu suscripción en NewHere.{% else %}Vous recevez cet email à la suite de votre abonnement sur NewHere.{% endif %}{% endblock %}

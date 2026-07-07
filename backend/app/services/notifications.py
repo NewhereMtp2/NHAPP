@@ -46,6 +46,20 @@ _TICKET_BODY = {
     "en": "Thank you! Your payment for “{title}” is confirmed.",
     "es": "¡Gracias! Tu pago por «{title}» está confirmado.",
 }
+_SUB_TITLE = {
+    "fr": "Votre abonnement est actif",
+    "en": "Your subscription is active",
+    "es": "Tu suscripción está activa",
+}
+_SUB_BODY = {
+    "fr": "Merci ! Votre abonnement NewHere est confirmé et actif.",
+    "en": "Thank you! Your NewHere subscription is confirmed and active.",
+    "es": "¡Gracias! Tu suscripción a NewHere está confirmada y activa.",
+}
+_PLAN_LABELS = {
+    "monthly": {"fr": "Mensuel", "en": "Monthly", "es": "Mensual"},
+    "semiannual": {"fr": "6 mois", "en": "6 months", "es": "6 meses"},
+}
 
 
 def get_or_create_preferences(db: Session, user_id: uuid.UUID) -> NotificationPreference:
@@ -235,6 +249,31 @@ def notify_ticket_confirmation(
     get_notification_provider().send(
         channel="email", to=email, title=_TICKET_TITLE["fr"], body=body, html=html
     )
+
+
+def notify_subscription_confirmation(
+    db: Session, *, user_id: uuid.UUID, plan: str, period_end: datetime | None
+) -> None:
+    """Confirm an activated subscription (ADR-016). Account-only (subscribing requires login), so
+    always the localized standard layer (opt-in aware). Best-effort — never breaks the webhook."""
+    user = db.get(User, user_id)
+    if user is None:
+        return
+    locale = user.locale if user.locale in _SUB_TITLE else "fr"
+    payload = {
+        "plan_label": _PLAN_LABELS.get(plan, {}).get(locale, plan),
+        "period_end": period_end.date().isoformat() if period_end else None,
+    }
+    notif = create_notification(
+        db,
+        user_id,
+        type="subscription_confirmation",
+        channel="email",
+        title=_SUB_TITLE[locale],
+        body=_SUB_BODY[locale],
+        payload=payload,
+    )
+    dispatch(db, notif, user)
 
 
 def send_pending(db: Session) -> int:

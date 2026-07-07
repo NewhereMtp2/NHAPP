@@ -195,6 +195,7 @@ def complete_subscription(
     sub = db.get(Subscription, subscription_id)
     if sub is None:
         raise problem("subscription_not_found")
+    was_active = sub.status == "active"
     sub.status = "active"
     sub.current_period_start = now
     sub.current_period_end = now + PLAN_DURATIONS[sub.plan]
@@ -209,4 +210,14 @@ def complete_subscription(
             }
         },
     )
+    # Confirm only on the transition to active, so webhook retries don't re-email. Best-effort.
+    if not was_active:
+        try:
+            from app.services.notifications import notify_subscription_confirmation
+
+            notify_subscription_confirmation(
+                db, user_id=sub.user_id, plan=sub.plan, period_end=sub.current_period_end
+            )
+        except Exception:  # never fail the (idempotent) webhook on a notification error
+            logger.warning("subscription_confirmation_failed", exc_info=True)
     return sub

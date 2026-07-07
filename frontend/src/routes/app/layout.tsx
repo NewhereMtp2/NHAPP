@@ -1,4 +1,7 @@
-import { Outlet } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { Outlet, useSearchParams } from "react-router";
+import { toast } from "sonner";
 
 import { DataPrivacySection } from "@/components/account/data-privacy";
 import { RoleGate } from "@/components/role-gate";
@@ -8,7 +11,30 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { useEvents, useSubscribe, useUpdateProfile } from "@/lib/queries";
+import { qk, useEvents, useSubscribe, useUpdateProfile } from "@/lib/queries";
+
+// After returning from Stripe hosted Checkout (real mode), the browser lands on /app?checkout=…
+// (the SPA left for Stripe, so the mutation's onSuccess toast never ran). Confirm here, refetch so
+// the gate lifts once the webhook has activated the sub, and clear the param so a refresh is quiet.
+function useCheckoutReturnToast() {
+  const [params, setParams] = useSearchParams();
+  const qc = useQueryClient();
+  const checkout = params.get("checkout");
+  useEffect(() => {
+    if (!checkout) return;
+    if (checkout === "success") {
+      toast.success("Paiement confirmé.");
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.accountSubscription });
+    } else if (checkout === "cancelled") {
+      toast("Paiement annulé.");
+    }
+    const next = new URLSearchParams(params);
+    next.delete("checkout");
+    setParams(next, { replace: true });
+  }, [checkout, params, setParams, qc]);
+}
 
 // End-user surface shell (ADR-062) + subscription gate (ADR-016). The gate lives here, in the
 // layout: until the member is subscribed, /events returns 402 and we render "Abonnement requis"
@@ -22,6 +48,7 @@ export default function AppLayout() {
 }
 
 function AppShellGate() {
+  useCheckoutReturnToast();
   const events = useEvents();
   const updateProfile = useUpdateProfile();
   const gated =
