@@ -3435,7 +3435,7 @@
           "events"
         ],
         "summary": "Admin List Events",
-        "description": "Offset-paginated, city-scoped admin event list (ADR-064). `first_party=true` keeps only\nNewHere-published events (no partner). `source` splits hand-made vs ingested (ADR-036).",
+        "description": "Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:\n`internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);\nNone = all. Partner events are now visible here (the surface no longer forces first-party).",
         "operationId": "admin_list_events_admin_events_get",
         "security": [
           {
@@ -3443,16 +3443,6 @@
           }
         ],
         "parameters": [
-          {
-            "name": "first_party",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "First Party"
-            }
-          },
           {
             "name": "status",
             "in": "query",
@@ -3470,7 +3460,7 @@
             }
           },
           {
-            "name": "source",
+            "name": "origin",
             "in": "query",
             "required": false,
             "schema": {
@@ -3482,7 +3472,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Source"
+              "title": "Origin"
             }
           },
           {

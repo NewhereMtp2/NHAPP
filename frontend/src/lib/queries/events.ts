@@ -68,20 +68,21 @@ export function useNewhereEvents() {
   });
 }
 
-// Paginated, first-party admin events list (ADR-064). Server-side offset paging keeps the smooth
-// page-to-page transition via keepPreviousData. Keyed under qk.newhereEvents so create/update
-// invalidations (prefix match) refresh every page.
-export function useNewhereEventsPage(
+// Paginated admin events list (ADR-064), filterable by provenance via `origin`
+// (internal | scraped | partner; unset = all — partner events included). Server-side offset paging
+// keeps the smooth page-to-page transition via keepPreviousData. Keyed under qk.newhereEvents so
+// create/update invalidations (prefix match) refresh every page.
+export function useAdminEventsPage(
   limit: number,
   offset: number,
-  source?: "internal" | "scraped",
+  origin?: "internal" | "scraped" | "partner",
 ) {
-  const sourceParam = source ? `&source=${source}` : "";
+  const originParam = origin ? `&origin=${origin}` : "";
   return useQuery({
-    queryKey: [...qk.newhereEvents, "page", limit, offset, source ?? "all"],
+    queryKey: [...qk.newhereEvents, "page", limit, offset, origin ?? "all"],
     queryFn: () =>
       apiFetch<EventPage>(
-        `/admin/events?first_party=true&limit=${limit}&offset=${offset}${sourceParam}`,
+        `/admin/events?limit=${limit}&offset=${offset}${originParam}`,
       ),
     placeholderData: keepPreviousData,
   });

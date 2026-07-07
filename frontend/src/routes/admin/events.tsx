@@ -26,29 +26,31 @@ import {
   useCategories,
   useCreateNewhereEvent,
   useEventDetail,
-  useNewhereEventsPage,
+  useAdminEventsPage,
   useUpdateNewhereEvent,
   useUploadImage,
 } from "@/lib/queries";
 
 const PAGE_SIZE = 10;
 
-// First-party NewHere events (ADR-048): paginated list + create/edit dialogs.
-type SourceFilter = "" | "internal" | "scraped";
+// Admin events (ADR-048/064): paginated list + create/edit dialogs, filterable by provenance
+// (all / NewHere hand-made / scraped / partner-owned).
+type OriginFilter = "" | "internal" | "scraped" | "partner";
 
-const FILTERS: { value: SourceFilter; label: string }[] = [
+const FILTERS: { value: OriginFilter; label: string }[] = [
   { value: "", label: "Tous" },
   { value: "internal", label: "Internes" },
   { value: "scraped", label: "Scrapés" },
+  { value: "partner", label: "Partenaires" },
 ];
 
 export default function AdminEventsRoute() {
   const [offset, setOffset] = useState(0);
-  const [source, setSource] = useState<SourceFilter>("");
+  const [origin, setOrigin] = useState<OriginFilter>("");
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
 
-  const page = useNewhereEventsPage(PAGE_SIZE, offset, source || undefined);
+  const page = useAdminEventsPage(PAGE_SIZE, offset, origin || undefined);
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();
   const uploadCover = useUploadImage();
@@ -61,7 +63,7 @@ export default function AdminEventsRoute() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-serif text-3xl">Événements NewHere</h1>
+        <h1 className="font-serif text-3xl">Événements</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button size="sm">Créer un événement</Button>
@@ -113,9 +115,9 @@ export default function AdminEventsRoute() {
           <Button
             key={f.value}
             size="sm"
-            variant={source === f.value ? "secondary" : "ghost"}
+            variant={origin === f.value ? "secondary" : "ghost"}
             onClick={() => {
-              setSource(f.value);
+              setOrigin(f.value);
               setOffset(0);
             }}
           >
@@ -176,6 +178,11 @@ export default function AdminEventsRoute() {
                   {e.source_type && e.source_type !== "manual" && (
                     <Badge className="border-transparent bg-accent-blue/15 text-accent-blue-ink">
                       Scrapé
+                    </Badge>
+                  )}
+                  {!e.publisher.is_first_party && (
+                    <Badge variant="outline" className="font-sans font-normal">
+                      {e.publisher.name}
                     </Badge>
                   )}
                   {e.embedded && (

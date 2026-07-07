@@ -29,8 +29,9 @@ def _event_body(city_id, title, *, partner_id=None):
 def test_story_admin_paginates_first_party_events(
     client, db, make_city, make_user, grant_role, make_partner, auth_headers
 ):
-    """Admin : la liste back-office des events NewHere est paginée (offset+total) et n'inclut
-    que les events first-party — un event de partenaire en est exclu."""
+    """Admin : la liste back-office est paginée (offset+total) et filtrable par provenance —
+    `origin=internal` n'inclut que les events NewHere ; `origin=partner` isole ceux des partenaires
+    (désormais visibles) ; sans filtre, tout apparaît."""
     seed_categories(db)
     city = make_city()
     admin = make_user("page-admin@newhere.io", city_id=city.id)
@@ -52,9 +53,9 @@ def test_story_admin_paginates_first_party_events(
     )
     assert partner_event.status_code == 201
 
-    # Page 1 : 2 items, total = 3 first-party, tous first-party.
+    # origin=internal, page 1 : 2 items, total = 3 events NewHere, tous first-party.
     page1 = client.get(
-        "/admin/events", headers=head, params={"first_party": "true", "limit": 2, "offset": 0}
+        "/admin/events", headers=head, params={"origin": "internal", "limit": 2, "offset": 0}
     )
     assert page1.status_code == 200
     body1 = page1.json()
@@ -65,7 +66,7 @@ def test_story_admin_paginates_first_party_events(
 
     # Page 2 : le reste (1 item), pas de débordement.
     page2 = client.get(
-        "/admin/events", headers=head, params={"first_party": "true", "limit": 2, "offset": 2}
+        "/admin/events", headers=head, params={"origin": "internal", "limit": 2, "offset": 2}
     )
     assert page2.status_code == 200
     body2 = page2.json()
@@ -76,6 +77,16 @@ def test_story_admin_paginates_first_party_events(
     seen = [e["title"] for e in body1["items"] + body2["items"]]
     assert sorted(seen) == ["e1", "e2", "e3"]
     assert "partenaire" not in seen
+
+    # origin=partner isole l'event partenaire (auparavant invisible en back-office).
+    partners = client.get("/admin/events", headers=head, params={"origin": "partner"}).json()
+    assert partners["total"] == 1
+    assert partners["items"][0]["title"] == "partenaire"
+    assert partners["items"][0]["publisher"]["is_first_party"] is False
+
+    # Sans filtre : les 4 events (3 NewHere + 1 partenaire) remontent.
+    all_events = client.get("/admin/events", headers=head).json()
+    assert all_events["total"] == 4
 
 
 def test_story_admin_events_requires_staff(client, db, make_city, make_user, auth_headers):
