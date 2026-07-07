@@ -15,6 +15,19 @@ def test_render_event_recommendation_mjml():
     assert "See events" in html  # CTA from the en template
 
 
+def test_email_deeplinks_use_the_configured_app_url_not_localhost(monkeypatch):
+    """Deep-link buttons resolve to the deployed SPA host (settings.app_url), not the localhost
+    template default — regression for staging emails pointing at localhost."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "app_url", "https://app.staging.newhere.fr")
+    html = render_email(
+        "event_recommendation", "fr", {"title": "T", "body": "B", "event_title": "E"}
+    )
+    assert "https://app.staging.newhere.fr/app" in html
+    assert "localhost" not in html
+
+
 def test_all_emails_share_the_header_and_localized_footer():
     """Every email uses the common header + a footer localized via the shared layout (emails.md)."""
     en = render_email("event_recommendation", "en", {"title": "T", "body": "B"})

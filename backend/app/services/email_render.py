@@ -14,6 +14,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.core.config import get_settings
 from app.core.logging import get_logger
 
 logger = get_logger("app.email")
@@ -59,9 +60,15 @@ def render_email(key: str, locale: str, context: dict) -> str:
     try:
         import mrml
 
-        # `locale` is always the resolved locale so templates can localize static chrome
-        # (CTA labels, footer) even when served via the .fr fallback (ADR-040).
-        mjml_source = _env().get_template(template_name).render(**{**context, "locale": loc})
+        # `app_url` (the deployed SPA base, e.g. https://app.staging.newhere.fr) is injected here so
+        # every template's deep-links resolve to the real host, not the localhost default — callers
+        # may still override it. `locale` is always the resolved locale so templates can localize
+        # static chrome (CTA labels, footer) even when served via the .fr fallback (ADR-040).
+        mjml_source = (
+            _env()
+            .get_template(template_name)
+            .render(**{"app_url": get_settings().app_url, **context, "locale": loc})
+        )
         return mrml.to_html(mjml_source).content
     except Exception as exc:  # missing mrml wheel, bad template, compile error
         logger.warning(
