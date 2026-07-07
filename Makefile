@@ -20,9 +20,10 @@ up-ml:  # BGE-M3 + reranker via TEI (ADR-052); heavy first pull. Use with INTEGR
 mail:
 	@echo "Mailpit inbox: http://localhost:8025"
 
-# Interactive ops toolbox for the staging VPS (logs, ps, restart, redeploy, re-seed, SSH…).
+# Interactive, env-aware ops toolbox (logs, ps, restart, redeploy, re-seed, SSH…).
+# Prompts for the environment, or pass one: `make toolbox ENV=staging`.
 toolbox:
-	@bash scripts/toolbox.sh
+	@ENV="$(ENV)" bash scripts/toolbox.sh
 
 down:
 	docker compose -f infra/docker-compose.yml down
