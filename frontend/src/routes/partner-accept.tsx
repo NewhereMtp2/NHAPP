@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { useInvitation } from "@/lib/queries";
+import { useInvitation, useMe } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
 
 // The invitation link IS the entry point for a new partner: it shows a registration form, and
@@ -13,7 +13,7 @@ import { useAuth } from "@/providers/auth";
 export default function PartnerAccept() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
-  const { roles, loading, signUp, refreshRoles } = useAuth();
+  const { roles, loading, signUp, signOut, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const invitation = useInvitation(token);
   const info = invitation.data ?? null;
@@ -22,6 +22,16 @@ export default function PartnerAccept() {
   const [existingAccount, setExistingAccount] = useState(false);
 
   const isAnon = roles.every((r) => r === "anonymous");
+  const me = useMe({ enabled: !isAnon });
+  // A logged-in visitor can only accept if their session email matches the invite (the backend
+  // enforces this too, ADR — invite_email_mismatch). Otherwise offer to sign out and use the
+  // invited address, instead of a doomed "Accepter" button.
+  const emailMismatch = Boolean(
+    !isAnon &&
+      info?.email &&
+      me.data?.email &&
+      info.email.toLowerCase() !== me.data.email.toLowerCase(),
+  );
   const loginHref = `/login?next=${encodeURIComponent(`/partner/accept?token=${token}`)}`;
   const loadError = invitation.error ? errorMessage(invitation.error) : null;
 
@@ -102,11 +112,34 @@ export default function PartnerAccept() {
         </p>
       )}
 
-      {/* Logged-in visitor: just confirm. */}
-      {token && !unusable && !loading && !isAnon && (
+      {/* Logged-in visitor whose email matches: just confirm. */}
+      {token && !unusable && !loading && !isAnon && !emailMismatch && (
         <Button onClick={() => void acceptLoggedIn()} disabled={busy}>
           Accepter l'invitation
         </Button>
+      )}
+
+      {/* Logged-in as the wrong account: sign out and use the invited address. */}
+      {token && !unusable && !loading && emailMismatch && (
+        <div className="space-y-3 text-sm">
+          <p className="text-destructive">
+            Vous êtes connecté avec{" "}
+            <span className="font-medium">{me.data?.email}</span>, mais cette
+            invitation est destinée à{" "}
+            <span className="font-medium">{info?.email}</span>.
+          </p>
+          <p className="text-muted-foreground">
+            Déconnectez-vous, puis créez le compte avec l'adresse invitée pour
+            accepter.
+          </p>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
+            Se déconnecter
+          </Button>
+        </div>
       )}
 
       {/* Anonymous visitor: registration form (the link's main purpose). */}
