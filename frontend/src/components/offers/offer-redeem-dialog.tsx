@@ -27,26 +27,27 @@ export function OfferRedeemDialog({
 }) {
   const me = useMe();
   const redeem = useRedeemOffer();
-  // Optimistic local count so the modal reflects each use without refetching.
-  const [extra, setExtra] = useState(0);
+  // Show the server-authoritative count from the last redeem so the badge updates instantly, before
+  // the invalidated offers query refetches — both converge to the same value, so no double count.
+  const [lastUsed, setLastUsed] = useState<number | null>(null);
 
-  // Reset the local counter whenever a different offer opens.
+  // Forget the last-redeem count whenever a different offer opens.
   const offerId = offer?.id ?? null;
   const [seenId, setSeenId] = useState<string | null>(null);
   if (offerId !== seenId) {
     setSeenId(offerId);
-    setExtra(0);
+    setLastUsed(null);
   }
 
   if (!offer) return null;
-  const total = offer.my_times_used + extra;
+  const total = Math.max(offer.my_times_used, lastUsed ?? 0);
   const name = me.data?.display_name ?? "—";
 
   function use() {
     if (!offer) return;
     redeem.mutate(offer.id, {
       onSuccess: (res) => {
-        setExtra((e) => e + 1);
+        setLastUsed(res.times_used);
         toast.success(`Offre utilisée (${res.times_used}×).`);
       },
       onError: (e) => toast.error(errorMessage(e)),
