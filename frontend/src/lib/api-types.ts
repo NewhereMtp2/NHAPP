@@ -2733,6 +2733,14 @@ export interface components {
             matches: number;
             /** Conversion */
             conversion: number;
+            /** Matchable Attended */
+            matchable_attended: number;
+            /** Prompted */
+            prompted: number;
+            /** Last Prompted At */
+            last_prompted_at?: string | null;
+            /** Is Past */
+            is_past: boolean;
         };
         /** OccurrenceOption */
         OccurrenceOption: {

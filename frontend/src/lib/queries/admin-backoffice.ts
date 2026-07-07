@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
@@ -88,5 +88,24 @@ export function useMemberMatches() {
   return useQuery({
     queryKey: qk.memberMatches,
     queryFn: () => apiFetch<MemberMatchRow[]>("/admin/matching/matches"),
+  });
+}
+
+export type MatchInvitesResponse = Schemas["MatchInvitesResponse"];
+
+// Manually send the post-event match prompts for one occurrence (ADR-050/024) — reuses the existing
+// ownership-scoped match-invites endpoint. Idempotent server-side (prompted_at); refreshes the funnel
+// so the prompted counts / status update in place. Table-friendly: the occurrence id is the variable.
+export function useSendOccurrenceInvites() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (occurrenceId: string) =>
+      apiFetch<MatchInvitesResponse>(
+        `/occurrences/${occurrenceId}/match-invites`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.matchingOccurrences });
+    },
   });
 }

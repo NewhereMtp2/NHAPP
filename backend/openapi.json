@@ -7758,6 +7758,30 @@
           "conversion": {
             "type": "number",
             "title": "Conversion"
+          },
+          "matchable_attended": {
+            "type": "integer",
+            "title": "Matchable Attended"
+          },
+          "prompted": {
+            "type": "integer",
+            "title": "Prompted"
+          },
+          "last_prompted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Prompted At"
+          },
+          "is_past": {
+            "type": "boolean",
+            "title": "Is Past"
           }
         },
         "type": "object",
@@ -7769,7 +7793,10 @@
           "matchable",
           "intents",
           "matches",
-          "conversion"
+          "conversion",
+          "matchable_attended",
+          "prompted",
+          "is_past"
         ],
         "title": "OccurrenceMatchStats"
       },

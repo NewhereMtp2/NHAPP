@@ -6,6 +6,8 @@ intents → mutual matches; the member view lists each reciprocal match (typed, 
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -20,6 +22,7 @@ from app.services.admin_metrics import _restrict, scoped_city_ids
 def occurrence_match_stats(
     db: Session, user: CurrentUser, *, limit: int = 50
 ) -> list[OccurrenceMatchStats]:
+    now = datetime.now(UTC)
     cids = scoped_city_ids(user)
     occ_ids = list(
         db.execute(
@@ -54,6 +57,23 @@ def occurrence_match_stats(
             db.scalar(select(func.count()).where(MatchIntent.occurrence_id == occ_id)) or 0
         )
         matches = int(db.scalar(select(func.count()).where(Match.occurrence_id == occ_id)) or 0)
+        # Prompt eligibility = matchable AND attended; `prompted` counts those already emailed.
+        eligible = (
+            EventParticipant.occurrence_id == occ_id,
+            EventParticipant.is_matchable.is_(True),
+            EventParticipant.attendance_status == "attended",
+        )
+        matchable_attended = int(db.scalar(select(func.count()).where(*eligible)) or 0)
+        prompted = int(
+            db.scalar(
+                select(func.count()).where(*eligible, EventParticipant.prompted_at.is_not(None))
+            )
+            or 0
+        )
+        last_prompted_at = db.scalar(
+            select(func.max(EventParticipant.prompted_at)).where(*eligible)
+        )
+        effective_end = occ.end_at or occ.start_at
         rows.append(
             OccurrenceMatchStats(
                 occurrence_id=occ_id,
@@ -64,6 +84,10 @@ def occurrence_match_stats(
                 intents=intents,
                 matches=matches,
                 conversion=round(matches / participants, 3) if participants else 0.0,
+                matchable_attended=matchable_attended,
+                prompted=prompted,
+                last_prompted_at=last_prompted_at,
+                is_past=effective_end <= now,
             )
         )
     rows.sort(key=lambda r: r.start_at, reverse=True)

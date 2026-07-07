@@ -156,6 +156,46 @@ def test_story_admin_matching_observability(
     assert len(matches) >= 1 and matches[0]["type_a"] == "friend"
 
 
+def test_story_admin_sends_match_prompts_from_funnel(
+    client, published_occurrence, signup, make_user, grant_role, auth_headers
+):
+    """Admin : depuis le funnel des rencontres il voit si les emails de matching sont partis, et
+    les déclenche manuellement pour un événement (idempotent : un 2e envoi ne renvoie rien)."""
+    occ = published_occurrence
+    admin = make_user("prompt-admin@newhere.io", city_id=occ.city.id)
+    grant_role(admin, "super_admin")
+    head = auth_headers(admin)
+
+    alice = _subscribed_member(signup, "pr-alice@newhere.io")
+    bob = _subscribed_member(signup, "pr-bob@newhere.io")
+    for m in (alice, bob):
+        m.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
+        m.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
+
+    def funnel_row():
+        rows = client.get("/admin/matching/occurrences", headers=head).json()
+        return next(r for r in rows if r["occurrence_id"] == occ.id)
+
+    # Before sending: two matchable attendees, none prompted yet.
+    before = funnel_row()
+    assert before["matchable_attended"] == 2
+    assert before["prompted"] == 0
+    assert before["last_prompted_at"] is None
+    assert isinstance(before["is_past"], bool)
+
+    # Manual send from the funnel (reuses the ownership-scoped match-invites endpoint).
+    sent = client.post(f"/occurrences/{occ.id}/match-invites", headers=head).json()
+    assert sent["sent"] == 2
+
+    after = funnel_row()
+    assert after["prompted"] == 2
+    assert after["last_prompted_at"] is not None
+
+    # Idempotent: a second run prompts nobody (already stamped).
+    again = client.post(f"/occurrences/{occ.id}/match-invites", headers=head).json()
+    assert again["sent"] == 0
+
+
 def test_story_admin_lists_members_and_audit(
     client, published_occurrence, signup, make_user, grant_role, auth_headers, make_city
 ):

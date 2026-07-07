@@ -108,6 +108,12 @@ class OccurrenceMatchStats(BaseModel):
     intents: int
     matches: int
     conversion: float  # matches / participants
+    # Post-event match-prompt observability (ADR-050): the prompt eligibility set is matchable AND
+    # attended; `prompted` is how many of those already got the "you can match" email (prompted_at).
+    matchable_attended: int
+    prompted: int
+    last_prompted_at: datetime | None = None
+    is_past: bool  # occurrence has ended → manual prompt send is meaningful
 
 
 class MemberMatchRow(BaseModel):
