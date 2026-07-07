@@ -32,7 +32,12 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.db.seed import _AUTH_NS, seed_categories, seed_city
+from app.db.seed import (
+    _AUTH_NS,
+    _seed_opendatasoft_source,
+    seed_categories,
+    seed_city,
+)
 from app.db.session import SessionLocal
 from app.models.category import Category
 from app.models.city import City
@@ -873,6 +878,11 @@ def seed_demo(db: Session) -> None:
             )
         )
         db.flush()
+
+    # Real `api` source (ADR-036): Occitanie "agenda des sorties" filtered to Montpellier. Its
+    # back-office "run" does a real HTTP fetch → LLM structuring/categorization → dedup → review
+    # queue (needs network + LLM_MODE=real). Idempotent upsert-by-name; safe to re-seed.
+    _seed_opendatasoft_source(db, city)
 
     # Anonymized tombstone (RGPD deleted account) — retained accounting link, cannot log in.
     tomb = db.execute(select(User).where(User.email == "deleted@user.com")).scalar_one_or_none()
