@@ -1841,3 +1841,51 @@ Model:
 Rationale: attendance/opt-in/prompt state already exist; the gap was operator visibility and a trigger while the auto-sweep cron is unshipped. Reusing `match-invites` avoids a second endpoint doing the same `send_match_prompts`. Idempotent-only (no force re-send) keeps the semantics clean and can't spam already-notified members.
 
 Consequences: `OccurrenceMatchStats` +4 derived fields (computed in `admin_matching.occurrence_match_stats`; `make types` regen), FE `useSendOccurrenceInvites` hook + enriched funnel + Tabs restyle, story `test_story_admin_sends_match_prompts_from_funnel` (prompted 0→2, idempotent 2nd send = 0). **Follow-up (separate):** ship systemd timers for the unscheduled internal sweeps — `match-prompts/run` (daily), `recommendations/send` + `occurrences/extend-horizon` (weekly), `notifications/send-pending` — generalizing the `newhere-scrape` timer pattern. Force re-send and per-occurrence send history are deferred.
+
+## ADR-071: Post-demo hardening — transactional emails, checkout confirmation, admin event origins
+
+Decision: A batch of fixes/features from the first client demo. Three genuine decisions (below) plus
+four bug/UX fixes recorded for traceability. Guiding rule kept: reuse existing seams (notification
+layer, existing endpoints) over new machinery.
+
+Transactional emails (ADR-020/040 layer, localized fr/en/es, best-effort — never block the caller):
+- **Welcome email** on account creation (`notify_welcome`, sent from `provision_user`, fired exactly
+  once via `INSERT ... RETURNING` so a repeat `/auth/sync` doesn't re-send) and on partner onboarding
+  (`notify_partner_welcome`, from `accept_invitation`, once — a re-accept is blocked by invite status).
+  New keys `welcome`, `partner_welcome`.
+- **Subscription confirmation email** (`notify_subscription_confirmation`, from `complete_subscription`,
+  only on the transition to active so webhook retries don't re-email). New key `subscription_confirmation`.
+  Ticket confirmation already existed (ADR-066); this closes the subscription gap.
+- **Email deep-links bugfix**: templates referenced `{{ app_url }}` but nothing injected it → buttons
+  fell back to the localhost default even on staging. Now injected centrally in `render_email`
+  (`settings.app_url`). Infra was already correct.
+
+Checkout confirmation (frontend): after real Stripe hosted Checkout the SPA had left the page, so the
+mutation's success toast never ran. `/app` now reads Stripe's return `?checkout=success|cancelled`,
+shows a toaster, refetches (so the 402 gate lifts once the webhook activated the sub), and clears the
+param. Success/cancel URLs already point at `{app_url}/app?checkout=…` (tickets + subs).
+
+Admin event origins (API contract change): partner events were invisible in the back-office because
+`GET /admin/events` was called with a hardcoded `first_party=true` (forcing `partner_id IS NULL`).
+Replaced the `first_party`+`source` params with a single `origin` = `internal` (partner-less, manual) |
+`scraped` (`source_type="scraper"`) | `partner` (`partner_id NOT NULL`) | unset (all). FE gains a
+"Partenaires" tab + per-row partner badge; hook renamed `useAdminEventsPage(origin)`. NB: the member
+`/events` endpoint keeps its own `first_party` param (unchanged). Also: `EventDetail` now carries
+`source_type` (was only on `EventSummary`) so detail pages can label scraped-origin events
+**"Sélectionné par NewHere"** (curated) rather than authored-by — a `curated` prop on `PublisherBadge`,
+data model unchanged (publisher stays the NewHere brand).
+
+UX fixes: offer redeem counter double-counted (optimistic local increment + refetched server count →
+"2 fois" for one use) — dropped the optimistic add, display the server-authoritative count. Partner
+invite accept showed a doomed "Accepter" button when signed in as a different account (backend rightly
+returns `invite_email_mismatch`); the logged-in branch now checks `me.email === invite.email` and
+offers sign-out to use the invited address instead.
+
+Consequences: `notifications.py` (+3 notify fns, title/body dicts), `identity.py`, `invitations.py`,
+`subscriptions.py`, `email_render.py`; templates `welcome`/`partner_welcome`/`subscription_confirmation`
+`.fr.mjml`; `EventDetail.source_type` + `build_detail`; `/admin/events` `origin` param; FE
+`app/layout.tsx` (checkout toaster), `offer-redeem-dialog.tsx`, `partner-accept.tsx`,
+`publisher-badge.tsx` + event card/detail callers, `events.tsx`/`events.ts`. Stories: welcome (member +
+partner), subscription confirmation (once, idempotent), email app_url regression, scraped `source_type`,
+admin events `origin=partner`. `make types` regen. Notifications still land in Mailpit on staging
+(dev_email); real Brevo/Twilio remain unbuilt.
