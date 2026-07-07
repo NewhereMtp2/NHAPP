@@ -4,7 +4,7 @@
 SHELL := bash
 .PHONY: up up-full down reset migrate seed storage-init dev-admin mail \
 	dev-partner front front-install backend-test stories stories-spec backend-lint \
-	frontend-test test-verbose ci openapi types types-watch ingest-live stripe-prices
+	frontend-test test-verbose ci openapi types types-watch ingest-live stripe-prices toolbox
 
 up:
 	docker compose -f infra/docker-compose.yml up -d postgres
@@ -19,6 +19,10 @@ up-ml:  # BGE-M3 + reranker via TEI (ADR-052); heavy first pull. Use with INTEGR
 
 mail:
 	@echo "Mailpit inbox: http://localhost:8025"
+
+# Interactive ops toolbox for the staging VPS (logs, ps, restart, redeploy, re-seed, SSH…).
+toolbox:
+	@bash scripts/toolbox.sh
 
 down:
 	docker compose -f infra/docker-compose.yml down
