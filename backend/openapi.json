@@ -7421,6 +7421,28 @@
           "is_matchable": {
             "type": "boolean",
             "title": "Is Matchable"
+          },
+          "event_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Rating"
+          },
+          "event_rating_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Rating Comment"
           }
         },
         "type": "object",
@@ -8733,6 +8755,22 @@
               }
             ],
             "title": "Avatar Url"
+          },
+          "my_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Intent"
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched",
+            "default": false
           }
         },
         "type": "object",

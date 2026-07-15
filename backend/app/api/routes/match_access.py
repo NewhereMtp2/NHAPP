@@ -22,6 +22,8 @@ from app.schemas.participant import (
 from app.services.matching import (
     avatar_of,
     create_intent_for_participant,
+    my_intents,
+    my_matched_participant_ids,
     participants_for_token,
     resolve_match_token,
 )
@@ -35,6 +37,8 @@ def match_access(
     db: Session = Depends(get_db),
 ) -> MatchAccessView:
     me, others = participants_for_token(db, token)
+    intents = my_intents(db, me)
+    matched_ids = my_matched_participant_ids(db, me)
     return MatchAccessView(
         participant_id=me.id,
         display_name=me.display_name,
@@ -45,6 +49,8 @@ def match_access(
                 user_id=p.user_id,
                 display_name=p.display_name,
                 avatar_url=avatar_of(db, p),
+                my_intent=intents.get(p.id),
+                matched=p.id in matched_ids,
             )
             for p in others
         ],

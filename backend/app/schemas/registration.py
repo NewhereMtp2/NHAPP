@@ -25,6 +25,9 @@ class MyRegistration(BaseModel):
     attendance_status: str
     access: str  # free | paid
     is_matchable: bool
+    # The rating already given (ADR-027), so the prompt reflects it instead of asking again.
+    event_rating: int | None = None
+    event_rating_comment: str | None = None
 
 
 class RegisterRequest(BaseModel):

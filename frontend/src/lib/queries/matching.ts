@@ -42,12 +42,15 @@ export function useBlockParticipant(occurrenceId: string) {
 }
 
 export function useRateEvent(occurrenceId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { rating: number; comment?: string | null }) =>
       apiFetch(`/occurrences/${occurrenceId}/rate`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
+    // The rating lives on the registration row, which is what renders it back.
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
   });
 }
 
@@ -63,6 +66,9 @@ export function useMatchIntent(occurrenceId: string) {
         { method: "POST", body: JSON.stringify(body) },
       ),
     onSuccess: (res) => {
+      // The list carries `my_intent`/`matched`, so it must refresh on every intent — not only
+      // when one turns into a match.
+      void qc.invalidateQueries({ queryKey: qk.participants(occurrenceId) });
       if (res.matched) void qc.invalidateQueries({ queryKey: qk.matches });
     },
   });

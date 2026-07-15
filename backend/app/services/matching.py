@@ -13,7 +13,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -107,11 +107,40 @@ def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
     return others
 
 
+def my_intents(db: Session, me: EventParticipant) -> dict[uuid.UUID, str]:
+    """The type `me` already expressed toward each target of this occurrence.
+
+    Returned with the match list so the UI can show the choice back and let the attendee change
+    it: an intent is a standing statement, not a one-shot action, and it outlives the component
+    that recorded it.
+    """
+    rows = db.execute(
+        select(MatchIntent.to_participant_id, MatchIntent.relationship_type).where(
+            MatchIntent.occurrence_id == me.occurrence_id,
+            MatchIntent.from_participant_id == me.id,
+        )
+    ).all()
+    return {row.to_participant_id: row.relationship_type for row in rows}
+
+
+def my_matched_participant_ids(db: Session, me: EventParticipant) -> set[uuid.UUID]:
+    """Participants `me` is already reciprocally matched with on this occurrence."""
+    rows = db.execute(
+        select(Match.participant_a_id, Match.participant_b_id).where(
+            Match.occurrence_id == me.occurrence_id,
+            Match.status == "matched",
+            or_(Match.participant_a_id == me.id, Match.participant_b_id == me.id),
+        )
+    ).all()
+    return {(b if a == me.id else a) for a, b in rows}
+
+
 def list_participants(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
-) -> list[EventParticipant]:
-    """Other matchable participants of the occurrence, for the caller (who must be one too)."""
-    return _others_of(db, _caller_participant(db, current_user, occurrence_id))
+) -> tuple[EventParticipant, list[EventParticipant]]:
+    """The caller's own participant row + the other matchable participants of the occurrence."""
+    me = _caller_participant(db, current_user, occurrence_id)
+    return me, _others_of(db, me)
 
 
 def participants_for_token(
@@ -548,7 +577,13 @@ def create_intent_for_participant(
         )
     ).scalar_one_or_none()
     if match is not None:
-        return True, match  # already matched (idempotent re-intent)
+        # Idempotent re-intent — but it may carry a *new* type, and the match keeps its own
+        # snapshot of both sides' types. Without this the two tables drift apart for good:
+        # `match_intents` says friend, `matches` still says romantic. No re-notification: the
+        # pair already knows they matched.
+        match.type_a, match.type_b = type_a, type_b
+        db.flush()
+        return True, match
 
     match = Match(
         occurrence_id=occurrence_id,

@@ -11,6 +11,10 @@ class ParticipantResponse(BaseModel):
     user_id: uuid.UUID | None = None  # account → links to their profile; None = anonymous
     display_name: str
     avatar_url: str | None = None  # account participant's profile picture (ADR-024)
+    # What the caller already expressed toward them: the choice is standing and changeable,
+    # so the UI restores it instead of starting blank on every mount.
+    my_intent: str | None = None  # friend | pro | romantic; None = not chosen yet
+    matched: bool = False  # reciprocal → already a match
 
 
 class EventRatingRequest(BaseModel):

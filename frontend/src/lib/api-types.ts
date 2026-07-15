@@ -2610,6 +2610,10 @@ export interface components {
             access: string;
             /** Is Matchable */
             is_matchable: boolean;
+            /** Event Rating */
+            event_rating?: number | null;
+            /** Event Rating Comment */
+            event_rating_comment?: string | null;
         };
         /**
          * NormalizedCandidate
@@ -3077,6 +3081,13 @@ export interface components {
             display_name: string;
             /** Avatar Url */
             avatar_url?: string | null;
+            /** My Intent */
+            my_intent?: string | null;
+            /**
+             * Matched
+             * @default false
+             */
+            matched: boolean;
         };
         /**
          * PartnerAdminView

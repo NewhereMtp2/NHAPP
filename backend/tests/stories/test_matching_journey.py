@@ -356,3 +356,69 @@ def test_story_match_prompt_auto_sweep(db, client, signup, published_occurrence)
 
     # Re-run : déjà prompté → rien.
     assert client.post("/internal/match-prompts/run", headers=headers).json()["sent"] == 0
+
+
+def test_story_my_rating_is_returned_with_my_registration(signup, published_occurrence):
+    """Membre : la note que j'ai donnée est rendue par « Mes inscriptions », donc revenir sur
+    l'événement la réaffiche au lieu de me la redemander comme si de rien n'était (ADR-027)."""
+    occ = published_occurrence
+    alice = _subscribed_member(signup, "alice-rating@newhere.io")
+    _attend_opted_in(alice, occ)
+
+    def my_row():
+        rows = alice.get("/me/registrations").json()
+        return next(r for r in rows if r["occurrence_id"] == occ.id)
+
+    assert my_row()["event_rating"] is None
+
+    assert alice.post(f"/occurrences/{occ.id}/rate", {"rating": 4}).status_code == 200
+    assert my_row()["event_rating"] == 4
+
+
+def test_story_my_intent_is_returned_and_changeable(signup, published_occurrence):
+    """Membre : mon choix ami/pro/romantique est rendu par la liste de participants (il survit à
+    la navigation) et je peux en changer — y compris après un match, sans que `matches` et
+    `match_intents` divergent."""
+    occ = published_occurrence
+    alice = _subscribed_member(signup, "alice-intent@newhere.io")
+    bob = _subscribed_member(signup, "bob-intent@newhere.io")
+    _attend_opted_in(alice, occ)
+    _attend_opted_in(bob, occ)
+
+    def alice_sees_bob():
+        return alice.get(f"/occurrences/{occ.id}/participants").json()[0]
+
+    bob_pid = alice_sees_bob()["participant_id"]
+    alice_pid = bob.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    assert alice_sees_bob()["my_intent"] is None and alice_sees_bob()["matched"] is False
+
+    # J'exprime « ami » → l'API me le renvoie (pas de match : Bob n'a rien exprimé).
+    alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "friend"},
+    )
+    assert alice_sees_bob()["my_intent"] == "friend" and alice_sees_bob()["matched"] is False
+
+    # Je change d'avis → le nouveau choix remplace l'ancien.
+    alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "pro"},
+    )
+    assert alice_sees_bob()["my_intent"] == "pro"
+
+    # Bob répond → match réciproque, visible des deux côtés.
+    reciprocal = bob.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": alice_pid, "relationship_type": "friend"},
+    )
+    assert reciprocal.json()["matched"] is True
+    assert alice_sees_bob()["matched"] is True
+
+    # Changer de type après le match tient `matches` en phase avec `match_intents`.
+    alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "romantic"},
+    )
+    assert alice_sees_bob()["my_intent"] == "romantic"
+    assert alice.get("/matches").json()[0]["my_type"] == "romantic"

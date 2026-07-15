@@ -54,6 +54,8 @@ def list_user_registrations(db: Session, user_id: uuid.UUID) -> list[dict]:
             EventParticipant.attendance_status,
             EventParticipant.access,
             EventParticipant.is_matchable,
+            EventParticipant.event_rating,
+            EventParticipant.event_rating_comment,
         )
         .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
         .join(Event, Event.id == EventOccurrence.event_id)

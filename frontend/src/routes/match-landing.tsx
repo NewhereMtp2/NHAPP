@@ -69,13 +69,23 @@ export default function MatchLanding() {
           key={p.participant_id}
           className="space-y-2 rounded-md border p-3 text-sm"
         >
-          <div className="font-medium">{p.display_name}</div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium">{p.display_name}</span>
+            {p.matched && (
+              <span className="text-xs font-medium text-success">
+                Connecté ✓
+              </span>
+            )}
+          </div>
+          {/* The chosen type comes from the server, so it survives a page reload — the emailed
+              link is meant to be reopened, and the choice stays changeable. */}
           <div className="flex flex-wrap gap-2">
             {RELATIONSHIP_TYPES.map((t) => (
               <Button
                 key={t.value}
                 size="sm"
-                variant="outline"
+                variant={p.my_intent === t.value ? "default" : "outline"}
+                aria-pressed={p.my_intent === t.value}
                 disabled={intent.isPending}
                 onClick={() =>
                   express(p.participant_id, p.display_name, t.value)

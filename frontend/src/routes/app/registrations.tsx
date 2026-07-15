@@ -152,7 +152,10 @@ function MyBookings() {
           </div>
           {r.attendance_status === "attended" && (
             <>
-              <EventRating occurrenceId={r.occurrence_id} />
+              <EventRating
+                occurrenceId={r.occurrence_id}
+                value={r.event_rating}
+              />
               <MatchPanel occurrenceId={r.occurrence_id} />
             </>
           )}

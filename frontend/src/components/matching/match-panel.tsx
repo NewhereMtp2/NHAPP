@@ -13,6 +13,10 @@ import {
 
 // Post-event matching panel under an attended registration: lists the other matchable
 // participants and lets the member express a typed intent. Opt-out (403) shows a hint.
+//
+// The expressed choice is server state (`my_intent`/`matched` on each participant), never local:
+// an intent is a standing statement that outlives this component, and it stays changeable —
+// picking another type overwrites the previous one.
 export function MatchPanel({
   occurrenceId,
   defaultOpen = false,
@@ -24,23 +28,6 @@ export function MatchPanel({
   const participants = useParticipants(occurrenceId, open);
   const intent = useMatchIntent(occurrenceId);
   const block = useBlockParticipant(occurrenceId);
-  // Per-participant outcome: "sent" (intent recorded) or "matched" (reciprocal).
-  const [outcome, setOutcome] = useState<Record<string, "sent" | "matched">>(
-    {},
-  );
-
-  function express(participantId: string, relationshipType: string) {
-    intent.mutate(
-      { to_participant_id: participantId, relationship_type: relationshipType },
-      {
-        onSuccess: (res) =>
-          setOutcome((prev) => ({
-            ...prev,
-            [participantId]: res.matched ? "matched" : "sent",
-          })),
-      },
-    );
-  }
 
   if (!open) {
     return (
@@ -83,29 +70,30 @@ export function MatchPanel({
               />
             </span>
             <div className="flex items-center gap-2">
-              {outcome[p.participant_id] === "matched" ? (
+              {p.matched && (
                 <span className="text-xs font-medium text-success">
                   Connecté ✓
                 </span>
-              ) : outcome[p.participant_id] === "sent" ? (
-                <span className="text-xs font-medium text-brand-ink">
-                  Fait ✓
-                </span>
-              ) : (
-                <div className="flex gap-1">
-                  {RELATIONSHIP_TYPES.map((t) => (
-                    <Button
-                      key={t.value}
-                      size="sm"
-                      variant="outline"
-                      disabled={intent.isPending}
-                      onClick={() => express(p.participant_id, t.value)}
-                    >
-                      {t.label}
-                    </Button>
-                  ))}
-                </div>
               )}
+              <div className="flex gap-1">
+                {RELATIONSHIP_TYPES.map((t) => (
+                  <Button
+                    key={t.value}
+                    size="sm"
+                    variant={p.my_intent === t.value ? "default" : "outline"}
+                    aria-pressed={p.my_intent === t.value}
+                    disabled={intent.isPending}
+                    onClick={() =>
+                      intent.mutate({
+                        to_participant_id: p.participant_id,
+                        relationship_type: t.value,
+                      })
+                    }
+                  >
+                    {t.label}
+                  </Button>
+                ))}
+              </div>
               <Button
                 size="sm"
                 variant="ghost"
