@@ -2136,6 +2136,8 @@ export interface components {
             publisher: components["schemas"]["PublisherInfo"];
             /** Source Type */
             source_type: string;
+            /** Source Url */
+            source_url?: string | null;
             /** Source Locale */
             source_locale: string;
             /** Display Locale */

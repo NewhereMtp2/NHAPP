@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -202,6 +203,20 @@ export default function EventDetailRoute() {
               <span aria-hidden>📍</span>
               {[e.venue_name, e.address].filter(Boolean).join(" — ")}
             </a>
+          )}
+          {/* Ingested events are only summarized here; the origin page stays authoritative. */}
+          {e.source_url && (
+            <div>
+              <a
+                href={e.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm text-brand-ink underline-offset-4 hover:underline"
+              >
+                <ExternalLink className="size-4" aria-hidden />
+                Voir l'événement sur le site de l'organisateur
+              </a>
+            </div>
           )}
         </div>
       </Card>

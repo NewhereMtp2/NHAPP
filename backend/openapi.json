@@ -6149,6 +6149,17 @@
             "type": "string",
             "title": "Source Type"
           },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
           "source_locale": {
             "type": "string",
             "title": "Source Locale"

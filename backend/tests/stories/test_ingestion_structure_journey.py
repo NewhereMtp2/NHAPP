@@ -47,3 +47,6 @@ def test_story_internal_structures_raw_candidates(
     # An approved scraped event is NewHere-curated: source_type flags it so the UI can render
     # "Sélectionné par NewHere" rather than authored-by (the publisher stays the NewHere brand).
     assert approved.json()["source_type"] == "scraper"
+    # The origin page survives approval and stays exposed: an ingested event is only a summary,
+    # so the member needs a way back to the organizer's own page.
+    assert approved.json()["source_url"] == "https://example.com/e1"
