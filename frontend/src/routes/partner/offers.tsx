@@ -6,11 +6,13 @@ import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateOffer,
   usePartnerOffers,
   useSetOfferStatus,
+  useUploadImage,
 } from "@/lib/queries";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
@@ -19,9 +21,11 @@ export default function PartnerOffersRoute() {
   const offers = usePartnerOffers(true);
   const createOffer = useCreateOffer();
   const setStatus = useSetOfferStatus();
-  const busy = createOffer.isPending || setStatus.isPending;
-  const error =
-    createOffer.error ?? setStatus.error ?? (offers.error as unknown) ?? null;
+  const uploadCover = useUploadImage();
+  const busy =
+    createOffer.isPending || setStatus.isPending || uploadCover.isPending;
+  // Create failures are toasted by `saveThenUploadCover`; this banner covers the rest.
+  const error = setStatus.error ?? (offers.error as unknown) ?? null;
 
   return (
     <div className="space-y-3">
@@ -34,13 +38,29 @@ export default function PartnerOffersRoute() {
       <div className="space-y-3 rounded-md border p-4">
         <h2 className="font-semibold">Créer une offre</h2>
         <OfferForm
+          withCover
           submitting={busy}
-          onSubmit={(values, reset) =>
-            createOffer.mutate(
-              { partner_id: partner.id, ...values },
-              { onSuccess: reset },
-            )
-          }
+          onSubmit={(values, reset) => {
+            // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
+            const { coverFile, ...body } = values;
+            return saveThenUploadCover({
+              save: () =>
+                createOffer.mutateAsync({
+                  partner_id: partner.id,
+                  ...body,
+                }) as Promise<{ id: string }>,
+              coverFile,
+              upload: (entityId, file) =>
+                uploadCover.mutateAsync({
+                  entityType: "offer",
+                  entityId,
+                  file,
+                  isCover: true,
+                }),
+              onSaved: reset,
+              savedMessage: "Offre créée.",
+            });
+          }}
         />
       </div>
 
