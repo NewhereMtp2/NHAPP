@@ -43,7 +43,7 @@ import {
 // "Événements": my bookings + a finder to browse the catalog with filters (user.md).
 export default function RegistrationsRoute() {
   return (
-    <Tabs defaultValue="mine" className="space-y-4">
+    <Tabs defaultValue="find" className="space-y-4">
       <PageHeader
         eyebrow="Montpellier · à venir"
         title="Tes"
@@ -51,14 +51,14 @@ export default function RegistrationsRoute() {
         subtitle="Tes inscriptions, et de quoi trouver ta prochaine sortie."
       />
       <TabsList>
-        <TabsTrigger value="mine">Mes inscriptions</TabsTrigger>
         <TabsTrigger value="find">Trouver des événements</TabsTrigger>
+        <TabsTrigger value="mine">Mes inscriptions</TabsTrigger>
       </TabsList>
-      <TabsContent value="mine">
-        <MyBookings />
-      </TabsContent>
       <TabsContent value="find">
         <FindEvents />
+      </TabsContent>
+      <TabsContent value="mine">
+        <MyBookings />
       </TabsContent>
     </Tabs>
   );
