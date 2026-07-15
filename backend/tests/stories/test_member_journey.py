@@ -202,3 +202,27 @@ def test_story_member_gets_typed_errors(signup, actor, db, make_city, make_user,
 
     missing = me.post(f"/occurrences/{uuid.uuid4()}/register")
     assert missing.status_code == 404 and missing.json()["code"] == "occurrence_not_found"
+
+
+def test_story_member_updates_name_and_photo_and_me_reflects_them(signup):
+    """Membre : je change mon nom d'affichage et ma photo de profil ; `/me` renvoie les deux, donc
+    l'avatar affiché partout suit le nom au lieu de rester figé sur l'e-mail."""
+    me = signup("frank@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+
+    before = me.get("/me").json()
+    assert before["avatar_url"] is None
+
+    presign = me.post(
+        "/uploads/avatar-presign", {"filename": "moi.png", "content_type": "image/png"}
+    )
+    assert presign.status_code == 200, presign.text
+    avatar_url = presign.json()["object_url"]
+
+    updated = me.patch("/profile", {"display_name": "Frank Zappa", "avatar_url": avatar_url})
+    assert updated.status_code == 200, updated.text
+
+    after = me.get("/me").json()
+    assert after["display_name"] == "Frank Zappa"
+    assert after["avatar_url"] == avatar_url

@@ -18,6 +18,7 @@ class MeResponse(BaseModel):
     id: uuid.UUID
     email: str
     display_name: str
+    avatar_url: str | None = None
     city_id: uuid.UUID | None
     locale: str
     roles: list[str]

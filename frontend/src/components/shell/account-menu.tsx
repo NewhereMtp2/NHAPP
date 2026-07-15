@@ -1,7 +1,6 @@
 import { Link, useNavigate } from "react-router";
 
 import type { Surface } from "@/components/shell/nav-config";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import type { Locale } from "@/i18n";
 import { LOCALES, useTranslation } from "@/i18n";
 import { useMe } from "@/lib/queries";
@@ -33,7 +33,6 @@ export function AccountMenu({
   const { t, locale, setLocale } = useTranslation();
   const me = useMe();
   const email = me.data?.email ?? "";
-  const initials = (email.slice(0, 2) || "··").toUpperCase();
 
   const canPartner = hasRole("partner_admin") || hasRole("partner_member");
   const canAdmin = hasRole("admin") || hasRole("super_admin");
@@ -53,9 +52,10 @@ export function AccountMenu({
           aria-label={t("nav.app.profile")}
           className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <Avatar className="size-9">
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            name={me.data?.display_name ?? ""}
+            src={me.data?.avatar_url}
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

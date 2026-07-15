@@ -2536,6 +2536,8 @@ export interface components {
             email: string;
             /** Display Name */
             display_name: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** City Id */
             city_id: string | null;
             /** Locale */

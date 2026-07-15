@@ -40,6 +40,7 @@ class CurrentUser:
     display_name: str
     city_id: uuid.UUID | None
     locale: str
+    avatar_url: str | None = None
     roles: set[str] = field(default_factory=set)
     # Platform staff scoping: a role row with city_id=None grants all cities.
     _staff_city_ids: set[uuid.UUID] = field(default_factory=set)
@@ -115,6 +116,7 @@ def get_current_user(
         display_name=user.display_name,
         city_id=user.city_id,
         locale=user.locale,
+        avatar_url=user.avatar_url,
         roles=roles,
         _staff_city_ids=staff_city_ids,
         _has_global_staff=has_global_staff,
