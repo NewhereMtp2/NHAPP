@@ -1,5 +1,6 @@
 import { CalendarX, Search } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
@@ -96,21 +97,32 @@ function MyBookings() {
   return (
     <div className="space-y-3">
       {list.map((r) => (
-        <Card key={r.occurrence_id} className="space-y-2 p-3 shadow-sm">
+        <Card
+          key={r.occurrence_id}
+          className="space-y-2 p-3 shadow-sm transition hover:shadow-md"
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm">
-              <div className="flex items-center gap-1.5 font-serif text-lg leading-tight">
-                {r.event_title}
-                {r.access === "paid" && (
-                  <Badge variant="secondary" className="font-sans font-normal">
-                    Payé
-                  </Badge>
-                )}
-              </div>
-              <div className="text-muted-foreground">
-                {new Date(r.start_at).toLocaleString()}
-                {r.attendance_status === "attended" ? " · présent ✓" : ""}
-              </div>
+              {/* The switch and the cancel button sit outside the link: an occurrence has no page
+                  of its own, so the title opens the event (same target as the finder's card). */}
+              <Link
+                to={`/app/events/${r.event_slug}`}
+                className="group block"
+                aria-label={`Voir ${r.event_title}`}
+              >
+                <div className="flex items-center gap-1.5 font-serif text-lg leading-tight">
+                  <span className="group-hover:underline">{r.event_title}</span>
+                  {r.access === "paid" && (
+                    <Badge variant="secondary" className="font-sans font-normal">
+                      Payé
+                    </Badge>
+                  )}
+                </div>
+                <div className="text-muted-foreground">
+                  {new Date(r.start_at).toLocaleString()}
+                  {r.attendance_status === "attended" ? " · présent ✓" : ""}
+                </div>
+              </Link>
               <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Switch
                   checked={r.is_matchable}
