@@ -103,6 +103,7 @@ class Settings(BaseSettings):
     minio_secret_key: str = "minioadmin"
     minio_bucket: str = "newhere"
     minio_public_url: str = "http://localhost:9000"
+    minio_region: str = "us-east-1"  # MinIO's default; set per-region when moving to S3/R2
 
     # NewHere first-party brand (ADR-048): the publisher identity shown for NULL-owned content
     # (events/offers with no partner). Config-driven for MVP; a `brands` table can replace it later.

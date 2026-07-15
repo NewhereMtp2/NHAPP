@@ -1,6 +1,21 @@
 from __future__ import annotations
 
-from app.providers.storage import StubStorageProvider
+import pytest
+
+from app.core import config
+from app.providers.storage import MinioStorageProvider, StubStorageProvider
+
+
+@pytest.fixture
+def split_endpoint_minio(monkeypatch):
+    """The deployed shape: the API reaches MinIO over the compose network, the browser over a
+    public host (`infra/compose.prod.yml`)."""
+    monkeypatch.setenv("STORAGE_MODE", "real")
+    monkeypatch.setenv("MINIO_ENDPOINT", "http://minio:9000")
+    monkeypatch.setenv("MINIO_PUBLIC_URL", "https://s3.staging.example.fr")
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
 
 
 def test_stub_storage_key_is_deterministic_and_namespaced() -> None:
@@ -10,6 +25,19 @@ def test_stub_storage_key_is_deterministic_and_namespaced() -> None:
     assert k1 == k2
     assert k1.startswith("event/")
     assert s.public_url(k1).endswith(k1)
+
+
+def test_minio_presign_targets_the_browser_reachable_host(split_endpoint_minio) -> None:
+    """The presigned PUT goes to the browser, which cannot resolve the compose-internal `minio`
+    host; SigV4 binds the signature to the host, so it must be signed against MINIO_PUBLIC_URL."""
+    storage = MinioStorageProvider()
+    url = storage.presigned_put("avatar/abc-me.png", "image/png")
+    assert url.startswith("https://s3.staging.example.fr/newhere/avatar/abc-me.png?")
+    assert "minio:9000" not in url
+    assert "X-Amz-Signature=" in url
+    assert storage.public_url("avatar/abc-me.png") == (
+        "https://s3.staging.example.fr/newhere/avatar/abc-me.png"
+    )
 
 
 def test_presign_requires_editor_role(client, db, make_city, make_user, auth_headers):

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from functools import lru_cache
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.core.config import get_settings
 
@@ -54,20 +54,40 @@ class StubStorageProvider:
         return f"https://stub.storage.local/{key}"
 
 
+def _s3_client(endpoint: str) -> Any:
+    import boto3  # local import: only needed in real mode
+    from botocore.client import Config
+
+    s = get_settings()
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        aws_access_key_id=s.minio_access_key,
+        aws_secret_access_key=s.minio_secret_key,
+        region_name=s.minio_region,
+        # Path-style is what MinIO serves and what `public_url()` builds; `auto` can sign
+        # against a virtual-host URL (`newhere.s3.example.com`) that nothing resolves.
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    )
+
+
 class MinioStorageProvider:
     """S3-compatible storage via boto3 (works against MinIO, S3, R2)."""
 
     def __init__(self) -> None:
-        import boto3  # local import: only needed in real mode
-
         s = get_settings()
         self._bucket = s.minio_bucket
         self._public_url = s.minio_public_url.rstrip("/")
-        self._client = boto3.client(
-            "s3",
-            endpoint_url=s.minio_endpoint,
-            aws_access_key_id=s.minio_access_key,
-            aws_secret_access_key=s.minio_secret_key,
+        self._client = _s3_client(s.minio_endpoint)
+        # Presigned URLs are handed to the *browser*, so they must be signed against the host the
+        # browser can reach: in Docker the API talks to MinIO over the compose network
+        # (`http://minio:9000`) while the browser only resolves `s3.<domain>`. SigV4 binds the
+        # signature to the host, so a post-hoc URL rewrite would invalidate it — the signing
+        # client has to be bound to the public endpoint itself.
+        self._signer = (
+            self._client
+            if self._public_url == s.minio_endpoint.rstrip("/")
+            else _s3_client(self._public_url)
         )
 
     def ensure_bucket(self) -> None:
@@ -102,14 +122,14 @@ class MinioStorageProvider:
         return _key(entity_type, filename)
 
     def presigned_put(self, key: str, content_type: str) -> str:
-        return self._client.generate_presigned_url(
+        return self._signer.generate_presigned_url(
             "put_object",
             Params={"Bucket": self._bucket, "Key": key, "ContentType": content_type},
             ExpiresIn=PRESIGN_TTL,
         )
 
     def presigned_get(self, key: str) -> str:
-        return self._client.generate_presigned_url(
+        return self._signer.generate_presigned_url(
             "get_object",
             Params={"Bucket": self._bucket, "Key": key},
             ExpiresIn=PRESIGN_TTL,
