@@ -7,7 +7,7 @@ never touches the schema. Uploads go direct-to-storage via presigned PUT URLs.
 
 from __future__ import annotations
 
-import hashlib
+import secrets
 from functools import lru_cache
 from typing import Any, Protocol
 
@@ -29,10 +29,11 @@ class StorageProvider(Protocol):
 
 
 def _key(entity_type: str, filename: str) -> str:
-    # Stable-ish, collision-resistant key; no PII in the path.
+    # Unique per upload, no PII in the path. The prefix must NOT be derived from the filename:
+    # two users uploading their own `IMG_0001.jpg` would otherwise land on the same key and
+    # silently overwrite each other's avatar.
     safe = filename.rsplit("/", 1)[-1].replace(" ", "_")
-    digest = hashlib.sha256(f"{entity_type}/{filename}".encode()).hexdigest()[:16]
-    return f"{entity_type}/{digest}-{safe}"
+    return f"{entity_type}/{secrets.token_hex(8)}-{safe}"
 
 
 class StubStorageProvider:

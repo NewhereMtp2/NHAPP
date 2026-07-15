@@ -18,12 +18,12 @@ def split_endpoint_minio(monkeypatch):
     config.get_settings.cache_clear()
 
 
-def test_stub_storage_key_is_deterministic_and_namespaced() -> None:
+def test_stub_storage_key_is_unique_and_namespaced() -> None:
     s = StubStorageProvider()
     k1 = s.object_key("event", "poster.png")
     k2 = s.object_key("event", "poster.png")
-    assert k1 == k2
-    assert k1.startswith("event/")
+    assert k1 != k2  # two users uploading the same filename must not share one object
+    assert k1.startswith("event/") and k1.endswith("poster.png")
     assert s.public_url(k1).endswith(k1)
 
 
