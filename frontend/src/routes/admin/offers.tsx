@@ -1,6 +1,5 @@
 import { Tag } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateNewhereOffer,
@@ -64,26 +64,25 @@ export default function AdminOffersRoute() {
               withFeatured
               withCover
               submitting={createOffer.isPending || uploadCover.isPending}
-              onSubmit={async (values, reset) => {
+              onSubmit={(values, reset) => {
                 const { coverFile, ...body } = values;
-                try {
-                  const created = (await createOffer.mutateAsync(body)) as {
-                    id: string;
-                  };
-                  if (coverFile) {
-                    await uploadCover.mutateAsync({
+                return saveThenUploadCover({
+                  save: () =>
+                    createOffer.mutateAsync(body) as Promise<{ id: string }>,
+                  coverFile,
+                  upload: (entityId, file) =>
+                    uploadCover.mutateAsync({
                       entityType: "offer",
-                      entityId: created.id,
-                      file: coverFile,
+                      entityId,
+                      file,
                       isCover: true,
-                    });
-                  }
-                  reset();
-                  setCreateOpen(false);
-                  toast.success("Offre NewHere créée.");
-                } catch (e) {
-                  toast.error(errorMessage(e));
-                }
+                    }),
+                  onSaved: () => {
+                    reset();
+                    setCreateOpen(false);
+                  },
+                  savedMessage: "Offre NewHere créée.",
+                });
               }}
             />
           </DialogContent>
@@ -233,34 +232,37 @@ function EditOfferDialog({
             initialValues={initial}
             submitting={updateOffer.isPending || uploadCover.isPending}
             submitLabel="Enregistrer"
-            onSubmit={async (values, reset) => {
-              try {
-                await updateOffer.mutateAsync({
-                  id: offer.id,
-                  body: {
-                    title: values.title,
-                    description: values.description,
-                    offer_type: values.offer_type,
-                    ends_at: values.ends_at,
-                    status: values.status,
-                    is_featured: values.is_featured,
-                  },
-                });
-                if (values.coverFile) {
-                  await uploadCover.mutateAsync({
-                    entityType: "offer",
-                    entityId: offer.id,
-                    file: values.coverFile,
-                    isCover: true,
+            onSubmit={(values, reset) =>
+              saveThenUploadCover({
+                save: async () => {
+                  await updateOffer.mutateAsync({
+                    id: offer.id,
+                    body: {
+                      title: values.title,
+                      description: values.description,
+                      offer_type: values.offer_type,
+                      ends_at: values.ends_at,
+                      status: values.status,
+                      is_featured: values.is_featured,
+                    },
                   });
-                }
-                reset();
-                onClose();
-                toast.success("Offre mise à jour.");
-              } catch (e) {
-                toast.error(errorMessage(e));
-              }
-            }}
+                  return { id: offer.id };
+                },
+                coverFile: values.coverFile,
+                upload: (entityId, file) =>
+                  uploadCover.mutateAsync({
+                    entityType: "offer",
+                    entityId,
+                    file,
+                    isCover: true,
+                  }),
+                onSaved: () => {
+                  reset();
+                  onClose();
+                },
+                savedMessage: "Offre mise à jour.",
+              })
+            }
           />
         )}
       </DialogContent>

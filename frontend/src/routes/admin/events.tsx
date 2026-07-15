@@ -1,7 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 
 import {
   EventForm,
@@ -21,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
@@ -84,26 +84,25 @@ export default function AdminEventsRoute() {
               withCover
               submitting={createEvent.isPending || uploadCover.isPending}
               submitLabel="Créer l'événement"
-              onSubmit={async (values, reset) => {
+              onSubmit={(values, reset) => {
                 const { coverFile, ...body } = values;
-                try {
-                  const created = (await createEvent.mutateAsync(body)) as {
-                    id: string;
-                  };
-                  if (coverFile) {
-                    await uploadCover.mutateAsync({
+                return saveThenUploadCover({
+                  save: () =>
+                    createEvent.mutateAsync(body) as Promise<{ id: string }>,
+                  coverFile,
+                  upload: (entityId, file) =>
+                    uploadCover.mutateAsync({
                       entityType: "event",
-                      entityId: created.id,
-                      file: coverFile,
+                      entityId,
+                      file,
                       isCover: true,
-                    });
-                  }
-                  reset();
-                  setCreateOpen(false);
-                  toast.success("Événement NewHere créé.");
-                } catch (e) {
-                  toast.error(errorMessage(e));
-                }
+                    }),
+                  onSaved: () => {
+                    reset();
+                    setCreateOpen(false);
+                  },
+                  savedMessage: "Événement NewHere créé.",
+                });
               }}
             />
           </DialogContent>
@@ -303,41 +302,44 @@ function EditEventDialog({
               }))}
               submitting={updateEvent.isPending || uploadCover.isPending}
               submitLabel="Enregistrer"
-              onSubmit={async (values, reset) => {
-                try {
-                  await updateEvent.mutateAsync({
-                    id: event.id,
-                    body: {
-                      title: values.title,
-                      description: values.description,
-                      venue_name: values.venue_name,
-                      address: values.address,
-                      category_slugs: values.category_slugs,
-                      primary_category_slug: values.primary_category_slug,
-                      is_free: values.is_free,
-                      price_cents: values.price_cents,
-                      member_discount_pct: values.member_discount_pct,
-                      currency: values.currency,
-                      status: values.status,
-                      is_featured: values.is_featured,
-                      occurrences: values.occurrences,
-                    },
-                  });
-                  if (values.coverFile) {
-                    await uploadCover.mutateAsync({
-                      entityType: "event",
-                      entityId: event.id,
-                      file: values.coverFile,
-                      isCover: true,
+              onSubmit={(values, reset) =>
+                saveThenUploadCover({
+                  save: async () => {
+                    await updateEvent.mutateAsync({
+                      id: event.id,
+                      body: {
+                        title: values.title,
+                        description: values.description,
+                        venue_name: values.venue_name,
+                        address: values.address,
+                        category_slugs: values.category_slugs,
+                        primary_category_slug: values.primary_category_slug,
+                        is_free: values.is_free,
+                        price_cents: values.price_cents,
+                        member_discount_pct: values.member_discount_pct,
+                        currency: values.currency,
+                        status: values.status,
+                        is_featured: values.is_featured,
+                        occurrences: values.occurrences,
+                      },
                     });
-                  }
-                  reset();
-                  onClose();
-                  toast.success("Événement mis à jour.");
-                } catch (e) {
-                  toast.error(errorMessage(e));
-                }
-              }}
+                    return { id: event.id };
+                  },
+                  coverFile: values.coverFile,
+                  upload: (entityId, file) =>
+                    uploadCover.mutateAsync({
+                      entityType: "event",
+                      entityId,
+                      file,
+                      isCover: true,
+                    }),
+                  onSaved: () => {
+                    reset();
+                    onClose();
+                  },
+                  savedMessage: "Événement mis à jour.",
+                })
+              }
             />
           </div>
         )}
