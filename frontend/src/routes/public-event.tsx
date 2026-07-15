@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/api";
+import type { Schemas } from "@/lib/api-schemas";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import { usePublicCheckout, usePublicRegister } from "@/lib/queries";
@@ -12,24 +13,7 @@ import type { Route } from "./+types/public-event";
 
 // Minimal embeddable widget (ADR-017): unauthenticated public event detail + anonymous
 // registration. Designed to be rendered inside the corporate-site iframe.
-interface PublicOccurrence {
-  id: string;
-  start_at: string;
-  end_at: string | null;
-  seats_remaining: number | null;
-  is_sold_out: boolean;
-}
-interface PublicEvent {
-  slug: string;
-  title: string;
-  description: string | null;
-  venue_name: string | null;
-  address: string | null;
-  is_free: boolean;
-  price_cents: number | null;
-  currency: string | null;
-  occurrences: PublicOccurrence[];
-}
+type PublicEvent = Schemas["PublicEventDetail"];
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return apiFetch<PublicEvent>(`/public/events/${params.slug}`);
@@ -100,7 +84,25 @@ export default function PublicEventWidget({
         ))}
       </ul>
 
-      {selected && !done && (
+      {/* NewHere sells its own and its partners' events here; an ingested one links out. */}
+      {!event.is_registerable && (
+        <p className="text-sm">
+          {event.source_url ? (
+            <a
+              href={event.source_url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary underline underline-offset-4"
+            >
+              Inscription sur le site de l'organisateur
+            </a>
+          ) : (
+            "Cet événement n'est pas géré par NewHere."
+          )}
+        </p>
+      )}
+
+      {event.is_registerable && selected && !done && (
         <form
           className="space-y-2"
           onSubmit={(e) => {

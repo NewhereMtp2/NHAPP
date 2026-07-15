@@ -10060,6 +10060,22 @@
             ],
             "title": "Currency"
           },
+          "is_registerable": {
+            "type": "boolean",
+            "title": "Is Registerable",
+            "default": true
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
           "occurrences": {
             "items": {
               "$ref": "#/components/schemas/PublicOccurrence"

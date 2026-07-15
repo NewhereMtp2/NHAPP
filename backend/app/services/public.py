@@ -15,6 +15,7 @@ from app.models.event import Event, EventOccurrence
 from app.models.participant import EventParticipant
 from app.schemas.public import PublicEventDetail, PublicOccurrence
 from app.services.capacity import is_sold_out, seats_remaining
+from app.services.events import assert_registerable, is_registerable
 
 logger = get_logger("app.public")
 
@@ -53,6 +54,8 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         is_free=event.is_free,
         price_cents=event.price_cents,
         currency=event.currency,
+        is_registerable=is_registerable(event),
+        source_url=event.source_url,
         occurrences=[
             PublicOccurrence(
                 id=o.id,
@@ -72,6 +75,7 @@ def anonymous_register(
     occ, event = _load_published(db, occurrence_id)
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled", "Occurrence is cancelled.")
+    assert_registerable(event)
     if not event.is_free:
         raise problem("event_not_free")
 

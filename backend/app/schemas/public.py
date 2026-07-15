@@ -23,6 +23,9 @@ class PublicEventDetail(BaseModel):
     is_free: bool
     price_cents: int | None  # facial price only (no member discount, ADR-017)
     currency: str | None
+    # An ingested event cannot be registered here (ADR-036): the widget links out instead.
+    is_registerable: bool = True
+    source_url: str | None = None
     occurrences: list[PublicOccurrence]
 
 

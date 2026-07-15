@@ -55,6 +55,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   missing_start: "Date de début manquante.",
   event_is_free: "Cet événement est gratuit ; utilise l'inscription.",
   event_not_free: "Événement payant ; passe par le paiement.",
+  event_not_registerable:
+    "Cet événement n'est pas géré par NewHere : l'inscription se fait sur le site de l'organisateur.",
   promo_invalid: "Code promo invalide.",
   promo_expired: "Code promo expiré.",
   promo_exhausted: "Code promo épuisé.",

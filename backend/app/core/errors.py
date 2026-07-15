@@ -88,6 +88,11 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "missing_start": (422, "Unprocessable Entity", "Candidate has no start date."),
     "event_is_free": (422, "Unprocessable Entity", "This event is free; use register."),
     "event_not_free": (422, "Unprocessable Entity", "Paid event; use checkout."),
+    "event_not_registerable": (
+        422,
+        "Unprocessable Entity",
+        "This event is not run by NewHere; register on the organizer's page.",
+    ),
     "promo_invalid": (422, "Unprocessable Entity", "Invalid promo code."),
     "promo_expired": (422, "Unprocessable Entity", "Promo has expired."),
     "promo_exhausted": (422, "Unprocessable Entity", "Promo exhausted."),

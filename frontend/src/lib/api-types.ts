@@ -3487,6 +3487,13 @@ export interface components {
             price_cents: number | null;
             /** Currency */
             currency: string | null;
+            /**
+             * Is Registerable
+             * @default true
+             */
+            is_registerable: boolean;
+            /** Source Url */
+            source_url?: string | null;
             /** Occurrences */
             occurrences: components["schemas"]["PublicOccurrence"][];
         };

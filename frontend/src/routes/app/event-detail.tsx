@@ -251,7 +251,16 @@ export default function EventDetailRoute() {
                         : "Places illimitées"}
                   </div>
                 </div>
-                {reg ? (
+                {/* Scraped events are someone else's: NewHere holds no seats (ADR-036). */}
+                {e.source_type === "scraper" ? (
+                  e.source_url ? (
+                    <Button asChild size="sm" variant="outline">
+                      <a href={e.source_url} target="_blank" rel="noreferrer">
+                        S'inscrire sur le site de l'organisateur
+                      </a>
+                    </Button>
+                  ) : null
+                ) : reg ? (
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary">Inscrit ✓</Badge>
                     {reg.access === "free" && (

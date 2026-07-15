@@ -19,6 +19,7 @@ from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.participant import EventParticipant
 from app.services.capacity import is_sold_out
+from app.services.events import assert_registerable
 
 logger = get_logger("app.registration")
 
@@ -75,6 +76,7 @@ def register_account(
         raise problem("occurrence_cancelled")
     if event.status != "published":
         raise problem("event_not_published")
+    assert_registerable(event)
     if not event.is_free:
         raise problem("event_not_free")  # paid events go through checkout
 

@@ -105,7 +105,8 @@ export function EventCard({
             <CalendarDays className="mr-1.5 size-4" /> Voir
           </Link>
         </Button>
-        {registered ? (
+        {/* Scraped events are someone else's: NewHere has no seats to give (ADR-036). */}
+        {event.source_type === "scraper" ? null : registered ? (
           <Button size="sm" variant="secondary" disabled>
             Inscrit ✓
           </Button>

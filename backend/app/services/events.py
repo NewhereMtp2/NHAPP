@@ -115,6 +115,21 @@ def authorize_event_edit(db: Session, current_user: CurrentUser, event: Event) -
     _authorize_event_city(db, current_user, event.city_id, event.partner_id)
 
 
+def is_registerable(event: Event) -> bool:
+    """Only events NewHere runs — first-party or partner — grant admission here.
+
+    An ingested event (ADR-036) is a catalog pointer to someone else's page: NewHere holds no
+    seats for it, takes no money for it and cannot check anyone in. Attendance would be fiction,
+    so registration and checkout are refused and the member is sent to `source_url`.
+    """
+    return event.source_type != "scraper"
+
+
+def assert_registerable(event: Event) -> None:
+    if not is_registerable(event):
+        raise problem("event_not_registerable")
+
+
 def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
     # City resolution (ADR-013/057): a partner event derives its city from the partner; a
     # platform-admin event defaults to the active city when omitted. _check_partner also does the

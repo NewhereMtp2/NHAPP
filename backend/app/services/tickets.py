@@ -23,6 +23,7 @@ from app.models.participant import EventParticipant
 from app.models.payment import EventOrder
 from app.providers.payments import CheckoutIntent, CheckoutSession, get_payment_provider
 from app.services.capacity import is_sold_out
+from app.services.events import assert_registerable
 from app.services.pricing import compute_ticket_amount
 from app.services.promo import record_redemption, validate_promo
 
@@ -55,6 +56,7 @@ def create_ticket_order(
         raise problem("occurrence_not_found")
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled", "Occurrence is cancelled.")
+    assert_registerable(event)
     if event.is_free or not event.price_cents:
         raise problem("event_is_free")
     if is_sold_out(db, occ):
