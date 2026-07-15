@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
+import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
@@ -39,15 +40,12 @@ export default function PartnerEventsRoute() {
   const categories = useCategories();
   const createEvent = useCreateEvent();
   const setEventStatus = useSetEventStatus();
+  const uploadCover = useUploadImage();
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const busy = createEvent.isPending || setEventStatus.isPending;
 
-  const error =
-    createEvent.error ??
-    setEventStatus.error ??
-    (events.error as unknown) ??
-    null;
-  const message = createEvent.isSuccess ? "Événement créé." : null;
+  // Create outcomes are toasted by `saveThenUploadCover`; this banner covers the rest.
+  const error = setEventStatus.error ?? (events.error as unknown) ?? null;
 
   async function openManage(slug: string) {
     // Imperative: resolve the first occurrence then navigate to its manage screen.
@@ -60,9 +58,6 @@ export default function PartnerEventsRoute() {
 
   return (
     <div className="space-y-6">
-      {message && (
-        <p className="rounded-md bg-secondary p-2 text-sm">{message}</p>
-      )}
       {error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {errorMessage(error)}
@@ -75,13 +70,29 @@ export default function PartnerEventsRoute() {
           categories={categories.data ?? []}
           withRecurrence
           withCover
-          submitting={createEvent.isPending}
-          onSubmit={(values, reset) =>
-            createEvent.mutate(
-              { ...values, city_id: partner.city_id, partner_id: partner.id },
-              { onSuccess: reset },
-            )
-          }
+          submitting={createEvent.isPending || uploadCover.isPending}
+          onSubmit={(values, reset) => {
+            // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
+            const { coverFile, ...body } = values;
+            return saveThenUploadCover({
+              save: () =>
+                createEvent.mutateAsync({
+                  ...body,
+                  city_id: partner.city_id,
+                  partner_id: partner.id,
+                }) as Promise<{ id: string }>,
+              coverFile,
+              upload: (entityId, file) =>
+                uploadCover.mutateAsync({
+                  entityType: "event",
+                  entityId,
+                  file,
+                  isCover: true,
+                }),
+              onSaved: reset,
+              savedMessage: "Événement créé.",
+            });
+          }}
         />
       </section>
 
