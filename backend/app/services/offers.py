@@ -172,6 +172,38 @@ def update_offer(
     return offer
 
 
+def delete_offer(db: Session, current_user: CurrentUser, offer_id: uuid.UUID) -> None:
+    """Hard-delete an offer — only if it was never used (ADR-073). Otherwise archive it (status
+    archived) to keep the redemption history. Authorized like edit."""
+    from app.models.embedding import IndexedEntity
+    from app.models.event import Image
+    from app.models.translation import ContentTranslation
+
+    offer = db.get(Offer, offer_id)
+    if offer is None:
+        raise problem("offer_not_found")
+    authorize_offer_edit(db, current_user, offer)
+    if _redemption_count(db, offer_id) > 0:
+        raise problem("offer_has_redemptions")
+
+    from sqlalchemy import delete as sa_delete
+
+    db.execute(
+        sa_delete(ContentTranslation).where(
+            ContentTranslation.entity_type == "offer", ContentTranslation.entity_id == offer_id
+        )
+    )
+    db.execute(sa_delete(Image).where(Image.entity_type == "offer", Image.entity_id == offer_id))
+    db.execute(
+        sa_delete(IndexedEntity).where(
+            IndexedEntity.entity_type == "offer", IndexedEntity.entity_id == offer_id
+        )
+    )
+    db.delete(offer)
+    db.flush()
+    logger.info("offer_deleted", extra={"extra_fields": {"offer_id": str(offer_id)}})
+
+
 def _load_reviewable_offer(db: Session, current_user: CurrentUser, offer_id: uuid.UUID) -> Offer:
     if not is_content_admin(current_user):
         raise problem("forbidden")

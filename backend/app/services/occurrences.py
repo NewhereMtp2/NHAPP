@@ -132,29 +132,18 @@ def extend_recurring_horizon(db: Session) -> dict[str, int]:
     return {"created": created}
 
 
-def cancel_occurrence(
-    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
-) -> dict[str, Any]:
-    """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, build the refund
-    list, log it to admin_audit_logs, and notify registrants. No real Stripe refund at MVP
-    (the list is recorded for the operator to action)."""
-    occ = db.get(EventOccurrence, occurrence_id)
-    if occ is None:
-        raise problem("occurrence_not_found")
-    event = db.get(Event, occ.event_id)
-    if event is None:
-        raise problem("event_not_found")
-    assert_same_city(current_user, event.city_id)
-    if occ.status == "cancelled":
-        raise problem("occurrence_cancelled")
-
+def _cancel_and_refund_occurrence(
+    db: Session, event: Event, occ: EventOccurrence
+) -> tuple[list[dict[str, Any]], int]:
+    """Cancel one scheduled occurrence: mark it cancelled, free capacity, build its refund list
+    (paid orders → refunded) and notify registrants. Shared by occurrence-cancel and event-archive
+    (ADR-031/073). Returns (refunds, notified_count). Assumes authorization already done."""
     occ.status = "cancelled"
 
-    # Refund list: paid orders for this occurrence. Mark them refunded.
     paid_orders = list(
         db.execute(
             select(EventOrder).where(
-                EventOrder.occurrence_id == occurrence_id, EventOrder.status == "paid"
+                EventOrder.occurrence_id == occ.id, EventOrder.status == "paid"
             )
         ).scalars()
     )
@@ -171,11 +160,10 @@ def cancel_occurrence(
         )
         order.status = "refunded"
 
-    # Cancel active admissions (free + paid) — frees capacity.
     participants = list(
         db.execute(
             select(EventParticipant).where(
-                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.occurrence_id == occ.id,
                 EventParticipant.status == "registered",
             )
         ).scalars()
@@ -184,6 +172,26 @@ def cancel_occurrence(
         participant.status = "cancelled"
 
     notified = _notify_cancellation(db, event, occ, participants)
+    return refunds, notified
+
+
+def cancel_occurrence(
+    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+) -> dict[str, Any]:
+    """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, build the refund
+    list, log it to admin_audit_logs, and notify registrants. No real Stripe refund at MVP
+    (the list is recorded for the operator to action)."""
+    occ = db.get(EventOccurrence, occurrence_id)
+    if occ is None:
+        raise problem("occurrence_not_found")
+    event = db.get(Event, occ.event_id)
+    if event is None:
+        raise problem("event_not_found")
+    assert_same_city(current_user, event.city_id)
+    if occ.status == "cancelled":
+        raise problem("occurrence_cancelled")
+
+    refunds, notified = _cancel_and_refund_occurrence(db, event, occ)
 
     record_audit(
         db,

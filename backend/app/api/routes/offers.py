@@ -31,6 +31,7 @@ from app.services.offers import (
     build_detail,
     build_summary,
     create_offer,
+    delete_offer,
     list_offers,
     my_times_used_map,
     redeem_offer,
@@ -149,6 +150,17 @@ def patch_offer(
 ) -> OfferDetail:
     offer = update_offer(db, current_user, offer_id, body)
     return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.delete("/offers/{offer_id}", status_code=204)
+def delete_offer_endpoint(
+    offer_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete an offer never used (owner or admin); otherwise archive it (ADR-073)."""
+    delete_offer(db, current_user, offer_id)
+    track("offer_deleted", {"offer_id": str(offer_id)})
 
 
 @router.post("/admin/offers/{offer_id}/approve", response_model=OfferDetail)

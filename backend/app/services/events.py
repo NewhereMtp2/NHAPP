@@ -8,7 +8,8 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -30,6 +31,7 @@ from app.schemas.event import (
     OccurrenceEdit,
     OccurrenceResponse,
 )
+from app.services.audit import record_audit
 from app.services.capacity import is_sold_out, seats_remaining
 from app.services.content_moderation import (
     is_content_admin,
@@ -359,6 +361,172 @@ def _notify_partner_decision(
     notify_partner_content_decision(
         db, partner_id=partner_id, kind=kind, title=title, approved=approved, reason=reason
     )
+
+
+def _event_participant_count(db: Session, event_id: uuid.UUID) -> int:
+    return int(
+        db.execute(
+            select(func.count())
+            .select_from(EventParticipant)
+            .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
+            .where(EventOccurrence.event_id == event_id)
+        ).scalar_one()
+    )
+
+
+def delete_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> None:
+    """Hard-delete an event and its dependents — only if nobody ever registered (ADR-073).
+
+    The "I made a mistake, nobody saw it" path. If anyone registered, the caller must archive
+    instead (which refunds). Blocks when a promo code is attached (archive instead).
+    """
+    from app.models.embedding import IndexedEntity
+    from app.models.promo import PromoCode
+    from app.models.source import ScrapedEvent
+    from app.models.translation import ContentTranslation
+
+    event = db.get(Event, event_id)
+    if event is None:
+        raise problem("event_not_found")
+    authorize_event_edit(db, current_user, event)
+    if _event_participant_count(db, event_id) > 0:
+        raise problem("event_has_participants")
+    if db.execute(
+        select(func.count()).select_from(PromoCode).where(PromoCode.event_id == event_id)
+    ).scalar_one():
+        raise problem("event_has_participants", "Archive this event instead (it has promo codes).")
+
+    # An approved scraped event may be linked from scraped_events rows — null those links.
+    db.execute(
+        update(ScrapedEvent)
+        .where(ScrapedEvent.candidate_event_id == event_id)
+        .values(candidate_event_id=None)
+    )
+    db.execute(
+        update(ScrapedEvent)
+        .where(ScrapedEvent.duplicate_of_event_id == event_id)
+        .values(duplicate_of_event_id=None)
+    )
+    # Content dependents (no participants ⇒ no orders/matches on the occurrences).
+    db.execute(
+        sa_delete(ContentTranslation).where(
+            ContentTranslation.entity_type == "event", ContentTranslation.entity_id == event_id
+        )
+    )
+    db.execute(sa_delete(Image).where(Image.entity_type == "event", Image.entity_id == event_id))
+    db.execute(
+        sa_delete(IndexedEntity).where(
+            IndexedEntity.entity_type == "event", IndexedEntity.entity_id == event_id
+        )
+    )
+    db.query(EventCategory).filter(EventCategory.event_id == event_id).delete(
+        synchronize_session=False
+    )
+    db.query(EventOccurrence).filter(EventOccurrence.event_id == event_id).delete(
+        synchronize_session=False
+    )
+    db.delete(event)
+    db.flush()
+    record_audit(
+        db,
+        admin_user_id=current_user.id,
+        action="delete_event",
+        entity_type="event",
+        entity_id=event_id,
+        meta={
+            "title": event.title,
+            "partner_id": str(event.partner_id) if event.partner_id else None,
+        },
+    )
+    logger.info("event_deleted", extra={"extra_fields": {"event_id": str(event_id)}})
+
+
+def list_event_orders(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> list[dict]:
+    """Paid/refunded ticket orders for an event, with attendee + Stripe references, so NewHere can
+    see who to refund on an archived paid event (ADR-073). Admin-only; Stripe refs never go to a
+    partner."""
+    from app.models.payment import EventOrder
+
+    if not is_content_admin(current_user):
+        raise problem("forbidden")
+    event = db.get(Event, event_id)
+    if event is None:
+        raise problem("event_not_found")
+    _authorize_event_city(db, current_user, event.city_id, event.partner_id)
+    rows = db.execute(
+        select(EventOrder, EventOccurrence.start_at)
+        .join(EventOccurrence, EventOccurrence.id == EventOrder.occurrence_id)
+        .where(
+            EventOccurrence.event_id == event_id,
+            EventOrder.status.in_(("paid", "refunded")),
+        )
+        .order_by(EventOccurrence.start_at)
+    ).all()
+    return [
+        {
+            "order_id": o.id,
+            "occurrence_id": o.occurrence_id,
+            "start_at": start_at,
+            "holder_name": o.holder_name,
+            "email": o.email,
+            "amount_cents": o.amount_cents,
+            "currency": o.currency,
+            "status": o.status,
+            "stripe_checkout_session_id": o.stripe_checkout_session_id,
+            "stripe_payment_intent_id": o.stripe_payment_intent_id,
+        }
+        for o, start_at in rows
+    ]
+
+
+def archive_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> dict:
+    """Archive an event: hide it (status=archived) and cancel every scheduled occurrence, which
+    refunds paid holders and notifies registrants (ADR-073). If a partner archives a paid event,
+    NewHere admins are emailed so they action the Stripe refunds."""
+    from app.services.occurrences import _cancel_and_refund_occurrence
+
+    event = db.get(Event, event_id)
+    if event is None:
+        raise problem("event_not_found")
+    authorize_event_edit(db, current_user, event)
+    if event.status == "archived":
+        raise problem("invalid_status", "Event is already archived.")
+
+    occurrences = list(
+        db.execute(
+            select(EventOccurrence).where(
+                EventOccurrence.event_id == event_id, EventOccurrence.status == "scheduled"
+            )
+        ).scalars()
+    )
+    refunds: list = []
+    notified = 0
+    for occ in occurrences:
+        r, n = _cancel_and_refund_occurrence(db, event, occ)
+        refunds.extend(r)
+        notified += n
+
+    event.status = "archived"
+    db.flush()
+    record_audit(
+        db,
+        admin_user_id=current_user.id,
+        action="archive_event",
+        entity_type="event",
+        entity_id=event_id,
+        meta={"refunds": refunds, "notified": notified},
+    )
+
+    # A partner archiving a PAID event → NewHere must action the refunds.
+    if refunds and not is_content_admin(current_user) and event.partner_id is not None:
+        from app.services.notifications import notify_newhere_refunds_needed
+
+        notify_newhere_refunds_needed(db, event=event, refund_count=len(refunds))
+    logger.info(
+        "event_archived",
+        extra={"extra_fields": {"event_id": str(event_id), "refunds": len(refunds)}},
+    )
+    return {"status": "archived", "refunds": refunds, "notified": notified}
 
 
 # ---- read models -----------------------------------------------------------

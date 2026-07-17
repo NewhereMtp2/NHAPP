@@ -8,7 +8,7 @@ import stripe
 from sqlalchemy import select
 
 from app.db.seed import seed_categories
-from app.models.payment import PaymentEvent
+from app.models.payment import EventOrder, PaymentEvent
 from app.models.subscription import Subscription, SubscriptionEvent
 
 
@@ -23,6 +23,7 @@ def _event(reference: str, *, mode: str, event_id: str = "evt_1"):
                 "client_reference_id": reference,
                 "customer": "cus_1",
                 "subscription": "sub_stripe_1",
+                "payment_intent": "pi_test_123",
             }
         },
     }
@@ -154,6 +155,9 @@ def test_webhook_pays_ticket_order(
     assert db.execute(
         select(PaymentEvent).where(PaymentEvent.stripe_event_id == "evt_order")
     ).scalar_one_or_none()
+    # The PaymentIntent id is captured for one-click manual refunds (ADR-073).
+    order = db.execute(select(EventOrder).where(EventOrder.id == uuid.UUID(order_id))).scalar_one()
+    assert order.stripe_payment_intent_id == "pi_test_123"
 
 
 def test_webhook_subscription_deleted_ends_subscription(

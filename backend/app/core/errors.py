@@ -93,6 +93,16 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
         "Unprocessable Entity",
         "This event is not run by NewHere; register on the organizer's page.",
     ),
+    "event_has_participants": (
+        409,
+        "Conflict",
+        "This event has registrations; archive it instead of deleting.",
+    ),
+    "offer_has_redemptions": (
+        409,
+        "Conflict",
+        "This offer has been used; archive it instead of deleting.",
+    ),
     "promo_invalid": (422, "Unprocessable Entity", "Invalid promo code."),
     "promo_expired": (422, "Unprocessable Entity", "Promo has expired."),
     "promo_exhausted": (422, "Unprocessable Entity", "Promo exhausted."),

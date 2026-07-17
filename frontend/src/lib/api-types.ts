@@ -1294,11 +1294,56 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Event Endpoint
+         * @description Delete an event with no registrations (owner or admin); otherwise archive it (ADR-073).
+         */
+        delete: operations["delete_event_endpoint_events__event_id__delete"];
         options?: never;
         head?: never;
         /** Patch Event */
         patch: operations["patch_event_events__event_id__patch"];
+        trace?: never;
+    };
+    "/events/{event_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Event Endpoint
+         * @description Archive an event: hide it + cancel/refund every date; a partner archiving a paid event
+         *     alerts NewHere (ADR-073).
+         */
+        post: operations["archive_event_endpoint_events__event_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events/{event_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Event Orders
+         * @description Paid/refunded orders of an event with Stripe references — who to refund (ADR-073).
+         */
+        get: operations["admin_event_orders_admin_events__event_id__orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/events/{event_id}/approve": {
@@ -1417,7 +1462,11 @@ export interface paths {
         get: operations["get_offer_offers__offer_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Offer Endpoint
+         * @description Delete an offer never used (owner or admin); otherwise archive it (ADR-073).
+         */
+        delete: operations["delete_offer_endpoint_offers__offer_id__delete"];
         options?: never;
         head?: never;
         /** Patch Offer */
@@ -1867,6 +1916,42 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * AdminEventOrder
+         * @description A paid ticket order for an event, for the refund-list back-office view (ADR-073). Carries
+         *     the Stripe references so an operator can refund in the dashboard.
+         */
+        AdminEventOrder: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Occurrence Id
+             * Format: uuid
+             */
+            occurrence_id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Holder Name */
+            holder_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Stripe Checkout Session Id */
+            stripe_checkout_session_id: string | null;
+            /** Stripe Payment Intent Id */
+            stripe_payment_intent_id: string | null;
         };
         /** AdminMetrics */
         AdminMetrics: {
@@ -6255,6 +6340,35 @@ export interface operations {
             };
         };
     };
+    delete_event_endpoint_events__event_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_event_events__event_id__patch: {
         parameters: {
             query?: never;
@@ -6277,6 +6391,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_event_endpoint_events__event_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_event_orders_admin_events__event_id__orders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEventOrder"][];
                 };
             };
             /** @description Validation Error */
@@ -6543,6 +6719,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OfferDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_offer_endpoint_offers__offer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

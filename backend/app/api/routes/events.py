@@ -18,6 +18,7 @@ from app.models.category import Category
 from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
 from app.schemas.event import (
+    AdminEventOrder,
     EventCreate,
     EventDetail,
     EventPage,
@@ -30,10 +31,13 @@ from app.schemas.event import (
 from app.schemas.moderation import ModerationReject
 from app.services.events import (
     approve_event,
+    archive_event,
     authorize_event_edit,
     build_detail,
     build_summary,
     create_event,
+    delete_event,
+    list_event_orders,
     reject_event,
     update_event,
 )
@@ -186,6 +190,42 @@ def patch_event(
 ) -> EventDetail:
     event = update_event(db, current_user, event_id, body)
     return build_detail(db, event, upcoming_only=False)
+
+
+@router.delete("/events/{event_id}", status_code=204)
+def delete_event_endpoint(
+    event_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete an event with no registrations (owner or admin); otherwise archive it (ADR-073)."""
+    delete_event(db, current_user, event_id)
+    track("event_deleted", {"event_id": str(event_id)})
+
+
+@router.post("/events/{event_id}/archive", response_model=EventDetail)
+def archive_event_endpoint(
+    event_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    """Archive an event: hide it + cancel/refund every date; a partner archiving a paid event
+    alerts NewHere (ADR-073)."""
+    result = archive_event(db, current_user, event_id)
+    track("event_archived", {"event_id": str(event_id), "refunds": len(result["refunds"])})
+    event = db.get(Event, event_id)
+    assert event is not None
+    return build_detail(db, event, upcoming_only=False)
+
+
+@router.get("/admin/events/{event_id}/orders", response_model=list[AdminEventOrder])
+def admin_event_orders(
+    event_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> list[AdminEventOrder]:
+    """Paid/refunded orders of an event with Stripe references — who to refund (ADR-073)."""
+    return [AdminEventOrder(**o) for o in list_event_orders(db, current_user, event_id)]
 
 
 @router.post("/admin/events/{event_id}/approve", response_model=EventDetail)

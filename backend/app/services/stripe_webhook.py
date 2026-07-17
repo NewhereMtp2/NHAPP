@@ -89,7 +89,12 @@ def handle_event(db: Session, event: Any) -> None:
     else:
         if _seen(db, PaymentEvent, event_id):
             return
-        complete_order(db, uuid.UUID(reference))
+        payment_intent = session.get("payment_intent")
+        complete_order(
+            db,
+            uuid.UUID(reference),
+            payment_intent_id=payment_intent if isinstance(payment_intent, str) else None,
+        )
         db.add(
             PaymentEvent(
                 stripe_event_id=event_id,

@@ -1,0 +1,9 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+<mj-button href="{{ app_url }}/admin/events">
+  {% if locale == 'en' %}Open the back-office{% elif locale == 'es' %}Abrir el back-office{% else %}Ouvrir le back-office{% endif %}
+</mj-button>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}You're receiving this because you're a NewHere administrator.{% elif locale == 'es' %}Recibes este correo porque eres administrador de NewHere.{% else %}Vous recevez cet email en tant qu'administrateur NewHere.{% endif %}{% endblock %}

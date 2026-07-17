@@ -123,11 +123,16 @@ def create_ticket_order(
     return order, session
 
 
-def complete_order(db: Session, order_id: uuid.UUID) -> EventParticipant:
-    """Mark the order paid and materialize the paid admission (event_participants). Idempotent."""
+def complete_order(
+    db: Session, order_id: uuid.UUID, *, payment_intent_id: str | None = None
+) -> EventParticipant:
+    """Mark the order paid and materialize the paid admission (event_participants). Idempotent.
+    `payment_intent_id` (from the webhook) is stored for one-click manual refunds (ADR-073)."""
     order = db.get(EventOrder, order_id)
     if order is None:
         raise problem("order_not_found")
+    if payment_intent_id and not order.stripe_payment_intent_id:
+        order.stripe_payment_intent_id = payment_intent_id
     if order.participant_id is not None:
         existing = db.get(EventParticipant, order.participant_id)
         if existing is not None:

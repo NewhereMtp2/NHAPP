@@ -96,6 +96,22 @@ class EventDetail(BaseModel):
     occurrences: list[OccurrenceResponse]
 
 
+class AdminEventOrder(BaseModel):
+    """A paid ticket order for an event, for the refund-list back-office view (ADR-073). Carries
+    the Stripe references so an operator can refund in the dashboard."""
+
+    order_id: uuid.UUID
+    occurrence_id: uuid.UUID
+    start_at: datetime
+    holder_name: str | None
+    email: str | None
+    amount_cents: int
+    currency: str
+    status: str  # paid | refunded
+    stripe_checkout_session_id: str | None
+    stripe_payment_intent_id: str | None
+
+
 class EventTranslation(BaseModel):
     """One stored translation of a field, for the manual-editing UI (ADR-022)."""
 

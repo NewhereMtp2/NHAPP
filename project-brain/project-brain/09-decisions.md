@@ -1943,3 +1943,51 @@ reject with reason → partner sees the reason + gets the email; partner cannot 
 edit of a published item re-queues it. **Deferred:** admin-notify-on-submit (admin works the queue for
 now); a "trusted partner" auto-approve exemption; a review SLA. **Amends ADR-046** (offers were
 "published directly"); tightens the partner paths of ADR-031/048.
+
+## ADR-073: Deleting vs archiving events/offers, with a refund path for paid events
+
+**Context.** Partners and admins had no way to remove an event or offer: no DELETE endpoint, and
+events had no `archived` state (offers did but with no refund handling). The client needs to (a)
+delete a mistake if nobody engaged with it, (b) otherwise archive it (hide, keep the record), and —
+for a **paid** event — refund the ticket holders, with NewHere able to look up who to refund
+(including Stripe references) and be alerted when a partner triggers refunds.
+
+**Decision.**
+
+- **Delete (hard) only when untouched.** `DELETE /events/{id}` removes an event and its dependent
+  rows (occurrences, categories, images, translations) **only if it has no participants** across all
+  occurrences; otherwise `409 event_has_participants`. `DELETE /offers/{id}` removes an offer **only
+  if it has no redemptions**; otherwise `409 offer_has_redemptions`. Authorized like edit (the owning
+  partner or a NewHere admin). This is the "I made a mistake, nobody saw it" path.
+
+- **Archive when it has history.** `POST /events/{id}/archive` sets `status="archived"` (added to the
+  event lifecycle, ADR-072) — hidden from members (reads already force `published`) but kept in the
+  DB. Archiving **cancels every scheduled occurrence** by reusing the existing per-occurrence
+  cancel+refund machinery (ADR-031): paid orders are marked `refunded` and become the refund list,
+  registrants are emailed the (existing) cancellation notice that already promises a refund. Offers
+  keep their simpler `archived` status (no seats, no refund).
+
+- **Refund is recorded, executed manually in Stripe.** No automated Stripe refund at MVP (consistent
+  with ADR-031). To make the manual refund one-click, `event_orders` gains
+  **`stripe_payment_intent_id`** (captured from `checkout.session.completed`); the operator refunds
+  the PaymentIntent in the Stripe dashboard. A new admin read model
+  `GET /admin/events/{id}/orders` lists the event's paid/refunded orders with attendee name/email,
+  amount, and the Stripe session + payment-intent ids — so NewHere can see **who to refund** for an
+  archived paid event. Admin-only: Stripe references are never exposed to partners.
+
+- **Partner-triggered refunds alert NewHere.** When a **partner** archives a **paid** event (one with
+  paid orders), NewHere admins in the event's city are emailed (`notify_newhere_refunds_needed`, new
+  type `newhere_refunds_needed`) so they action the refunds. An admin archiving doesn't self-notify.
+
+**Consequences.** Migration adds `event_orders.stripe_payment_intent_id`; `complete_order` + the
+Stripe webhook capture it (stub path leaves it null). `cancel_occurrence` is refactored to share a
+`_cancel_and_refund_occurrence` helper reused by `archive_event`. New services `delete_event`,
+`archive_event`, `delete_offer`; endpoints `DELETE /events/{id}`, `POST /events/{id}/archive`,
+`GET /admin/events/{id}/orders`, `DELETE /offers/{id}`. New email `notify_newhere_refunds_needed`
+(reuses a small template). Frontend: delete + archive actions on the partner and admin event lists
+(confirm dialogs, ADR reuse of `ConfirmDialog`), a delete action on offers, and an admin
+"À rembourser" list on an archived paid event's detail. Stories: delete blocked when participants
+exist; archive a paid event refunds + emails registrants; partner archive alerts NewHere; admin
+refund-list carries the Stripe payment-intent. **Deferred:** automated Stripe refunds; refund status
+tracking per order beyond `refunded`. Builds on ADR-031 (occurrence cancel/refund) and ADR-072
+(archived status).

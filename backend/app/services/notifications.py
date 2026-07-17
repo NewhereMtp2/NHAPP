@@ -20,7 +20,7 @@ from app.models.notification import (
     NotificationPreference,
 )
 from app.models.organization import OrganizationMember, Partner
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.providers.notifications import get_notification_provider
 from app.services.email_render import render_email
 
@@ -392,6 +392,49 @@ def notify_partner_content_decision(
                 body=body,
                 payload={"kind": kind, "title": title, "approved": False, "reason": reason},
             )
+        dispatch(db, notif, user)
+
+
+_REFUNDS_TITLE = {
+    "fr": "Remboursements à traiter",
+    "en": "Refunds to process",
+    "es": "Reembolsos a procesar",
+}
+_REFUNDS_BODY = {
+    "fr": "Un partenaire a archivé l'événement payant « {title} » : {count} participant·e·s sont à "
+    "rembourser. Retrouvez la liste (avec les références Stripe) dans le back-office.",
+    "en": "A partner archived the paid event “{title}”: {count} attendee(s) need a refund. The "
+    "list (with Stripe references) is in the back-office.",
+    "es": "Un socio archivó el evento de pago «{title}»: {count} asistentes a reembolsar. La lista "
+    "(con referencias de Stripe) está en el back-office.",
+}
+
+
+def notify_newhere_refunds_needed(db: Session, *, event, refund_count: int) -> None:
+    """Email NewHere admins in the event's city that a partner-archived paid event needs refunds
+    (ADR-073). Best-effort."""
+    admin_ids = list(
+        db.execute(
+            select(UserRole.user_id).where(
+                UserRole.role.in_(("admin", "super_admin")),
+                (UserRole.city_id == event.city_id) | (UserRole.city_id.is_(None)),
+            )
+        ).scalars()
+    )
+    for uid in set(admin_ids):
+        user = db.get(User, uid)
+        if user is None:
+            continue
+        locale = user.locale if user.locale in _REFUNDS_TITLE else "fr"
+        notif = create_notification(
+            db,
+            uid,
+            type="newhere_refunds_needed",
+            channel="email",
+            title=_REFUNDS_TITLE[locale],
+            body=_REFUNDS_BODY[locale].format(title=event.title, count=refund_count),
+            payload={"event_id": str(event.id), "refund_count": refund_count},
+        )
         dispatch(db, notif, user)
 
 
