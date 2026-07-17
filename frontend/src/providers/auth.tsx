@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
 
 // Real auth = self-hosted GoTrue session (ADR-039). After login we call POST /auth/sync,
 // which provisions the local user and returns the authoritative roles. The server remains
@@ -92,6 +93,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut: async () => {
         await authClient.signOut();
         setRoles(["anonymous"]);
+        // Server-state cache is keyed globally (["me"], ["profile"], …), not per user. Without
+        // this, the next account to log in reads the previous user's cached data — the avatar
+        // and name stay stale until each query happens to refetch.
+        queryClient.clear();
       },
       refreshRoles: sync,
     }),
