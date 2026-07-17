@@ -61,7 +61,21 @@ export function AppShell({
                 )}
               </Button>
             )}
-            <h1 className="text-lg font-bold">{title}</h1>
+            {/* The logo IS the heading: its alt provides the accessible name, so the
+                required visible "NewHere" heading (E2E, ADR-061) is preserved without a
+                redundant wordmark. Partner/admin keep their surface suffix. */}
+            <h1 className="flex items-center gap-2 text-lg font-bold">
+              <img
+                src="/logo-newhere.png"
+                alt="NewHere"
+                className="h-7 w-auto"
+              />
+              {title.replace(/^NewHere\s*/, "") && (
+                <span className="font-serif text-base text-muted-foreground">
+                  {title.replace(/^NewHere\s*/, "")}
+                </span>
+              )}
+            </h1>
             {/* end-user: horizontal top nav on md+ */}
             {!usesSidebar && (
               <nav
