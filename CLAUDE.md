@@ -25,6 +25,8 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - **City is the tenant.** Single deployment; every city-scoped read/write filters by `city_id`; never leak another city's data. The active city is resolved through `app/core/tenancy.get_current_city()` (config-based today, host-based later); at launch there is one active city, **hidden from the UI**, and users/partners/content auto-assign to it (create `city_id` is optional and server-defaulted). (ADR-013/057)
 - **Subscription gates the whole app.** No free tier, no trial; monthly or 6-month plan. Exceptions: auth, billing/checkout, account, health, `/public/*`. (ADR-016)
 - **Event = definition + occurrences.** Every event has ≥1 occurrence (non-recurring = 1 auto). Registration, capacity, check-in, participants, matching and tickets key off `occurrence_id`, never the event. (ADR-031)
+- **Partner content is reviewed before it goes live.** A partner actor can never self-publish an event or offer: create/update clamp their status to `draft`/`pending_review` (a shared resolver in `services/content_moderation.py`); a NewHere admin approves (`→ published`) or rejects with a reason (stored in `moderation_note`, emailed to the partner). Editing a published partner item re-queues it. Admins publish directly. (ADR-072)
+- **Delete only when untouched; otherwise archive.** `DELETE /events|offers/{id}` hard-deletes only with no participants/redemptions (else 409). `POST /events/{id}/archive` hides it and cancels+refunds every occurrence (reusing the occurrence-cancel machinery); a partner archiving a paid event alerts NewHere admins. `event_orders.stripe_payment_intent_id` + admin-only `GET /admin/events/{id}/orders` give the manual-refund reference list. (ADR-073)
 - **One controlled category taxonomy** (stable slugs) shared by events and user prefs; free-text `interests` are an embedding signal only. (ADR-019)
 - **Multilingual fr/en/es.** `users.locale` drives UI, content display and push language. Content is LLM-translated and stored in `content_translations` (source stays in `source_locale`). Every push is localized. (ADR-022)
 - **Post-event matching** replaces friend requests: attendance-based, reciprocal-regardless-of-type, typed (friend/pro/romantic). Anonymous attendees match via a scoped match-only magic-link token. **Attendance is participant-first**: `event_participants` is the single admission table (free or paid, account or anonymous), created at registration/payment — `event_registrations`/`event_tickets` are gone, `event_orders` is the payment record only. Matching queries filter `attendance_status='attended'`. (ADR-024)
@@ -57,7 +59,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-061)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-073)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack
