@@ -92,6 +92,7 @@ class MatchSummary(BaseModel):
     avatar_url: str | None = None  # the matched person's profile picture (ADR-024)
     event_title: str
     start_at: datetime
-    my_type: str
-    their_type: str
+    # The single type shown to the caller (ADR-024): the shared type on a perfect agreement,
+    # else "friend". The other person's actual choice is never sent to the client.
+    display_type: str
     contact: MatchContact = MatchContact()

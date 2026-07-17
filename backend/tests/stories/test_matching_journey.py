@@ -268,14 +268,39 @@ def test_story_reciprocal_intents_create_a_match_and_notify(db, signup, publishe
     )
     assert len(match_notifs) == 2
 
-    # Both sides now see the connection in their match list, with each one's expressed type.
+    # Both sides now see the connection. Alice chose friend, Bob chose pro — a mismatch, so both
+    # see a plain "friend" connection and NEITHER can see the other's actual choice (ADR-024).
     alice_matches = alice.get("/matches").json()
     bob_matches = bob.get("/matches").json()
     assert len(alice_matches) == 1 and len(bob_matches) == 1
-    assert alice_matches[0]["my_type"] == "friend" and alice_matches[0]["their_type"] == "pro"
-    assert bob_matches[0]["my_type"] == "pro" and bob_matches[0]["their_type"] == "friend"
+    assert alice_matches[0]["display_type"] == "friend"
+    assert bob_matches[0]["display_type"] == "friend"
+    assert "their_type" not in alice_matches[0]  # the other's choice is never sent
     # Alice's match card shows Bob's avatar (ADR-024).
     assert alice_matches[0]["avatar_url"] == "https://cdn.example/b.png"
+
+
+def test_story_perfect_agreement_shows_the_shared_type(db, signup, published_occurrence):
+    """Deux participants qui choisissent le MÊME type (ici romantique) voient ce type réel ; c'est
+    le seul cas où le type s'affiche, sinon c'est « ami » (ADR-024)."""
+    occ = published_occurrence
+    alice = _subscribed_member(signup, "alice-perfect@newhere.io")
+    bob = _subscribed_member(signup, "bob-perfect@newhere.io")
+    _attend_opted_in(alice, occ)
+    _attend_opted_in(bob, occ)
+    bob_pid = alice.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+    alice_pid = bob.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "romantic"},
+    )
+    bob.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": alice_pid, "relationship_type": "romantic"},
+    )
+    assert alice.get("/matches").json()[0]["display_type"] == "romantic"
+    assert bob.get("/matches").json()[0]["display_type"] == "romantic"
 
 
 def test_story_match_intent_rejects_bad_input(db, signup, published_occurrence):
@@ -421,4 +446,7 @@ def test_story_my_intent_is_returned_and_changeable(signup, published_occurrence
         {"to_participant_id": bob_pid, "relationship_type": "romantic"},
     )
     assert alice_sees_bob()["my_intent"] == "romantic"
-    assert alice.get("/matches").json()[0]["my_type"] == "romantic"
+    # Alice romantique vs Bob ami → désaccord, donc « ami » côté affichage (le vrai choix de
+    # chacun n'est jamais exposé, ADR-024). Le match reste unique et présent.
+    matches = alice.get("/matches").json()
+    assert len(matches) == 1 and matches[0]["display_type"] == "friend"

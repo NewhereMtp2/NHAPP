@@ -2505,10 +2505,8 @@ export interface components {
              * Format: date-time
              */
             start_at: string;
-            /** My Type */
-            my_type: string;
-            /** Their Type */
-            their_type: string;
+            /** Display Type */
+            display_type: string;
             /** @default {} */
             contact: components["schemas"]["MatchContact"];
         };

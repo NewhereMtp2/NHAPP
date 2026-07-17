@@ -56,9 +56,7 @@ export default function ConnectionsRoute() {
                     className="font-serif text-lg leading-tight"
                   />
                   <Badge variant="secondary" className="font-sans font-normal">
-                    {RELATIONSHIP_LABELS[m.my_type] ?? m.my_type}
-                    {" / "}
-                    {RELATIONSHIP_LABELS[m.their_type] ?? m.their_type}
+                    {RELATIONSHIP_LABELS[m.display_type] ?? m.display_type}
                   </Badge>
                 </div>
                 <div className="text-muted-foreground">

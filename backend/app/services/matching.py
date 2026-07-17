@@ -414,8 +414,10 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
                 "avatar_url": avatar_of(db, other) if other else None,
                 "event_title": event_title,
                 "start_at": start_at,
-                "my_type": my_type,
-                "their_type": their_type,
+                # Privacy rule (ADR-024): the other person's chosen type is never revealed. A
+                # mismatch shows as a plain "friend" connection; only a perfect agreement
+                # (both romantic, both pro, both friend) surfaces that shared type.
+                "display_type": my_type if my_type == their_type else "friend",
                 # A match reveals the other person's contact channels (ADR-024).
                 "contact": contact_of(db, other) if other else {},
             }

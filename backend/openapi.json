@@ -7198,13 +7198,9 @@
             "format": "date-time",
             "title": "Start At"
           },
-          "my_type": {
+          "display_type": {
             "type": "string",
-            "title": "My Type"
-          },
-          "their_type": {
-            "type": "string",
-            "title": "Their Type"
+            "title": "Display Type"
           },
           "contact": {
             "$ref": "#/components/schemas/MatchContact",
@@ -7217,8 +7213,7 @@
           "display_name",
           "event_title",
           "start_at",
-          "my_type",
-          "their_type"
+          "display_type"
         ],
         "title": "MatchSummary"
       },
