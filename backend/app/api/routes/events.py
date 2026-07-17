@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, nulls_first, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -64,8 +64,18 @@ def list_events(
             EventOccurrence.start_at >= start_after
         )
 
-    # Featured first (ADR-048), then most recent.
-    stmt = stmt.distinct().order_by(Event.is_featured.desc(), Event.created_at.desc()).limit(limit)
+    # Featured first (ADR-048 — lets NewHere hoist a chosen partner event to the top), then
+    # NewHere's own events (partner_id NULL) ahead of partner events, then most recent.
+    # nulls_first on the real column (not a computed IS NULL) keeps this valid under DISTINCT.
+    stmt = (
+        stmt.distinct()
+        .order_by(
+            Event.is_featured.desc(),
+            nulls_first(Event.partner_id),
+            Event.created_at.desc(),
+        )
+        .limit(limit)
+    )
     events = list(db.execute(stmt).scalars())
     covers = cover_urls(db, "event", [e.id for e in events])
     summaries = [build_summary(db, e) for e in events]

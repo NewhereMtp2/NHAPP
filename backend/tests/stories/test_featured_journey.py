@@ -65,3 +65,32 @@ def test_story_admin_features_event_partner_cannot(
     assert listing.status_code == 200
     titles = [e["title"] for e in listing.json()]
     assert titles[0] == "À la une"
+
+
+def test_story_newhere_events_lead_partner_events_by_default(
+    client, db, make_city, make_user, grant_role, make_partner, auth_headers, signup
+):
+    """Par défaut, à mise en avant égale, les événements NewHere passent devant ceux des
+    partenaires dans le listing membre (le partenaire a pourtant publié le plus récemment)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("order-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+
+    # NewHere publie d'abord ; le partenaire publie ensuite (donc plus récent).
+    client.post("/events", headers=auth_headers(admin), json=_event_body(city.id, "Soirée NewHere"))
+    partner_user = make_user("order-partner@newhere.io", city_id=city.id)
+    partner = make_partner(city.id, partner_user)
+    client.post(
+        "/events",
+        headers=auth_headers(partner_user),
+        json=_event_body(city.id, "Soirée partenaire", partner_id=partner.id),
+    )
+
+    me = signup("order-member@newhere.io")
+    sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
+    me.post("/dev/stripe/complete", {"kind": "subscription", "id": sub["subscription_id"]})
+    me.patch("/profile", {"city_slug": "montpellier"})
+
+    titles = [e["title"] for e in me.get("/events").json()]
+    assert titles.index("Soirée NewHere") < titles.index("Soirée partenaire")

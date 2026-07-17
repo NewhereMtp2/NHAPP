@@ -274,8 +274,13 @@ def list_offers(
     if offer_type:
         _validate_type(offer_type)
         stmt = stmt.where(Offer.offer_type == offer_type)
-    # Featured first (ADR-048), then most recent.
-    stmt = stmt.order_by(Offer.is_featured.desc(), Offer.created_at.desc()).limit(limit)
+    # Featured first (ADR-048 — lets NewHere hoist a chosen partner offer to the top), then
+    # NewHere's own offers (partner_id NULL) ahead of partner offers, then most recent.
+    stmt = stmt.order_by(
+        Offer.is_featured.desc(),
+        Offer.partner_id.is_(None).desc(),
+        Offer.created_at.desc(),
+    ).limit(limit)
     return list(db.execute(stmt).scalars())
 
 
