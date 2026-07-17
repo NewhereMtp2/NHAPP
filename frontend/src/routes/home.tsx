@@ -4,15 +4,8 @@ import { Link, Navigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 import { track } from "@/lib/analytics";
-import { type Role, useAuth } from "@/providers/auth";
-
-// Where a logged-in visitor lands from the home page, by role (most privileged first).
-function homeTarget(roles: Role[]): string {
-  if (roles.includes("admin") || roles.includes("super_admin")) return "/admin";
-  if (roles.includes("partner_admin") || roles.includes("partner_member"))
-    return "/partner";
-  return "/app";
-}
+import { homeTarget } from "@/lib/nav";
+import { useAuth } from "@/providers/auth";
 
 export default function Home() {
   const { t } = useTranslation();

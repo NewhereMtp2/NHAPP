@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
+import { homeTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
 // Email/password login against self-hosted GoTrue (ADR-039).
@@ -39,11 +40,7 @@ export default function Login() {
       navigate(next);
       return;
     }
-    navigate(
-      roles.some((r) => r === "admin" || r === "super_admin")
-        ? "/admin"
-        : "/app",
-    );
+    navigate(homeTarget(roles));
   }
 
   return (

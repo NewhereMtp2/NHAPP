@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
+import { homeTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
 // Sign up against self-hosted GoTrue (ADR-039). In dev GoTrue auto-confirms, so the user is
@@ -33,11 +34,7 @@ export default function Register() {
       );
       return;
     }
-    navigate(
-      roles.some((r) => r === "admin" || r === "super_admin")
-        ? "/admin"
-        : "/app",
-    );
+    navigate(homeTarget(roles));
   }
 
   return (
