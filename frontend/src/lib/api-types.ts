@@ -1301,6 +1301,46 @@ export interface paths {
         patch: operations["patch_event_events__event_id__patch"];
         trace?: never;
     };
+    "/admin/events/{event_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Event Endpoint
+         * @description Admin approves a partner event awaiting review → published (ADR-072).
+         */
+        post: operations["approve_event_endpoint_admin_events__event_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events/{event_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Event Endpoint
+         * @description Admin rejects a partner event awaiting review, with a reason for the partner (ADR-072).
+         */
+        post: operations["reject_event_endpoint_admin_events__event_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/{event_id}/translations": {
         parameters: {
             query?: never;
@@ -1382,6 +1422,46 @@ export interface paths {
         head?: never;
         /** Patch Offer */
         patch: operations["patch_offer_offers__offer_id__patch"];
+        trace?: never;
+    };
+    "/admin/offers/{offer_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Offer Endpoint
+         * @description Admin approves a partner offer awaiting review → published (ADR-072).
+         */
+        post: operations["approve_offer_endpoint_admin_offers__offer_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/offers/{offer_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Offer Endpoint
+         * @description Admin rejects a partner offer awaiting review, with a reason for the partner (ADR-072).
+         */
+        post: operations["reject_offer_endpoint_admin_offers__offer_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/offers/{offer_id}/redeem": {
@@ -2186,6 +2266,8 @@ export interface components {
             recurrence_type: string;
             /** Status */
             status: string;
+            /** Moderation Note */
+            moderation_note?: string | null;
             /**
              * Is Featured
              * @default false
@@ -2278,6 +2360,8 @@ export interface components {
             city_id: string;
             /** Status */
             status: string;
+            /** Moderation Note */
+            moderation_note?: string | null;
             /** Is Free */
             is_free: boolean;
             /** Price Cents */
@@ -2642,6 +2726,14 @@ export interface components {
              */
             matched_at: string;
         };
+        /**
+         * ModerationReject
+         * @description Admin rejection of a partner event/offer (ADR-072); the reason is shown to the partner.
+         */
+        ModerationReject: {
+            /** Reason */
+            reason: string;
+        };
         /** MyRegistration */
         MyRegistration: {
             /**
@@ -2981,6 +3073,8 @@ export interface components {
             offer_type: string;
             /** Status */
             status: string;
+            /** Moderation Note */
+            moderation_note?: string | null;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
@@ -3074,6 +3168,8 @@ export interface components {
             offer_type: string;
             /** Status */
             status: string;
+            /** Moderation Note */
+            moderation_note?: string | null;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
@@ -6194,6 +6290,72 @@ export interface operations {
             };
         };
     };
+    approve_event_endpoint_admin_events__event_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_event_endpoint_admin_events__event_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationReject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_event_translations_events__event_id__translations_get: {
         parameters: {
             query?: never;
@@ -6405,6 +6567,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OfferUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_offer_endpoint_admin_offers__offer_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_offer_endpoint_admin_offers__offer_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationReject"];
             };
         };
         responses: {

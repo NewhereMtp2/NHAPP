@@ -27,11 +27,14 @@ from app.schemas.event import (
     EventTranslationUpdate,
     EventUpdate,
 )
+from app.schemas.moderation import ModerationReject
 from app.services.events import (
+    approve_event,
     authorize_event_edit,
     build_detail,
     build_summary,
     create_event,
+    reject_event,
     update_event,
 )
 from app.services.images import cover_urls
@@ -182,6 +185,31 @@ def patch_event(
     db: Session = Depends(get_db),
 ) -> EventDetail:
     event = update_event(db, current_user, event_id, body)
+    return build_detail(db, event, upcoming_only=False)
+
+
+@router.post("/admin/events/{event_id}/approve", response_model=EventDetail)
+def approve_event_endpoint(
+    event_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    """Admin approves a partner event awaiting review → published (ADR-072)."""
+    event = approve_event(db, current_user, event_id)
+    track("event_approved", {"event_id": str(event_id)})
+    return build_detail(db, event, upcoming_only=False)
+
+
+@router.post("/admin/events/{event_id}/reject", response_model=EventDetail)
+def reject_event_endpoint(
+    event_id: uuid.UUID,
+    body: ModerationReject,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    """Admin rejects a partner event awaiting review, with a reason for the partner (ADR-072)."""
+    event = reject_event(db, current_user, event_id, body.reason)
+    track("event_rejected", {"event_id": str(event_id)})
     return build_detail(db, event, upcoming_only=False)
 
 

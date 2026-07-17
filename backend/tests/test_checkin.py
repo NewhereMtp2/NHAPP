@@ -20,13 +20,17 @@ def _create_event(client, headers, city_id, partner_id):
 
 
 def test_owner_manage_view_and_manual_attendance(
-    client, db, make_city, make_user, make_partner, auth_headers
+    client, db, make_city, make_user, make_partner, grant_role, auth_headers
 ):
     seed_categories(db)
     city = make_city()
     owner = make_user("owner@ex.io", city_id=city.id)
     partner = make_partner(city.id, owner)  # owner = partner_admin of this partner
     detail = _create_event(client, auth_headers(owner), city.id, partner.id)
+    # Partner content needs admin approval before members can register (ADR-072).
+    admin = make_user("checkin-admin@ex.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    client.post(f"/admin/events/{detail['id']}/approve", headers=auth_headers(admin))
     occ = detail["occurrences"][0]["id"]
 
     attendee = make_user("att@ex.io", city_id=city.id)

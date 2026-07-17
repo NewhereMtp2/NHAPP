@@ -3674,6 +3674,114 @@
         }
       }
     },
+    "/admin/events/{event_id}/approve": {
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Approve Event Endpoint",
+        "description": "Admin approves a partner event awaiting review \u2192 published (ADR-072).",
+        "operationId": "approve_event_endpoint_admin_events__event_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/events/{event_id}/reject": {
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Reject Event Endpoint",
+        "description": "Admin rejects a partner event awaiting review, with a reason for the partner (ADR-072).",
+        "operationId": "reject_event_endpoint_admin_events__event_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationReject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events/{event_id}/translations": {
       "get": {
         "tags": [
@@ -4101,6 +4209,114 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OfferUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/offers/{offer_id}/approve": {
+      "post": {
+        "tags": [
+          "offers"
+        ],
+        "summary": "Approve Offer Endpoint",
+        "description": "Admin approves a partner offer awaiting review \u2192 published (ADR-072).",
+        "operationId": "approve_offer_endpoint_admin_offers__offer_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/offers/{offer_id}/reject": {
+      "post": {
+        "tags": [
+          "offers"
+        ],
+        "summary": "Reject Offer Endpoint",
+        "description": "Admin rejects a partner offer awaiting review, with a reason for the partner (ADR-072).",
+        "operationId": "reject_offer_endpoint_admin_offers__offer_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationReject"
               }
             }
           }
@@ -6378,6 +6594,17 @@
             "type": "string",
             "title": "Status"
           },
+          "moderation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Note"
+          },
           "is_featured": {
             "type": "boolean",
             "title": "Is Featured",
@@ -6604,6 +6831,17 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "moderation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Note"
           },
           "is_free": {
             "type": "boolean",
@@ -7615,6 +7853,22 @@
         ],
         "title": "MemberMatchRow"
       },
+      "ModerationReject": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ModerationReject",
+        "description": "Admin rejection of a partner event/offer (ADR-072); the reason is shown to the partner."
+      },
       "MyRegistration": {
         "properties": {
           "occurrence_id": {
@@ -8490,6 +8744,17 @@
             "type": "string",
             "title": "Status"
           },
+          "moderation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Note"
+          },
           "discount_pct": {
             "anyOf": [
               {
@@ -8740,6 +9005,17 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "moderation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Note"
           },
           "discount_pct": {
             "anyOf": [

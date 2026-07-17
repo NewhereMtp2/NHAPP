@@ -15,6 +15,7 @@ from app.core.authz import filter_by_city, require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.offer import Offer
+from app.schemas.moderation import ModerationReject
 from app.schemas.offer import (
     OfferCreate,
     OfferDetail,
@@ -26,6 +27,7 @@ from app.schemas.offer import (
 )
 from app.services.images import cover_urls
 from app.services.offers import (
+    approve_offer,
     build_detail,
     build_summary,
     create_offer,
@@ -34,6 +36,7 @@ from app.services.offers import (
     redeem_offer,
     redeemed_offer_ids,
     redemption_counts,
+    reject_offer,
     update_offer,
 )
 
@@ -145,6 +148,31 @@ def patch_offer(
     db: Session = Depends(get_db),
 ) -> OfferDetail:
     offer = update_offer(db, current_user, offer_id, body)
+    return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.post("/admin/offers/{offer_id}/approve", response_model=OfferDetail)
+def approve_offer_endpoint(
+    offer_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    """Admin approves a partner offer awaiting review → published (ADR-072)."""
+    offer = approve_offer(db, current_user, offer_id)
+    track("offer_approved", {"offer_id": str(offer_id)})
+    return build_detail(db, offer, user_id=current_user.id)
+
+
+@router.post("/admin/offers/{offer_id}/reject", response_model=OfferDetail)
+def reject_offer_endpoint(
+    offer_id: uuid.UUID,
+    body: ModerationReject,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    """Admin rejects a partner offer awaiting review, with a reason for the partner (ADR-072)."""
+    offer = reject_offer(db, current_user, offer_id, body.reason)
+    track("offer_rejected", {"offer_id": str(offer_id)})
     return build_detail(db, offer, user_id=current_user.id)
 
 

@@ -25,6 +25,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, uuid_pk
 
+# Definition-level lifecycle (ADR-072; `archived` added by ADR-073). Partner content passes through
+# `pending_review` before an admin publishes; `rejected` carries a reason in `moderation_note`.
+EVENT_STATUSES = ("draft", "pending_review", "published", "rejected", "archived")
+
 
 class Event(Base, TimestampMixin):
     __tablename__ = "events"
@@ -52,6 +56,8 @@ class Event(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
+    # Rejection reason from partner-content review (ADR-072); null unless rejected.
+    moderation_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Privileged first-party prominence (ADR-048); only platform staff may set it.
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     source_type: Mapped[str] = mapped_column(String, default="manual")

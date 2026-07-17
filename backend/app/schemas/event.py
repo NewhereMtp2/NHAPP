@@ -47,6 +47,7 @@ class EventSummary(BaseModel):
     title: str
     city_id: uuid.UUID
     status: str
+    moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     is_free: bool
     price_cents: int | None
     primary_category_slug: str | None
@@ -88,6 +89,7 @@ class EventDetail(BaseModel):
     currency: str | None
     recurrence_type: str
     status: str
+    moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     is_featured: bool = False
     categories: list[EventCategoryResponse]
     images: list[ImageResponse]

@@ -19,6 +19,7 @@ from app.models.notification import (
     NotificationDelivery,
     NotificationPreference,
 )
+from app.models.organization import OrganizationMember, Partner
 from app.models.user import User
 from app.providers.notifications import get_notification_provider
 from app.services.email_render import render_email
@@ -309,6 +310,89 @@ def notify_welcome(db: Session, user: User) -> None:
         payload={},
     )
     dispatch(db, notif, user)
+
+
+_CONTENT_KIND = {
+    "event": {"fr": "votre événement", "en": "your event", "es": "tu evento"},
+    "offer": {"fr": "votre offre", "en": "your offer", "es": "tu oferta"},
+}
+_DECISION_APPROVED_TITLE = {
+    "fr": "Contenu validé",
+    "en": "Content approved",
+    "es": "Contenido aprobado",
+}
+_DECISION_APPROVED_BODY = {
+    "fr": "Bonne nouvelle : {kind} « {title} » a été validé par NewHere et est désormais visible.",
+    "en": "Good news: {kind} “{title}” was approved by NewHere and is now visible.",
+    "es": "Buenas noticias: {kind} «{title}» fue aprobado por NewHere y ya es visible.",
+}
+_DECISION_REJECTED_TITLE = {
+    "fr": "Contenu refusé",
+    "en": "Content rejected",
+    "es": "Contenido rechazado",
+}
+_DECISION_REJECTED_BODY = {
+    "fr": "{kind} « {title} » n'a pas été validé. Motif : {reason}. Vous pouvez le corriger et le "
+    "soumettre à nouveau.",
+    "en": "{kind} “{title}” was not approved. Reason: {reason}. You can edit it and resubmit.",
+    "es": "{kind} «{title}» no fue aprobado. Motivo: {reason}. Puedes corregirlo y reenviarlo.",
+}
+
+
+def notify_partner_content_decision(
+    db: Session,
+    *,
+    partner_id: uuid.UUID,
+    kind: str,
+    title: str,
+    approved: bool,
+    reason: str | None = None,
+) -> None:
+    """Email the partner's members when an event/offer is approved or rejected (ADR-072).
+
+    Best-effort and transactional (like the welcome mails): one localized notification per member.
+    """
+    partner = db.get(Partner, partner_id)
+    if partner is None:
+        return
+    member_ids = list(
+        db.execute(
+            select(OrganizationMember.user_id).where(
+                OrganizationMember.organization_id == partner.organization_id
+            )
+        ).scalars()
+    )
+    for uid in member_ids:
+        user = db.get(User, uid)
+        if user is None:
+            continue
+        locale = user.locale if user.locale in _DECISION_APPROVED_TITLE else "fr"
+        kind_label = _CONTENT_KIND[kind][locale]
+        if approved:
+            body = _DECISION_APPROVED_BODY[locale].format(kind=kind_label, title=title)
+            notif = create_notification(
+                db,
+                uid,
+                type="partner_content_decision",
+                channel="email",
+                title=_DECISION_APPROVED_TITLE[locale],
+                body=body,
+                payload={"kind": kind, "title": title, "approved": True},
+            )
+        else:
+            body = _DECISION_REJECTED_BODY[locale].format(
+                kind=kind_label, title=title, reason=reason or ""
+            )
+            notif = create_notification(
+                db,
+                uid,
+                type="partner_content_decision",
+                channel="email",
+                title=_DECISION_REJECTED_TITLE[locale],
+                body=body,
+                payload={"kind": kind, "title": title, "approved": False, "reason": reason},
+            )
+        dispatch(db, notif, user)
 
 
 def notify_partner_welcome(db: Session, *, user_id: uuid.UUID, partner_name: str) -> None:

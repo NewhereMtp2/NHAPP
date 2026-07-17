@@ -81,11 +81,13 @@ def test_story_newhere_events_lead_partner_events_by_default(
     client.post("/events", headers=auth_headers(admin), json=_event_body(city.id, "Soirée NewHere"))
     partner_user = make_user("order-partner@newhere.io", city_id=city.id)
     partner = make_partner(city.id, partner_user)
-    client.post(
+    # Partner events go through review (ADR-072) → the admin approves it so it reaches members.
+    pev = client.post(
         "/events",
         headers=auth_headers(partner_user),
         json=_event_body(city.id, "Soirée partenaire", partner_id=partner.id),
-    )
+    ).json()
+    client.post(f"/admin/events/{pev['id']}/approve", headers=auth_headers(admin))
 
     me = signup("order-member@newhere.io")
     sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()

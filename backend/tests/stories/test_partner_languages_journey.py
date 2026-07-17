@@ -48,6 +48,11 @@ def test_story_partner_languages_surface_on_its_events(
         },
     ).json()
 
+    # Partner content goes through review (ADR-072) → an admin approves it before members see it.
+    admin = make_user("langs-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    client.post(f"/admin/events/{ev['id']}/approve", headers=auth_headers(admin))
+
     # Côté membre, la fiche event expose les langues du partenaire via le bloc publisher.
     me = signup("langs-member@newhere.io")
     sub = me.post("/billing/create-subscription-checkout", {"plan": "monthly"}).json()
@@ -58,8 +63,6 @@ def test_story_partner_languages_surface_on_its_events(
     assert detail["publisher"]["languages"] == ["fr", "es"]
 
     # Un événement NewHere (sans partenaire) n'a pas de langues de publisher.
-    admin = make_user("langs-admin@newhere.io", city_id=city.id)
-    grant_role(admin, "super_admin")
     nh = client.post(
         "/events",
         headers=auth_headers(admin),

@@ -17,7 +17,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.core.tenancy import resolve_current_city
 from app.models.category import Category
-from app.models.event import Event, EventCategory, EventOccurrence, Image
+from app.models.event import EVENT_STATUSES, Event, EventCategory, EventOccurrence, Image
 from app.models.organization import OrganizationMember, Partner
 from app.models.participant import EventParticipant
 from app.schemas.event import (
@@ -31,6 +31,11 @@ from app.schemas.event import (
     OccurrenceResponse,
 )
 from app.services.capacity import is_sold_out, seats_remaining
+from app.services.content_moderation import (
+    is_content_admin,
+    resolve_create_status,
+    resolve_update_status,
+)
 from app.services.occurrences import (
     RECURRENCE_TYPES,
     generate_occurrence_starts,
@@ -162,6 +167,11 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
     if body.is_featured:
         assert_can_set_privileged(current_user)
 
+    # Partner content goes through review before it can be published (ADR-072).
+    if body.status not in EVENT_STATUSES:
+        raise problem("invalid_status", "Unknown event status.")
+    status = resolve_create_status(current_user, body.status)
+
     event = Event(
         city_id=city_id,
         partner_id=body.partner_id,
@@ -179,10 +189,10 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         currency=body.currency,
         recurrence_type=recurrence_type,
         recurrence_until=recurrence_until,
-        status=body.status,
+        status=status,
         is_featured=body.is_featured,
         source_type="manual",
-        published_at=datetime.now(UTC) if body.status == "published" else None,
+        published_at=datetime.now(UTC) if status == "published" else None,
     )
     db.add(event)
     db.flush()
@@ -252,10 +262,17 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
                 retranslate[field] = value or ""
             setattr(event, field, value)
 
-    if body.status is not None:
-        if body.status == "published" and event.published_at is None:
+    # Resolve the target status through the review gate (ADR-072): a partner can't self-publish,
+    # and a partner editing a published event re-queues it for review.
+    if body.status is not None and body.status not in EVENT_STATUSES:
+        raise problem("invalid_status", "Unknown event status.")
+    new_status = resolve_update_status(current_user, event.status, body.status)
+    if new_status != event.status:
+        if new_status == "published" and event.published_at is None:
             event.published_at = datetime.now(UTC)
-        event.status = body.status
+        if new_status in ("pending_review", "published"):
+            event.moderation_note = None  # clear a stale rejection reason on resubmit/approve
+        event.status = new_status
 
     if body.is_featured is not None:
         assert_can_set_privileged(current_user)
@@ -286,6 +303,62 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
         extra={"extra_fields": {"event_id": str(event.id), "status": event.status}},
     )
     return event
+
+
+def _load_reviewable_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> Event:
+    if not is_content_admin(current_user):
+        raise problem("forbidden")
+    event = db.get(Event, event_id)
+    if event is None:
+        raise problem("event_not_found")
+    _authorize_event_city(db, current_user, event.city_id, event.partner_id)
+    if event.status != "pending_review":
+        raise problem("invalid_status", "Event is not awaiting review.")
+    return event
+
+
+def approve_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> Event:
+    """Admin approves a partner event (pending_review → published) + notifies (ADR-072)."""
+    event = _load_reviewable_event(db, current_user, event_id)
+    event.status = "published"
+    event.moderation_note = None
+    if event.published_at is None:
+        event.published_at = datetime.now(UTC)
+    db.flush()
+    _notify_partner_decision(db, event.partner_id, "event", event.title, approved=True)
+    logger.info("event_approved", extra={"extra_fields": {"event_id": str(event.id)}})
+    return event
+
+
+def reject_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, reason: str) -> Event:
+    """Admin rejects a partner event with a reason: pending_review → rejected (ADR-072)."""
+    event = _load_reviewable_event(db, current_user, event_id)
+    event.status = "rejected"
+    event.moderation_note = reason
+    db.flush()
+    _notify_partner_decision(
+        db, event.partner_id, "event", event.title, approved=False, reason=reason
+    )
+    logger.info("event_rejected", extra={"extra_fields": {"event_id": str(event.id)}})
+    return event
+
+
+def _notify_partner_decision(
+    db: Session,
+    partner_id: uuid.UUID | None,
+    kind: str,
+    title: str,
+    *,
+    approved: bool,
+    reason: str | None = None,
+) -> None:
+    if partner_id is None:
+        return  # first-party content isn't moderated, so it's never approved/rejected
+    from app.services.notifications import notify_partner_content_decision
+
+    notify_partner_content_decision(
+        db, partner_id=partner_id, kind=kind, title=title, approved=approved, reason=reason
+    )
 
 
 # ---- read models -----------------------------------------------------------
@@ -421,6 +494,7 @@ def build_detail(
         currency=event.currency,
         recurrence_type=event.recurrence_type,
         status=event.status,
+        moderation_note=event.moderation_note,
         is_featured=event.is_featured,
         publisher=resolve_publisher(db, event.partner_id),
         source_type=event.source_type,
@@ -457,6 +531,7 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         title=event.title,
         city_id=event.city_id,
         status=event.status,
+        moderation_note=event.moderation_note,
         is_free=event.is_free,
         price_cents=event.price_cents,
         primary_category_slug=_primary_slug(db, event.id),

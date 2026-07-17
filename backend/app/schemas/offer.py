@@ -16,6 +16,7 @@ class OfferSummary(BaseModel):
     title: str
     offer_type: str
     status: str
+    moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     discount_pct: int | None = None  # member discount % (local_promotion)
     gift_text: str | None = None  # free gift, if any
     starts_at: datetime | None
@@ -48,6 +49,7 @@ class OfferDetail(BaseModel):
     source_locale: str
     offer_type: str
     status: str
+    moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     discount_pct: int | None = None
     gift_text: str | None = None
     starts_at: datetime | None

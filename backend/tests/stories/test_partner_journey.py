@@ -35,7 +35,7 @@ def test_story_admin_invites_partner_who_publishes_and_checks_in(
     assert partner.post("/partner/invitations/accept", {"token": token}).status_code == 200
     assert any(p["id"] == partner_id for p in partner.get("/partner/context").json())
 
-    # Il crée et publie un event pour son partenaire.
+    # Il crée et soumet un event pour son partenaire ; l'admin le valide (ADR-072).
     detail = partner.post(
         "/events",
         {
@@ -49,6 +49,8 @@ def test_story_admin_invites_partner_who_publishes_and_checks_in(
             "status": "published",
         },
     ).json()
+    assert detail["status"] == "pending_review"
+    a.post(f"/admin/events/{detail['id']}/approve")
     occ_id = detail["occurrences"][0]["id"]
 
     # Un membre s'inscrit (abonné), puis le partenaire le pointe présent manuellement.
@@ -268,6 +270,8 @@ def test_story_member_views_publisher_profiles_and_content(
     ).json()
     admin = make_user("pub-admin@newhere.io", city_id=city.id)
     grant_role(admin, "super_admin")
+    # The partner event goes through review (ADR-072) → the admin approves it.
+    actor(admin).post(f"/admin/events/{partner_ev['id']}/approve")
     actor(admin).post(
         "/events",
         {

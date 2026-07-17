@@ -1,0 +1,9 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+<mj-button href="{{ app_url }}/partner">
+  {% if locale == 'en' %}Open my partner space{% elif locale == 'es' %}Abrir mi espacio de socio{% else %}Ouvrir mon espace partenaire{% endif %}
+</mj-button>
+{% endblock %}
+{% block footer %}{% if locale == 'en' %}You're receiving this email because you manage a partner on NewHere.{% elif locale == 'es' %}Recibes este correo porque gestionas un socio en NewHere.{% else %}Vous recevez cet email car vous gérez un partenaire sur NewHere.{% endif %}{% endblock %}

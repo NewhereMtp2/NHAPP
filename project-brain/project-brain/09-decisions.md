@@ -1889,3 +1889,57 @@ Consequences: `notifications.py` (+3 notify fns, title/body dicts), `identity.py
 partner), subscription confirmation (once, idempotent), email app_url regression, scraped `source_type`,
 admin events `origin=partner`. `make types` regen. Notifications still land in Mailpit on staging
 (dev_email); real Brevo/Twilio remain unbuilt.
+
+## ADR-072: Partner content moderation — events AND offers reviewed before they go live
+
+**Context.** Until now a partner self-published: `create_event`/`update_event` and
+`create_offer`/`update_offer` wrote `status` verbatim with **no role clamp**, so a `partner_admin`
+could `POST {status:"published"}` and reach members immediately with zero NewHere oversight
+(ADR-046 explicitly had no review step). The client requires that **every partner-created event and
+offer be validated by NewHere** before members can see it, with the partner emailed on the decision
+(and, on refusal, told why).
+
+**Decision.** Introduce a review gate on both first-party domains, keyed on the **actor's role**, not
+on `partner_id`:
+
+- **Statuses.** Events gain `pending_review` and `rejected` (set becomes
+  `draft | pending_review | published | rejected`; `archived` is added by ADR-073). Offers extend
+  their set the same way (`draft | pending_review | published | rejected | archived`). A new nullable
+  `moderation_note` column on `events` and `offers` holds the **rejection reason** (cleared on
+  resubmit/approve).
+- **Who publishes.** A NewHere **admin/super_admin** publishes directly (first-party content is
+  trusted, ADR-048). A **partner actor can never self-publish**: their requested status is resolved to
+  `draft` (save) or `pending_review` (submit) — a requested `published` is clamped to
+  `pending_review`, and `rejected` is not settable by a partner. This is a single shared helper
+  (`services/content_moderation.py`) so events and offers behave identically.
+- **Editing a live item re-queues it.** When a **partner** edits a currently-`published` event/offer
+  (a field edit through `update_*`, with no explicit status), the item drops back to `pending_review`
+  until re-approved. Rationale: an approved item must not be silently mutated post-approval. Tradeoff:
+  a typo fix briefly unpublishes the item — accepted for MVP, the partner UI warns of it. **Known
+  gap:** image add/remove goes through the separate `POST /images` attach flow, which does **not**
+  re-trigger review (documented, deferred).
+- **Approve / reject.** Admin-only endpoints transition `pending_review → published`
+  (`POST /admin/events/{id}/approve`, `POST /admin/offers/{id}/approve`) or `pending_review → rejected`
+  with a mandatory reason (`.../reject`, body `{reason}`). Approve stamps `published_at` and clears the
+  note; reject stores the reason in `moderation_note`. Audited via the existing logger.
+- **Notification.** On either decision the partner's org members are emailed (best-effort, transactional,
+  like the welcome mails ADR-071): one notification `type="partner_content_decision"` with a single
+  template `partner_content_decision.fr.mjml` (title/body carry the specifics + a CTA to `/partner`).
+  The approved copy says it's live; the rejected copy includes the reason.
+- **Visibility.** Member reads already force `status == "published"` (events route, offers list), so
+  `pending_review`/`rejected` are auto-hidden — no read change needed. Partner list endpoints return
+  **all** statuses so the partner sees "en attente" / "refusé (motif)". Admin lists can filter
+  `status=pending_review` to work the queue (ADR-064 pagination + ADR-071 `origin`).
+
+**Consequences.** `EVENT_STATUSES` constant + `moderation_note` on `events`; `OFFER_STATUSES` extended
++ `moderation_note` on `offers` (one migration). `create_*/update_*` route status through the shared
+resolver; new `approve_*/reject_*` services + `/admin/*/{id}/approve|reject` routes; `moderation_note`
+exposed on the event/offer summary + detail schemas so the partner reads the reason. Emails:
+`notify_partner_content_decision` + one template. Frontend: partner "Publier" → **"Soumettre à
+validation"**, status + rejection-reason shown, an edit-re-queues warning; admin gets **Accepter /
+Refuser (motif)** actions on `pending_review` partner items. Existing self-published partner data stays
+`published` (no retroactive unpublish). Stories: partner submit → admin approve → member sees it; admin
+reject with reason → partner sees the reason + gets the email; partner cannot self-publish; partner
+edit of a published item re-queues it. **Deferred:** admin-notify-on-submit (admin works the queue for
+now); a "trusted partner" auto-approve exemption; a review SLA. **Amends ADR-046** (offers were
+"published directly"); tightens the partner paths of ADR-031/048.

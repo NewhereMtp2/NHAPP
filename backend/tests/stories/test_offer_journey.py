@@ -10,9 +10,21 @@ from app.models.notification import Notification
 pytestmark = pytest.mark.story
 
 
-def test_story_partner_creates_and_publishes_offer(db, actor, make_city, make_user, make_partner):
-    """En tant que partenaire, je crée puis publie une offre pour mon établissement ; elle
-    apparaît dans la gestion partenaire et est consultable une fois publiée."""
+def _approve_offer(actor, make_user, grant_role, city, offer_id):
+    """Publish a partner offer the way it now happens: an admin approves the pending review."""
+    admin = make_user(f"appr-{offer_id[:8]}@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    resp = actor(admin).post(f"/admin/offers/{offer_id}/approve")
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+def test_story_partner_submits_offer_admin_approves(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant que partenaire, je crée une offre en brouillon puis je la soumets ; elle passe « en
+    attente », reste invisible aux membres, et n'est publiée qu'après validation d'un admin
+    (ADR-072)."""
     city = make_city()
     owner = make_user("owner@acme.io", city_id=city.id)
     partner = make_partner(city.id, owner)
@@ -31,24 +43,22 @@ def test_story_partner_creates_and_publishes_offer(db, actor, make_city, make_us
     assert created.status_code == 201, created.text
     offer = created.json()
     assert offer["status"] == "draft"
-    assert offer["partner_name"] == partner.name
-    assert offer["city_id"] == str(city.id)
-    # A partner-owned offer's publisher is the partner (not first-party).
     assert offer["publisher"]["is_first_party"] is False
     assert offer["publisher"]["name"] == partner.name
 
-    # En brouillon, elle est listée côté partenaire mais reste invisible publiquement.
-    assert any(o["id"] == offer["id"] for o in p.get("/partner/offers").json())
+    # Je « publie » → en réalité, ça part en validation (le partenaire ne s'auto-publie pas).
+    submitted = p.patch(f"/offers/{offer['id']}", {"status": "published"})
+    assert submitted.status_code == 200
+    assert submitted.json()["status"] == "pending_review"
 
-    # Publication.
-    published = p.patch(f"/offers/{offer['id']}", {"status": "published"})
-    assert published.status_code == 200, published.text
-    assert published.json()["status"] == "published"
+    # Toujours invisible pour un membre tant que ce n'est pas validé.
+    member = actor(make_user("early-member@newhere.io", city_id=city.id))
+    assert offer["id"] not in {o["id"] for o in member.get("/offers").json()}
 
-    # Une fois publiée, l'offre est consultable en détail.
-    detail = p.get(f"/offers/{offer['id']}")
-    assert detail.status_code == 200
-    assert detail.json()["status"] == "published"
+    # Un admin approuve → publiée et consultable.
+    approved = _approve_offer(actor, make_user, grant_role, city, offer["id"])
+    assert approved["status"] == "published"
+    assert offer["id"] in {o["id"] for o in member.get("/offers").json()}
 
 
 def test_story_admin_creates_newhere_first_party_offer(
@@ -106,7 +116,9 @@ def test_story_partner_cannot_create_offer_for_another_partner(
     assert refused.json()["code"] == "forbidden"
 
 
-def test_story_member_sees_published_offers_only(db, actor, make_city, make_user, make_partner):
+def test_story_member_sees_published_offers_only(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
     """En tant que membre abonné, je vois les offres publiées de ma ville dans /offers, mais pas
     les brouillons."""
     city = make_city()
@@ -114,10 +126,11 @@ def test_story_member_sees_published_offers_only(db, actor, make_city, make_user
     partner = make_partner(city.id, owner)
     p = actor(owner)
 
-    published = p.post(
+    submitted = p.post(
         "/offers",
         {"partner_id": str(partner.id), "title": "Café offert", "status": "published"},
     ).json()
+    published = _approve_offer(actor, make_user, grant_role, city, submitted["id"])
     draft = p.post(
         "/offers",
         {"partner_id": str(partner.id), "title": "Brouillon secret"},
@@ -134,14 +147,16 @@ def test_story_member_sees_published_offers_only(db, actor, make_city, make_user
     assert member.get(f"/offers/{draft['id']}").status_code == 404
 
 
-def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user, make_partner):
+def test_story_member_redeems_offer_and_rates_it(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
     """En tant que membre, je marque une offre « utilisée » : chaque clic incrémente mon compteur
     d'usage (promo réutilisable, user.md) ; je peux y attacher une note (ADR-027) ; le détail
     montre mon nombre d'usages et le total."""
     city = make_city()
     owner = make_user("owner4@acme.io", city_id=city.id)
     partner = make_partner(city.id, owner)
-    offer = (
+    submitted = (
         actor(owner)
         .post(
             "/offers",
@@ -155,6 +170,7 @@ def test_story_member_redeems_offer_and_rates_it(db, actor, make_city, make_user
         )
         .json()
     )
+    offer = _approve_offer(actor, make_user, grant_role, city, submitted["id"])
 
     member = actor(make_user("eater@newhere.io", city_id=city.id))
 
@@ -195,16 +211,19 @@ def test_story_member_cannot_redeem_unpublished_offer(
     assert refused.json()["code"] == "offer_not_found"
 
 
-def test_story_partner_sees_offer_usage_count(db, actor, make_city, make_user, make_partner):
+def test_story_partner_sees_offer_usage_count(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
     """En tant que partenaire, je vois le nombre d'utilisations de chacune de mes offres."""
     city = make_city()
     owner = make_user("owner6@acme.io", city_id=city.id)
     partner = make_partner(city.id, owner)
     p = actor(owner)
-    offer = p.post(
+    submitted = p.post(
         "/offers",
         {"partner_id": str(partner.id), "title": "1 boisson offerte", "status": "published"},
     ).json()
+    offer = _approve_offer(actor, make_user, grant_role, city, submitted["id"])
 
     # Two distinct members redeem it.
     for email in ("u1@newhere.io", "u2@newhere.io"):

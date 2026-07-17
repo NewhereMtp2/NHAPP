@@ -19,8 +19,9 @@ from app.db.base import Base, TimestampMixin, uuid_pk
 
 # Controlled offer-type vocabulary (02-functional-specs "Offer types").
 OFFER_TYPES = ("local_promotion", "partner_service", "affiliate_link")
-# Offer lifecycle: draft (partner editing) → published (member-visible) → archived (withdrawn).
-OFFER_STATUSES = ("draft", "published", "archived")
+# Offer lifecycle (ADR-046 + partner review ADR-072): draft (editing) → pending_review (partner
+# submitted) → published (member-visible) → archived (withdrawn); rejected carries a reason.
+OFFER_STATUSES = ("draft", "pending_review", "published", "rejected", "archived")
 
 
 class Offer(Base, TimestampMixin):
@@ -42,6 +43,8 @@ class Offer(Base, TimestampMixin):
     discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0-100
     gift_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
+    # Rejection reason from partner-content review (ADR-072); null unless rejected.
+    moderation_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Privileged first-party prominence (ADR-048); only platform staff may set it.
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

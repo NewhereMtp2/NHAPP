@@ -22,6 +22,11 @@ from app.models.offer import OFFER_STATUSES, OFFER_TYPES, Offer, OfferRedemption
 from app.models.organization import OrganizationMember, Partner
 from app.schemas.event import ImageResponse
 from app.schemas.offer import OfferCreate, OfferDetail, OfferSummary, OfferUpdate
+from app.services.content_moderation import (
+    is_content_admin,
+    resolve_create_status,
+    resolve_update_status,
+)
 from app.services.images import list_images
 from app.services.publisher import resolve_publisher
 
@@ -75,10 +80,13 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
 
     _validate_type(body.offer_type)
     _validate_status(body.status)
-    if body.status == "archived":
-        raise problem("invalid_status", "Cannot create an archived offer.")
+    if body.status in ("archived", "rejected"):
+        raise problem("invalid_status", "Cannot create an offer in this status.")
     if body.is_featured:
         assert_can_set_privileged(current_user)
+
+    # Partner offers go through review before publishing (ADR-072).
+    status = resolve_create_status(current_user, body.status)
 
     offer = Offer(
         partner_id=body.partner_id,
@@ -89,11 +97,11 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         offer_type=body.offer_type,
         discount_pct=body.discount_pct,
         gift_text=body.gift_text or None,
-        status=body.status,
+        status=status,
         is_featured=body.is_featured,
         starts_at=body.starts_at,
         ends_at=body.ends_at,  # null = no end date
-        published_at=datetime.now(UTC) if body.status == "published" else None,
+        published_at=datetime.now(UTC) if status == "published" else None,
     )
     db.add(offer)
     db.flush()
@@ -141,9 +149,18 @@ def update_offer(
         offer.ends_at = None  # "no end date"
     if body.status is not None:
         _validate_status(body.status)
-        if body.status == "published" and offer.published_at is None:
-            offer.published_at = datetime.now(UTC)
-        offer.status = body.status
+    # Archiving stays an explicit, non-review transition (a partner may withdraw its own offer);
+    # every other status change routes through the review gate (ADR-072).
+    if body.status == "archived":
+        offer.status = "archived"
+    else:
+        new_status = resolve_update_status(current_user, offer.status, body.status)
+        if new_status != offer.status:
+            if new_status == "published" and offer.published_at is None:
+                offer.published_at = datetime.now(UTC)
+            if new_status in ("pending_review", "published"):
+                offer.moderation_note = None
+            offer.status = new_status
     if body.is_featured is not None:
         assert_can_set_privileged(current_user)
         offer.is_featured = body.is_featured
@@ -153,6 +170,59 @@ def update_offer(
         extra={"extra_fields": {"offer_id": str(offer.id), "status": offer.status}},
     )
     return offer
+
+
+def _load_reviewable_offer(db: Session, current_user: CurrentUser, offer_id: uuid.UUID) -> Offer:
+    if not is_content_admin(current_user):
+        raise problem("forbidden")
+    offer = db.get(Offer, offer_id)
+    if offer is None:
+        raise problem("offer_not_found")
+    authorize_offer_edit(db, current_user, offer)
+    if offer.status != "pending_review":
+        raise problem("invalid_status", "Offer is not awaiting review.")
+    return offer
+
+
+def approve_offer(db: Session, current_user: CurrentUser, offer_id: uuid.UUID) -> Offer:
+    """Admin approves a partner offer (pending_review → published) + notifies (ADR-072)."""
+    offer = _load_reviewable_offer(db, current_user, offer_id)
+    offer.status = "published"
+    offer.moderation_note = None
+    if offer.published_at is None:
+        offer.published_at = datetime.now(UTC)
+    db.flush()
+    _notify_partner_offer_decision(db, offer.partner_id, offer.title, approved=True)
+    logger.info("offer_approved", extra={"extra_fields": {"offer_id": str(offer.id)}})
+    return offer
+
+
+def reject_offer(db: Session, current_user: CurrentUser, offer_id: uuid.UUID, reason: str) -> Offer:
+    """Admin rejects a partner offer with a reason: pending_review → rejected (ADR-072)."""
+    offer = _load_reviewable_offer(db, current_user, offer_id)
+    offer.status = "rejected"
+    offer.moderation_note = reason
+    db.flush()
+    _notify_partner_offer_decision(db, offer.partner_id, offer.title, approved=False, reason=reason)
+    logger.info("offer_rejected", extra={"extra_fields": {"offer_id": str(offer.id)}})
+    return offer
+
+
+def _notify_partner_offer_decision(
+    db: Session,
+    partner_id: uuid.UUID | None,
+    title: str,
+    *,
+    approved: bool,
+    reason: str | None = None,
+) -> None:
+    if partner_id is None:
+        return
+    from app.services.notifications import notify_partner_content_decision
+
+    notify_partner_content_decision(
+        db, partner_id=partner_id, kind="offer", title=title, approved=approved, reason=reason
+    )
 
 
 def redeem_offer(
@@ -356,6 +426,7 @@ def build_summary(
         title=offer.title,
         offer_type=offer.offer_type,
         status=offer.status,
+        moderation_note=offer.moderation_note,
         discount_pct=offer.discount_pct,
         gift_text=offer.gift_text,
         starts_at=offer.starts_at,
@@ -383,6 +454,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         source_locale=offer.source_locale,
         offer_type=offer.offer_type,
         status=offer.status,
+        moderation_note=offer.moderation_note,
         discount_pct=offer.discount_pct,
         gift_text=offer.gift_text,
         starts_at=offer.starts_at,
