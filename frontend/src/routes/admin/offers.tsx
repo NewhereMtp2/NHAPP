@@ -2,6 +2,7 @@ import { Tag } from "lucide-react";
 import { useState } from "react";
 
 import { ModerationActions } from "@/components/admin/moderation-actions";
+import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
 import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -132,7 +133,7 @@ export default function AdminOffersRoute() {
                     {o.title}
                   </span>
                   <Badge variant="secondary" className="font-sans font-normal">
-                    {o.status}
+                    {CONTENT_STATUS_LABELS[o.status] ?? o.status}
                   </Badge>
                   {o.is_featured && (
                     <Badge className="border-transparent bg-brand/15 text-brand-ink">
@@ -144,14 +145,16 @@ export default function AdminOffersRoute() {
                   </span>
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="shrink-0"
-                onClick={() => setEditingId(o.id)}
-              >
-                Modifier
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingId(o.id)}
+                >
+                  Modifier
+                </Button>
+                <OfferDangerActions offerId={o.id} status={o.status} />
+              </div>
             </Card>
           ))}
         </div>
