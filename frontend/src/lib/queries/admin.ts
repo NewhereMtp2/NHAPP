@@ -40,10 +40,16 @@ export function useAdminCities() {
   });
 }
 
-export function useAdminPartners() {
+export function useAdminPartners(q?: string) {
+  const query = q?.trim() ?? "";
   return useQuery({
-    queryKey: qk.adminPartners,
-    queryFn: () => apiFetch<AdminPartner[]>("/admin/partners"),
+    queryKey: [...qk.adminPartners, query],
+    queryFn: () =>
+      apiFetch<AdminPartner[]>(
+        query
+          ? `/admin/partners?q=${encodeURIComponent(query)}`
+          : "/admin/partners",
+      ),
   });
 }
 

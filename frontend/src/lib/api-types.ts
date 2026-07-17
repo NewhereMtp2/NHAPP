@@ -3110,6 +3110,11 @@ export interface components {
             members: components["schemas"]["PartnerMember"][];
             /** Pending Invites */
             pending_invites: number;
+            /**
+             * Account Created
+             * @default false
+             */
+            account_created: boolean;
         };
         /**
          * PartnerContext
@@ -5024,7 +5029,10 @@ export interface operations {
     };
     admin_list_partners_admin_partners_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description search by name / member or invite email */
+                q?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5038,6 +5046,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartnerAdminView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

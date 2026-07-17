@@ -91,3 +91,4 @@ class PartnerAdminView(BaseModel):
     status: str
     members: list[PartnerMember]
     pending_invites: int
+    account_created: bool = False  # a member has joined (invitation finalized)

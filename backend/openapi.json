@@ -1857,27 +1857,57 @@
         ],
         "summary": "Admin List Partners",
         "operationId": "admin_list_partners_admin_partners_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "search by name / member or invite email",
+              "title": "Q"
+            },
+            "description": "search by name / member or invite email"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/PartnerAdminView"
                   },
-                  "type": "array",
                   "title": "Response Admin List Partners Admin Partners Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -1885,15 +1915,20 @@
         ],
         "summary": "Admin Create Partner",
         "operationId": "admin_create_partner_admin_partners_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PartnerCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1916,12 +1951,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/admin/partners/{partner_id}/invite": {
@@ -8805,6 +8835,11 @@
           "pending_invites": {
             "type": "integer",
             "title": "Pending Invites"
+          },
+          "account_created": {
+            "type": "boolean",
+            "title": "Account Created",
+            "default": false
           }
         },
         "type": "object",

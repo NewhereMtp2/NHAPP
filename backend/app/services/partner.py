@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
@@ -102,11 +102,33 @@ def update_partner_profile(
     return partner
 
 
-def admin_partner_overview(db: Session, current_user: CurrentUser) -> list[dict]:
-    """Partners (city-scoped) with their members and pending-invite count, for the admin UI."""
+def admin_partner_overview(
+    db: Session, current_user: CurrentUser, q: str | None = None
+) -> list[dict]:
+    """Partners (city-scoped) with their members and pending-invite count, for the admin UI.
+    `q` filters on the partner name, a member's email, or a pending invitation's email."""
     stmt = select(Partner).order_by(Partner.name)
     if not current_user.can_access_all_cities:
         stmt = stmt.where(Partner.city_id.in_(current_user.allowed_city_ids))
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        member_email = (
+            select(1)
+            .select_from(OrganizationMember)
+            .join(User, User.id == OrganizationMember.user_id)
+            .where(
+                OrganizationMember.organization_id == Partner.organization_id,
+                User.email.ilike(like),
+            )
+            .exists()
+        )
+        invite_email = (
+            select(1)
+            .select_from(PartnerInvitation)
+            .where(PartnerInvitation.partner_id == Partner.id, PartnerInvitation.email.ilike(like))
+            .exists()
+        )
+        stmt = stmt.where(or_(Partner.name.ilike(like), member_email, invite_email))
     partners = list(db.execute(stmt).scalars())
 
     out: list[dict] = []
@@ -138,6 +160,8 @@ def admin_partner_overview(db: Session, current_user: CurrentUser) -> list[dict]
                     for e, dn, r, j in members
                 ],
                 "pending_invites": int(pending),
+                # A joined member means the invitation was finalized and the account exists.
+                "account_created": bool(members),
             }
         )
     return out

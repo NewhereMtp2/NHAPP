@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -43,8 +43,9 @@ def admin_cities(
 def admin_list_partners(
     current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
     db: Session = Depends(get_db),
+    q: str | None = Query(default=None, description="search by name / member or invite email"),
 ) -> list[PartnerAdminView]:
-    return [PartnerAdminView(**p) for p in admin_partner_overview(db, current_user)]
+    return [PartnerAdminView(**p) for p in admin_partner_overview(db, current_user, q)]
 
 
 @router.post("/admin/partners", response_model=PartnerResponse, status_code=201)

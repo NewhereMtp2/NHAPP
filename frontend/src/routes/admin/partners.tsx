@@ -1,8 +1,11 @@
 import { Handshake } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/errors";
 import {
   type Invite,
@@ -13,7 +16,8 @@ import {
 
 // Partner management: create partners + generate/email onboarding invitations.
 export default function AdminPartnersRoute() {
-  const partners = useAdminPartners();
+  const [search, setSearch] = useState("");
+  const partners = useAdminPartners(search);
   const createPartner = useCreatePartner();
   const invite = useInvitePartner();
   const [invites, setInvites] = useState<Record<string, Invite>>({});
@@ -76,9 +80,33 @@ export default function AdminPartnersRoute() {
         </Button>
       </form>
 
+      <Input
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Rechercher (nom, raison sociale, e-mail)…"
+        className="max-w-sm"
+        aria-label="Rechercher un partenaire"
+      />
+
       {(partners.data ?? []).map((p) => (
         <div key={p.id} className="space-y-2 rounded-md border p-2">
-          <div className="text-sm font-medium">{p.name}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">{p.name}</span>
+              {p.account_created ? (
+                <Badge variant="secondary" className="font-normal">
+                  Compte créé
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="font-normal">
+                  En attente
+                </Badge>
+              )}
+            </div>
+            <Button asChild size="sm" variant="ghost">
+              <Link to={`/app/partners/${p.id}`}>Voir la fiche →</Link>
+            </Button>
+          </div>
 
           <div className="text-xs">
             <span className="text-muted-foreground">Membres : </span>
