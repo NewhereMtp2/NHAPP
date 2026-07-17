@@ -56,6 +56,7 @@ export default function Login() {
         <input
           name="email"
           type="email"
+          autoComplete="username"
           placeholder="Email"
           required
           className="w-full rounded-md border p-2"
@@ -63,6 +64,7 @@ export default function Login() {
         <input
           name="password"
           type="password"
+          autoComplete="current-password"
           placeholder="Mot de passe"
           required
           className="w-full rounded-md border p-2"

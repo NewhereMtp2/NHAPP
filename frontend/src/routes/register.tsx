@@ -50,6 +50,7 @@ export default function Register() {
         <input
           name="email"
           type="email"
+          autoComplete="username"
           placeholder="Email"
           required
           className="w-full rounded-md border p-2"
@@ -57,6 +58,7 @@ export default function Register() {
         <input
           name="password"
           type="password"
+          autoComplete="new-password"
           placeholder="Mot de passe (min. 6 caractères)"
           minLength={6}
           required
