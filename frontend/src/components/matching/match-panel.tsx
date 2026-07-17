@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PersonLink } from "@/components/ui/person-link";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { ApiError } from "@/lib/api";
@@ -94,15 +95,23 @@ export function MatchPanel({
                   </Button>
                 ))}
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={block.isPending}
-                title="Bloquer"
-                onClick={() => block.mutate(p.participant_id)}
-              >
-                Bloquer
-              </Button>
+              <ConfirmDialog
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={block.isPending}
+                    title="Bloquer"
+                  >
+                    Bloquer
+                  </Button>
+                }
+                title={`Bloquer ${p.display_name} ?`}
+                description="Cette personne n'apparaîtra plus dans tes rencontres et ne pourra plus te retrouver dans les siennes, sur cet événement comme sur les autres. Aucune notification ne lui est envoyée."
+                confirmLabel="Bloquer"
+                destructive
+                onConfirm={() => block.mutate(p.participant_id)}
+              />
             </div>
           </div>
         ))
