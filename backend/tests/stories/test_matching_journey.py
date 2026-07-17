@@ -450,3 +450,69 @@ def test_story_my_intent_is_returned_and_changeable(signup, published_occurrence
     # chacun n'est jamais exposé, ADR-024). Le match reste unique et présent.
     matches = alice.get("/matches").json()
     assert len(matches) == 1 and matches[0]["display_type"] == "friend"
+
+
+def _publish_free_occurrence(client, db, make_user, grant_role, auth_headers, city, title):
+    """A second published free event in the same city, returning (occurrence_id, checkin_code)."""
+    admin = make_user(f"{title.lower().replace(' ', '-')}-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    resp = client.post(
+        "/events",
+        headers=auth_headers(admin),
+        json={
+            "title": title,
+            "city_id": str(city.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=9)).isoformat(),
+            "status": "published",
+            "capacity": 50,
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    occ_id = resp.json()["occurrences"][0]["id"]
+    code = db.execute(
+        select(EventOccurrence.checkin_code).where(EventOccurrence.id == uuid.UUID(occ_id))
+    ).scalar_one()
+    return occ_id, code
+
+
+def test_story_no_rematch_across_events(
+    client, db, make_user, grant_role, auth_headers, published_occurrence, signup
+):
+    """Deux personnes déjà matchées lors d'un événement ne se voient plus proposer de rematcher à
+    l'événement suivant : elles apparaissent en « match déjà fait » (ADR-024)."""
+    occ1 = published_occurrence
+    occ2_id, occ2_code = _publish_free_occurrence(
+        client, db, make_user, grant_role, auth_headers, occ1.city, "Second Event"
+    )
+
+    alice = _subscribed_member(signup, "alice-dedup@newhere.io")
+    bob = _subscribed_member(signup, "bob-dedup@newhere.io")
+    for m in (alice, bob):
+        _attend_opted_in(m, occ1)
+        m.post(f"/occurrences/{occ2_id}/register", {"match_opt_in": True})
+        m.post(f"/occurrences/{occ2_id}/check-in", {"checkin_code": occ2_code})
+
+    # Ils matchent sur le premier événement.
+    bob_pid1 = alice.get(f"/occurrences/{occ1.id}/participants").json()[0]["participant_id"]
+    alice_pid1 = bob.get(f"/occurrences/{occ1.id}/participants").json()[0]["participant_id"]
+    alice.post(
+        f"/occurrences/{occ1.id}/match-intents",
+        {"to_participant_id": bob_pid1, "relationship_type": "friend"},
+    )
+    matched = bob.post(
+        f"/occurrences/{occ1.id}/match-intents",
+        {"to_participant_id": alice_pid1, "relationship_type": "friend"},
+    )
+    assert matched.json()["matched"] is True
+
+    # Sur le SECOND événement, Bob apparaît en « match déjà fait » et n'est plus à rematcher.
+    on_occ2 = alice.get(f"/occurrences/{occ2_id}/participants").json()[0]
+    assert on_occ2["already_matched"] is True
+    assert on_occ2["matched"] is False  # pas de match sur cette occurrence-ci
+
+    # Sur le premier (celui du match), c'est `matched` (cette occurrence), pas `already_matched`.
+    on_occ1 = alice.get(f"/occurrences/{occ1.id}/participants").json()[0]
+    assert on_occ1["matched"] is True and on_occ1["already_matched"] is False

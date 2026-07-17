@@ -3086,6 +3086,11 @@ export interface components {
              * @default false
              */
             matched: boolean;
+            /**
+             * Already Matched
+             * @default false
+             */
+            already_matched: boolean;
         };
         /**
          * PartnerAdminView

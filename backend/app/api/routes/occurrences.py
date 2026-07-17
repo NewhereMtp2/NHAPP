@@ -35,6 +35,7 @@ from app.services.matching import (
     create_match_intent,
     list_participants,
     list_user_matches,
+    matched_user_ids_elsewhere,
     my_intents,
     my_matched_participant_ids,
     rate_event,
@@ -113,6 +114,7 @@ def participants(
     me, rows = list_participants(db, current_user, occurrence_id)
     intents = my_intents(db, me)
     matched_ids = my_matched_participant_ids(db, me)
+    matched_users_elsewhere = matched_user_ids_elsewhere(db, me)
     return [
         ParticipantResponse(
             participant_id=p.id,
@@ -121,6 +123,7 @@ def participants(
             avatar_url=avatar_of(db, p),
             my_intent=intents.get(p.id),
             matched=p.id in matched_ids,
+            already_matched=p.user_id is not None and p.user_id in matched_users_elsewhere,
         )
         for p in rows
     ]

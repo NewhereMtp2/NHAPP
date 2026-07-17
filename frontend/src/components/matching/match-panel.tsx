@@ -76,25 +76,32 @@ export function MatchPanel({
                   Connecté ✓
                 </span>
               )}
-              <div className="flex gap-1">
-                {RELATIONSHIP_TYPES.map((t) => (
-                  <Button
-                    key={t.value}
-                    size="sm"
-                    variant={p.my_intent === t.value ? "default" : "outline"}
-                    aria-pressed={p.my_intent === t.value}
-                    disabled={intent.isPending}
-                    onClick={() =>
-                      intent.mutate({
-                        to_participant_id: p.participant_id,
-                        relationship_type: t.value,
-                      })
-                    }
-                  >
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
+              {/* Already matched on a previous event → no re-match, just a note. */}
+              {p.already_matched ? (
+                <span className="text-xs font-medium text-muted-foreground">
+                  Match déjà fait
+                </span>
+              ) : (
+                <div className="flex gap-1">
+                  {RELATIONSHIP_TYPES.map((t) => (
+                    <Button
+                      key={t.value}
+                      size="sm"
+                      variant={p.my_intent === t.value ? "default" : "outline"}
+                      aria-pressed={p.my_intent === t.value}
+                      disabled={intent.isPending}
+                      onClick={() =>
+                        intent.mutate({
+                          to_participant_id: p.participant_id,
+                          relationship_type: t.value,
+                        })
+                      }
+                    >
+                      {t.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <ConfirmDialog
                 trigger={
                   <Button

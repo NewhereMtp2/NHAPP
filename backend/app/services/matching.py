@@ -135,6 +135,47 @@ def my_matched_participant_ids(db: Session, me: EventParticipant) -> set[uuid.UU
     return {(b if a == me.id else a) for a, b in rows}
 
 
+def matched_user_ids_elsewhere(db: Session, me: EventParticipant) -> set[uuid.UUID]:
+    """User ids `me`'s account already matched with on a DIFFERENT occurrence.
+
+    Matches are stored per-occurrence keyed by participant rows, and one account has a distinct
+    participant row per occurrence — so "already matched with this person before" is a two-hop
+    resolution: my user's participant rows → matches on other occurrences → the other side's
+    participant rows → their user ids. Account-only: anonymous attendees have no stable identity
+    across events (user_id NULL), so cross-event dedup isn't meaningful for them (ADR-024).
+    """
+    if me.user_id is None:
+        return set()
+    my_pids = set(
+        db.execute(
+            select(EventParticipant.id).where(EventParticipant.user_id == me.user_id)
+        ).scalars()
+    )
+    matches = db.execute(
+        select(Match).where(
+            Match.status == "matched",
+            Match.occurrence_id != me.occurrence_id,
+            or_(
+                Match.participant_a_id.in_(my_pids),
+                Match.participant_b_id.in_(my_pids),
+            ),
+        )
+    ).scalars()
+    other_pids = {
+        (m.participant_b_id if m.participant_a_id in my_pids else m.participant_a_id)
+        for m in matches
+    }
+    if not other_pids:
+        return set()
+    rows = db.execute(
+        select(EventParticipant.user_id).where(
+            EventParticipant.id.in_(other_pids),
+            EventParticipant.user_id.is_not(None),
+        )
+    ).scalars()
+    return {uid for uid in rows if uid is not None}
+
+
 def list_participants(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
 ) -> tuple[EventParticipant, list[EventParticipant]]:

@@ -14,7 +14,9 @@ class ParticipantResponse(BaseModel):
     # What the caller already expressed toward them: the choice is standing and changeable,
     # so the UI restores it instead of starting blank on every mount.
     my_intent: str | None = None  # friend | pro | romantic; None = not chosen yet
-    matched: bool = False  # reciprocal → already a match
+    matched: bool = False  # reciprocal → already a match on THIS occurrence
+    # These two accounts already matched on a PREVIOUS event → don't propose re-matching (ADR-024).
+    already_matched: bool = False
 
 
 class EventRatingRequest(BaseModel):
