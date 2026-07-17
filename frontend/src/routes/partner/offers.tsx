@@ -1,15 +1,18 @@
 import { Tag } from "lucide-react";
 import { useOutletContext } from "react-router";
+import { toast } from "sonner";
 
 import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateOffer,
+  useDeleteOffer,
   usePartnerOffers,
   useSetOfferStatus,
   useUploadImage,
@@ -22,8 +25,12 @@ export default function PartnerOffersRoute() {
   const createOffer = useCreateOffer();
   const setStatus = useSetOfferStatus();
   const uploadCover = useUploadImage();
+  const deleteOffer = useDeleteOffer();
   const busy =
-    createOffer.isPending || setStatus.isPending || uploadCover.isPending;
+    createOffer.isPending ||
+    setStatus.isPending ||
+    uploadCover.isPending ||
+    deleteOffer.isPending;
   // Create failures are toasted by `saveThenUploadCover`; this banner covers the rest.
   const error = setStatus.error ?? (offers.error as unknown) ?? null;
 
@@ -125,6 +132,23 @@ export default function PartnerOffersRoute() {
                   Soumettre à validation
                 </Button>
               )}
+              <ConfirmDialog
+                trigger={
+                  <Button size="sm" variant="ghost" disabled={busy}>
+                    Supprimer
+                  </Button>
+                }
+                title="Supprimer cette offre ?"
+                description="Suppression définitive, possible uniquement si l'offre n'a jamais été utilisée. Sinon, archive-la."
+                confirmLabel="Supprimer"
+                destructive
+                onConfirm={() =>
+                  deleteOffer
+                    .mutateAsync(o.id)
+                    .then(() => toast.success("Offre supprimée."))
+                    .catch((e) => toast.error(errorMessage(e)))
+                }
+              />
             </div>
           </div>
         ))}

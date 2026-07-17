@@ -21,6 +21,7 @@ import {
   type EventRevenueRow,
   useCreateAdminPromo,
   useEventDetail,
+  useEventOrders,
   useEventRevenue,
   useOccurrenceManage,
 } from "@/lib/queries";
@@ -267,6 +268,8 @@ function AdminEventDetail({
         />
       </section>
 
+      <RefundList eventId={e.id} />
+
       <EventTranslationsEditor eventId={e.id} />
 
       {isScraped ? (
@@ -449,5 +452,49 @@ function Stat({ label, value }: { label: string; value: string }) {
         {label}
       </div>
     </Card>
+  );
+}
+
+// Paid/refunded orders with Stripe references — who to refund on an archived paid event (ADR-073).
+function RefundList({ eventId }: { eventId: string }) {
+  const orders = useEventOrders(eventId);
+  const rows = orders.data ?? [];
+  if (rows.length === 0) return null;
+
+  return (
+    <section className="space-y-2">
+      <h2 className="font-serif text-2xl">Billets payés / à rembourser</h2>
+      <p className="text-sm text-muted-foreground">
+        Références Stripe pour rembourser manuellement dans le tableau de bord Stripe.
+      </p>
+      <div className="space-y-2">
+        {rows.map((o) => (
+          <Card key={o.order_id} className="space-y-1 p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">
+                {o.holder_name || o.email || "—"}
+              </span>
+              <span className="flex items-center gap-2">
+                <span>
+                  {(o.amount_cents / 100).toFixed(2)} {o.currency.toUpperCase()}
+                </span>
+                <Badge
+                  variant={o.status === "refunded" ? "secondary" : "outline"}
+                >
+                  {o.status === "refunded" ? "Remboursé" : "Payé"}
+                </Badge>
+              </span>
+            </div>
+            <div className="break-all font-mono text-xs text-muted-foreground">
+              {o.stripe_payment_intent_id
+                ? `PaymentIntent : ${o.stripe_payment_intent_id}`
+                : o.stripe_checkout_session_id
+                  ? `Session : ${o.stripe_checkout_session_id}`
+                  : "Référence Stripe indisponible (paiement hors Stripe / mode test)"}
+            </div>
+          </Card>
+        ))}
+      </div>
+    </section>
   );
 }

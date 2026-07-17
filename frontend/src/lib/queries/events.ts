@@ -144,6 +144,44 @@ export function useSaveEventTranslation(eventId: string) {
   });
 }
 
+export type AdminEventOrder = Schemas["AdminEventOrder"];
+
+export function useDeleteEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/events/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    },
+  });
+}
+
+export function useArchiveEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/events/${id}/archive`, { method: "POST" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    },
+  });
+}
+
+// Paid/refunded orders of an event with Stripe references (admin refund list, ADR-073).
+export function useEventOrders(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...qk.events, "orders", eventId],
+    queryFn: () =>
+      apiFetch<AdminEventOrder[]>(`/admin/events/${eventId}/orders`),
+    enabled,
+  });
+}
+
 export function useModerateEvent() {
   const qc = useQueryClient();
   return useMutation({

@@ -7,6 +7,7 @@ import {
   type EventFormValues,
 } from "@/components/events/event-form";
 import { ModerationActions } from "@/components/admin/moderation-actions";
+import { EventDangerActions } from "@/components/events/event-danger-actions";
 import { EventImageManager } from "@/components/images/event-image-manager";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -214,6 +215,9 @@ export default function AdminEventsRoute() {
                 >
                   Modifier
                 </Button>
+                {e.status !== "archived" && (
+                  <EventDangerActions eventId={e.id} />
+                )}
               </div>
             </Card>
           ))}

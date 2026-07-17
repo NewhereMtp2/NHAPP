@@ -151,6 +151,19 @@ export function useSetOfferStatus() {
   });
 }
 
+export function useDeleteOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/offers/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.offers });
+      void qc.invalidateQueries({ queryKey: qk.newhereOffers });
+      void qc.invalidateQueries({ queryKey: qk.partnerOffers });
+    },
+  });
+}
+
 export function useModerateOffer() {
   const qc = useQueryClient();
   return useMutation({

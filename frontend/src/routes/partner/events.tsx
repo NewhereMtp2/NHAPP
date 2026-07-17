@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EventDangerActions } from "@/components/events/event-danger-actions";
 import { apiFetch } from "@/lib/api";
 import { CONTENT_STATUS_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
@@ -179,7 +180,7 @@ export default function PartnerEventsRoute() {
                 <Button size="sm" variant="ghost" disabled>
                   En attente
                 </Button>
-              ) : (
+              ) : e.status === "archived" ? null : (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -191,6 +192,7 @@ export default function PartnerEventsRoute() {
                   Soumettre à validation
                 </Button>
               )}
+              {e.status !== "archived" && <EventDangerActions eventId={e.id} />}
             </div>
           </div>
         ))}
