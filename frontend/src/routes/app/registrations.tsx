@@ -255,7 +255,7 @@ function FindEvents() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((e) => (
             <EventCard
               key={e.id}

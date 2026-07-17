@@ -61,16 +61,18 @@ export function PublisherContent({
             description="Les événements de ce publisher apparaîtront ici."
           />
         ) : (
-          events.map((e) => (
-            <EventCard
-              key={e.id}
-              event={e}
-              registered={registeredEventIds.has(e.id)}
-              busy={busy}
-              onRegister={doRegister}
-              onBuy={doBuy}
-            />
-          ))
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((e) => (
+              <EventCard
+                key={e.id}
+                event={e}
+                registered={registeredEventIds.has(e.id)}
+                busy={busy}
+                onRegister={doRegister}
+                onBuy={doBuy}
+              />
+            ))}
+          </div>
         )}
       </section>
 
@@ -83,9 +85,11 @@ export function PublisherContent({
             description="Les offres de ce publisher apparaîtront ici."
           />
         ) : (
-          offers.map((o) => (
-            <OfferCard key={o.id} offer={o} onUse={setActiveOffer} />
-          ))
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {offers.map((o) => (
+              <OfferCard key={o.id} offer={o} onUse={setActiveOffer} />
+            ))}
+          </div>
         )}
       </section>
 

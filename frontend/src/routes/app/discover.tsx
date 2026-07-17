@@ -94,7 +94,7 @@ export default function DiscoverRoute() {
           </Button>
         </Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {recommended.map(({ summary, reason }) => (
             <div key={summary.id} className="space-y-1">
               <EventCard
