@@ -30,6 +30,7 @@ import {
   useCreateNewhereEvent,
   useEventDetail,
   useAdminEventsPage,
+  useEventsPendingReview,
   useModerateEvent,
   useUpdateNewhereEvent,
   useUploadImage,
@@ -67,6 +68,7 @@ export default function AdminEventsRoute() {
 
   return (
     <section className="space-y-3">
+      <PartnerEventsReviewQueue />
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-serif text-3xl">Événements</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -361,5 +363,48 @@ function EditEventDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Partner events awaiting NewHere review (ADR-072): a visible queue with accept/reject, mirroring
+// the offers screen. Always rendered (empty state when nothing is pending) so it's discoverable.
+function PartnerEventsReviewQueue() {
+  const queue = useEventsPendingReview();
+  const moderate = useModerateEvent();
+  const items = queue.data?.items ?? [];
+
+  return (
+    <div className="space-y-2 rounded-md border border-brand/30 bg-brand/5 p-3">
+      <h2 className="font-semibold">
+        Événements partenaires à valider ({items.length})
+      </h2>
+      {items.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Aucun événement partenaire en attente de validation pour le moment.
+        </p>
+      )}
+      {items.map((e) => (
+        <Card
+          key={e.id}
+          className="flex flex-wrap items-center justify-between gap-2 p-2"
+        >
+          <div className="text-sm">
+            <Link
+              to={`/admin/events/${e.slug}`}
+              className="font-medium hover:underline"
+            >
+              {e.title}
+            </Link>{" "}
+            <span className="text-muted-foreground">· {e.publisher.name}</span>
+          </div>
+          <ModerationActions
+            pending={moderate.isPending}
+            moderate={(decision, reason) =>
+              moderate.mutateAsync({ id: e.id, decision, reason })
+            }
+          />
+        </Card>
+      ))}
+    </div>
   );
 }

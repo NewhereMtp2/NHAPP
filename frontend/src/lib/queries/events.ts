@@ -182,6 +182,17 @@ export function useEventOrders(eventId: string, enabled = true) {
   });
 }
 
+// Partner events awaiting NewHere review (ADR-072) — the admin moderation queue.
+export function useEventsPendingReview() {
+  return useQuery({
+    queryKey: [...qk.events, "pending-review"],
+    queryFn: () =>
+      apiFetch<EventPage>(
+        "/admin/events?origin=partner&status=pending_review&limit=100",
+      ),
+  });
+}
+
 export function useModerateEvent() {
   const qc = useQueryClient();
   return useMutation({
