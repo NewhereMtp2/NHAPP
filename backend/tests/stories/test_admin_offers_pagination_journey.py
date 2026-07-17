@@ -75,3 +75,30 @@ def test_story_admin_offers_requires_staff(client, db, make_city, make_user, aut
     member = make_user("offpage-member@newhere.io", city_id=city.id)
     denied = client.get("/admin/offers", headers=auth_headers(member))
     assert denied.status_code == 403
+
+
+def test_story_admin_filters_offers_by_active_or_archived(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    """Admin : la liste des offres NewHere se filtre par cycle de vie — `status=active` exclut les
+    archivées (onglet par défaut), `status=archived` ne montre qu'elles (ADR-073)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("offfilter-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    head = auth_headers(admin)
+
+    live = client.post("/offers", headers=head, json=_offer_body(city.id, "en cours")).json()
+    gone = client.post("/offers", headers=head, json=_offer_body(city.id, "à archiver")).json()
+    patched = client.patch(f"/offers/{gone['id']}", headers=head, json={"status": "archived"})
+    assert patched.status_code == 200
+
+    active = client.get(
+        "/admin/offers", headers=head, params={"first_party": "true", "status": "active"}
+    ).json()
+    assert [o["id"] for o in active["items"]] == [live["id"]]
+
+    archived = client.get(
+        "/admin/offers", headers=head, params={"first_party": "true", "status": "archived"}
+    ).json()
+    assert [o["id"] for o in archived["items"]] == [gone["id"]]

@@ -1440,7 +1440,8 @@ export interface paths {
         /**
          * Admin List Offers
          * @description Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
-         *     NewHere-published offers (no partner) for the back-office content screen.
+         *     NewHere-published offers (no partner) for the back-office content screen. `status=active` is a
+         *     convenience meaning "everything except archived" (the default list tab, ADR-073).
          */
         get: operations["admin_list_offers_admin_offers_get"];
         put?: never;

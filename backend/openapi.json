@@ -4193,7 +4193,7 @@
           "offers"
         ],
         "summary": "Admin List Offers",
-        "description": "Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only\nNewHere-published offers (no partner) for the back-office content screen.",
+        "description": "Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only\nNewHere-published offers (no partner) for the back-office content screen. `status=active` is a\nconvenience meaning \"everything except archived\" (the default list tab, ADR-073).",
         "operationId": "admin_list_offers_admin_offers_get",
         "security": [
           {

@@ -95,11 +95,14 @@ def admin_list_offers(
     offset: int = Query(default=0, ge=0),
 ) -> OfferPage:
     """Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
-    NewHere-published offers (no partner) for the back-office content screen."""
+    NewHere-published offers (no partner) for the back-office content screen. `status=active` is a
+    convenience meaning "everything except archived" (the default list tab, ADR-073)."""
     base = filter_by_city(select(Offer), Offer, current_user)
     if first_party:
         base = base.where(Offer.partner_id.is_(None))
-    if status:
+    if status == "active":
+        base = base.where(Offer.status != "archived")
+    elif status:
         base = base.where(Offer.status == status)
 
     total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()

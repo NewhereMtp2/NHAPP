@@ -33,12 +33,18 @@ import {
 const PAGE_SIZE = 10;
 
 // First-party NewHere offers (ADR-048): paginated list + create/edit dialogs.
+const STATUS_TABS: { value: "active" | "archived"; label: string }[] = [
+  { value: "active", label: "En cours" },
+  { value: "archived", label: "Archivées" },
+];
+
 export default function AdminOffersRoute() {
   const [offset, setOffset] = useState(0);
+  const [statusTab, setStatusTab] = useState<"active" | "archived">("active");
   const [createOpen, setCreateOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const page = useNewhereOffersPage(PAGE_SIZE, offset);
+  const page = useNewhereOffersPage(PAGE_SIZE, offset, statusTab);
   const createOffer = useCreateNewhereOffer();
   const uploadCover = useUploadImage();
 
@@ -92,6 +98,22 @@ export default function AdminOffersRoute() {
             />
           </DialogContent>
         </Dialog>
+      </div>
+
+      <div className="flex gap-1">
+        {STATUS_TABS.map((t) => (
+          <Button
+            key={t.value}
+            size="sm"
+            variant={statusTab === t.value ? "secondary" : "ghost"}
+            onClick={() => {
+              setStatusTab(t.value);
+              setOffset(0);
+            }}
+          >
+            {t.label}
+          </Button>
+        ))}
       </div>
 
       {page.error && (
@@ -282,11 +304,18 @@ function PartnerOffersReviewQueue() {
   const queue = useOffersPendingReview();
   const moderate = useModerateOffer();
   const items = (queue.data?.items ?? []).filter((o) => o.partner_id !== null);
-  if (items.length === 0) return null;
 
+  // Always rendered (even when empty) so admins know where partner-offer moderation lives.
   return (
     <div className="space-y-2 rounded-md border border-brand/30 bg-brand/5 p-3">
-      <h2 className="font-semibold">Offres partenaires à valider ({items.length})</h2>
+      <h2 className="font-semibold">
+        Offres partenaires à valider ({items.length})
+      </h2>
+      {items.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Aucune offre partenaire en attente de validation pour le moment.
+        </p>
+      )}
       {items.map((o) => (
         <Card
           key={o.id}

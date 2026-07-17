@@ -61,12 +61,18 @@ export function useNewhereOffers() {
 
 // Paginated, first-party admin offers list (ADR-064), keyed under qk.newhereOffers so create/
 // update invalidations (prefix match) refresh every page.
-export function useNewhereOffersPage(limit: number, offset: number) {
+// NewHere first-party offers, filtered by lifecycle: "active" = everything but archived
+// (default), or "archived" (ADR-073).
+export function useNewhereOffersPage(
+  limit: number,
+  offset: number,
+  status: "active" | "archived" = "active",
+) {
   return useQuery({
-    queryKey: [...qk.newhereOffers, "page", limit, offset],
+    queryKey: [...qk.newhereOffers, "page", limit, offset, status],
     queryFn: () =>
       apiFetch<OfferPage>(
-        `/admin/offers?first_party=true&limit=${limit}&offset=${offset}`,
+        `/admin/offers?first_party=true&status=${status}&limit=${limit}&offset=${offset}`,
       ),
     placeholderData: keepPreviousData,
   });

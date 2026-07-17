@@ -1,4 +1,5 @@
 import { Tag } from "lucide-react";
+import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { toast } from "sonner";
 
@@ -19,8 +20,14 @@ import {
 } from "@/lib/queries";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
+const STATUS_TABS: { value: "active" | "archived"; label: string }[] = [
+  { value: "active", label: "En cours" },
+  { value: "archived", label: "Archivées" },
+];
+
 export default function PartnerOffersRoute() {
   const { partner } = useOutletContext<PartnerOutletContext>();
+  const [statusTab, setStatusTab] = useState<"active" | "archived">("active");
   const offers = usePartnerOffers(true);
   const createOffer = useCreateOffer();
   const setStatus = useSetOfferStatus();
@@ -33,6 +40,11 @@ export default function PartnerOffersRoute() {
     deleteOffer.isPending;
   // Create failures are toasted by `saveThenUploadCover`; this banner covers the rest.
   const error = setStatus.error ?? (offers.error as unknown) ?? null;
+  const shownOffers = (offers.data ?? []).filter((o) =>
+    statusTab === "archived"
+      ? o.status === "archived"
+      : o.status !== "archived",
+  );
 
   return (
     <div className="space-y-3">
@@ -73,14 +85,30 @@ export default function PartnerOffersRoute() {
 
       <section className="space-y-2">
         <h2 className="font-semibold">Mes offres</h2>
-        {(offers.data ?? []).length === 0 && (
+        <div className="flex gap-1">
+          {STATUS_TABS.map((t) => (
+            <Button
+              key={t.value}
+              size="sm"
+              variant={statusTab === t.value ? "secondary" : "ghost"}
+              onClick={() => setStatusTab(t.value)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
+        {shownOffers.length === 0 && (
           <EmptyState
             icon={Tag}
-            title="Aucune offre"
+            title={
+              statusTab === "archived"
+                ? "Aucune offre archivée"
+                : "Aucune offre"
+            }
             description="Créez votre première offre ci-dessus pour la proposer à vos clients."
           />
         )}
-        {(offers.data ?? []).map((o) => (
+        {shownOffers.map((o) => (
           <div
             key={o.id}
             className="flex items-center justify-between gap-2 rounded-md border p-2"
