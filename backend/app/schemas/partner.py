@@ -28,6 +28,7 @@ class PartnerResponse(BaseModel):
     instagram: str | None = None
     facebook: str | None = None
     linkedin: str | None = None
+    languages: list[str] = []
     status: str
 
 
@@ -46,6 +47,7 @@ class PartnerProfile(BaseModel):
     instagram: str | None
     facebook: str | None
     linkedin: str | None
+    languages: list[str] = []
     status: str
 
 
@@ -58,6 +60,7 @@ class PartnerProfileUpdate(BaseModel):
     instagram: str | None = None
     facebook: str | None = None
     linkedin: str | None = None
+    languages: list[str] | None = None
 
 
 class PartnerContext(BaseModel):

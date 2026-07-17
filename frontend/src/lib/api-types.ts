@@ -3229,6 +3229,11 @@ export interface components {
             facebook: string | null;
             /** Linkedin */
             linkedin: string | null;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
             /** Status */
             status: string;
         };
@@ -3250,6 +3255,8 @@ export interface components {
             facebook?: string | null;
             /** Linkedin */
             linkedin?: string | null;
+            /** Languages */
+            languages?: string[] | null;
         };
         /**
          * PartnerPromoCreate
@@ -3316,6 +3323,11 @@ export interface components {
             facebook?: string | null;
             /** Linkedin */
             linkedin?: string | null;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
             /** Status */
             status: string;
         };
@@ -3569,6 +3581,11 @@ export interface components {
             is_first_party: boolean;
             /** Partner Id */
             partner_id?: string | null;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
         };
         /**
          * RawCandidate

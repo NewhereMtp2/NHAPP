@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useTranslation } from "@/i18n";
+import { LANGUAGE_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
@@ -160,6 +161,14 @@ export default function EventDetailRoute() {
               ))}
             </div>
           </div>
+          {e.publisher.languages && e.publisher.languages.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              <span aria-hidden>🗣️</span> Organisateur parlant{" "}
+              {e.publisher.languages
+                .map((l) => LANGUAGE_LABELS[l] ?? l)
+                .join(", ")}
+            </p>
+          )}
           <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
             {priceLabel}
             {!e.is_free && e.member_discount_pct ? (

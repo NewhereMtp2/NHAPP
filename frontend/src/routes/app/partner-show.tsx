@@ -54,6 +54,7 @@ export default function PartnerShowRoute() {
         instagram={p.instagram}
         facebook={p.facebook}
         linkedin={p.linkedin}
+        languages={p.languages}
       />
       <PublisherContent events={events.data ?? []} offers={offers.data ?? []} />
     </div>

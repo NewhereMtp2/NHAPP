@@ -9116,6 +9116,14 @@
             ],
             "title": "Linkedin"
           },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": []
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -9227,6 +9235,20 @@
               }
             ],
             "title": "Linkedin"
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages"
           }
         },
         "type": "object",
@@ -9406,6 +9428,14 @@
               }
             ],
             "title": "Linkedin"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": []
           },
           "status": {
             "type": "string",
@@ -10285,6 +10315,14 @@
               }
             ],
             "title": "Partner Id"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": []
           }
         },
         "type": "object",

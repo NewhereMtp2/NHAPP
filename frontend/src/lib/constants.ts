@@ -23,3 +23,14 @@ export const PLAN_LABELS: Record<string, string> = {
   monthly: "mensuel",
   semiannual: "6 mois",
 };
+
+// Supported content/spoken languages (ADR-022). Used for the partner's spoken-languages
+// picker and its read-only display on events.
+export const LANGUAGES: { value: string; label: string }[] = [
+  { value: "fr", label: "Français" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Español" },
+];
+export const LANGUAGE_LABELS: Record<string, string> = Object.fromEntries(
+  LANGUAGES.map((l) => [l.value, l.label]),
+);

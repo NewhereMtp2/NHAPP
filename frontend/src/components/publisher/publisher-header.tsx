@@ -3,6 +3,7 @@ import { Globe, Instagram, Linkedin, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { LANGUAGE_LABELS } from "@/lib/constants";
 import { googleMapsUrl } from "@/lib/maps";
 
 interface PublisherHeaderProps {
@@ -15,6 +16,7 @@ interface PublisherHeaderProps {
   instagram?: string | null;
   facebook?: string | null;
   linkedin?: string | null;
+  languages?: string[];
   isBrand?: boolean;
 }
 
@@ -64,6 +66,13 @@ export function PublisherHeader(p: PublisherHeaderProps) {
       {p.description && (
         <p className="whitespace-pre-line text-sm text-foreground/90">
           {p.description}
+        </p>
+      )}
+
+      {p.languages && p.languages.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Langues parlées :{" "}
+          {p.languages.map((l) => LANGUAGE_LABELS[l] ?? l).join(", ")}
         </p>
       )}
 

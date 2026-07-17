@@ -5,11 +5,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { LANGUAGES } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   usePartnerProfile,
@@ -92,6 +94,7 @@ export default function PartnerProfileRoute() {
                   instagram: String(d.get("instagram") || ""),
                   facebook: String(d.get("facebook") || ""),
                   linkedin: String(d.get("linkedin") || ""),
+                  languages: d.getAll("languages").map(String),
                 },
                 {
                   onSuccess: () => toast.success("Profil enregistré."),
@@ -153,6 +156,23 @@ export default function PartnerProfileRoute() {
                 />
               </Field>
             </div>
+            <Field label="Langues parlées" htmlFor="pp-langs">
+              <div id="pp-langs" className="flex flex-wrap gap-4 pt-1">
+                {LANGUAGES.map((l) => (
+                  <label
+                    key={l.value}
+                    className="flex items-center gap-2 text-sm font-normal"
+                  >
+                    <Checkbox
+                      name="languages"
+                      value={l.value}
+                      defaultChecked={(p.languages ?? []).includes(l.value)}
+                    />
+                    {l.label}
+                  </label>
+                ))}
+              </div>
+            </Field>
             <Button type="submit" size="sm" disabled={update.isPending}>
               Enregistrer
             </Button>

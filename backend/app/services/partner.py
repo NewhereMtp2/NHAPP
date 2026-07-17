@@ -93,6 +93,8 @@ def update_partner_profile(
             continue
         if key == "name":
             partner.name = value or partner.name  # name stays required
+        elif key == "languages":
+            partner.languages = value  # a list (possibly empty to clear), never None here
         else:
             setattr(partner, key, value or None)
     db.flush()

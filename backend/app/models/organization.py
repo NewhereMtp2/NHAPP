@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import ARRAY, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, uuid_pk
@@ -53,4 +53,8 @@ class Partner(Base, TimestampMixin):
     instagram: Mapped[str | None] = mapped_column(String, nullable=True)
     facebook: Mapped[str | None] = mapped_column(String, nullable=True)
     linkedin: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Languages spoken by the partner (locale slugs fr/en/es), shown to members on the partner's
+    # events so they know whether they'll be understood (client request; distinct from ADR-030's
+    # per-event `languages` recommendation signal).
+    languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     status: Mapped[str] = mapped_column(String, default="active")

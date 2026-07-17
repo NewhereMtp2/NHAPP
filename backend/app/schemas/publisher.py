@@ -18,3 +18,4 @@ class PublisherInfo(BaseModel):
     website_url: str | None = None
     is_first_party: bool = False
     partner_id: uuid.UUID | None = None  # set for a partner; None = NewHere brand (links the badge)
+    languages: list[str] = []  # partner's spoken languages, shown on its events (empty for NewHere)
