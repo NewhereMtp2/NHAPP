@@ -30,7 +30,14 @@ export default function PartnerProfileRoute() {
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-2xl">Profil partenaire</h2>
+      <div className="space-y-1">
+        <h2 className="font-serif text-2xl">Profil partenaire</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          La fiche publique de ta structure, vue par les membres sur tes
+          événements et tes offres. Distincte de ton compte personnel (nom,
+          photo, abonnement), qui se gère dans l'espace membre.
+        </p>
+      </div>
       {!p ? (
         <div className="space-y-2">
           <Skeleton className="h-20 w-full" />

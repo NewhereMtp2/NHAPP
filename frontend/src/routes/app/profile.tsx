@@ -59,7 +59,12 @@ export default function ProfileRoute() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Ton profil" title="Mon" accent="compte" />
+      <PageHeader
+        eyebrow="Ton profil"
+        title="Mon"
+        accent="compte"
+        subtitle="Ton profil personnel de membre — nom, photo, centres d'intérêt, abonnement. Si tu gères aussi une structure, sa fiche publique se modifie depuis l'espace Partenaire."
+      />
       {profile.data && <IdentityCard profile={profile.data} />}
       <LanguageCard />
       {profile.data && <InterestsCard profile={profile.data} />}
