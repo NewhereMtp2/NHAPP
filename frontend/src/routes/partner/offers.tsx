@@ -5,7 +5,7 @@ import { ImageUpload } from "@/components/images/image-upload";
 import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { OFFER_TYPE_LABELS } from "@/lib/constants";
+import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -82,16 +82,22 @@ export default function PartnerOffersRoute() {
               <div className="font-medium">
                 {o.title}{" "}
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
-                  {o.status}
+                  {CONTENT_STATUS_LABELS[o.status] ?? o.status}
                 </span>
               </div>
               <div className="text-muted-foreground">
                 {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
                 {` · ${o.redemption_count ?? 0} utilisation(s)`}
               </div>
+              {o.status === "rejected" && o.moderation_note && (
+                <p className="mt-1 text-xs text-destructive">
+                  Refusé : {o.moderation_note}
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <ImageUpload entityType="offer" entityId={o.id} />
+              {/* A partner can't self-publish (ADR-072): "publishing" submits for review. */}
               {o.status === "published" ? (
                 <Button
                   size="sm"
@@ -103,6 +109,10 @@ export default function PartnerOffersRoute() {
                 >
                   Archiver
                 </Button>
+              ) : o.status === "pending_review" ? (
+                <Button size="sm" variant="outline" disabled>
+                  En attente
+                </Button>
               ) : (
                 <Button
                   size="sm"
@@ -112,7 +122,7 @@ export default function PartnerOffersRoute() {
                     setStatus.mutate({ id: o.id, status: "published" })
                   }
                 >
-                  Publier
+                  Soumettre à validation
                 </Button>
               )}
             </div>

@@ -6,6 +6,7 @@ import {
   EventForm,
   type EventFormValues,
 } from "@/components/events/event-form";
+import { ModerationActions } from "@/components/admin/moderation-actions";
 import { EventImageManager } from "@/components/images/event-image-manager";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,6 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CONTENT_STATUS_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -27,6 +29,7 @@ import {
   useCreateNewhereEvent,
   useEventDetail,
   useAdminEventsPage,
+  useModerateEvent,
   useUpdateNewhereEvent,
   useUploadImage,
 } from "@/lib/queries";
@@ -54,6 +57,7 @@ export default function AdminEventsRoute() {
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();
   const uploadCover = useUploadImage();
+  const moderate = useModerateEvent();
 
   const items = page.data?.items ?? [];
   const total = page.data?.total ?? 0;
@@ -167,7 +171,7 @@ export default function AdminEventsRoute() {
                     {e.title}
                   </Link>
                   <Badge variant="secondary" className="font-sans font-normal">
-                    {e.status}
+                    {CONTENT_STATUS_LABELS[e.status] ?? e.status}
                   </Badge>
                   {e.is_featured && (
                     <Badge className="border-transparent bg-brand/15 text-brand-ink">
@@ -191,7 +195,15 @@ export default function AdminEventsRoute() {
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                {e.status === "pending_review" && (
+                  <ModerationActions
+                    pending={moderate.isPending}
+                    moderate={(decision, reason) =>
+                      moderate.mutateAsync({ id: e.id, decision, reason })
+                    }
+                  />
+                )}
                 <Button asChild size="sm" variant="secondary">
                   <Link to={`/admin/events/${e.slug}`}>Afficher</Link>
                 </Button>

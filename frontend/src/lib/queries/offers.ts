@@ -72,6 +72,15 @@ export function useNewhereOffersPage(limit: number, offset: number) {
   });
 }
 
+// Partner offers awaiting NewHere review (ADR-072) — the admin moderation queue.
+export function useOffersPendingReview() {
+  return useQuery({
+    queryKey: [...qk.offers, "pending-review"],
+    queryFn: () =>
+      apiFetch<OfferPage>(`/admin/offers?status=pending_review&limit=100`),
+  });
+}
+
 // Full offer definition (for prefilling the edit form). Enabled only when an id is set.
 export function useOfferDetail(id: string | null) {
   return useQuery({
@@ -139,6 +148,30 @@ export function useSetOfferStatus() {
         body: JSON.stringify({ status }),
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerOffers }),
+  });
+}
+
+export function useModerateOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string;
+      decision: "approve" | "reject";
+      reason?: string;
+    }) =>
+      apiFetch(`/admin/offers/${id}/${decision}`, {
+        method: "POST",
+        body: decision === "reject" ? JSON.stringify({ reason }) : undefined,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.offers });
+      void qc.invalidateQueries({ queryKey: qk.newhereOffers });
+      void qc.invalidateQueries({ queryKey: qk.partnerOffers });
+    },
   });
 }
 

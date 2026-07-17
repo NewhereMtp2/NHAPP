@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
+import { CONTENT_STATUS_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -114,7 +115,7 @@ export default function PartnerEventsRoute() {
               <div className="font-medium">
                 {e.title}{" "}
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
-                  {e.status}
+                  {CONTENT_STATUS_LABELS[e.status] ?? e.status}
                 </span>
               </div>
               <div className="text-muted-foreground">
@@ -138,6 +139,11 @@ export default function PartnerEventsRoute() {
                   </>
                 )}
               </div>
+              {e.status === "rejected" && e.moderation_note && (
+                <p className="mt-1 text-xs text-destructive">
+                  Refusé : {e.moderation_note}
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <ImageUpload entityType="event" entityId={e.id} />
@@ -157,19 +163,34 @@ export default function PartnerEventsRoute() {
               >
                 Voir
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() =>
-                  setEventStatus.mutate({
-                    id: e.id,
-                    status: e.status === "published" ? "draft" : "published",
-                  })
-                }
-              >
-                {e.status === "published" ? "Dépublier" : "Publier"}
-              </Button>
+              {/* A partner can't self-publish (ADR-072): "publishing" submits for review. */}
+              {e.status === "published" ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    setEventStatus.mutate({ id: e.id, status: "draft" })
+                  }
+                >
+                  Dépublier
+                </Button>
+              ) : e.status === "pending_review" ? (
+                <Button size="sm" variant="ghost" disabled>
+                  En attente
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    setEventStatus.mutate({ id: e.id, status: "published" })
+                  }
+                >
+                  Soumettre à validation
+                </Button>
+              )}
             </div>
           </div>
         ))}

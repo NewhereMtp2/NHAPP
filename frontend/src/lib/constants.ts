@@ -24,6 +24,15 @@ export const PLAN_LABELS: Record<string, string> = {
   semiannual: "6 mois",
 };
 
+// Content lifecycle labels (events + offers, ADR-072).
+export const CONTENT_STATUS_LABELS: Record<string, string> = {
+  draft: "Brouillon",
+  pending_review: "En attente de validation",
+  published: "Publié",
+  rejected: "Refusé",
+  archived: "Archivé",
+};
+
 // Supported content/spoken languages (ADR-022). Used for the partner's spoken-languages
 // picker and its read-only display on events.
 export const LANGUAGES: { value: string; label: string }[] = [

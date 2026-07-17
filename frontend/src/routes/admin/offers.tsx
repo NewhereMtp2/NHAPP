@@ -1,6 +1,7 @@
 import { Tag } from "lucide-react";
 import { useState } from "react";
 
+import { ModerationActions } from "@/components/admin/moderation-actions";
 import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,10 @@ import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateNewhereOffer,
+  useModerateOffer,
   useNewhereOffersPage,
   useOfferDetail,
+  useOffersPendingReview,
   useUpdateNewhereOffer,
   useUploadImage,
 } from "@/lib/queries";
@@ -45,6 +48,7 @@ export default function AdminOffersRoute() {
 
   return (
     <section className="space-y-3">
+      <PartnerOffersReviewQueue />
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-serif text-3xl">Offres NewHere</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -267,5 +271,36 @@ function EditOfferDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Partner offers awaiting NewHere review (ADR-072): accept/reject with a reason.
+function PartnerOffersReviewQueue() {
+  const queue = useOffersPendingReview();
+  const moderate = useModerateOffer();
+  const items = (queue.data?.items ?? []).filter((o) => o.partner_id !== null);
+  if (items.length === 0) return null;
+
+  return (
+    <div className="space-y-2 rounded-md border border-brand/30 bg-brand/5 p-3">
+      <h2 className="font-semibold">Offres partenaires à valider ({items.length})</h2>
+      {items.map((o) => (
+        <Card
+          key={o.id}
+          className="flex flex-wrap items-center justify-between gap-2 p-2"
+        >
+          <div className="text-sm">
+            <span className="font-medium">{o.title}</span>{" "}
+            <span className="text-muted-foreground">· {o.publisher.name}</span>
+          </div>
+          <ModerationActions
+            pending={moderate.isPending}
+            moderate={(decision, reason) =>
+              moderate.mutateAsync({ id: o.id, decision, reason })
+            }
+          />
+        </Card>
+      ))}
+    </div>
   );
 }

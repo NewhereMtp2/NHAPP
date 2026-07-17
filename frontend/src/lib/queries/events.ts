@@ -144,6 +144,30 @@ export function useSaveEventTranslation(eventId: string) {
   });
 }
 
+export function useModerateEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string;
+      decision: "approve" | "reject";
+      reason?: string;
+    }) =>
+      apiFetch(`/admin/events/${id}/${decision}`, {
+        method: "POST",
+        body: decision === "reject" ? JSON.stringify({ reason }) : undefined,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    },
+  });
+}
+
 export function usePartnerEvents(enabled: boolean) {
   return useQuery({
     queryKey: qk.partnerEvents,
