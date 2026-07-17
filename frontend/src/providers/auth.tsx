@@ -33,6 +33,10 @@ export interface AuthState {
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshRoles: () => Promise<Role[]>;
+  // Password recovery via GoTrue (ADR-039): email a reset link, then set the new password
+  // from the recovery session GoTrue establishes when the link is followed.
+  requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (password: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = React.createContext<AuthState | null>(null);
@@ -99,6 +103,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         queryClient.clear();
       },
       refreshRoles: sync,
+      requestPasswordReset: async (email) => {
+        const { error } = await authClient.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        return { error: error?.message ?? null };
+      },
+      updatePassword: async (password) => {
+        const { error } = await authClient.updateUser({ password });
+        return { error: error?.message ?? null };
+      },
     }),
     [roles, loading, sync],
   );

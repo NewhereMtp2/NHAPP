@@ -74,6 +74,14 @@ export default function Login() {
         </Button>
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <p className="text-sm">
+        <Link
+          to="/forgot-password"
+          className="text-muted-foreground underline-offset-4 hover:underline"
+        >
+          Mot de passe oublié ?
+        </Link>
+      </p>
       <p className="text-sm text-muted-foreground">
         Pas de compte ?{" "}
         <Link
