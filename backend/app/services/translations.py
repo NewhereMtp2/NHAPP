@@ -68,18 +68,31 @@ def regenerate_translations(
     llm = get_llm_provider()
     now = datetime.now(UTC)
     for field, text in fields.items():
+        # Human-edited translations (source='human') are curated overrides and must survive a
+        # source edit / re-run — only the machine-generated rows are dropped and rebuilt.
+        human_locales = set(
+            db.execute(
+                select(ContentTranslation.locale).where(
+                    ContentTranslation.entity_type == entity_type,
+                    ContentTranslation.entity_id == entity_id,
+                    ContentTranslation.field == field,
+                    ContentTranslation.source == "human",
+                )
+            ).scalars()
+        )
         db.execute(
             delete(ContentTranslation).where(
                 ContentTranslation.entity_type == entity_type,
                 ContentTranslation.entity_id == entity_id,
                 ContentTranslation.field == field,
                 ContentTranslation.locale != source_locale,
+                ContentTranslation.source != "human",
             )
         )
         if not text:
             continue
         for locale in TARGET_LOCALES:
-            if locale == source_locale:
+            if locale == source_locale or locale in human_locales:
                 continue
             db.add(
                 ContentTranslation(
@@ -105,3 +118,71 @@ def regenerate_translations(
             }
         },
     )
+
+
+def get_entity_translations(
+    db: Session, entity_type: str, entity_id: uuid.UUID, fields: list[str]
+) -> list[ContentTranslation]:
+    """All stored translation rows for the given fields, for a manual-editing UI (ADR-022)."""
+    return list(
+        db.execute(
+            select(ContentTranslation)
+            .where(
+                ContentTranslation.entity_type == entity_type,
+                ContentTranslation.entity_id == entity_id,
+                ContentTranslation.field.in_(fields),
+            )
+            .order_by(ContentTranslation.locale, ContentTranslation.field)
+        ).scalars()
+    )
+
+
+def set_human_translation(
+    db: Session,
+    entity_type: str,
+    entity_id: uuid.UUID,
+    field: str,
+    locale: str,
+    text: str,
+) -> ContentTranslation:
+    """Upsert a curated (human) translation override for one field/locale (ADR-022).
+
+    Marked source='human' so a later source edit / LLM re-run won't overwrite it.
+    """
+    if locale not in TARGET_LOCALES:
+        raise ValueError(f"unsupported locale {locale}")
+    row = db.execute(
+        select(ContentTranslation).where(
+            ContentTranslation.entity_type == entity_type,
+            ContentTranslation.entity_id == entity_id,
+            ContentTranslation.field == field,
+            ContentTranslation.locale == locale,
+        )
+    ).scalar_one_or_none()
+    now = datetime.now(UTC)
+    if row is None:
+        row = ContentTranslation(
+            entity_type=entity_type,
+            entity_id=entity_id,
+            field=field,
+            locale=locale,
+        )
+        db.add(row)
+    row.text = text
+    row.source = "human"
+    row.model = None
+    row.status = "done"
+    row.source_updated_at = now
+    db.flush()
+    logger.info(
+        "translation_edited",
+        extra={
+            "extra_fields": {
+                "entity_type": entity_type,
+                "entity_id": str(entity_id),
+                "field": field,
+                "locale": locale,
+            }
+        },
+    )
+    return row

@@ -94,6 +94,30 @@ class EventDetail(BaseModel):
     occurrences: list[OccurrenceResponse]
 
 
+class EventTranslation(BaseModel):
+    """One stored translation of a field, for the manual-editing UI (ADR-022)."""
+
+    field: str  # "title" | "description"
+    locale: str
+    text: str
+    source: str  # "llm" | "human"
+
+
+class EventTranslations(BaseModel):
+    source_locale: str
+    source_title: str
+    source_description: str | None
+    items: list[EventTranslation]
+
+
+class EventTranslationUpdate(BaseModel):
+    """A curated override for one non-source locale; only provided fields are set."""
+
+    locale: str
+    title: str | None = None
+    description: str | None = None
+
+
 class OccurrenceInput(BaseModel):
     """One explicit occurrence date for the custom-dates mode (ADR-031)."""
 

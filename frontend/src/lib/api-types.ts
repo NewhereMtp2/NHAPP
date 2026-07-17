@@ -1301,6 +1301,32 @@ export interface paths {
         patch: operations["patch_event_events__event_id__patch"];
         trace?: never;
     };
+    "/events/{event_id}/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event Translations
+         * @description The stored title/description translations of an event, for the per-language editor.
+         *     Lets an admin/partner review and correct the LLM output (ADR-022).
+         */
+        get: operations["get_event_translations_events__event_id__translations_get"];
+        /**
+         * Put Event Translations
+         * @description Save a curated (human) translation of the title and/or description for one locale; it then
+         *     survives source edits and LLM re-runs (ADR-022).
+         */
+        put: operations["put_event_translations_events__event_id__translations_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/offers": {
         parameters: {
             query?: never;
@@ -2278,6 +2304,43 @@ export interface components {
              * @default false
              */
             embedded: boolean;
+        };
+        /**
+         * EventTranslation
+         * @description One stored translation of a field, for the manual-editing UI (ADR-022).
+         */
+        EventTranslation: {
+            /** Field */
+            field: string;
+            /** Locale */
+            locale: string;
+            /** Text */
+            text: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * EventTranslationUpdate
+         * @description A curated override for one non-source locale; only provided fields are set.
+         */
+        EventTranslationUpdate: {
+            /** Locale */
+            locale: string;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** EventTranslations */
+        EventTranslations: {
+            /** Source Locale */
+            source_locale: string;
+            /** Source Title */
+            source_title: string;
+            /** Source Description */
+            source_description: string | null;
+            /** Items */
+            items: components["schemas"]["EventTranslation"][];
         };
         /** EventUpdate */
         EventUpdate: {
@@ -6118,6 +6181,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_translations_events__event_id__translations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventTranslations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_event_translations_events__event_id__translations_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventTranslationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventTranslations"];
                 };
             };
             /** @description Validation Error */

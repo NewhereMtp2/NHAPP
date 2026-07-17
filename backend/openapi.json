@@ -3674,6 +3674,112 @@
         }
       }
     },
+    "/events/{event_id}/translations": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Get Event Translations",
+        "description": "The stored title/description translations of an event, for the per-language editor.\nLets an admin/partner review and correct the LLM output (ADR-022).",
+        "operationId": "get_event_translations_events__event_id__translations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventTranslations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Put Event Translations",
+        "description": "Save a curated (human) translation of the title and/or description for one locale; it then\nsurvives source edits and LLM re-runs (ADR-022).",
+        "operationId": "put_event_translations_events__event_id__translations_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventTranslationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventTranslations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/offers": {
       "get": {
         "tags": [
@@ -6581,6 +6687,109 @@
           "publisher"
         ],
         "title": "EventSummary"
+      },
+      "EventTranslation": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "locale",
+          "text",
+          "source"
+        ],
+        "title": "EventTranslation",
+        "description": "One stored translation of a field, for the manual-editing UI (ADR-022)."
+      },
+      "EventTranslationUpdate": {
+        "properties": {
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "locale"
+        ],
+        "title": "EventTranslationUpdate",
+        "description": "A curated override for one non-source locale; only provided fields are set."
+      },
+      "EventTranslations": {
+        "properties": {
+          "source_locale": {
+            "type": "string",
+            "title": "Source Locale"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "source_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Description"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventTranslation"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_locale",
+          "source_title",
+          "source_description",
+          "items"
+        ],
+        "title": "EventTranslations"
       },
       "EventUpdate": {
         "properties": {

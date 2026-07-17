@@ -15,6 +15,8 @@ export type EventSummary = Schemas["EventSummary"];
 export type EventDetail = Schemas["EventDetail"];
 export type EventPage = Schemas["EventPage"];
 export type Category = Schemas["CategoryResponse"];
+export type EventTranslations = Schemas["EventTranslations"];
+export type EventTranslationUpdate = Schemas["EventTranslationUpdate"];
 
 export function useEvents() {
   // Member surface: published only — even for staff (admins see drafts via the admin surfaces,
@@ -113,6 +115,31 @@ export function useUpdateNewhereEvent() {
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.newhereEvents });
       void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    },
+  });
+}
+
+export function useEventTranslations(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...qk.events, "translations", eventId],
+    queryFn: () =>
+      apiFetch<EventTranslations>(`/events/${eventId}/translations`),
+    enabled,
+  });
+}
+
+export function useSaveEventTranslation(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: EventTranslationUpdate) =>
+      apiFetch<EventTranslations>(`/events/${eventId}/translations`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: (data) => {
+      qc.setQueryData([...qk.events, "translations", eventId], data);
+      // The corrected text changes what members read → drop cached event detail.
+      void qc.invalidateQueries({ queryKey: qk.events });
     },
   });
 }

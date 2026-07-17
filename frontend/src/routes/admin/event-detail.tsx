@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { toast } from "sonner";
 
+import { EventTranslationsEditor } from "@/components/events/event-translations-editor";
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -265,6 +266,8 @@ function AdminEventDetail({
           empty="Aucune date."
         />
       </section>
+
+      <EventTranslationsEditor eventId={e.id} />
 
       {isScraped ? (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">

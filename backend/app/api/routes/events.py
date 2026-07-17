@@ -17,10 +17,26 @@ from app.db.session import get_db
 from app.models.category import Category
 from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
-from app.schemas.event import EventCreate, EventDetail, EventPage, EventSummary, EventUpdate
-from app.services.events import build_detail, build_summary, create_event, update_event
+from app.schemas.event import (
+    EventCreate,
+    EventDetail,
+    EventPage,
+    EventSummary,
+    EventTranslation,
+    EventTranslations,
+    EventTranslationUpdate,
+    EventUpdate,
+)
+from app.services.events import (
+    authorize_event_edit,
+    build_detail,
+    build_summary,
+    create_event,
+    update_event,
+)
 from app.services.images import cover_urls
 from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
+from app.services.translations import get_entity_translations, set_human_translation
 
 router = APIRouter(tags=["events"])
 
@@ -167,3 +183,63 @@ def patch_event(
 ) -> EventDetail:
     event = update_event(db, current_user, event_id, body)
     return build_detail(db, event, upcoming_only=False)
+
+
+_TRANSLATABLE = ["title", "description"]
+
+
+def _load_editable_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> Event:
+    event = db.get(Event, event_id)
+    if event is None:
+        raise problem("event_not_found")
+    authorize_event_edit(db, current_user, event)
+    return event
+
+
+@router.get("/events/{event_id}/translations", response_model=EventTranslations)
+def get_event_translations(
+    event_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventTranslations:
+    """The stored title/description translations of an event, for the per-language editor.
+    Lets an admin/partner review and correct the LLM output (ADR-022)."""
+    event = _load_editable_event(db, current_user, event_id)
+    rows = get_entity_translations(db, "event", event.id, _TRANSLATABLE)
+    return EventTranslations(
+        source_locale=event.source_locale,
+        source_title=event.title,
+        source_description=event.description,
+        items=[
+            EventTranslation(field=r.field, locale=r.locale, text=r.text, source=r.source)
+            for r in rows
+        ],
+    )
+
+
+@router.put("/events/{event_id}/translations", response_model=EventTranslations)
+def put_event_translations(
+    event_id: uuid.UUID,
+    body: EventTranslationUpdate,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventTranslations:
+    """Save a curated (human) translation of the title and/or description for one locale; it then
+    survives source edits and LLM re-runs (ADR-022)."""
+    event = _load_editable_event(db, current_user, event_id)
+    if body.locale not in SUPPORTED_LOCALES or body.locale == event.source_locale:
+        raise problem("invalid_locale")
+    if body.title is not None:
+        set_human_translation(db, "event", event.id, "title", body.locale, body.title)
+    if body.description is not None:
+        set_human_translation(db, "event", event.id, "description", body.locale, body.description)
+    rows = get_entity_translations(db, "event", event.id, _TRANSLATABLE)
+    return EventTranslations(
+        source_locale=event.source_locale,
+        source_title=event.title,
+        source_description=event.description,
+        items=[
+            EventTranslation(field=r.field, locale=r.locale, text=r.text, source=r.source)
+            for r in rows
+        ],
+    )
