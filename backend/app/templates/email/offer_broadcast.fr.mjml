@@ -1,0 +1,8 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+<mj-button href="{{ app_url }}/app/offers">
+  {% if locale == 'en' %}See the offer{% elif locale == 'es' %}Ver la oferta{% else %}Voir l'offre{% endif %}
+</mj-button>
+{% endblock %}

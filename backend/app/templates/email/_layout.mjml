@@ -7,15 +7,16 @@
     <mj-attributes>
       <mj-all font-family="'DM Sans', Helvetica, Arial, sans-serif" />
       <mj-text color="#1D1A14" font-size="15px" line-height="1.6" />
+      {# One CTA style for every email (Boulevard ink button); templates just set href + label. #}
+      <mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" font-size="15px" font-weight="bold" inner-padding="12px 22px" />
     </mj-attributes>
     <mj-preview>{{ title }}</mj-preview>
   </mj-head>
   <mj-body background-color="#FAF6EF">
     <mj-section padding="24px 0 8px">
       <mj-column>
-        <mj-text font-family="Georgia, 'Times New Roman', serif" font-size="26px" font-weight="bold" color="#B4403F" letter-spacing="0.3px">
-          NewHere
-        </mj-text>
+        {# Served by the app (frontend/public/logo-newhere.png); app_url is injected on render. #}
+        <mj-image src="{{ app_url }}/logo-newhere.png" alt="NewHere" width="132px" align="center" padding="0" />
       </mj-column>
     </mj-section>
     <mj-section background-color="#ffffff" border-radius="14px" padding="20px 8px">

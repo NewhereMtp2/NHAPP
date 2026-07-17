@@ -2,4 +2,5 @@
 {% block content %}
 <mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
 <mj-text>{{ body }}</mj-text>
+<mj-button href="{{ app_url }}/app/registrations">{% if locale == 'en' %}Find another event{% elif locale == 'es' %}Encuentra otro evento{% else %}Trouver un autre événement{% endif %}</mj-button>
 {% endblock %}
