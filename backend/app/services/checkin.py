@@ -48,6 +48,12 @@ def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event
 
 def assert_can_manage(db: Session, current_user: CurrentUser, event: Event) -> None:
     """Owner (partner member) or NewHere admin (city-scoped) only."""
+    # A scraped event is not run by NewHere (ADR-036): there is no admission to manage, no
+    # attendance to mark, no match to trigger. This is the admin/partner-side counterpart to the
+    # member guard, so no one can admit people to an event NewHere doesn't run.
+    from app.services.events import assert_registerable
+
+    assert_registerable(event)
     if current_user.has_role(*_ADMIN_ROLES):
         if (
             not current_user.can_access_all_cities

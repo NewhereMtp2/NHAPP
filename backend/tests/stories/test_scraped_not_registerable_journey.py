@@ -65,6 +65,11 @@ def test_story_nobody_can_register_to_a_scraped_event(
     )
     assert anon.status_code == 422 and anon.json()["code"] == "event_not_registerable"
 
+    # Et l'admin ne peut pas non plus « gérer » l'event scrapé (ni admettre quelqu'un) : la
+    # surface de gestion/présence est fermée pour un event que NewHere ne gère pas.
+    managed = client.get(f"/occurrences/{occurrence_id}/manage", headers=auth_headers(admin))
+    assert managed.status_code == 422 and managed.json()["code"] == "event_not_registerable"
+
     # Le seul chemin d'inscription reste la page de l'organisateur.
     assert event["source_url"] == "https://example.com/concert-jazz"
 

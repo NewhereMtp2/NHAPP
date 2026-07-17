@@ -135,6 +135,8 @@ function AdminEventDetail({
 
   const [selected, setSelected] = useState("");
   const selectedOcc = selected || occs[0]?.id || "";
+  // A scraped event is not run by NewHere (ADR-036): no admission, no attendees to manage.
+  const isScraped = e.source_type === "scraper";
 
   const occColumns: Column<Occ>[] = [
     {
@@ -171,16 +173,24 @@ function AdminEventDetail({
     {
       key: "actions",
       header: "",
-      cell: (o) => (
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setSelected(o.id)}>
-            Inscrits
-          </Button>
-          <Button asChild size="sm" variant="secondary">
-            <Link to={`/occurrence/${o.id}/checkin`}>Gérer</Link>
-          </Button>
-        </div>
-      ),
+      // Scraped events aren't managed by NewHere → no inscrits/gérer actions.
+      cell: (o) =>
+        isScraped ? (
+          <span className="text-xs text-muted-foreground">—</span>
+        ) : (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSelected(o.id)}
+            >
+              Inscrits
+            </Button>
+            <Button asChild size="sm" variant="secondary">
+              <Link to={`/occurrence/${o.id}/checkin`}>Gérer</Link>
+            </Button>
+          </div>
+        ),
     },
   ];
 
@@ -256,9 +266,18 @@ function AdminEventDetail({
         />
       </section>
 
-      <EventCouponSection eventId={e.id} />
-
-      <AttendeesSection occurrenceId={selectedOcc} />
+      {isScraped ? (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+          Événement récupéré automatiquement : NewHere ne le gère pas. Aucune
+          inscription ni gestion des présences — les visiteurs s'inscrivent sur
+          le site de l'organisateur.
+        </p>
+      ) : (
+        <>
+          <EventCouponSection eventId={e.id} />
+          <AttendeesSection occurrenceId={selectedOcc} />
+        </>
+      )}
     </div>
   );
 }
