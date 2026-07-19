@@ -153,10 +153,10 @@ def test_story_admin_matching_observability(
     assert row["participants"] == 2 and row["intents"] == 2 and row["matches"] == 1
 
     matches = client.get("/admin/matching/matches", headers=head).json()
-    # The admin sees the members' displayed type, never the raw per-side choices (ADR-024).
+    # The admin sees each side's real choice AND the type members are shown (ADR-024).
     assert len(matches) >= 1
+    assert matches[0]["type_a"] == "friend" and matches[0]["type_b"] == "friend"
     assert matches[0]["display_type"] == "friend"
-    assert "type_a" not in matches[0] and "type_b" not in matches[0]
 
 
 def test_story_admin_matches_hide_the_real_type_on_a_mismatch(
@@ -187,14 +187,17 @@ def test_story_admin_matches_hide_the_real_type_on_a_mismatch(
         {"to_participant_id": alice_pid, "relationship_type": "romantic"},
     )
 
+    # Admin sees the real choices (pro / romantique) AND the members' displayed type ("ami").
     matches = client.get("/admin/matching/matches", headers=head).json()
-    assert matches and matches[0]["display_type"] == "friend"
+    row = matches[0]
+    assert {row["type_a"], row["type_b"]} == {"pro", "romantic"}
+    assert row["display_type"] == "friend"
 
-    # The activity feed shows the same displayed type, not the raw pair.
+    # The activity feed shows the real pair annotated with what members see.
     activity = client.get("/admin/activity?types=match_formed", headers=head).json()
     formed = [a for a in activity if a["type"] == "match_formed"]
-    assert formed and "(ami)" in formed[0]["summary"]
-    assert "romantic" not in formed[0]["summary"] and "pro" not in formed[0]["summary"]
+    assert formed and "→ ami" in formed[0]["summary"]
+    assert formed[0]["meta"]["display_type"] == "friend"
 
 
 def test_story_admin_sends_match_prompts_from_funnel(

@@ -144,10 +144,22 @@ function MemberMatchesTable() {
                 )}
               </td>
               <td className="p-2">
-                {/* Same rule members see (ADR-024): a mismatch shows as "Ami". */}
-                <Badge variant="secondary" className="font-normal">
-                  {RELATIONSHIP_LABELS[m.display_type] ?? m.display_type}
-                </Badge>
+                {/* Admin sees each side's real choice, then the type members are shown
+                    ("Ami" on a mismatch, ADR-024). */}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground">
+                    {RELATIONSHIP_LABELS[m.type_a] ?? m.type_a} /{" "}
+                    {RELATIONSHIP_LABELS[m.type_b] ?? m.type_b}
+                  </span>
+                  {m.type_a !== m.type_b && (
+                    <>
+                      <span className="text-muted-foreground">→</span>
+                      <Badge variant="secondary" className="font-normal">
+                        {RELATIONSHIP_LABELS[m.display_type] ?? m.display_type}
+                      </Badge>
+                    </>
+                  )}
+                </div>
               </td>
               <td className="p-2">{m.event_title}</td>
               <td className="p-2 whitespace-nowrap text-muted-foreground">

@@ -8091,6 +8091,14 @@
             "type": "boolean",
             "title": "B Is Account"
           },
+          "type_a": {
+            "type": "string",
+            "title": "Type A"
+          },
+          "type_b": {
+            "type": "string",
+            "title": "Type B"
+          },
           "display_type": {
             "type": "string",
             "title": "Display Type"
@@ -8114,6 +8122,8 @@
           "b_name",
           "a_is_account",
           "b_is_account",
+          "type_a",
+          "type_b",
           "display_type",
           "status",
           "matched_at"

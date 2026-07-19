@@ -222,15 +222,16 @@ def _match_intents(db: Session, cids: CityIds, limit: int) -> list[ActivityItem]
         .order_by(MatchIntent.created_at.desc())
         .limit(limit)
     )
-    # An intent is a private, one-directional declaration (the target isn't told). Its raw
-    # relationship type is never surfaced — not even to admins — consistent with the match rule
-    # (ADR-024).
+    # Admin-facing log: the declared type is shown (admins see the real choices).
     return [
         ActivityItem(
             type="match_intent_declared",
             at=mi.created_at,
-            summary=f"Intention de match : {a} → {b}",
-            meta={},
+            summary=(
+                f"Intention de match : {a} → {b} "
+                f"({RELATIONSHIP_LABELS_FR.get(mi.relationship_type, mi.relationship_type)})"
+            ),
+            meta={"relationship_type": mi.relationship_type},
         )
         for mi, a, b in db.execute(_by_occurrence(stmt, cids)).all()
     ]
@@ -248,16 +249,23 @@ def _matches(db: Session, cids: CityIds, limit: int) -> list[ActivityItem]:
         .order_by(Match.matched_at.desc())
         .limit(limit)
     )
-    # Show the members' displayed type (ami on mismatch), never the raw per-side choices (ADR-024).
+
+    # Admins see the real per-side choices AND the type members are shown ("ami" on a mismatch).
+    def fr(t: str) -> str:
+        return RELATIONSHIP_LABELS_FR.get(t, t)
+
     out: list[ActivityItem] = []
     for m, a, b in db.execute(_by_occurrence(stmt, cids)).all():
         dt = displayed_match_type(m.type_a, m.type_b)
+        real = f"{fr(m.type_a)}/{fr(m.type_b)}"
+        # Only annotate the members' view when it differs from the raw pair.
+        shown = f"{real} → {fr(dt)}" if m.type_a != m.type_b else fr(dt)
         out.append(
             ActivityItem(
                 type="match_formed",
                 at=m.matched_at,
-                summary=f"Match : {a} ↔ {b} ({RELATIONSHIP_LABELS_FR.get(dt, dt)})",
-                meta={"display_type": dt},
+                summary=f"Match : {a} ↔ {b} ({shown})",
+                meta={"type_a": m.type_a, "type_b": m.type_b, "display_type": dt},
             )
         )
     return out

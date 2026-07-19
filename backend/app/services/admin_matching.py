@@ -134,7 +134,9 @@ def member_matches(
                 b_name=b.display_name if b else "—",
                 a_is_account=bool(a and a.user_id is not None),
                 b_is_account=bool(b and b.user_id is not None),
-                # Same rule the members see: the actual per-side choice is never surfaced (ADR-024).
+                # Admin-only: the real per-side choices + the type members see (ADR-024).
+                type_a=match.type_a,
+                type_b=match.type_b,
                 display_type=displayed_match_type(match.type_a, match.type_b),
                 status=match.status,
                 matched_at=match.matched_at,

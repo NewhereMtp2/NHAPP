@@ -124,8 +124,10 @@ class MemberMatchRow(BaseModel):
     b_name: str
     a_is_account: bool
     b_is_account: bool
-    # The relationship type as shown to members (ADR-024): the real shared type only on a perfect
-    # agreement, else "friend". The per-side choices (type_a/type_b) are never exposed.
+    # Admins see BOTH: each side's real choice (type_a/type_b) AND the type actually shown to
+    # members (display_type = the shared type on a perfect agreement, else "friend"; ADR-024).
+    type_a: str
+    type_b: str
     display_type: str
     status: str
     matched_at: datetime
