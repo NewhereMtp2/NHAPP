@@ -40,9 +40,13 @@ _MATCH_TITLE = {
     "es": "¡Nueva conexión!",
 }
 _MATCH_BODY = {
-    "fr": "Vous avez une nouvelle connexion suite à un événement : {name}.",
-    "en": "You have a new match from an event: {name}.",
-    "es": "Tienes una nueva conexión de un evento: {name}.",
+    "fr": "Félicitations, c'est réciproque ! Vous avez une nouvelle connexion suite à un "
+    "événement : {name}. Ses coordonnées sont indiquées ci-dessous — à vous de faire le premier "
+    "pas et de convenir d'un prochain moment ensemble.",
+    "en": "Congratulations, it's mutual! You have a new match from an event: {name}. Their contact "
+    "details are below — go ahead, make the first move and plan your next moment together.",
+    "es": "¡Enhorabuena, es mutuo! Tienes una nueva conexión de un evento: {name}. Sus datos de "
+    "contacto están más abajo; da el primer paso y quedad para un próximo momento juntos.",
 }
 
 
@@ -260,9 +264,15 @@ _PROMPT_TITLE = {
     "es": "Las conexiones están abiertas",
 }
 _PROMPT_BODY = {
-    "fr": "L'événement est terminé — découvrez les participants et connectez-vous : {url}",
-    "en": "The event is over — see the attendees and connect: {url}",
-    "es": "El evento terminó — descubre a los asistentes y conéctate: {url}",
+    "fr": "L'événement est terminé, mais les rencontres ne font que commencer ! Découvrez les "
+    "autres participant·e·s présent·e·s, indiquez avec qui vous aimeriez rester en contact "
+    "(ami, pro ou plus), et si l'intérêt est réciproque, nous vous mettons en relation.",
+    "en": "The event is over, but the connections are just beginning! See the other attendees, "
+    "tell us who you'd like to stay in touch with (friend, pro or more), and if the interest is "
+    "mutual, we'll put you in touch.",
+    "es": "El evento ha terminado, ¡pero las conexiones no han hecho más que empezar! Descubre a "
+    "los demás asistentes, indícanos con quién te gustaría seguir en contacto (amistad, "
+    "profesional o algo más) y, si el interés es mutuo, os ponemos en contacto.",
 }
 
 
@@ -283,8 +293,9 @@ def _prompt_account(db: Session, participant: EventParticipant) -> bool:
         type="match_prompt",
         channel="email",
         title=_PROMPT_TITLE[locale],
-        body=_PROMPT_BODY[locale].format(url=url),
-        payload={"occurrence_id": str(participant.occurrence_id)},
+        body=_PROMPT_BODY[locale],
+        # match_url drives the CTA button (the body no longer carries a raw URL).
+        payload={"occurrence_id": str(participant.occurrence_id), "match_url": url},
     )
     dispatch(db, notif, user)
     return True

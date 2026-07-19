@@ -80,8 +80,11 @@ def admin_invite_partner(
             "partner_invitation",
             "fr",
             {
-                "title": "Invitation partenaire NewHere",
-                "body": f"Vous êtes invité·e à gérer {partner_name} sur NewHere.",
+                "title": f"Votre invitation à gérer {partner_name} sur NewHere",
+                "body": (
+                    f"Vous êtes invité·e à gérer {partner_name} sur NewHere. Créez votre compte "
+                    "pour publier vos événements et vos offres auprès de la communauté locale."
+                ),
                 "partner_name": partner_name,
                 "invite_url": url,
             },
@@ -89,8 +92,11 @@ def admin_invite_partner(
         result = get_notification_provider().send(
             channel="email",
             to=email,
-            title="Invitation partenaire NewHere",
-            body=f"Rejoignez {partner_name} sur NewHere : {url}",
+            title=f"Votre invitation à gérer {partner_name} sur NewHere",
+            body=(
+                f"Vous êtes invité·e à gérer {partner_name} sur NewHere. Créez votre compte pour "
+                f"publier vos événements et vos offres : {url}"
+            ),
             html=html,
         )
         # Honest flag: the stub transport doesn't actually deliver (only dev_email/real do).

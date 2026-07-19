@@ -32,9 +32,14 @@ _RECO_TITLE = {
     "es": "Eventos para ti",
 }
 _RECO_BODY = {
-    "fr": "Découvrez « {title} » et d'autres événements recommandés.",
-    "en": "Check out “{title}” and other recommended events.",
-    "es": "Descubre «{title}» y otros eventos recomendados.",
+    "fr": "« {title} » pourrait vraiment vous plaire — et ce n'est qu'un début. D'autres "
+    "événements choisis d'après vos centres d'intérêt vous attendent dans l'application, et "
+    "réserver votre place ne prend que quelques secondes.",
+    "en": "You might really enjoy “{title}” — and it's only the beginning. More events picked from "
+    "your interests are waiting in the app, and booking a spot takes just a few seconds.",
+    "es": "«{title}» podría gustarte de verdad, y es solo el comienzo. Otros eventos elegidos "
+    "según tus intereses te esperan en la aplicación, y reservar tu plaza solo lleva unos "
+    "segundos.",
 }
 
 _TICKET_TITLE = {
@@ -43,9 +48,15 @@ _TICKET_TITLE = {
     "es": "Tu entrada está confirmada",
 }
 _TICKET_BODY = {
-    "fr": "Merci ! Votre paiement pour « {title} » est confirmé.",
-    "en": "Thank you! Your payment for “{title}” is confirmed.",
-    "es": "¡Gracias! Tu pago por «{title}» está confirmado.",
+    "fr": "Merci pour votre achat ! Votre paiement pour « {title} » est bien confirmé et votre "
+    "place est réservée. Vous trouverez ci-dessous votre billet à présenter le jour de "
+    "l'événement — nous avons hâte de vous y accueillir.",
+    "en": "Thank you for your purchase! Your payment for “{title}” is confirmed and your spot is "
+    "booked. You'll find your ticket below — just show it on the day of the event. We can't wait "
+    "to see you there.",
+    "es": "¡Gracias por tu compra! Tu pago por «{title}» está confirmado y tu plaza reservada. A "
+    "continuación encontrarás tu entrada para mostrar el día del evento. Tenemos muchas ganas de "
+    "recibirte.",
 }
 _SUB_TITLE = {
     "fr": "Votre abonnement est actif",
@@ -53,9 +64,15 @@ _SUB_TITLE = {
     "es": "Tu suscripción está activa",
 }
 _SUB_BODY = {
-    "fr": "Merci ! Votre abonnement NewHere est confirmé et actif.",
-    "en": "Thank you! Your NewHere subscription is confirmed and active.",
-    "es": "¡Gracias! Tu suscripción a NewHere está confirmada y activa.",
+    "fr": "Merci de votre confiance ! Votre abonnement NewHere est confirmé et actif. Vous avez "
+    "désormais accès à toutes les recommandations d'événements, aux inscriptions et aux rencontres "
+    "après les événements. Il ne vous reste plus qu'à explorer ce qui se passe près de chez vous.",
+    "en": "Thank you for subscribing! Your NewHere subscription is now active, unlocking all event "
+    "recommendations, registrations and post-event matching. All that's left is to explore what's "
+    "happening near you.",
+    "es": "¡Gracias por tu confianza! Tu suscripción a NewHere ya está activa y te da acceso a "
+    "todas las recomendaciones de eventos, inscripciones y conexiones tras los eventos. Solo queda "
+    "explorar lo que ocurre cerca de ti.",
 }
 _PLAN_LABELS = {
     "monthly": {"fr": "Mensuel", "en": "Monthly", "es": "Mensual"},
@@ -67,9 +84,16 @@ _WELCOME_TITLE = {
     "es": "Bienvenido a NewHere",
 }
 _WELCOME_BODY = {
-    "fr": "Votre compte est créé. Découvrez les événements près de chez vous et les offres partenaires.",  # noqa: E501
-    "en": "Your account is ready. Discover events near you and partner offers.",
-    "es": "Tu cuenta está lista. Descubre eventos cerca de ti y ofertas de socios.",
+    "fr": "Votre compte est prêt, bienvenue parmi nous ! NewHere vous aide à découvrir les "
+    "événements près de chez vous, à y rencontrer des personnes qui partagent vos centres "
+    "d'intérêt et à profiter des offres de nos partenaires locaux. Commencez dès maintenant en "
+    "explorant la sélection d'événements que nous avons préparée pour vous.",
+    "en": "Your account is ready — welcome aboard! NewHere helps you discover events near you, "
+    "meet people who share your interests and enjoy deals from our local partners. Start right now "
+    "browsing the selection of events we've lined up for you.",
+    "es": "Tu cuenta está lista, ¡bienvenido/a! NewHere te ayuda a descubrir eventos cerca de ti, "
+    "a conocer a personas con tus mismos intereses y a disfrutar de las ofertas de nuestros socios "
+    "locales. Empieza ahora mismo explorando la selección de eventos que hemos preparado para ti.",
 }
 _PARTNER_WELCOME_TITLE = {
     "fr": "Bienvenue sur NewHere Partenaires",
@@ -77,9 +101,16 @@ _PARTNER_WELCOME_TITLE = {
     "es": "Bienvenido a NewHere para socios",
 }
 _PARTNER_WELCOME_BODY = {
-    "fr": "Vous gérez désormais « {partner} » sur NewHere. Publiez vos événements et vos offres.",
-    "en": "You now manage “{partner}” on NewHere. Publish your events and offers.",
-    "es": "Ahora gestionas «{partner}» en NewHere. Publica tus eventos y ofertas.",
+    "fr": "Bienvenue ! Vous gérez désormais « {partner} » sur NewHere. Depuis votre espace "
+    "partenaire, vous pouvez publier vos événements et vos offres, suivre les inscriptions et "
+    "toucher une communauté de membres locaux. Votre premier contenu peut être en ligne dès "
+    "aujourd'hui — nous le validons rapidement.",
+    "en": "Welcome! You now manage “{partner}” on NewHere. From your partner space you can publish "
+    "events and offers, track registrations and reach a community of local members. Your first "
+    "listing can go live today — we review submissions quickly.",
+    "es": "¡Bienvenido/a! Ahora gestionas «{partner}» en NewHere. Desde tu espacio de socio puedes "
+    "publicar eventos y ofertas, seguir las inscripciones y llegar a una comunidad de miembros "
+    "locales. Tu primer contenido puede estar en línea hoy mismo: lo revisamos enseguida.",
 }
 
 
@@ -322,9 +353,14 @@ _DECISION_APPROVED_TITLE = {
     "es": "Contenido aprobado",
 }
 _DECISION_APPROVED_BODY = {
-    "fr": "Bonne nouvelle : {kind} « {title} » a été validé par NewHere et est désormais visible.",
-    "en": "Good news: {kind} “{title}” was approved by NewHere and is now visible.",
-    "es": "Buenas noticias: {kind} «{title}» fue aprobado por NewHere y ya es visible.",
+    "fr": "Bonne nouvelle : {kind} « {title} » a été validé par l'équipe NewHere et est désormais "
+    "visible par les membres. Vous pouvez suivre son activité à tout moment depuis votre espace "
+    "partenaire.",
+    "en": "Good news: {kind} “{title}” has been approved by the NewHere team and is now visible to "
+    "members. You can follow its activity anytime from your partner space.",
+    "es": "Buenas noticias: {kind} «{title}» ha sido aprobado por el equipo de NewHere y ya es "
+    "visible para los miembros. Puedes seguir su actividad en cualquier momento desde tu espacio "
+    "de socio.",
 }
 _DECISION_REJECTED_TITLE = {
     "fr": "Contenu refusé",
@@ -332,10 +368,14 @@ _DECISION_REJECTED_TITLE = {
     "es": "Contenido rechazado",
 }
 _DECISION_REJECTED_BODY = {
-    "fr": "{kind} « {title} » n'a pas été validé. Motif : {reason}. Vous pouvez le corriger et le "
-    "soumettre à nouveau.",
-    "en": "{kind} “{title}” was not approved. Reason: {reason}. You can edit it and resubmit.",
-    "es": "{kind} «{title}» no fue aprobado. Motivo: {reason}. Puedes corregirlo y reenviarlo.",
+    "fr": "Nous n'avons pas pu valider {kind} « {title} » pour le moment. Motif indiqué par "
+    "l'équipe : {reason}. Corrigez-le en tenant compte de cette remarque puis soumettez-le à "
+    "nouveau — nous le réexaminerons rapidement.",
+    "en": "We couldn't approve {kind} “{title}” for now. Reason given by the team: {reason}. Edit "
+    "it with this in mind and resubmit — we'll review it again shortly.",
+    "es": "No hemos podido aprobar {kind} «{title}» por ahora. Motivo indicado por el equipo: "
+    "{reason}. Corrígelo teniendo esto en cuenta y vuelve a enviarlo; lo revisaremos de nuevo "
+    "enseguida.",
 }
 
 
@@ -401,12 +441,15 @@ _REFUNDS_TITLE = {
     "es": "Reembolsos a procesar",
 }
 _REFUNDS_BODY = {
-    "fr": "Un partenaire a archivé l'événement payant « {title} » : {count} participant·e·s sont à "
-    "rembourser. Retrouvez la liste (avec les références Stripe) dans le back-office.",
-    "en": "A partner archived the paid event “{title}”: {count} attendee(s) need a refund. The "
-    "list (with Stripe references) is in the back-office.",
-    "es": "Un socio archivó el evento de pago «{title}»: {count} asistentes a reembolsar. La lista "
-    "(con referencias de Stripe) está en el back-office.",
+    "fr": "Un partenaire vient d'archiver l'événement payant « {title} », et {count} "
+    "participant·e·s doivent être remboursé·e·s. Ouvrez le back-office pour retrouver la liste "
+    "complète, avec les références Stripe de chaque commande, et traiter les remboursements.",
+    "en": "A partner has just archived the paid event “{title}”, and {count} attendee(s) need to "
+    "be refunded. Open the back-office to find the full list, including each order's Stripe "
+    "references, and process the refunds.",
+    "es": "Un socio acaba de archivar el evento de pago «{title}», y {count} asistentes deben ser "
+    "reembolsados. Abre el back-office para consultar la lista completa, con las referencias de "
+    "Stripe de cada pedido, y procesar los reembolsos.",
 }
 
 

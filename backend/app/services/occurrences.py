@@ -36,9 +36,15 @@ _CANCEL_TITLE = {
     "es": "Evento cancelado",
 }
 _CANCEL_BODY = {
-    "fr": "« {title} » prévu le {date} a été annulé. Si tu as payé, tu seras remboursé.",
-    "en": "“{title}” scheduled on {date} has been cancelled. Paid tickets will be refunded.",
-    "es": "«{title}» previsto el {date} ha sido cancelado. Si pagaste, se te reembolsará.",
+    "fr": "Nous sommes désolés de vous prévenir que « {title} », prévu le {date}, a été annulé. "
+    "Si vous aviez payé une place, vous serez intégralement remboursé·e sous quelques jours, sans "
+    "démarche de votre part. Découvrez d'autres événements près de chez vous pour ne rien manquer.",
+    "en": "We're sorry to let you know that “{title}”, scheduled for {date}, has been cancelled. "
+    "If you paid for a spot, you'll be fully refunded within a few days, with nothing to do on "
+    "your side. Browse other events near you so you don't miss out.",
+    "es": "Lamentamos informarte de que «{title}», previsto el {date}, ha sido cancelado. Si "
+    "habías pagado una plaza, se te reembolsará por completo en unos días, sin que tengas que "
+    "hacer nada. Descubre otros eventos cerca de ti para no perderte nada.",
 }
 
 

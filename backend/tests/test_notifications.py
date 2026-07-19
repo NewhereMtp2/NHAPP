@@ -58,4 +58,6 @@ def test_send_pending_localized_body(client, db, make_city, make_user):
     city = make_city()
     user = make_user("fr@example.com", city_id=city.id, locale="fr")
     notif, _ = notify_recommendation(db, user, "Soirée Jazz")
-    assert "Découvrez" in notif.body  # French body
+    # The event title is interpolated and the body is the French variant.
+    assert "Soirée Jazz" in notif.body
+    assert "vous plaire" in notif.body  # FR-only phrasing (≠ the en/es bodies)
