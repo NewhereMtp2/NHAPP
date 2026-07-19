@@ -1,19 +1,17 @@
 import { Tag } from "lucide-react";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { toast } from "sonner";
 
 import { ImageUpload } from "@/components/images/image-upload";
+import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
 import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateOffer,
-  useDeleteOffer,
   usePartnerOffers,
   useSetOfferStatus,
   useUploadImage,
@@ -32,12 +30,8 @@ export default function PartnerOffersRoute() {
   const createOffer = useCreateOffer();
   const setStatus = useSetOfferStatus();
   const uploadCover = useUploadImage();
-  const deleteOffer = useDeleteOffer();
   const busy =
-    createOffer.isPending ||
-    setStatus.isPending ||
-    uploadCover.isPending ||
-    deleteOffer.isPending;
+    createOffer.isPending || setStatus.isPending || uploadCover.isPending;
   // Create failures are toasted by `saveThenUploadCover`; this banner covers the rest.
   const error = setStatus.error ?? (offers.error as unknown) ?? null;
   const shownOffers = (offers.data ?? []).filter((o) =>
@@ -132,23 +126,13 @@ export default function PartnerOffersRoute() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <ImageUpload entityType="offer" entityId={o.id} />
-              {/* A partner can't self-publish (ADR-072): "publishing" submits for review. */}
-              {o.status === "published" ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    setStatus.mutate({ id: o.id, status: "archived" })
-                  }
-                >
-                  Archiver
-                </Button>
-              ) : o.status === "pending_review" ? (
+              {/* A partner can't self-publish (ADR-072): "publishing" submits for review.
+                  Archive/delete live in the ⋯ menu (OfferDangerActions). */}
+              {o.status === "pending_review" ? (
                 <Button size="sm" variant="outline" disabled>
                   En attente
                 </Button>
-              ) : (
+              ) : o.status === "published" || o.status === "archived" ? null : (
                 <Button
                   size="sm"
                   variant="outline"
@@ -160,23 +144,7 @@ export default function PartnerOffersRoute() {
                   Soumettre à validation
                 </Button>
               )}
-              <ConfirmDialog
-                trigger={
-                  <Button size="sm" variant="ghost" disabled={busy}>
-                    Supprimer
-                  </Button>
-                }
-                title="Supprimer cette offre ?"
-                description="Suppression définitive, possible uniquement si l'offre n'a jamais été utilisée. Sinon, archive-la."
-                confirmLabel="Supprimer"
-                destructive
-                onConfirm={() =>
-                  deleteOffer
-                    .mutateAsync(o.id)
-                    .then(() => toast.success("Offre supprimée."))
-                    .catch((e) => toast.error(errorMessage(e)))
-                }
-              />
+              <OfferDangerActions offerId={o.id} status={o.status} />
             </div>
           </div>
         ))}

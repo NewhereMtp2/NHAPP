@@ -1,12 +1,8 @@
-import { toast } from "sonner";
-
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { errorMessage } from "@/lib/errors";
+import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu";
 import { useDeleteOffer, useSetOfferStatus } from "@/lib/queries";
 
-// Archive / delete an offer (ADR-073). Delete is hard and only works when the offer was never
-// used (the API 409s otherwise); archive hides it but keeps the redemption history. Both confirm.
+// Archive / delete an offer (ADR-073), grouped in a "⋯" row menu. Delete is hard and only works
+// when the offer was never used (the API 409s otherwise); archive hides it but keeps the history.
 export function OfferDangerActions({
   offerId,
   status,
@@ -16,45 +12,34 @@ export function OfferDangerActions({
 }) {
   const setStatus = useSetOfferStatus();
   const del = useDeleteOffer();
-  const busy = setStatus.isPending || del.isPending;
+
+  const actions: RowAction[] = [];
+  if (status !== "archived") {
+    actions.push({
+      label: "Archiver",
+      title: "Archiver cette offre ?",
+      description:
+        "Elle sera masquée des membres mais conservée (avec l'historique d'utilisation).",
+      confirmLabel: "Archiver",
+      successMessage: "Offre archivée.",
+      onConfirm: () => setStatus.mutateAsync({ id: offerId, status: "archived" }),
+    });
+  }
+  actions.push({
+    label: "Supprimer",
+    title: "Supprimer cette offre ?",
+    description:
+      "Suppression définitive, possible uniquement si l'offre n'a jamais été utilisée. Sinon, archive-la.",
+    confirmLabel: "Supprimer",
+    successMessage: "Offre supprimée.",
+    destructive: true,
+    onConfirm: () => del.mutateAsync(offerId),
+  });
 
   return (
-    <>
-      {status !== "archived" && (
-        <ConfirmDialog
-          trigger={
-            <Button size="sm" variant="ghost" disabled={busy}>
-              Archiver
-            </Button>
-          }
-          title="Archiver cette offre ?"
-          description="Elle sera masquée des membres mais conservée (avec l'historique d'utilisation)."
-          confirmLabel="Archiver"
-          onConfirm={() =>
-            setStatus
-              .mutateAsync({ id: offerId, status: "archived" })
-              .then(() => toast.success("Offre archivée."))
-              .catch((e) => toast.error(errorMessage(e)))
-          }
-        />
-      )}
-      <ConfirmDialog
-        trigger={
-          <Button size="sm" variant="ghost" disabled={busy}>
-            Supprimer
-          </Button>
-        }
-        title="Supprimer cette offre ?"
-        description="Suppression définitive, possible uniquement si l'offre n'a jamais été utilisée. Sinon, archive-la."
-        confirmLabel="Supprimer"
-        destructive
-        onConfirm={() =>
-          del
-            .mutateAsync(offerId)
-            .then(() => toast.success("Offre supprimée."))
-            .catch((e) => toast.error(errorMessage(e)))
-        }
-      />
-    </>
+    <RowActionsMenu
+      actions={actions}
+      disabled={setStatus.isPending || del.isPending}
+    />
   );
 }

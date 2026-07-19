@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { CONTENT_STATUS_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
@@ -39,11 +40,12 @@ import {
 const PAGE_SIZE = 10;
 
 // Admin events (ADR-048/064): paginated list + create/edit dialogs, filterable by provenance
-// (all / NewHere hand-made / scraped / partner-owned).
-type OriginFilter = "" | "internal" | "scraped" | "partner";
+// (all / NewHere hand-made / scraped / partner-owned) + a "pending review" queue tab (ADR-072).
+type Tab = "" | "pending" | "internal" | "scraped" | "partner";
 
-const FILTERS: { value: OriginFilter; label: string }[] = [
+const FILTERS: { value: Tab; label: string }[] = [
   { value: "", label: "Tous" },
+  { value: "pending", label: "À valider" },
   { value: "internal", label: "Internes" },
   { value: "scraped", label: "Scrapés" },
   { value: "partner", label: "Partenaires" },
@@ -51,24 +53,27 @@ const FILTERS: { value: OriginFilter; label: string }[] = [
 
 export default function AdminEventsRoute() {
   const [offset, setOffset] = useState(0);
-  const [origin, setOrigin] = useState<OriginFilter>("");
+  const [tab, setTab] = useState<Tab>("");
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
 
-  const page = useAdminEventsPage(PAGE_SIZE, offset, origin || undefined);
+  const isPending = tab === "pending";
+  const page = useAdminEventsPage(PAGE_SIZE, offset, isPending ? undefined : tab || undefined);
+  const pending = useEventsPendingReview(); // also drives the "À valider" count badge
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();
   const uploadCover = useUploadImage();
   const moderate = useModerateEvent();
 
-  const items = page.data?.items ?? [];
+  const pendingCount = pending.data?.total ?? 0;
+  const items = isPending ? (pending.data?.items ?? []) : (page.data?.items ?? []);
+  const loading = isPending ? pending.isLoading : page.isLoading;
   const total = page.data?.total ?? 0;
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + PAGE_SIZE, total);
 
   return (
     <section className="space-y-3">
-      <PartnerEventsReviewQueue />
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-serif text-3xl">Événements</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -116,18 +121,23 @@ export default function AdminEventsRoute() {
         </Dialog>
       </div>
 
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1">
         {FILTERS.map((f) => (
           <Button
             key={f.value}
             size="sm"
-            variant={origin === f.value ? "secondary" : "ghost"}
+            variant={tab === f.value ? "secondary" : "ghost"}
             onClick={() => {
-              setOrigin(f.value);
+              setTab(f.value);
               setOffset(0);
             }}
           >
             {f.label}
+            {f.value === "pending" && pendingCount > 0 && (
+              <Badge className="ml-1.5 border-transparent bg-brand px-1.5 text-background">
+                {pendingCount}
+              </Badge>
+            )}
           </Button>
         ))}
       </div>
@@ -138,7 +148,7 @@ export default function AdminEventsRoute() {
         </p>
       )}
 
-      {page.isLoading ? (
+      {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-16 w-full rounded-xl" />
@@ -147,8 +157,16 @@ export default function AdminEventsRoute() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={CalendarPlus}
-          title="Aucun événement NewHere"
-          description="Crée un premier événement first-party avec le bouton ci-dessus."
+          title={
+            isPending
+              ? "Aucun événement partenaire à valider"
+              : "Aucun événement"
+          }
+          description={
+            isPending
+              ? "Les événements soumis par les partenaires apparaîtront ici."
+              : "Crée un premier événement first-party avec le bouton ci-dessus."
+          }
         />
       ) : (
         <div className="space-y-2">
@@ -158,6 +176,12 @@ export default function AdminEventsRoute() {
               className="flex items-center justify-between gap-3 p-3 shadow-sm"
             >
               <div className="flex items-center gap-3">
+                {/* Creator avatar (partner logo / NewHere brand) in front of the row. */}
+                <UserAvatar
+                  name={e.publisher.name}
+                  src={e.publisher.logo_url}
+                  className="size-9 shrink-0"
+                />
                 {e.cover_url && (
                   <img
                     src={e.cover_url}
@@ -166,7 +190,7 @@ export default function AdminEventsRoute() {
                     loading="lazy"
                   />
                 )}
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Link
                     to={`/admin/events/${e.slug}`}
                     className="font-serif text-lg leading-tight hover:underline"
@@ -226,7 +250,7 @@ export default function AdminEventsRoute() {
         </div>
       )}
 
-      {total > PAGE_SIZE && (
+      {!isPending && total > PAGE_SIZE && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
             {from}–{to} sur {total}
@@ -363,48 +387,5 @@ function EditEventDialog({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-// Partner events awaiting NewHere review (ADR-072): a visible queue with accept/reject, mirroring
-// the offers screen. Always rendered (empty state when nothing is pending) so it's discoverable.
-function PartnerEventsReviewQueue() {
-  const queue = useEventsPendingReview();
-  const moderate = useModerateEvent();
-  const items = queue.data?.items ?? [];
-
-  return (
-    <div className="space-y-2 rounded-md border border-brand/30 bg-brand/5 p-3">
-      <h2 className="font-semibold">
-        Événements partenaires à valider ({items.length})
-      </h2>
-      {items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucun événement partenaire en attente de validation pour le moment.
-        </p>
-      )}
-      {items.map((e) => (
-        <Card
-          key={e.id}
-          className="flex flex-wrap items-center justify-between gap-2 p-2"
-        >
-          <div className="text-sm">
-            <Link
-              to={`/admin/events/${e.slug}`}
-              className="font-medium hover:underline"
-            >
-              {e.title}
-            </Link>{" "}
-            <span className="text-muted-foreground">· {e.publisher.name}</span>
-          </div>
-          <ModerationActions
-            pending={moderate.isPending}
-            moderate={(decision, reason) =>
-              moderate.mutateAsync({ id: e.id, decision, reason })
-            }
-          />
-        </Card>
-      ))}
-    </div>
   );
 }
