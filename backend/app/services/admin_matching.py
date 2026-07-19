@@ -17,6 +17,7 @@ from app.models.match import Match, MatchIntent
 from app.models.participant import EventParticipant
 from app.schemas.admin_backoffice import MemberMatchRow, OccurrenceMatchStats
 from app.services.admin_metrics import _restrict, scoped_city_ids
+from app.services.matching import displayed_match_type
 
 
 def occurrence_match_stats(
@@ -106,8 +107,17 @@ def member_matches(
         .limit(limit)
     )
     stmt = _restrict(stmt, Event.city_id, cids)
-    if type_filter:
-        stmt = stmt.where((Match.type_a == type_filter) | (Match.type_b == type_filter))
+    # Filter on the DISPLAYED type (ADR-024), not the raw sides: "romantic"/"pro" mean a perfect
+    # agreement on that type; "friend" means both-friend OR any mismatch.
+    if type_filter in ("romantic", "pro"):
+        stmt = stmt.where(Match.type_a == type_filter, Match.type_b == type_filter)
+    elif type_filter == "friend":
+        stmt = stmt.where(
+            ~(
+                ((Match.type_a == "romantic") & (Match.type_b == "romantic"))
+                | ((Match.type_a == "pro") & (Match.type_b == "pro"))
+            )
+        )
 
     rows: list[MemberMatchRow] = []
     for match in db.execute(stmt).scalars():
@@ -124,8 +134,8 @@ def member_matches(
                 b_name=b.display_name if b else "—",
                 a_is_account=bool(a and a.user_id is not None),
                 b_is_account=bool(b and b.user_id is not None),
-                type_a=match.type_a,
-                type_b=match.type_b,
+                # Same rule the members see: the actual per-side choice is never surfaced (ADR-024).
+                display_type=displayed_match_type(match.type_a, match.type_b),
                 status=match.status,
                 matched_at=match.matched_at,
             )

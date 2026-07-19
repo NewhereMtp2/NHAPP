@@ -2800,10 +2800,8 @@ export interface components {
             a_is_account: boolean;
             /** B Is Account */
             b_is_account: boolean;
-            /** Type A */
-            type_a: string;
-            /** Type B */
-            type_b: string;
+            /** Display Type */
+            display_type: string;
             /** Status */
             status: string;
             /**

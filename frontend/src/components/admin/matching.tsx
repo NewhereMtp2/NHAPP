@@ -123,7 +123,7 @@ function MemberMatchesTable() {
           <tr>
             <th className="p-2">Membre A</th>
             <th className="p-2">Membre B</th>
-            <th className="p-2">Types</th>
+            <th className="p-2">Type</th>
             <th className="p-2">Événement</th>
             <th className="p-2">Date</th>
           </tr>
@@ -143,9 +143,11 @@ function MemberMatchesTable() {
                   <span className="ml-1 text-xs text-muted-foreground">(anon)</span>
                 )}
               </td>
-              <td className="p-2 text-muted-foreground">
-                {RELATIONSHIP_LABELS[m.type_a] ?? m.type_a} /{" "}
-                {RELATIONSHIP_LABELS[m.type_b] ?? m.type_b}
+              <td className="p-2">
+                {/* Same rule members see (ADR-024): a mismatch shows as "Ami". */}
+                <Badge variant="secondary" className="font-normal">
+                  {RELATIONSHIP_LABELS[m.display_type] ?? m.display_type}
+                </Badge>
               </td>
               <td className="p-2">{m.event_title}</td>
               <td className="p-2 whitespace-nowrap text-muted-foreground">

@@ -16,6 +16,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, uuid_pk
 
 RELATIONSHIP_TYPES = ("friend", "pro", "romantic")
+# FR labels for admin-facing text (the activity feed); the SPA has its own label map.
+RELATIONSHIP_LABELS_FR = {"friend": "ami", "pro": "pro", "romantic": "romantique"}
 
 
 class MatchIntent(Base):

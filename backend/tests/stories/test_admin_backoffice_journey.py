@@ -153,7 +153,48 @@ def test_story_admin_matching_observability(
     assert row["participants"] == 2 and row["intents"] == 2 and row["matches"] == 1
 
     matches = client.get("/admin/matching/matches", headers=head).json()
-    assert len(matches) >= 1 and matches[0]["type_a"] == "friend"
+    # The admin sees the members' displayed type, never the raw per-side choices (ADR-024).
+    assert len(matches) >= 1
+    assert matches[0]["display_type"] == "friend"
+    assert "type_a" not in matches[0] and "type_b" not in matches[0]
+
+
+def test_story_admin_matches_hide_the_real_type_on_a_mismatch(
+    client, published_occurrence, signup, make_user, grant_role, auth_headers
+):
+    """Admin : un match de types différents (ex. pro + romantique) s'affiche « ami » côté admin,
+    exactement comme pour les membres — le vrai choix de chacun n'est jamais exposé (ADR-024)."""
+    occ = published_occurrence
+    admin = make_user("mismatch-admin@newhere.io", city_id=occ.city.id)
+    grant_role(admin, "super_admin")
+    head = auth_headers(admin)
+
+    alice = _subscribed_member(signup, "mm-alice@newhere.io")
+    bob = _subscribed_member(signup, "mm-bob@newhere.io")
+    for m in (alice, bob):
+        m.post(f"/occurrences/{occ.id}/register", {"match_opt_in": True})
+        m.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
+    bob_pid = alice.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+    alice_pid = bob.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
+
+    # Alice → pro, Bob → romantique : réciproque mais désaccord de type.
+    alice.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": bob_pid, "relationship_type": "pro"},
+    )
+    bob.post(
+        f"/occurrences/{occ.id}/match-intents",
+        {"to_participant_id": alice_pid, "relationship_type": "romantic"},
+    )
+
+    matches = client.get("/admin/matching/matches", headers=head).json()
+    assert matches and matches[0]["display_type"] == "friend"
+
+    # The activity feed shows the same displayed type, not the raw pair.
+    activity = client.get("/admin/activity?types=match_formed", headers=head).json()
+    formed = [a for a in activity if a["type"] == "match_formed"]
+    assert formed and "(ami)" in formed[0]["summary"]
+    assert "romantic" not in formed[0]["summary"] and "pro" not in formed[0]["summary"]
 
 
 def test_story_admin_sends_match_prompts_from_funnel(

@@ -15,7 +15,7 @@ from app.api.deps import CurrentUser
 from app.models.event import Event, EventOccurrence
 from app.models.invitation import PartnerInvitation
 from app.models.job_log import JobLog
-from app.models.match import Match, MatchIntent
+from app.models.match import RELATIONSHIP_LABELS_FR, Match, MatchIntent
 from app.models.moderation import UserReport
 from app.models.offer import Offer, OfferRedemption
 from app.models.organization import Partner
@@ -26,6 +26,7 @@ from app.models.subscription import Subscription
 from app.models.user import User
 from app.schemas.activity import ActivityItem
 from app.services.admin_metrics import _audit_summary, _restrict, scoped_city_ids
+from app.services.matching import displayed_match_type
 
 CityIds = set | None
 
@@ -221,12 +222,15 @@ def _match_intents(db: Session, cids: CityIds, limit: int) -> list[ActivityItem]
         .order_by(MatchIntent.created_at.desc())
         .limit(limit)
     )
+    # An intent is a private, one-directional declaration (the target isn't told). Its raw
+    # relationship type is never surfaced — not even to admins — consistent with the match rule
+    # (ADR-024).
     return [
         ActivityItem(
             type="match_intent_declared",
             at=mi.created_at,
-            summary=f"Intention de match : {a} → {b} ({mi.relationship_type})",
-            meta={"relationship_type": mi.relationship_type},
+            summary=f"Intention de match : {a} → {b}",
+            meta={},
         )
         for mi, a, b in db.execute(_by_occurrence(stmt, cids)).all()
     ]
@@ -244,15 +248,19 @@ def _matches(db: Session, cids: CityIds, limit: int) -> list[ActivityItem]:
         .order_by(Match.matched_at.desc())
         .limit(limit)
     )
-    return [
-        ActivityItem(
-            type="match_formed",
-            at=m.matched_at,
-            summary=f"Match : {a} ↔ {b} ({m.type_a}/{m.type_b})",
-            meta={"type_a": m.type_a, "type_b": m.type_b},
+    # Show the members' displayed type (ami on mismatch), never the raw per-side choices (ADR-024).
+    out: list[ActivityItem] = []
+    for m, a, b in db.execute(_by_occurrence(stmt, cids)).all():
+        dt = displayed_match_type(m.type_a, m.type_b)
+        out.append(
+            ActivityItem(
+                type="match_formed",
+                at=m.matched_at,
+                summary=f"Match : {a} ↔ {b} ({RELATIONSHIP_LABELS_FR.get(dt, dt)})",
+                meta={"display_type": dt},
+            )
         )
-        for m, a, b in db.execute(_by_occurrence(stmt, cids)).all()
-    ]
+    return out
 
 
 def _offer_redemptions(db: Session, cids: CityIds, limit: int) -> list[ActivityItem]:

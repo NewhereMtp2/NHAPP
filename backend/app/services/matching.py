@@ -416,6 +416,14 @@ def rate_event(
     return me
 
 
+def displayed_match_type(type_a: str, type_b: str) -> str:
+    """The relationship type shown for a match (ADR-024). Neither side's actual choice is revealed:
+    a mismatch shows as a plain "friend" connection, and only a perfect agreement (both romantic,
+    both pro, both friend) surfaces that shared type. Used everywhere a match is displayed — the
+    member's connections, and the admin matching/activity views — so all surfaces agree."""
+    return type_a if type_a == type_b else "friend"
+
+
 def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
     """The current user's matches across every occurrence, newest first, with the other person's
     name, the event, and the relationship type each side expressed."""
@@ -455,10 +463,7 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
                 "avatar_url": avatar_of(db, other) if other else None,
                 "event_title": event_title,
                 "start_at": start_at,
-                # Privacy rule (ADR-024): the other person's chosen type is never revealed. A
-                # mismatch shows as a plain "friend" connection; only a perfect agreement
-                # (both romantic, both pro, both friend) surfaces that shared type.
-                "display_type": my_type if my_type == their_type else "friend",
+                "display_type": displayed_match_type(my_type, their_type),
                 # A match reveals the other person's contact channels (ADR-024).
                 "contact": contact_of(db, other) if other else {},
             }
