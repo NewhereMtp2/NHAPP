@@ -84,6 +84,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       hasRole: (role) => roles.includes(role),
       signIn: async (email, password) => {
+        // Log in from a clean slate: if a previous session is still around (e.g. switching from a
+        // partner to an admin account without signing out first), its token/roles must not linger
+        // and mis-drive the post-login redirect. Clears the stale server-state cache too.
+        await authClient.signOut();
+        queryClient.clear();
         const { error } = await authClient.signInWithPassword({
           email,
           password,
