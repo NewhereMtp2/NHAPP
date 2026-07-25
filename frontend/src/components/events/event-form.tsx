@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
@@ -24,8 +24,9 @@ export interface EventFormValues {
   category_slugs: string[];
   primary_category_slug: string;
   start_at?: string; // ISO — single-date mode (with optional recurrence)
+  end_at?: string; // ISO — optional end of the single date; recurrence reuses its duration
   // create: arbitrary dates (custom-dates mode); edit: kept (with id) + new (id-less) dates (ADR-031).
-  occurrences?: { id?: string; start_at: string }[];
+  occurrences?: { id?: string; start_at: string; end_at?: string }[];
   is_free: boolean;
   price_cents: number | null;
   member_discount_pct: number | null; // subscriber discount % on a paid event (backoffice.md)
@@ -40,12 +41,18 @@ export interface EventFormValues {
 
 type FieldErrors = Partial<Record<"title" | "categories" | "dates" | "price", string>>;
 
+/** One date row: a start and an optional end, both `datetime-local` strings. */
+type DateRow = { start: string; end: string };
+
+const blankRow = (): DateRow => ({ start: "", end: "" });
+
 export function EventForm({
   categories,
   cities,
   withRecurrence = false,
   withFeatured = false,
   withCover = false,
+  withPublish = false,
   initialCoverUrl,
   submitting,
   submitLabel = "Créer",
@@ -59,23 +66,34 @@ export function EventForm({
   withRecurrence?: boolean;
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   withCover?: boolean; // render a cover-image picker (uploaded by the parent after save)
+  // Render a second submit that forces `published`, next to the status-respecting "Enregistrer"
+  // (backoffice.md). Staff surfaces only — a partner cannot self-publish (ADR-072).
+  withPublish?: boolean;
   initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
   mode?: "create" | "edit"; // edit → definition fields + occurrence add/remove (no recurrence/capacity)
   initialValues?: Partial<EventFormValues>;
   // Existing occurrences for edit mode (add/remove dates; removal blocked when participants > 0).
-  initialOccurrences?: { id: string; start_at: string; participant_count: number }[];
+  initialOccurrences?: {
+    id: string;
+    start_at: string;
+    end_at?: string | null;
+    participant_count: number;
+  }[];
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
   const isEdit = mode === "edit";
   const [errors, setErrors] = useState<FieldErrors>({});
   const [customDates, setCustomDates] = useState(false);
-  const [dates, setDates] = useState<string[]>([""]);
+  const [dates, setDates] = useState<DateRow[]>([blankRow()]);
   const [isFree, setIsFree] = useState(initialValues?.is_free ?? true);
   // Edit-mode occurrence editing (ADR-031): keep existing (by id) + add new dates.
   const [keptOcc, setKeptOcc] = useState(() => initialOccurrences ?? []);
-  const [newDates, setNewDates] = useState<string[]>([]);
+  const [newDates, setNewDates] = useState<DateRow[]>([]);
+  // Which button was pressed: "Enregistrer" keeps the chosen status, "Publier" forces published
+  // (backoffice.md). Uncontrolled form → a ref, read in handle() before building the values.
+  const intent = useRef<"save" | "publish">("save");
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -91,33 +109,52 @@ export function EventForm({
     // discovery & buying (detail returns upcoming only), which is the "no date available" footgun.
     const isPast = (v: string) => new Date(v).getTime() < Date.now();
 
+    // An end is always optional, but when given it must come after its start.
+    const endsBeforeStart = (r: DateRow) =>
+      Boolean(r.end) && new Date(r.end).getTime() <= new Date(r.start).getTime();
+    const filled = (rows: DateRow[]) =>
+      rows
+        .map((r) => ({ start: r.start.trim(), end: r.end.trim() }))
+        .filter((r) => r.start);
+    const toOccurrence = (r: DateRow) => ({
+      start_at: new Date(r.start).toISOString(),
+      end_at: r.end ? new Date(r.end).toISOString() : undefined,
+    });
+
     let start_at: string | undefined;
-    let occurrences: { id?: string; start_at: string }[] | undefined;
+    let end_at: string | undefined;
+    let occurrences: { id?: string; start_at: string; end_at?: string }[] | undefined;
     if (isEdit) {
-      const addedRaw = newDates.map((d) => d.trim()).filter(Boolean);
-      if (addedRaw.some(isPast))
+      const addedRaw = filled(newDates);
+      if (addedRaw.some((r) => isPast(r.start)))
         next.dates = "Les dates ajoutées doivent être dans le futur.";
-      const added = addedRaw.map((d) => ({ start_at: new Date(d).toISOString() }));
+      else if (addedRaw.some(endsBeforeStart))
+        next.dates = "L'heure de fin doit suivre l'heure de début.";
       const desired = [
         ...keptOcc.map((o) => ({ id: o.id, start_at: o.start_at })),
-        ...added,
+        ...addedRaw.map(toOccurrence),
       ];
       if (desired.length === 0) next.dates = "Garde au moins une date.";
       else if (!next.dates) occurrences = desired;
     } else if (customDates) {
-      const picked = dates.map((d) => d.trim()).filter(Boolean);
+      const picked = filled(dates);
       if (picked.length === 0) next.dates = "Ajoute au moins une date.";
-      else if (picked.some(isPast))
+      else if (picked.some((r) => isPast(r.start)))
         next.dates = "Les dates doivent être dans le futur.";
-      else
-        occurrences = picked.map((d) => ({
-          start_at: new Date(d).toISOString(),
-        }));
+      else if (picked.some(endsBeforeStart))
+        next.dates = "L'heure de fin doit suivre l'heure de début.";
+      else occurrences = picked.map(toOccurrence);
     } else {
       const raw = String(data.get("start_at") || "");
+      const rawEnd = String(data.get("end_at") || "");
       if (!raw) next.dates = "La date est requise.";
       else if (isPast(raw)) next.dates = "La date doit être dans le futur.";
-      else start_at = new Date(raw).toISOString();
+      else if (endsBeforeStart({ start: raw, end: rawEnd }))
+        next.dates = "L'heure de fin doit suivre l'heure de début.";
+      else {
+        start_at = new Date(raw).toISOString();
+        end_at = rawEnd ? new Date(rawEnd).toISOString() : undefined;
+      }
     }
 
     const free = data.get("is_free") === "on";
@@ -145,13 +182,16 @@ export function EventForm({
         category_slugs: slugs,
         primary_category_slug: slugs[0],
         start_at,
+        end_at,
         occurrences,
         is_free: free,
         price_cents: free ? null : Math.round(priceRaw * 100),
         member_discount_pct: free || !discountRaw ? null : Number(discountRaw),
         currency: free ? null : "eur",
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
-        status: String(data.get("status")),
+        // "Publier" overrides the status select; "Enregistrer" respects it. A partner is clamped
+        // back to pending_review server-side either way (ADR-072).
+        status: intent.current === "publish" ? "published" : String(data.get("status")),
         recurrence_type:
           !isEdit && !customDates && withRecurrence
             ? String(data.get("recurrence_type"))
@@ -162,7 +202,7 @@ export function EventForm({
       },
       () => {
         form.reset();
-        setDates([""]);
+        setDates([blankRow()]);
         setCustomDates(false);
         setIsFree(true);
         setNewDates([]);
@@ -309,34 +349,22 @@ export function EventForm({
           {customDates ? (
             <div className="space-y-2 text-sm">
               {dates.map((d, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <Input
-                    type="datetime-local"
-                    value={d}
-                    onChange={(e) =>
-                      setDates((prev) =>
-                        prev.map((x, j) => (j === i ? e.target.value : x)),
-                      )
-                    }
-                    className="w-auto"
-                  />
-                  {dates.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label="Retirer cette date"
-                      onClick={() =>
-                        setDates((prev) => prev.filter((_, j) => j !== i))
-                      }
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+                <DateRowFields
+                  key={i}
+                  row={d}
+                  onChange={(row) =>
+                    setDates((prev) => prev.map((x, j) => (j === i ? row : x)))
+                  }
+                  onRemove={
+                    dates.length > 1
+                      ? () => setDates((prev) => prev.filter((_, j) => j !== i))
+                      : undefined
+                  }
+                />
               ))}
               <button
                 type="button"
-                onClick={() => setDates((prev) => [...prev, ""])}
+                onClick={() => setDates((prev) => [...prev, blankRow()])}
                 className="text-brand-ink underline-offset-4 hover:underline"
               >
                 + ajouter une date
@@ -344,12 +372,27 @@ export function EventForm({
             </div>
           ) : (
             <div className="flex flex-wrap items-end gap-4">
-              <Input
-                type="datetime-local"
-                name="start_at"
-                className="w-auto"
-                aria-invalid={Boolean(errors.dates)}
-              />
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">Début</span>
+                <Input
+                  type="datetime-local"
+                  name="start_at"
+                  className="w-auto"
+                  aria-label="Début"
+                  aria-invalid={Boolean(errors.dates)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">
+                  Fin (facultatif)
+                </span>
+                <Input
+                  type="datetime-local"
+                  name="end_at"
+                  className="w-auto"
+                  aria-label="Heure de fin"
+                />
+              </div>
               {withRecurrence && (
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-muted-foreground">
@@ -380,7 +423,10 @@ export function EventForm({
                 key={o.id}
                 className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5"
               >
-                <span>{new Date(o.start_at).toLocaleString()}</span>
+                <span>
+                  {new Date(o.start_at).toLocaleString()}
+                  {o.end_at && ` → ${new Date(o.end_at).toLocaleTimeString()}`}
+                </span>
                 {o.participant_count > 0 ? (
                   <span className="text-xs text-muted-foreground">
                     {o.participant_count} inscrit·e·s — annuler via le check-in
@@ -400,32 +446,20 @@ export function EventForm({
               </div>
             ))}
             {newDates.map((d, i) => (
-              <div key={`new-${i}`} className="flex items-center gap-2">
-                <Input
-                  type="datetime-local"
-                  value={d}
-                  onChange={(e) =>
-                    setNewDates((prev) =>
-                      prev.map((x, j) => (j === i ? e.target.value : x)),
-                    )
-                  }
-                  className="w-auto"
-                />
-                <button
-                  type="button"
-                  aria-label="Retirer cette date"
-                  onClick={() =>
-                    setNewDates((prev) => prev.filter((_, j) => j !== i))
-                  }
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  ✕
-                </button>
-              </div>
+              <DateRowFields
+                key={`new-${i}`}
+                row={d}
+                onChange={(row) =>
+                  setNewDates((prev) => prev.map((x, j) => (j === i ? row : x)))
+                }
+                onRemove={() =>
+                  setNewDates((prev) => prev.filter((_, j) => j !== i))
+                }
+              />
             ))}
             <button
               type="button"
-              onClick={() => setNewDates((prev) => [...prev, ""])}
+              onClick={() => setNewDates((prev) => [...prev, blankRow()])}
               className="text-brand-ink underline-offset-4 hover:underline"
             >
               + ajouter une date
@@ -486,10 +520,73 @@ export function EventForm({
         )}
       </div>
 
-      <Button type="submit" disabled={submitting}>
-        {submitLabel}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="submit"
+          disabled={submitting}
+          onClick={() => (intent.current = "save")}
+        >
+          {submitLabel}
+        </Button>
+        {withPublish && (
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => (intent.current = "publish")}
+          >
+            Publier
+          </Button>
+        )}
+      </div>
     </form>
+  );
+}
+
+// One editable occurrence: start + optional end, side by side. Shared by the custom-dates mode
+// (create) and the "add a date" rows (edit) so both gain the end time in one place.
+function DateRowFields({
+  row,
+  onChange,
+  onRemove,
+}: {
+  row: DateRow;
+  onChange: (row: DateRow) => void;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">Début</span>
+        <Input
+          type="datetime-local"
+          value={row.start}
+          onChange={(e) => onChange({ ...row, start: e.target.value })}
+          className="w-auto"
+          aria-label="Début"
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">Fin (facultatif)</span>
+        <Input
+          type="datetime-local"
+          value={row.end}
+          onChange={(e) => onChange({ ...row, end: e.target.value })}
+          className="w-auto"
+          aria-label="Fin"
+        />
+      </div>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label="Retirer cette date"
+          onClick={onRemove}
+          className="pb-2 text-muted-foreground hover:text-destructive"
+        >
+          ✕
+        </button>
+      )}
+    </div>
   );
 }
 

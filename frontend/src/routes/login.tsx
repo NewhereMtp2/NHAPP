@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
-import { homeTarget } from "@/lib/nav";
+import { postLoginTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
 // Email/password login against self-hosted GoTrue (ADR-039).
@@ -36,11 +36,9 @@ export default function Login() {
       );
       return;
     }
-    if (next) {
-      navigate(next);
-      return;
-    }
-    navigate(homeTarget(roles));
+    // `next` only wins when it is a real destination — a bare surface root is just where
+    // RoleGate happened to bounce the visitor, and honouring it sent an admin to /app.
+    navigate(postLoginTarget(next, roles));
   }
 
   return (

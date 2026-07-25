@@ -94,8 +94,9 @@ export default function AdminEventsRoute() {
               withRecurrence
               withFeatured
               withCover
+              withPublish
               submitting={createEvent.isPending || uploadCover.isPending}
-              submitLabel="Créer l'événement"
+              submitLabel="Enregistrer"
               onSubmit={(values, reset) => {
                 const { coverFile, ...body } = values;
                 return saveThenUploadCover({
@@ -336,10 +337,12 @@ function EditEventDialog({
               mode="edit"
               categories={categories.data ?? []}
               withFeatured
+              withPublish
               initialValues={initial}
               initialOccurrences={event.occurrences.map((o) => ({
                 id: o.id,
                 start_at: o.start_at,
+                end_at: o.end_at,
                 participant_count: o.participant_count,
               }))}
               submitting={updateEvent.isPending || uploadCover.isPending}

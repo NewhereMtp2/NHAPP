@@ -731,6 +731,7 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         moderation_note=event.moderation_note,
         is_free=event.is_free,
         price_cents=event.price_cents,
+        member_discount_pct=event.member_discount_pct,
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,
         publisher=resolve_publisher(db, event.partner_id),

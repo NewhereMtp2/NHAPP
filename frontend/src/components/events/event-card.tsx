@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { formatPrice, memberPriceCents } from "@/lib/pricing";
 import type { EventSummary } from "@/lib/queries";
 
 function prettySlug(slug: string): string {
@@ -27,9 +28,12 @@ export function EventCard({
   onRegister: (event: EventSummary) => void;
   onBuy: (event: EventSummary) => void;
 }) {
+  const memberCents = event.is_free
+    ? null
+    : memberPriceCents(event.price_cents, event.member_discount_pct);
   const priceLabel = event.is_free
     ? "Gratuit"
-    : `${((event.price_cents ?? 0) / 100).toFixed(2)} €`;
+    : formatPrice(event.price_cents, "eur");
   const noDate = !event.next_occurrence_start;
   const kicker = [
     event.next_occurrence_start
@@ -73,9 +77,23 @@ export function EventCard({
             À la une
           </span>
         )}
+        {/* Price pill — with a discount, the facial price is struck through and the subscriber
+            price leads, so the member benefit reads at a glance while browsing. */}
         <span className="absolute right-3 top-3 rounded-full bg-foreground/55 px-2.5 py-1 font-mono text-[11px] text-background backdrop-blur-sm">
-          {priceLabel}
+          {memberCents != null ? (
+            <>
+              <s className="opacity-70">{priceLabel}</s>{" "}
+              {formatPrice(memberCents, "eur")}
+            </>
+          ) : (
+            priceLabel
+          )}
         </span>
+        {event.member_discount_pct ? (
+          <span className="absolute right-3 top-10 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-foreground">
+            −{event.member_discount_pct}% abonné·es
+          </span>
+        ) : null}
         {registered && (
           <span className="absolute bottom-3 left-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-foreground">
             Inscrit ✓

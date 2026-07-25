@@ -7141,6 +7141,17 @@
             ],
             "title": "Price Cents"
           },
+          "member_discount_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Discount Pct"
+          },
           "primary_category_slug": {
             "anyOf": [
               {

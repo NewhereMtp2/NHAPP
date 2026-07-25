@@ -13,6 +13,7 @@ import { useTranslation } from "@/i18n";
 import { LANGUAGE_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
+import { formatPrice, memberPriceCents } from "@/lib/pricing";
 import {
   type MyRegistration,
   useBuyOccurrenceTicket,
@@ -70,9 +71,10 @@ export default function EventDetailRoute() {
     (a, b) => Number(b.is_cover) - Number(a.is_cover),
   );
   const cover = gallery[0];
-  const priceLabel = e.is_free
-    ? "Gratuit"
-    : `${((e.price_cents ?? 0) / 100).toFixed(2)} ${e.currency ?? "EUR"}`;
+  const priceLabel = e.is_free ? "Gratuit" : formatPrice(e.price_cents, e.currency);
+  const memberCents = e.is_free
+    ? null
+    : memberPriceCents(e.price_cents, e.member_discount_pct);
 
   function doRegister(occId: string) {
     register.mutate(occId, {
@@ -169,14 +171,27 @@ export default function EventDetailRoute() {
                 .join(", ")}
             </p>
           )}
-          <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
-            {priceLabel}
-            {!e.is_free && e.member_discount_pct ? (
-              <span className="ml-1 text-brand-ink">
-                · −{e.member_discount_pct}% abonnés
+          {/* The subscriber price leads and the facial price is struck through — the member
+              benefit is a headline argument, not a footnote (client feedback 2026-07-25). */}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {memberCents != null ? (
+              <>
+                <span className="font-mono text-sm uppercase tracking-wide text-muted-foreground line-through">
+                  {priceLabel}
+                </span>
+                <span className="font-serif text-2xl text-foreground">
+                  {formatPrice(memberCents, e.currency)}
+                </span>
+                <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
+                  −{e.member_discount_pct}% abonné·es
+                </span>
+              </>
+            ) : (
+              <span className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
+                {priceLabel}
               </span>
-            ) : null}
-          </p>
+            )}
+          </div>
           {gallery.length > 1 && (
             <div className="flex flex-wrap gap-2">
               {gallery.map((img, i) => (

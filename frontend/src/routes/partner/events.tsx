@@ -262,6 +262,7 @@ function EditEventDialog({
               initialOccurrences={event.occurrences.map((o) => ({
                 id: o.id,
                 start_at: o.start_at,
+                end_at: o.end_at,
                 participant_count: o.participant_count,
               }))}
               submitting={updateEvent.isPending || uploadCover.isPending}

@@ -4,6 +4,7 @@
 
 - A user can sign up with email.
 - A user can log in.
+- After login the visitor lands on the surface their role owns: an admin bounced to `/login?next=/app` (RoleGate, e.g. from a bookmark or the home "enter" button) still lands on `/admin`, not on the member app — `?next` is honoured only for a real destination, never a bare surface root, and never a surface the role cannot use.
 - FastAPI rejects unauthenticated requests to protected endpoints.
 - FastAPI returns current user from /me.
 
@@ -59,6 +60,9 @@
 - Editing the event definition updates all occurrences (and regenerates translations).
 - One occurrence can be cancelled without ending the series; cancellation yields the paid-attendee refund list, logged in `admin_audit_logs`.
 - One or more categories per event, exactly one primary (ADR-019).
+- An occurrence can carry an end time as well as a start; a recurring event reuses the anchor's duration. An end before its start is rejected in the form.
+- The event form offers "Enregistrer" (keeps the selected status) and, on staff surfaces, "Publier" (forces `published`); a partner is still clamped to `pending_review` server-side (ADR-072).
+- A paid event's subscriber discount is visible while browsing, not only on the detail: `EventSummary` carries `member_discount_pct`, and the card shows the struck facial price next to the member price.
 
 ## Capacity and check-in
 

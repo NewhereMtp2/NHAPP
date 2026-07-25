@@ -2452,6 +2452,8 @@ export interface components {
             is_free: boolean;
             /** Price Cents */
             price_cents: number | null;
+            /** Member Discount Pct */
+            member_discount_pct?: number | null;
             /** Primary Category Slug */
             primary_category_slug: string | null;
             /** Next Occurrence Start */

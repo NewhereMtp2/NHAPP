@@ -50,6 +50,9 @@ class EventSummary(BaseModel):
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     is_free: bool
     price_cents: int | None
+    # Subscriber discount on a paid event — surfaced on the card, not only the detail, so the
+    # member benefit is visible while browsing (client feedback 2026-07-25).
+    member_discount_pct: int | None = None
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
     publisher: PublisherInfo
