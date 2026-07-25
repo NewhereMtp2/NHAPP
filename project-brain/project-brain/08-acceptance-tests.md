@@ -143,6 +143,11 @@
 - User can mark offer as used.
 - Offer redemption is recorded; an optional 1-5 rating can be attached (ADR-027).
 - A NewHere admin can broadcast an offer to an audience (all / subset / filtered); email sends translated free text, WhatsApp uses an approved template; one localized notification per recipient, audited in `offer_broadcasts` (ADR-026).
+- An offer carries a facial price (`price_cents`, what a non-member pays) alongside the member `discount_pct`, on both the summary and the detail, so the struck-price/member-price pair renders wherever the offer appears — including outside the app (ADR-075).
+- The facial price can be cleared explicitly (`clear_price_cents`), like the end date.
+- Only NewHere can create an `affiliate_link` offer or set an `affiliate_url`: a partner is refused (403) whichever type it tries, and a URL on a non-affiliate type is refused (422) even for an admin (ADR-075).
+- A member sees an affiliate offer as an outbound link ("Y aller"), not as a redeem-in-store action.
+- Display vocabulary is "Service & Produit" in fr/en/es; the table, API fields and routes keep `offer` (ADR-075).
 
 ## Post-event matching and moderation
 

@@ -8920,6 +8920,18 @@
             "title": "Offer Type",
             "default": "local_promotion"
           },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
           "discount_pct": {
             "anyOf": [
               {
@@ -8943,6 +8955,17 @@
               }
             ],
             "title": "Gift Text"
+          },
+          "affiliate_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliate Url"
           },
           "starts_at": {
             "anyOf": [
@@ -9054,6 +9077,17 @@
             ],
             "title": "Moderation Note"
           },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
           "discount_pct": {
             "anyOf": [
               {
@@ -9075,6 +9109,17 @@
               }
             ],
             "title": "Gift Text"
+          },
+          "affiliate_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliate Url"
           },
           "starts_at": {
             "anyOf": [
@@ -9316,6 +9361,17 @@
             ],
             "title": "Moderation Note"
           },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
           "discount_pct": {
             "anyOf": [
               {
@@ -9337,6 +9393,17 @@
               }
             ],
             "title": "Gift Text"
+          },
+          "affiliate_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliate Url"
           },
           "starts_at": {
             "anyOf": [
@@ -9452,6 +9519,23 @@
             ],
             "title": "Offer Type"
           },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
+          "clear_price_cents": {
+            "type": "boolean",
+            "title": "Clear Price Cents",
+            "default": false
+          },
           "discount_pct": {
             "anyOf": [
               {
@@ -9475,6 +9559,17 @@
               }
             ],
             "title": "Gift Text"
+          },
+          "affiliate_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliate Url"
           },
           "starts_at": {
             "anyOf": [

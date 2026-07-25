@@ -16,7 +16,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   occurrence_not_found: "Cette date est introuvable.",
   registration_not_found: "Aucune inscription correspondante.",
   partner_not_found: "Partenaire introuvable.",
-  offer_not_found: "Offre introuvable.",
+  offer_not_found: "Service & Produit introuvable.",
   image_not_found: "Image introuvable.",
   invalid_entity_type: "Type d'entité invalide.",
   not_a_participant:
@@ -47,7 +47,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_city: "Ville inconnue.",
   invalid_category: "Catégorie invalide.",
   invalid_recurrence: "Récurrence inconnue.",
-  invalid_offer_type: "Type d'offre inconnu.",
+  invalid_offer_type: "Type de Service & Produit inconnu.",
   invalid_locale: "Langue non supportée.",
   partner_required: "Un partenaire est requis.",
   city_mismatch:

@@ -17,8 +17,11 @@ export interface OfferFormValues {
   title: string;
   description: string | null;
   offer_type: string;
+  price_cents: number | null; // facial price shown to non-members; null = not priced
+  clear_price_cents: boolean; // edit: explicitly drop an existing facial price
   discount_pct: number | null; // % member discount (local_promotion)
   gift_text: string | null; // free gift, if any
+  affiliate_url: string | null; // staff-only, affiliate_link offers
   ends_at: string | null; // ISO; null = no end date
   clear_ends_at: boolean; // edit: explicitly drop an existing end date
   status: "draft" | "published";
@@ -40,15 +43,19 @@ export function OfferForm({
   cities,
   withFeatured = false,
   withCover = false,
+  withStaffTypes = false,
   initialCoverUrl,
   submitting,
-  submitLabel = "Créer l'offre",
+  submitLabel = "Créer",
   initialValues,
   onSubmit,
 }: {
   cities?: AdminCity[]; // provided → render a city selector
   withFeatured?: boolean; // staff-only "à la une" toggle (ADR-048)
   withCover?: boolean; // render a cover-image picker (uploaded by the parent after save)
+  // Offer the NewHere-only types (affiliate link) and their fields. Staff surfaces only; the
+  // server refuses them for a partner regardless of what the form sends.
+  withStaffTypes?: boolean;
   initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
@@ -60,6 +67,14 @@ export function OfferForm({
   const [noEndDate, setNoEndDate] = useState(
     initialValues ? initialValues.ends_at == null : false,
   );
+  // The affiliate URL only makes sense on an affiliate_link offer → follow the type live.
+  const [offerType, setOfferType] = useState(
+    initialValues?.offer_type ?? OFFER_TYPES[0]?.value,
+  );
+  const types = withStaffTypes
+    ? OFFER_TYPES
+    : OFFER_TYPES.filter((t) => !t.staffOnly);
+  const isAffiliate = withStaffTypes && offerType === "affiliate_link";
 
   function handle(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -72,6 +87,12 @@ export function OfferForm({
 
     const endsLocal = String(data.get("ends_at") || "");
     const discountRaw = String(data.get("discount_pct") || "").trim();
+    const priceRaw = String(data.get("price") || "").trim();
+    const affiliateRaw = String(data.get("affiliate_url") || "").trim();
+    if (isAffiliate && !affiliateRaw) {
+      setError("Renseigne le lien affilié.");
+      return;
+    }
     const coverInput = data.get("cover");
     const coverFile =
       coverInput instanceof File && coverInput.size > 0 ? coverInput : null;
@@ -80,8 +101,11 @@ export function OfferForm({
         title,
         description: String(data.get("description") || "") || null,
         offer_type: String(data.get("offer_type")),
+        price_cents: priceRaw ? Math.round(Number(priceRaw) * 100) : null,
+        clear_price_cents: !priceRaw,
         discount_pct: discountRaw ? Number(discountRaw) : null,
         gift_text: String(data.get("gift_text") || "") || null,
+        affiliate_url: isAffiliate ? affiliateRaw : null,
         ends_at: noEndDate || !endsLocal ? null : new Date(endsLocal).toISOString(),
         clear_ends_at: noEndDate,
         status: data.get("status") === "published" ? "published" : "draft",
@@ -109,7 +133,7 @@ export function OfferForm({
         <Input
           id="of-title"
           name="title"
-          placeholder="Titre de l'offre"
+          placeholder="Titre du Service & Produit"
           defaultValue={initialValues?.title ?? ""}
           aria-invalid={Boolean(error)}
         />
@@ -150,7 +174,26 @@ export function OfferForm({
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="of-discount">Réduction (%)</Label>
+          {/* Facial price: what a non-member pays. The public embed shows it struck through
+              against the member price, so an outside visitor sees what membership is worth. */}
+          <Label htmlFor="of-price">Prix public (€)</Label>
+          <Input
+            id="of-price"
+            type="number"
+            name="price"
+            min="0"
+            step="0.01"
+            placeholder="ex. 30"
+            className="w-28"
+            defaultValue={
+              initialValues?.price_cents != null
+                ? (initialValues.price_cents / 100).toString()
+                : ""
+            }
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="of-discount">Réduction abonné·es (%)</Label>
           <Input
             id="of-discount"
             type="number"
@@ -173,6 +216,22 @@ export function OfferForm({
         </div>
       </div>
 
+      {isAffiliate && (
+        <div className="space-y-1.5">
+          <Label htmlFor="of-affiliate">Lien affilié</Label>
+          <Input
+            id="of-affiliate"
+            type="url"
+            name="affiliate_url"
+            placeholder="https://partenaire.example/offre?ref=newhere"
+            defaultValue={initialValues?.affiliate_url ?? ""}
+          />
+          <p className="text-xs text-muted-foreground">
+            Fourni par le partenaire, saisi par NewHere. Cliquable pour les membres.
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-end gap-4">
         {cities && (
           <div className="flex flex-col gap-1.5">
@@ -189,9 +248,10 @@ export function OfferForm({
           <Label>Type</Label>
           <SelectField
             name="offer_type"
-            ariaLabel="Type d'offre"
+            ariaLabel="Type"
             defaultValue={initialValues?.offer_type ?? OFFER_TYPES[0]?.value}
-            options={OFFER_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+            options={types.map((t) => ({ value: t.value, label: t.label }))}
+            onValueChange={setOfferType}
           />
         </div>
         <div className="flex flex-col gap-1.5">

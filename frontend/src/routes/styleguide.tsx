@@ -45,7 +45,7 @@ export default function StyleGuide() {
             ✦ Abonnement
           </div>
           <div className="mt-2 max-w-[16rem] font-serif text-2xl leading-tight">
-            « Débloque ton Montpellier — événements, rencontres &amp; offres. »
+            « Débloque ton Montpellier — événements, rencontres &amp; services. »
           </div>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/25 px-4 py-2 text-sm font-medium">
             Voir les formules →

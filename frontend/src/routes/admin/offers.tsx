@@ -72,23 +72,24 @@ export default function AdminOffersRoute() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-serif text-3xl">Offres NewHere</h1>
+        <h1 className="font-serif text-3xl">Services & Produits NewHere</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button size="sm">Créer une offre</Button>
+            <Button size="sm">Créer un Service & Produit</Button>
           </DialogTrigger>
           <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-serif text-2xl">
-                Nouvelle offre NewHere
+                Nouveau Service & Produit NewHere
               </DialogTitle>
               <DialogDescription>
-                Publiée directement par NewHere (sans partenaire).
+                Publié directement par NewHere (sans partenaire).
               </DialogDescription>
             </DialogHeader>
             <OfferForm
               withFeatured
               withCover
+              withStaffTypes
               submitting={createOffer.isPending || uploadCover.isPending}
               onSubmit={(values, reset) => {
                 const { coverFile, ...body } = values;
@@ -107,7 +108,7 @@ export default function AdminOffersRoute() {
                     reset();
                     setCreateOpen(false);
                   },
-                  savedMessage: "Offre NewHere créée.",
+                  savedMessage: "Service & Produit NewHere créé.",
                 });
               }}
             />
@@ -152,12 +153,14 @@ export default function AdminOffersRoute() {
         <EmptyState
           icon={Tag}
           title={
-            isPending ? "Aucune offre partenaire à valider" : "Aucune offre"
+            isPending
+              ? "Aucun Service & Produit partenaire à valider"
+              : "Aucun Service & Produit"
           }
           description={
             isPending
-              ? "Les offres soumises par les partenaires apparaîtront ici."
-              : "Crée une première offre first-party avec le bouton ci-dessus."
+              ? "Les Services & Produits soumis par les partenaires apparaîtront ici."
+              : "Crée un premier Service & Produit first-party avec le bouton ci-dessus."
           }
         />
       ) : (
@@ -274,8 +277,10 @@ function EditOfferDialog({
     title: offer.title,
     description: offer.description,
     offer_type: offer.offer_type,
+    price_cents: offer.price_cents,
     discount_pct: offer.discount_pct,
     gift_text: offer.gift_text,
+    affiliate_url: offer.affiliate_url,
     ends_at: offer.ends_at,
     status: offer.status === "published" ? "published" : "draft",
     is_featured: offer.is_featured,
@@ -286,9 +291,11 @@ function EditOfferDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            Modifier l'offre
+            Modifier le Service & Produit
           </DialogTitle>
-          <DialogDescription>Édite la définition de l'offre.</DialogDescription>
+          <DialogDescription>
+            Édite la définition du Service & Produit.
+          </DialogDescription>
         </DialogHeader>
         {detail.isLoading || !offer || !initial ? (
           <div className="space-y-2">
@@ -300,6 +307,7 @@ function EditOfferDialog({
           <OfferForm
             withFeatured
             withCover
+            withStaffTypes
             initialCoverUrl={coverUrl}
             initialValues={initial}
             submitting={updateOffer.isPending || uploadCover.isPending}
@@ -313,6 +321,13 @@ function EditOfferDialog({
                       title: values.title,
                       description: values.description,
                       offer_type: values.offer_type,
+                      // The benefit fields were missing here: editing an offer silently kept
+                      // the old price/discount/gift whatever the form said.
+                      price_cents: values.price_cents,
+                      clear_price_cents: values.clear_price_cents,
+                      discount_pct: values.discount_pct,
+                      gift_text: values.gift_text,
+                      affiliate_url: values.affiliate_url,
                       ends_at: values.ends_at,
                       status: values.status,
                       is_featured: values.is_featured,
@@ -332,7 +347,7 @@ function EditOfferDialog({
                   reset();
                   onClose();
                 },
-                savedMessage: "Offre mise à jour.",
+                savedMessage: "Service & Produit mis à jour.",
               })
             }
           />

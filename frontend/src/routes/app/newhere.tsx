@@ -26,7 +26,7 @@ export default function NewhereShowRoute() {
           name={brand.data.name}
           logoUrl={brand.data.logo_url}
           websiteUrl={brand.data.website_url}
-          description="Les événements et offres proposés directement par NewHere."
+          description="Les événements, services et produits proposés directement par NewHere."
           isBrand
         />
       ) : (

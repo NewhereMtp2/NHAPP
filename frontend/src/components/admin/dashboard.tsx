@@ -53,8 +53,8 @@ export function AdminDashboard() {
         <Stat label="Présents" value={m.attended_total} />
         <Stat label="Complets" value={m.occurrences_sold_out} />
       </Group>
-      <Group title="Offres & rencontres">
-        <Stat label="Offres publiées" value={m.offers_published} />
+      <Group title="Services, produits & rencontres">
+        <Stat label="Services & Produits publiés" value={m.offers_published} />
         <Stat label="Rédemptions" value={m.offer_redemptions_total} />
         <Stat label="Intents" value={m.match_intents_total} />
         <Stat label="Matches" value={m.matches_total} />

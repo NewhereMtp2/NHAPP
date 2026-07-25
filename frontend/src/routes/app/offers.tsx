@@ -13,7 +13,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { type OfferSummary, useOffers } from "@/lib/queries";
 
-// "Offres partenaires": redeemable partner offers (ADR-048). Using an offer opens a modal
+// "Services & Produits": redeemable partner offers (ADR-048). Using one opens a modal
 // (offer.md) that summarizes the benefit + lets the member confirm "J'ai utilisé".
 export default function OffersRoute() {
   const offers = useOffers();
@@ -36,7 +36,7 @@ export default function OffersRoute() {
             <EmptyMedia variant="icon">
               <Tag />
             </EmptyMedia>
-            <EmptyTitle>Aucune offre pour le moment</EmptyTitle>
+            <EmptyTitle>Aucun Service & Produit pour le moment</EmptyTitle>
             <EmptyDescription>
               Les bons plans de nos partenaires locaux apparaîtront ici. Reviens
               bientôt !

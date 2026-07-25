@@ -77,12 +77,12 @@ export function PublisherContent({
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Offres</h2>
+        <h2 className="font-serif text-2xl">Services & Produits</h2>
         {offers.length === 0 ? (
           <EmptyState
             icon={Tag}
-            title="Aucune offre"
-            description="Les offres de ce publisher apparaîtront ici."
+            title="Aucun Service & Produit"
+            description="Les Services & Produits de ce publisher apparaîtront ici."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

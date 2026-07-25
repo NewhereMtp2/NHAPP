@@ -347,7 +347,11 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 - title text
 - description text
 - source_locale text                 # authored language; other locales in content_translations (ADR-022)
-- offer_type text                    # local_promotion | partner_service | affiliate_link (ADR-046)
+- offer_type text                    # local_promotion | partner_service | affiliate_link (ADR-046); affiliate_link is staff-only (ADR-075)
+- price_cents int nullable           # facial price a non-member pays; display-only, EUR (ADR-075)
+- discount_pct int nullable          # member discount % applied to price_cents (ADR-075)
+- gift_text text nullable            # free gift offered to members, if any
+- affiliate_url text nullable        # destination of an affiliate_link offer; staff-set (ADR-075)
 - status text                        # draft | published | archived (ADR-046)
 - is_featured boolean                 # privileged first-party prominence (ADR-048); staff-only
 - starts_at timestamp nullable

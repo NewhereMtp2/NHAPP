@@ -2044,3 +2044,44 @@ Stories: a member with matching interests sees an event **immediately** after an
 with no `POST /internal/embeddings/run` in between; the finder pages past the first 20. Builds on
 ADR-004/006 (derived index, workers-as-services), ADR-028 (reco pipeline), ADR-064 (offset paging),
 ADR-072 (moderation → publish).
+
+## ADR-075: Offers carry a facial price; the affiliate-link type belongs to NewHere; "offre" is displayed as "Service & Produit"
+
+**Context.** Client review of 2026-07-25. Three points landed on the offer domain at once:
+
+1. Offers will eventually be visible **outside** the app (the public WordPress embed, ADR-017), where
+   the reader is not a member. `offers` carried only `discount_pct` and `gift_text` — a percentage
+   with nothing to apply it to. A non-member could not be shown what membership is worth.
+2. `affiliate_link` was already in the `OFFER_TYPES` vocabulary (ADR-046) but was unusable: there was
+   no field for the destination URL, and *any* partner could select the type. An affiliate link is a
+   NewHere commercial arrangement — the partner supplies the URL off-band, NewHere enters it.
+3. The word "offre" reads as a discount voucher; the catalogue is really services and products.
+
+**Decision.**
+
+- **`offers.price_cents`** — the facial price a non-member pays at the merchant. Display-only: an
+  offer is never paid through the app (the member redeems in store), so there is no checkout, no
+  Stripe object, and **no `currency` column** — EUR at MVP like every other amount, one active city
+  (ADR-013). `discount_pct` becomes explicitly *the member discount applied to that price*. The card,
+  the detail and the public embed all render "facial struck through → member price", via a shared
+  `formatPrice` / `memberPriceCents` in `frontend/src/lib/pricing.ts` (also used by events, whose
+  `EventSummary` gained `member_discount_pct` for the same reason).
+- **`offers.affiliate_url`** + **staff-only `affiliate_link`**. `STAFF_ONLY_OFFER_TYPES` in
+  `services/offers.py` refuses the type and the URL for a non-admin (403), and refuses a URL on any
+  other type (422). The partner form hides the type (`OFFER_TYPES[].staffOnly` +
+  `OfferForm withStaffTypes`) — but the server check is what enforces it, per ADR-014. On the member
+  surface an affiliate offer's action becomes "Y aller" (an external link), not "Utiliser l'offre":
+  it is redeemed on the partner's own site, so there is nothing to show a merchant.
+- **Vocabulary: "offre" → "Service & Produit"** in *display strings only*, fr/en/es. The table, the
+  API fields, the routes and the code keep `offer`/`offers`: this is wording, not a refactor, and
+  renaming the contract would break every consumer for a label change. French articles and agreement
+  were adjusted per string rather than swept by regex ("valider l'offre" → "valider votre avantage").
+
+**Consequences.** Migration `f2b3c4d5e6a8` adds both columns. `OfferSummary`/`OfferDetail` expose
+`price_cents` + `affiliate_url`; `OfferCreate`/`OfferUpdate` accept them (with `clear_price_cents`,
+mirroring `clear_ends_at`). The admin edit body now also sends `discount_pct`/`gift_text`, which it
+had silently been dropping. Stories: an offer carries a facial price and a member discount through
+list and detail; a partner is refused the affiliate type and the URL; a URL without the matching type
+is refused. **Deferred:** click tracking on affiliate links; a `currency` column if a second country
+appears. Builds on ADR-046 (offer lifecycle), ADR-048 (first-party), ADR-014 (deny-by-default),
+ADR-017 (public embed), ADR-072 (partner review).

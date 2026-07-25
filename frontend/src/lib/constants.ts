@@ -1,10 +1,13 @@
 // Shared display vocabularies (kept in sync with the backend controlled lists).
 
-export const OFFER_TYPES: { value: string; label: string }[] = [
-  { value: "local_promotion", label: "Promo locale" },
-  { value: "partner_service", label: "Service partenaire" },
-  { value: "affiliate_link", label: "Lien affilié" },
-];
+export const OFFER_TYPES: { value: string; label: string; staffOnly?: boolean }[] =
+  [
+    { value: "local_promotion", label: "Promo locale" },
+    { value: "partner_service", label: "Service partenaire" },
+    // NewHere-only: the partner supplies the URL off-band, NewHere enters it. Hidden from the
+    // partner form and refused server-side (services/offers.STAFF_ONLY_OFFER_TYPES).
+    { value: "affiliate_link", label: "Lien affilié", staffOnly: true },
+  ];
 export const OFFER_TYPE_LABELS: Record<string, string> = Object.fromEntries(
   OFFER_TYPES.map((t) => [t.value, t.label]),
 );

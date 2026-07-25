@@ -231,9 +231,14 @@ Create an offer (admin/partner roles). Body: `partner_id`, `city_id`, `title`, `
 `partner_id` creates a NewHere first-party offer** (`partner_id NULL`) — platform admins only, and
 `city_id` is then required (ADR-048). A partner user who omits `partner_id` → `partner_required`.
 
+Also accepts `price_cents` (facial price for a non-member), `discount_pct` (member discount applied
+to it) and `gift_text` (ADR-075). `offer_type: "affiliate_link"` and `affiliate_url` are **staff
+only**: a partner gets `403`, and an `affiliate_url` on any other type is `422 invalid_offer_type`.
+
 ### PATCH /offers/{id}
 
-Update/publish/archive an offer (admin/partner roles, ownership-checked).
+Update/publish/archive an offer (admin/partner roles, ownership-checked). Same benefit fields as
+POST, plus `clear_price_cents` to drop the facial price (mirrors `clear_ends_at`).
 
 ### GET /partner/offers
 

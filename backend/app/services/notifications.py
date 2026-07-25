@@ -86,7 +86,8 @@ _WELCOME_TITLE = {
 _WELCOME_BODY = {
     "fr": "Votre compte est prêt, bienvenue parmi nous ! NewHere vous aide à découvrir les "
     "événements près de chez vous, à y rencontrer des personnes qui partagent vos centres "
-    "d'intérêt et à profiter des offres de nos partenaires locaux. Commencez dès maintenant en "
+    "d'intérêt et à profiter des services et produits de nos partenaires locaux. Commencez dès "
+    "maintenant en "
     "explorant la sélection d'événements que nous avons préparée pour vous.",
     "en": "Your account is ready — welcome aboard! NewHere helps you discover events near you, "
     "meet people who share your interests and enjoy deals from our local partners. Start right now "
@@ -102,7 +103,8 @@ _PARTNER_WELCOME_TITLE = {
 }
 _PARTNER_WELCOME_BODY = {
     "fr": "Bienvenue ! Vous gérez désormais « {partner} » sur NewHere. Depuis votre espace "
-    "partenaire, vous pouvez publier vos événements et vos offres, suivre les inscriptions et "
+    "partenaire, vous pouvez publier vos événements et vos Services & Produits, suivre les "
+    "inscriptions et "
     "toucher une communauté de membres locaux. Votre premier contenu peut être en ligne dès "
     "aujourd'hui — nous le validons rapidement.",
     "en": "Welcome! You now manage “{partner}” on NewHere. From your partner space you can publish "
@@ -345,7 +347,11 @@ def notify_welcome(db: Session, user: User) -> None:
 
 _CONTENT_KIND = {
     "event": {"fr": "votre événement", "en": "your event", "es": "tu evento"},
-    "offer": {"fr": "votre offre", "en": "your offer", "es": "tu oferta"},
+    "offer": {
+        "fr": "votre Service & Produit",
+        "en": "your service or product",
+        "es": "tu servicio o producto",
+    },
 }
 _DECISION_APPROVED_TITLE = {
     "fr": "Contenu validé",

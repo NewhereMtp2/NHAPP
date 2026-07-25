@@ -49,7 +49,7 @@ export default function PartnerOffersRoute() {
       )}
 
       <div className="space-y-3 rounded-md border p-4">
-        <h2 className="font-semibold">Créer une offre</h2>
+        <h2 className="font-semibold">Créer un Service & Produit</h2>
         <OfferForm
           withCover
           submitting={busy}
@@ -71,14 +71,14 @@ export default function PartnerOffersRoute() {
                   isCover: true,
                 }),
               onSaved: reset,
-              savedMessage: "Offre créée.",
+              savedMessage: "Service & Produit créé.",
             });
           }}
         />
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Mes offres</h2>
+        <h2 className="font-semibold">Mes Services & Produits</h2>
         <div className="flex gap-1">
           {STATUS_TABS.map((t) => (
             <Button
@@ -96,10 +96,10 @@ export default function PartnerOffersRoute() {
             icon={Tag}
             title={
               statusTab === "archived"
-                ? "Aucune offre archivée"
-                : "Aucune offre"
+                ? "Aucun Service & Produit archivé"
+                : "Aucun Service & Produit"
             }
-            description="Créez votre première offre ci-dessus pour la proposer à vos clients."
+            description="Créez votre premier Service & Produit ci-dessus pour le proposer à vos clients."
           />
         )}
         {shownOffers.map((o) => (

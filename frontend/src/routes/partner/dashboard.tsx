@@ -23,7 +23,7 @@ export default function PartnerDashboardRoute() {
           to="offers"
           className="rounded-md border p-3 text-sm hover:bg-accent"
         >
-          Gérer mes offres →
+          Gérer mes Services & Produits →
         </Link>
         <Link
           to="coupons"

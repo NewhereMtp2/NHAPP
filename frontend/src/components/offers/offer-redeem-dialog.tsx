@@ -48,7 +48,7 @@ export function OfferRedeemDialog({
     redeem.mutate(offer.id, {
       onSuccess: (res) => {
         setLastUsed(res.times_used);
-        toast.success(`Offre utilisée (${res.times_used}×).`);
+        toast.success(`Service & Produit utilisé (${res.times_used}×).`);
       },
       onError: (e) => toast.error(errorMessage(e)),
     });
@@ -60,7 +60,7 @@ export function OfferRedeemDialog({
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{offer.title}</DialogTitle>
           <DialogDescription>
-            Montrez cet écran au commerçant pour valider l'offre.
+            Montrez cet écran au commerçant pour valider votre avantage.
           </DialogDescription>
         </DialogHeader>
 
@@ -84,7 +84,7 @@ export function OfferRedeemDialog({
           )}
           {offer.discount_pct == null && !offer.gift_text && (
             <p className="text-sm text-muted-foreground">
-              Présentez cette offre au commerçant.
+              Présentez ce Service & Produit au commerçant.
             </p>
           )}
 

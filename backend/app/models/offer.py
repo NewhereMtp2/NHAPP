@@ -39,9 +39,17 @@ class Offer(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     offer_type: Mapped[str] = mapped_column(String, default="local_promotion")
+    # Facial price in cents — what a non-member pays at the merchant. Offers are never paid
+    # through the app (the member redeems in store), so this is display-only: it exists so the
+    # public embed can show a real price and strike it against the member price. EUR at MVP,
+    # like every other amount (one city, ADR-013) — no currency column until that changes.
+    price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Member benefit, shown on the offer: a % discount (local_promotion) and/or a free gift text.
     discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0-100
     gift_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Destination of an `affiliate_link` offer, supplied by the partner but entered by NewHere:
+    # partners cannot pick that type themselves (staff-only, see services/offers).
+    affiliate_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
     # Rejection reason from partner-content review (ADR-072); null unless rejected.
     moderation_note: Mapped[str | None] = mapped_column(Text, nullable=True)

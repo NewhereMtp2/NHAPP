@@ -61,6 +61,30 @@ def _validate_type(offer_type: str) -> None:
         raise problem("invalid_offer_type")
 
 
+# An affiliate link is a NewHere commercial arrangement: the partner supplies the URL off-band,
+# NewHere enters it. Partners never get the type in their form and are refused it server-side
+# (client feedback 2026-07-25) — the UI hides it, this is what actually enforces it.
+STAFF_ONLY_OFFER_TYPES = ("affiliate_link",)
+
+
+def _assert_may_set_type(current_user: CurrentUser, offer_type: str | None) -> None:
+    if offer_type in STAFF_ONLY_OFFER_TYPES and not is_content_admin(current_user):
+        raise problem("forbidden", "Only NewHere can create an affiliate-link offer.")
+
+
+def _assert_may_set_affiliate_url(
+    current_user: CurrentUser, affiliate_url: str | None, offer_type: str | None
+) -> None:
+    if affiliate_url is None:
+        return
+    if not is_content_admin(current_user):
+        raise problem("forbidden", "Only NewHere can set an affiliate link.")
+    if offer_type != "affiliate_link":
+        raise problem(
+            "invalid_offer_type", "An affiliate link only applies to an affiliate_link offer."
+        )
+
+
 def _validate_status(status: str) -> None:
     if status not in OFFER_STATUSES:
         raise problem("invalid_status", "Unknown offer status.")
@@ -79,6 +103,8 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         assert_same_city(current_user, city_id)
 
     _validate_type(body.offer_type)
+    _assert_may_set_type(current_user, body.offer_type)
+    _assert_may_set_affiliate_url(current_user, body.affiliate_url, body.offer_type)
     _validate_status(body.status)
     if body.status in ("archived", "rejected"):
         raise problem("invalid_status", "Cannot create an offer in this status.")
@@ -95,8 +121,10 @@ def create_offer(db: Session, current_user: CurrentUser, body: OfferCreate) -> O
         description=body.description,
         source_locale=body.source_locale,
         offer_type=body.offer_type,
+        price_cents=body.price_cents,
         discount_pct=body.discount_pct,
         gift_text=body.gift_text or None,
+        affiliate_url=body.affiliate_url or None,
         status=status,
         is_featured=body.is_featured,
         starts_at=body.starts_at,
@@ -140,13 +168,27 @@ def update_offer(
 
     if body.offer_type is not None:
         _validate_type(body.offer_type)
+        _assert_may_set_type(current_user, body.offer_type)
         offer.offer_type = body.offer_type
-    for field in ("title", "description", "starts_at", "ends_at", "discount_pct", "gift_text"):
+    # The URL is checked against the type the offer ends up with, not the one it had.
+    _assert_may_set_affiliate_url(current_user, body.affiliate_url, offer.offer_type)
+    for field in (
+        "title",
+        "description",
+        "starts_at",
+        "ends_at",
+        "price_cents",
+        "discount_pct",
+        "gift_text",
+        "affiliate_url",
+    ):
         value = getattr(body, field)
         if value is not None:
             setattr(offer, field, value)
     if body.clear_ends_at:
         offer.ends_at = None  # "no end date"
+    if body.clear_price_cents:
+        offer.price_cents = None  # back to "no facial price"
     if body.status is not None:
         _validate_status(body.status)
     # Archiving stays an explicit, non-review transition (a partner may withdraw its own offer);
@@ -459,8 +501,10 @@ def build_summary(
         offer_type=offer.offer_type,
         status=offer.status,
         moderation_note=offer.moderation_note,
+        price_cents=offer.price_cents,
         discount_pct=offer.discount_pct,
         gift_text=offer.gift_text,
+        affiliate_url=offer.affiliate_url,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         publisher=resolve_publisher(db, offer.partner_id),
@@ -487,8 +531,10 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         offer_type=offer.offer_type,
         status=offer.status,
         moderation_note=offer.moderation_note,
+        price_cents=offer.price_cents,
         discount_pct=offer.discount_pct,
         gift_text=offer.gift_text,
+        affiliate_url=offer.affiliate_url,
         starts_at=offer.starts_at,
         ends_at=offer.ends_at,
         is_featured=offer.is_featured,

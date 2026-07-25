@@ -3117,10 +3117,14 @@ export interface components {
              * @default local_promotion
              */
             offer_type: string;
+            /** Price Cents */
+            price_cents?: number | null;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
             gift_text?: string | null;
+            /** Affiliate Url */
+            affiliate_url?: string | null;
             /** Starts At */
             starts_at?: string | null;
             /** Ends At */
@@ -3165,10 +3169,14 @@ export interface components {
             status: string;
             /** Moderation Note */
             moderation_note?: string | null;
+            /** Price Cents */
+            price_cents?: number | null;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
             gift_text?: string | null;
+            /** Affiliate Url */
+            affiliate_url?: string | null;
             /** Starts At */
             starts_at: string | null;
             /** Ends At */
@@ -3260,10 +3268,14 @@ export interface components {
             status: string;
             /** Moderation Note */
             moderation_note?: string | null;
+            /** Price Cents */
+            price_cents?: number | null;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
             gift_text?: string | null;
+            /** Affiliate Url */
+            affiliate_url?: string | null;
             /** Starts At */
             starts_at: string | null;
             /** Ends At */
@@ -3297,10 +3309,19 @@ export interface components {
             description?: string | null;
             /** Offer Type */
             offer_type?: string | null;
+            /** Price Cents */
+            price_cents?: number | null;
+            /**
+             * Clear Price Cents
+             * @default false
+             */
+            clear_price_cents: boolean;
             /** Discount Pct */
             discount_pct?: number | null;
             /** Gift Text */
             gift_text?: string | null;
+            /** Affiliate Url */
+            affiliate_url?: string | null;
             /** Starts At */
             starts_at?: string | null;
             /** Ends At */

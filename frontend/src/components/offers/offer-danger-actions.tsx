@@ -17,21 +17,21 @@ export function OfferDangerActions({
   if (status !== "archived") {
     actions.push({
       label: "Archiver",
-      title: "Archiver cette offre ?",
+      title: "Archiver ce Service & Produit ?",
       description:
         "Elle sera masquée des membres mais conservée (avec l'historique d'utilisation).",
       confirmLabel: "Archiver",
-      successMessage: "Offre archivée.",
+      successMessage: "Service & Produit archivé.",
       onConfirm: () => setStatus.mutateAsync({ id: offerId, status: "archived" }),
     });
   }
   actions.push({
     label: "Supprimer",
-    title: "Supprimer cette offre ?",
+    title: "Supprimer ce Service & Produit ?",
     description:
-      "Suppression définitive, possible uniquement si l'offre n'a jamais été utilisée. Sinon, archive-la.",
+      "Suppression définitive, possible uniquement s'il n'a jamais été utilisé. Sinon, archive-le.",
     confirmLabel: "Supprimer",
-    successMessage: "Offre supprimée.",
+    successMessage: "Service & Produit supprimé.",
     destructive: true,
     onConfirm: () => del.mutateAsync(offerId),
   });

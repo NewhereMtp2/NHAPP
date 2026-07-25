@@ -17,8 +17,10 @@ class OfferSummary(BaseModel):
     offer_type: str
     status: str
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
+    price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None  # member discount % (local_promotion)
     gift_text: str | None = None  # free gift, if any
+    affiliate_url: str | None = None  # destination of an affiliate_link offer
     starts_at: datetime | None
     ends_at: datetime | None
     publisher: PublisherInfo
@@ -50,8 +52,10 @@ class OfferDetail(BaseModel):
     offer_type: str
     status: str
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
+    price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None
     gift_text: str | None = None
+    affiliate_url: str | None = None  # destination of an affiliate_link offer
     starts_at: datetime | None
     ends_at: datetime | None
     is_featured: bool = False
@@ -68,8 +72,10 @@ class OfferCreate(BaseModel):
     description: str | None = None
     source_locale: str = "fr"
     offer_type: str = "local_promotion"
+    price_cents: int | None = Field(default=None, ge=0)
     discount_pct: int | None = Field(default=None, ge=0, le=100)
     gift_text: str | None = None
+    affiliate_url: str | None = None  # staff-only, and only on an affiliate_link offer
     starts_at: datetime | None = None
     ends_at: datetime | None = None  # null = no end date
     status: str = "draft"  # draft | published
@@ -80,8 +86,11 @@ class OfferUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     offer_type: str | None = None
+    price_cents: int | None = Field(default=None, ge=0)
+    clear_price_cents: bool = False  # explicitly drop the facial price
     discount_pct: int | None = Field(default=None, ge=0, le=100)
     gift_text: str | None = None
+    affiliate_url: str | None = None  # staff-only, and only on an affiliate_link offer
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     clear_ends_at: bool = False  # explicitly drop the end date (null = no end date)

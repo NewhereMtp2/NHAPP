@@ -19,6 +19,7 @@ export function SelectField({
   placeholder,
   ariaLabel,
   className,
+  onValueChange,
 }: {
   name: string;
   options: { value: string; label: string }[];
@@ -26,12 +27,21 @@ export function SelectField({
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  // Notified on change, for the rare form that reveals a field based on the selection. The
+  // hidden input stays the source of truth for FormData — this is a side channel, not control.
+  onValueChange?: (value: string) => void;
 }) {
   const [value, setValue] = useState(defaultValue ?? "");
   return (
     <>
       <input type="hidden" name={name} value={value} />
-      <Select value={value || undefined} onValueChange={setValue}>
+      <Select
+        value={value || undefined}
+        onValueChange={(v) => {
+          setValue(v)
+          onValueChange?.(v)
+        }}
+      >
         <SelectTrigger className={cn("w-44", className)} aria-label={ariaLabel}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
