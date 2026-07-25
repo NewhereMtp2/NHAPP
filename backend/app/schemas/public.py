@@ -29,6 +29,62 @@ class PublicEventDetail(BaseModel):
     occurrences: list[PublicOccurrence]
 
 
+class PublicEventCard(BaseModel):
+    """One event in the public embeddable list (ADR-077). Facial price + the member discount, so
+    an outside visitor sees what a membership would save them."""
+
+    slug: str
+    title: str
+    description: str | None = None
+    cover_url: str | None = None
+    venue_name: str | None = None
+    primary_category_slug: str | None = None
+    next_occurrence_start: datetime | None = None
+    is_free: bool
+    price_cents: int | None
+    member_discount_pct: int | None = None
+    currency: str | None = None
+    is_registerable: bool = True
+    publisher_name: str | None = None
+
+
+class PublicEventPage(BaseModel):
+    items: list[PublicEventCard]
+    total: int
+    limit: int
+    offset: int
+
+
+class PublicOfferCard(BaseModel):
+    """One offer in the public embeddable list (ADR-077)."""
+
+    id: uuid.UUID
+    title: str
+    description: str | None = None
+    cover_url: str | None = None
+    offer_type: str
+    price_cents: int | None = None
+    discount_pct: int | None = None
+    gift_text: str | None = None
+    affiliate_url: str | None = None
+    ends_at: datetime | None = None
+    publisher_name: str | None = None
+
+
+class PublicOfferPage(BaseModel):
+    items: list[PublicOfferCard]
+    total: int
+    limit: int
+    offset: int
+
+
+class PublicCategory(BaseModel):
+    """Filter vocabulary for the public event list; the app's taxonomy needs auth (ADR-019)."""
+
+    slug: str
+    label: str
+
+
 class AnonymousRegisterRequest(BaseModel):
     name: str
     email: EmailStr

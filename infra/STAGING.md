@@ -112,6 +112,32 @@ Détail des états : [`../DEMO.md`](../DEMO.md). Sauter les embeddings : `-e run
 - Achat de billet test : carte `4242 4242 4242 4242`, date future, CVC quelconque → l'achat doit
   remonter via le webhook ; le mail de confirmation arrive sur `mail.staging.newhere.fr`.
 - La page reco affiche des events (embeddings peuplés à l'étape 6).
+- **Iframes publiques** (ADR-077) : `https://app.staging.newhere.fr/public/events` et
+  `/public/offers` doivent s'ouvrir **sans** demander le mot de passe (navigation privée pour
+  vérifier). Si le mur apparaît, le routeur `public-embed` n'est pas passé — re-déployer.
+
+## 7b. Intégrer les iframes dans WordPress
+
+Deux widgets autonomes, à coller tels quels dans une page (bloc « HTML personnalisé ») :
+
+```html
+<!-- Les événements à venir -->
+<iframe src="https://app.staging.newhere.fr/public/events"
+        width="100%" height="1200" style="border:0" loading="lazy"
+        title="Les événements à venir"></iframe>
+
+<!-- Services & Produits -->
+<iframe src="https://app.staging.newhere.fr/public/offers"
+        width="100%" height="1200" style="border:0" loading="lazy"
+        title="Services & Produits"></iframe>
+```
+
+Chaque liste est paginée (12 par page) et filtrable ; un clic sur un événement ouvre, **dans
+l'iframe**, la page d'inscription/paiement anonyme existante (`/public/events/<slug>`). En prod,
+remplacer `app.staging.newhere.fr` par le domaine de production.
+
+> L'iframe ne se redimensionne pas toute seule : fixer une `height` généreuse, ou ajouter côté
+> WordPress un script `postMessage` si le besoin se confirme (non fait, cf. ADR-077 « Deferred »).
 
 ---
 

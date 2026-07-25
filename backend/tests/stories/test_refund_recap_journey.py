@@ -159,9 +159,7 @@ def test_story_ticket_email_is_a_self_contained_proof(
     buyer.post("/dev/stripe/complete", {"kind": "order", "id": order["order_id"]})
 
     notif = (
-        db.execute(
-            select(Notification).where(Notification.type == "ticket_confirmation")
-        )
+        db.execute(select(Notification).where(Notification.type == "ticket_confirmation"))
         .scalars()
         .one()
     )

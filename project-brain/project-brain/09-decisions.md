@@ -2119,3 +2119,47 @@ passes them. Both MJML templates gain a table. Stories: an admin archiving their
 a named recap with amount + Stripe state; cancelling one date does the same; the ticket payload
 carries the full recap. **Deferred:** issuing refunds from the back-office via the Stripe API (still
 manual, ADR-073); per-order refund status beyond `refunded`.
+
+## ADR-077: Two public embeddable lists (events, Services & Produits), and /public bypasses the staging wall
+
+**Context.** ADR-017 defined the public surface as an events-only iframe on the WordPress corporate
+site, and what shipped was a **single per-event page** (`/public/events/{slug}`) reachable only if you
+already knew the slug. There was no way to *browse*: no list endpoint, no list screen, and nothing at
+all for offers. The client asked for two clean iframes — upcoming events, and the offer catalogue —
+each paginated with a small filter engine.
+
+Two constraints shape the design. A public request carries **no user**, so the tenant cannot be
+derived from a JWT. And on staging every browsable UI sits behind a basicAuth wall (ADR-056), which a
+browser **cannot prompt for inside an iframe** — the frame just comes back empty.
+
+**Decision.**
+
+- **`GET /public/events` and `GET /public/offers`**, offset-paginated (`items/total/limit/offset`,
+  like ADR-064) with a deliberately low ceiling (`limit ≤ 50`): the embed is a browsable list, not a
+  bulk export. Filters are the small set the widget renders — events by `category`/`is_free`/`q`,
+  offers by `offer_type`/`q`. Plus **`GET /public/categories`**, because the app's `/categories`
+  requires a session and the embed needs the filter vocabulary.
+- **Tenant = `resolve_current_city(db)`** (ADR-013/057), not a query parameter: with one active city
+  hidden from the UI, the deployment decides, and a caller cannot pivot to another city's data.
+- **Events are "upcoming"**: only events with a scheduled future occurrence. A past-only event has
+  nothing left to sell and would be dead weight on the corporate site. Offers reuse the member
+  active-window rule (published, between `starts_at`/`ends_at`, nulls open-ended).
+- **Cards carry the facial price *and* the member discount** (ADR-075), so the embed shows an outside
+  visitor exactly what a membership would save them. That is the conversion argument, and the reason
+  `offers.price_cents` exists at all.
+- **Screens** are `routes/public-events.tsx` / `routes/public-offers.tsx` — no `AppShell`, no nav, no
+  session — sharing a narrow `components/public/embed.tsx` (frame + pager + empty). The events list
+  links to the existing per-event widget, which keeps owning registration/checkout.
+- **Traefik: `/public` (and `/assets`) bypass the staging basicAuth**, via a priority-100 router with
+  no middleware. `/assets` has to be exempt too or the embed loads `index.html` and then 401s on its
+  own JS. That hands the SPA bundle to anyone who asks — it is not a secret, every logged-in user
+  downloads it, and authorization lives in the API (ADR-014) — so the wall still does its real job of
+  keeping staging *data* out of sight. Production is unaffected (the flag is off, no extra router).
+
+**Consequences.** New `PublicEventCard/Page`, `PublicOfferCard/Page`, `PublicCategory` schemas;
+`public_event_list`/`public_offer_list`/`public_categories` services; three routes; two screens; one
+Traefik router. Stories: an anonymous visitor pages through published upcoming events and never sees
+a draft, filters by category/price/keyword, browses the offer catalogue with its member pricing, and
+an oversized `limit` is refused. **Deferred:** rate limiting on `/public/*` (still open from ADR-017);
+a drop-in `<script>` embed snippet instead of a hand-written `<iframe>`; SEO-friendly native
+WordPress rendering (explicitly out of scope, ADR-017).

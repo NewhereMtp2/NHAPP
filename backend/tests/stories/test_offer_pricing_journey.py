@@ -104,7 +104,8 @@ def test_story_only_newhere_can_publish_an_affiliate_link(
 def test_story_an_affiliate_link_needs_the_matching_type(
     db, actor, make_city, make_user, grant_role
 ):
-    """Même pour un admin, une URL affiliée n'a de sens que sur une offre de type « lien affilié »."""
+    """Même pour un admin, une URL affiliée n'a de sens que sur une offre de type « lien
+    affilié »."""
     city = make_city()
     admin = make_user("aff-type-admin@newhere.io", city_id=city.id)
     grant_role(admin, "super_admin")

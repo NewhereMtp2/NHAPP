@@ -383,6 +383,25 @@ activation, ADR-025) / disable it (deletes the coupon). Body: `code`, `kind`, `d
 
 Unauthenticated surface for the corporate-site iframe. Anonymous visitors only; never exposes app/user data. Always uses the facial price (no member discount).
 
+### GET /public/events
+
+Browsable list for the events iframe (ADR-077). Query params: `category`, `is_free`, `q` (title
+search), `limit` (default 12, **max 50**), `offset`. Returns `{ items, total, limit, offset }` of
+`PublicEventCard`. Scope is the **active city** (`resolve_current_city`, ADR-013/057) — a public
+caller has no user to derive the tenant from and cannot pivot to another city. Only `published`
+events that still have a scheduled **future** occurrence. Each card carries the facial price *and*
+`member_discount_pct` (ADR-075).
+
+### GET /public/offers
+
+Same shape for the Services & Produits iframe. Query params: `offer_type`, `q`, `limit`, `offset`.
+Published and within the active window (`starts_at`/`ends_at`, nulls = open-ended). Cards carry
+`price_cents`, `discount_pct`, `gift_text` and `affiliate_url`.
+
+### GET /public/categories
+
+The taxonomy (slug + label) for the embed's category filter — `GET /categories` needs a session.
+
 ### GET /public/events/{slug}
 
 Public event detail for embedding, with its upcoming occurrences; `seats_remaining` and `is_sold_out` are per occurrence so the iframe can show availability.

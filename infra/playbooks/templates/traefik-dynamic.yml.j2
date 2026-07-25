@@ -23,6 +23,26 @@ http:
         realm: "{{ basic_auth_realm | default('NewHere staging') }}"
 {% endif %}
   routers:
+{% if basic %}
+    # The public embed must stay open even behind the staging password wall (ADR-077): the pages
+    # under /public are rendered inside an iframe on the corporate site, where the browser cannot
+    # show a basic-auth prompt — the frame would simply come back empty. Higher priority than the
+    # catch-all `frontend` router below, and no middleware.
+    #
+    # /assets is exempt too, or the embed would fetch index.html and then 401 on its own JS/CSS.
+    # That does hand the SPA bundle to anyone who asks; it is not a secret (every logged-in user
+    # downloads it) and authorization lives in the API (ADR-014), so the wall keeps doing its real
+    # job — keeping the staging *data* out of sight.
+    public-embed:
+      rule: "Host(`{{ app_host | default(domain) }}`) && (PathPrefix(`/public`) || PathPrefix(`/assets`))"
+      priority: 100
+      service: frontend
+      entryPoints: [{{ ep }}]
+{% if tls %}
+      tls:
+        certResolver: le
+{% endif %}
+{% endif %}
     frontend:
       rule: "Host(`{{ app_host | default(domain) }}`)"
       service: frontend

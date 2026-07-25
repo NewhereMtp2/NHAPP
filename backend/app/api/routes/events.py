@@ -127,10 +127,7 @@ def admin_list_events(
     list, and an archived event is withdrawn content that would otherwise pile up in it forever
     (client feedback 2026-07-25). They stay reachable through the dedicated tab."""
     base = filter_by_city(select(Event), Event, current_user)
-    if status:
-        base = base.where(Event.status == status)
-    else:
-        base = base.where(Event.status != "archived")
+    base = base.where(Event.status == status) if status else base.where(Event.status != "archived")
     if origin == "internal":
         base = base.where(Event.partner_id.is_(None), Event.source_type == "manual")
     elif origin == "scraped":

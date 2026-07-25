@@ -139,6 +139,12 @@
 - An anonymous visitor can register to a free occurrence (name + email, `user_id = null`) and appears in the match list.
 - An anonymous visitor can buy a ticket (name + email on `event_orders`, `user_id = null`); on payment a paid `event_participants` row is created (ADR-024).
 - Anonymous public checkout is refused when the occurrence is sold out.
+- `GET /public/events` lists the active city's published, *upcoming* events (offset-paginated with a total), filterable by category / free-or-paid / keyword; a draft is never returned (ADR-077).
+- `GET /public/offers` lists the active city's published, in-window offers the same way, filterable by type / keyword.
+- Public cards carry the facial price and the member discount, so a non-member sees what a membership would save (ADR-075).
+- `GET /public/categories` serves the filter vocabulary without a session.
+- An oversized page (`limit > 50`) is refused rather than served — the embed browses, it does not export.
+- On staging, `/public` and `/assets` bypass the basicAuth wall, otherwise the iframe cannot prompt and renders empty (ADR-077).
 
 ## Offers
 

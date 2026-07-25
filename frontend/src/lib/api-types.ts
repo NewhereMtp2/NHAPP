@@ -243,6 +243,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Events
+         * @description Published upcoming events of the active city, for the corporate-site embed (ADR-077).
+         */
+        get: operations["public_events_public_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Offers
+         * @description Published, in-window offers of the active city, for the corporate-site embed (ADR-077).
+         */
+        get: operations["public_offers_public_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Category List
+         * @description Filter vocabulary for the public event list (the app's /categories needs a session).
+         */
+        get: operations["public_category_list_public_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/events/{slug}": {
         parameters: {
             query?: never;
@@ -3774,6 +3834,52 @@ export interface components {
             /** Stripe Coupon Id */
             stripe_coupon_id: string | null;
         };
+        /**
+         * PublicCategory
+         * @description Filter vocabulary for the public event list; the app's taxonomy needs auth (ADR-019).
+         */
+        PublicCategory: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * PublicEventCard
+         * @description One event in the public embeddable list (ADR-077). Facial price + the member discount, so
+         *     an outside visitor sees what a membership would save them.
+         */
+        PublicEventCard: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Venue Name */
+            venue_name?: string | null;
+            /** Primary Category Slug */
+            primary_category_slug?: string | null;
+            /** Next Occurrence Start */
+            next_occurrence_start?: string | null;
+            /** Is Free */
+            is_free: boolean;
+            /** Price Cents */
+            price_cents: number | null;
+            /** Member Discount Pct */
+            member_discount_pct?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Is Registerable
+             * @default true
+             */
+            is_registerable: boolean;
+            /** Publisher Name */
+            publisher_name?: string | null;
+        };
         /** PublicEventDetail */
         PublicEventDetail: {
             /** Slug */
@@ -3802,6 +3908,17 @@ export interface components {
             /** Occurrences */
             occurrences: components["schemas"]["PublicOccurrence"][];
         };
+        /** PublicEventPage */
+        PublicEventPage: {
+            /** Items */
+            items: components["schemas"]["PublicEventCard"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PublicOccurrence */
         PublicOccurrence: {
             /**
@@ -3820,6 +3937,48 @@ export interface components {
             seats_remaining: number | null;
             /** Is Sold Out */
             is_sold_out: boolean;
+        };
+        /**
+         * PublicOfferCard
+         * @description One offer in the public embeddable list (ADR-077).
+         */
+        PublicOfferCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Offer Type */
+            offer_type: string;
+            /** Price Cents */
+            price_cents?: number | null;
+            /** Discount Pct */
+            discount_pct?: number | null;
+            /** Gift Text */
+            gift_text?: string | null;
+            /** Affiliate Url */
+            affiliate_url?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Publisher Name */
+            publisher_name?: string | null;
+        };
+        /** PublicOfferPage */
+        PublicOfferPage: {
+            /** Items */
+            items: components["schemas"]["PublicOfferCard"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /**
          * PublicUserProfile
@@ -4482,6 +4641,95 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    public_events_public_events_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                is_free?: boolean | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_offers_public_offers_get: {
+        parameters: {
+            query?: {
+                offer_type?: string | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOfferPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_category_list_public_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCategory"][];
                 };
             };
         };

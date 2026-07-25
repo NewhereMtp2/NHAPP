@@ -1,9 +1,68 @@
-import { useMutation } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
 import { completeOrRedirect } from "./checkout";
+
+export type PublicEventCard = Schemas["PublicEventCard"];
+export type PublicOfferCard = Schemas["PublicOfferCard"];
+
+export interface PublicEventFilters {
+  category?: string;
+  isFree?: boolean;
+  q?: string;
+}
+
+// The embeddable lists (ADR-077). No auth, no session: these run inside an iframe on the
+// corporate site, so nothing here may depend on a logged-in user.
+export function usePublicEvents(
+  filters: PublicEventFilters,
+  limit: number,
+  offset: number,
+) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  if (filters.category) params.set("category", filters.category);
+  if (filters.isFree != null) params.set("is_free", String(filters.isFree));
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  const qs = params.toString();
+  return useQuery({
+    queryKey: ["public", "events", qs],
+    queryFn: () => apiFetch<Schemas["PublicEventPage"]>(`/public/events?${qs}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePublicOffers(
+  filters: { offerType?: string; q?: string },
+  limit: number,
+  offset: number,
+) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  if (filters.offerType) params.set("offer_type", filters.offerType);
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  const qs = params.toString();
+  return useQuery({
+    queryKey: ["public", "offers", qs],
+    queryFn: () => apiFetch<Schemas["PublicOfferPage"]>(`/public/offers?${qs}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// The app's /categories needs a session, so the embed reads the taxonomy from /public.
+export function usePublicCategories() {
+  return useQuery({
+    queryKey: ["public", "categories"],
+    queryFn: () => apiFetch<Schemas["PublicCategory"][]>("/public/categories"),
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 export interface PublicRegisterInput {
   occurrenceId: string;

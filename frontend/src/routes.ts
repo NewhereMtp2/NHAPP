@@ -11,6 +11,10 @@ export default [
   route("reset-password", "routes/reset-password.tsx"),
   route("checkin", "routes/checkin-scan.tsx"),
   route("occurrence/:occurrenceId/checkin", "routes/checkin-manage.tsx"),
+  // Public embeddable surface (ADR-017/077), rendered inside the corporate-site iframes: two
+  // browsable lists + the per-event registration widget. No AppShell, no session.
+  route("public/events", "routes/public-events.tsx"),
+  route("public/offers", "routes/public-offers.tsx"),
   route("public/events/:slug", "routes/public-event.tsx"),
   route("partner/accept", "routes/partner-accept.tsx"),
   route("match", "routes/match-landing.tsx"),

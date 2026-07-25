@@ -6,16 +6,29 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import problem
 from app.core.logging import get_logger
-from app.models.event import Event, EventOccurrence
+from app.core.tenancy import resolve_current_city
+from app.models.category import Category
+from app.models.event import Event, EventCategory, EventOccurrence
+from app.models.offer import Offer
+from app.models.organization import Partner
 from app.models.participant import EventParticipant
-from app.schemas.public import PublicEventDetail, PublicOccurrence
+from app.schemas.public import (
+    PublicCategory,
+    PublicEventCard,
+    PublicEventDetail,
+    PublicEventPage,
+    PublicOccurrence,
+    PublicOfferCard,
+    PublicOfferPage,
+)
 from app.services.capacity import is_sold_out, seats_remaining
 from app.services.events import assert_registerable, is_registerable
+from app.services.images import cover_urls
 
 logger = get_logger("app.public")
 
@@ -67,6 +80,181 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
             for o in occs
         ],
     )
+
+
+def public_categories(db: Session) -> list[PublicCategory]:
+    """The taxonomy, unauthenticated, purely so the embed can render its category filter. The
+    app's own /categories requires a session (ADR-019)."""
+    rows = db.execute(
+        select(Category)
+        .where(Category.is_active.is_(True))
+        .order_by(Category.sort_order, Category.label)
+    ).scalars()
+    return [PublicCategory(slug=c.slug, label=c.label) for c in rows]
+
+
+def public_event_list(
+    db: Session,
+    *,
+    category: str | None = None,
+    is_free: bool | None = None,
+    q: str | None = None,
+    limit: int = 12,
+    offset: int = 0,
+) -> PublicEventPage:
+    """Published, upcoming events of the active city, offset-paginated (ADR-077).
+
+    Scoped to `resolve_current_city` because a public request carries no user to derive the tenant
+    from (ADR-013/057). "Upcoming" means the event still has a scheduled future occurrence — a
+    past-only event has nothing left to sell and would be dead weight in the embed."""
+    city = resolve_current_city(db)
+    now = datetime.now(UTC)
+    upcoming = (
+        select(EventOccurrence.event_id)
+        .where(EventOccurrence.start_at >= now, EventOccurrence.status == "scheduled")
+        .distinct()
+    )
+    base = select(Event).where(
+        Event.city_id == city.id,
+        Event.status == "published",
+        Event.id.in_(upcoming),
+    )
+    if is_free is not None:
+        base = base.where(Event.is_free.is_(is_free))
+    if q and q.strip():
+        base = base.where(Event.title.ilike(f"%{q.strip()}%"))
+    if category:
+        base = base.where(
+            Event.id.in_(
+                select(EventCategory.event_id)
+                .join(Category, Category.id == EventCategory.category_id)
+                .where(Category.slug == category)
+            )
+        )
+
+    total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
+    events = list(
+        db.execute(
+            base.order_by(Event.is_featured.desc(), Event.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        ).scalars()
+    )
+    covers = cover_urls(db, "event", [e.id for e in events])
+    return PublicEventPage(
+        items=[
+            PublicEventCard(
+                slug=e.slug,
+                title=e.title,
+                description=e.description,
+                cover_url=covers.get(e.id),
+                venue_name=e.venue_name,
+                primary_category_slug=_primary_category_slug(db, e.id),
+                next_occurrence_start=_next_start(db, e.id, now),
+                is_free=e.is_free,
+                price_cents=e.price_cents,
+                member_discount_pct=e.member_discount_pct,
+                currency=e.currency,
+                is_registerable=is_registerable(e),
+                publisher_name=_publisher_name(db, e.partner_id),
+            )
+            for e in events
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def public_offer_list(
+    db: Session,
+    *,
+    offer_type: str | None = None,
+    q: str | None = None,
+    limit: int = 12,
+    offset: int = 0,
+) -> PublicOfferPage:
+    """Published, in-window offers of the active city, offset-paginated (ADR-077). Same active
+    window as the member list — published and between starts_at/ends_at, nulls open-ended."""
+    city = resolve_current_city(db)
+    now = datetime.now(UTC)
+    base = select(Offer).where(
+        Offer.city_id == city.id,
+        Offer.status == "published",
+        (Offer.starts_at.is_(None)) | (Offer.starts_at <= now),
+        (Offer.ends_at.is_(None)) | (Offer.ends_at >= now),
+    )
+    if offer_type:
+        base = base.where(Offer.offer_type == offer_type)
+    if q and q.strip():
+        base = base.where(Offer.title.ilike(f"%{q.strip()}%"))
+
+    total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
+    offers = list(
+        db.execute(
+            base.order_by(
+                Offer.is_featured.desc(),
+                Offer.partner_id.is_(None).desc(),
+                Offer.created_at.desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        ).scalars()
+    )
+    covers = cover_urls(db, "offer", [o.id for o in offers])
+    return PublicOfferPage(
+        items=[
+            PublicOfferCard(
+                id=o.id,
+                title=o.title,
+                description=o.description,
+                cover_url=covers.get(o.id),
+                offer_type=o.offer_type,
+                price_cents=o.price_cents,
+                discount_pct=o.discount_pct,
+                gift_text=o.gift_text,
+                affiliate_url=o.affiliate_url,
+                ends_at=o.ends_at,
+                publisher_name=_publisher_name(db, o.partner_id),
+            )
+            for o in offers
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def _next_start(db: Session, event_id: uuid.UUID, now: datetime) -> datetime | None:
+    return db.execute(
+        select(EventOccurrence.start_at)
+        .where(
+            EventOccurrence.event_id == event_id,
+            EventOccurrence.start_at >= now,
+            EventOccurrence.status == "scheduled",
+        )
+        .order_by(EventOccurrence.start_at)
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def _primary_category_slug(db: Session, event_id: uuid.UUID) -> str | None:
+    return db.execute(
+        select(Category.slug)
+        .join(EventCategory, EventCategory.category_id == Category.id)
+        .where(EventCategory.event_id == event_id)
+        .order_by(EventCategory.is_primary.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def _publisher_name(db: Session, partner_id: uuid.UUID | None) -> str:
+    """Partner name, or NewHere for first-party content (ADR-048). Name only — the public surface
+    never exposes the partner's internal record."""
+    if partner_id is None:
+        return "NewHere"
+    partner = db.get(Partner, partner_id)
+    return partner.name if partner else "NewHere"
 
 
 def anonymous_register(
