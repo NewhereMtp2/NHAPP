@@ -3882,6 +3882,7 @@ export interface components {
             score: number;
             /** Reason */
             reason: string;
+            summary: components["schemas"]["EventSummary"];
         };
         /** RecommendationPair */
         RecommendationPair: {
@@ -6216,6 +6217,7 @@ export interface operations {
                 partner_id?: string | null;
                 first_party?: boolean;
                 limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;

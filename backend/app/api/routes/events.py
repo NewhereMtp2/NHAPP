@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.models.category import Category
 from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
+from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.event import (
     AdminEventOrder,
     EventCreate,
@@ -61,6 +62,7 @@ def list_events(
     partner_id: uuid.UUID | None = Query(default=None),
     first_party: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> list[EventSummary]:
     stmt = filter_by_city(select(Event), Event, current_user)
     if is_free is not None:
@@ -98,6 +100,7 @@ def list_events(
             Event.created_at.desc(),
         )
         .limit(limit)
+        .offset(offset)  # member finder pages through the catalog (ADR-074)
     )
     events = list(db.execute(stmt).scalars())
     covers = cover_urls(db, "event", [e.id for e in events])
@@ -175,8 +178,9 @@ def post_event(
     body: EventCreate,
     current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
     db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
 ) -> EventDetail:
-    event = create_event(db, current_user, body)
+    event = create_event(db, current_user, body, index=index)
     track("event_created", {"event_id": str(event.id)})
     return build_detail(db, event, upcoming_only=False)
 
@@ -187,8 +191,9 @@ def patch_event(
     body: EventUpdate,
     current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
     db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
 ) -> EventDetail:
-    event = update_event(db, current_user, event_id, body)
+    event = update_event(db, current_user, event_id, body, index=index)
     return build_detail(db, event, upcoming_only=False)
 
 
@@ -233,9 +238,10 @@ def approve_event_endpoint(
     event_id: uuid.UUID,
     current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
     db: Session = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
 ) -> EventDetail:
     """Admin approves a partner event awaiting review → published (ADR-072)."""
-    event = approve_event(db, current_user, event_id)
+    event = approve_event(db, current_user, event_id, index=index)
     track("event_approved", {"event_id": str(event_id)})
     return build_detail(db, event, upcoming_only=False)
 

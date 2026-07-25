@@ -98,6 +98,22 @@ def embed_event(db: Session, index: VectorIndex, event: Event) -> str:
     return point_id
 
 
+def index_event_best_effort(db: Session, index: VectorIndex | None, event: Event) -> None:
+    """Upsert an event into Qdrant right after it becomes published (ADR-074), so it's discoverable
+    without waiting for the batch worker. Best-effort: Qdrant is derived/rebuildable (ADR-006), so a
+    failure (e.g. Qdrant down) leaves the event un-indexed — the batch worker retries — rather than
+    blocking the publish. A no-op when no index is wired (e.g. legacy callers)."""
+    if index is None:
+        return
+    try:
+        embed_event(db, index, event)
+    except Exception as exc:  # noqa: BLE001 - indexing is best-effort
+        logger.warning(
+            "event_index_failed",
+            extra={"extra_fields": {"event_id": str(event.id), "error": str(exc)}},
+        )
+
+
 def embed_published_events(db: Session, index: VectorIndex) -> int:
     events = db.execute(select(Event).where(Event.status == "published")).scalars().all()
     for event in events:

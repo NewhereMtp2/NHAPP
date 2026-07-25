@@ -3385,6 +3385,17 @@
               "default": 20,
               "title": "Limit"
             }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
           }
         ],
         "responses": {
@@ -11242,13 +11253,17 @@
           "reason": {
             "type": "string",
             "title": "Reason"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EventSummary"
           }
         },
         "type": "object",
         "required": [
           "event_id",
           "score",
-          "reason"
+          "reason",
+          "summary"
         ],
         "title": "RecommendationItem"
       },

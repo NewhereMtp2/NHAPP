@@ -1991,3 +1991,56 @@ exist; archive a paid event refunds + emails registrants; partner archive alerts
 refund-list carries the Stripe payment-intent. **Deferred:** automated Stripe refunds; refund status
 tracking per order beyond `refunded`. Builds on ADR-031 (occurrence cancel/refund) and ADR-072
 (archived status).
+
+## ADR-074: A published event is discoverable immediately — index on publish + paginate + self-hydrating recommendations
+
+**Context.** A partner event that an admin approved (`pending_review → published`) — or an admin
+event created directly as `published` — did not appear on the member surfaces, even though its
+status, city and future occurrences were all correct. Three independent gaps, all on the *discovery*
+path (never on the moderation path, which worked):
+
+1. **Not indexed in Qdrant.** Only two callers embed events: the batch worker
+   `POST /internal/embeddings/run` (a cron) and `approve_scraped_event` (ingestion). The normal
+   publish paths — `create_event`, `update_event`, `approve_event` — never called `embed_event`, so a
+   freshly published event stayed absent from the `events` Qdrant collection until the next cron tick.
+   During that window it could not be a candidate on the embedding-based recommendation path
+   (`recommend()` only considers Qdrant hits). This is the primary cause and exactly what a demo/test
+   hits: publish, then look immediately.
+2. **Discover cross-referenced a capped list.** `GET /recommendations/events` returned only
+   `{event_id, score, reason}`; the Discover screen hydrated each card by looking the id up in a
+   separate `GET /events?status=published` response — which is `LIMIT 20`, ordered first-party before
+   partner. With >20 published events, a recommended (partner) event fell outside that page and its
+   card silently disappeared, even once the reco endpoint returned it.
+3. **No pagination on the member catalog.** `GET /events` returned a single `LIMIT`-capped list with
+   no `offset`; the "Trouver des événements" finder could never show more than 20, and partner events
+   (ordered after first-party) were structurally unreachable.
+
+**Decision.**
+
+- **Index into Qdrant on publish (best-effort).** A shared `index_event_best_effort(db, index, event)`
+  (in `workers/embedding.py`) wraps `embed_event` in a try/except that logs and swallows — Qdrant is
+  derived/rebuildable (ADR-006), so a failure (Qdrant down) leaves the event un-indexed for the batch
+  worker to pick up, rather than blocking the write. `create_event`, `update_event` and `approve_event`
+  call it whenever the resulting `event.status == "published"` (create-as-published, approve, and any
+  edit of a published event — the last also refreshes the payload: occurrence dates, categories,
+  languages). The three routes inject `index: VectorIndex = Depends(get_vector_index)` and pass it
+  through; `approve_scraped_event` is refactored onto the same helper. Un-publishing is unchanged:
+  `recommend()` already re-checks `status == "published"` from Postgres, so a stale point for an
+  archived event is filtered at read time.
+- **Recommendations are self-hydrating.** `RecommendationItem` gains `summary: EventSummary`
+  (the reco route already loads each `Event`; it now builds the summary + cover). Discover renders
+  the reco cards directly and no longer intersects with `GET /events` — its own limit (default 10) is
+  the only cap, and no reco is ever dropped for being outside a separate page.
+- **Paginate `GET /events`.** Add `offset: int = Query(default=0, ge=0)` (mirrors `GET /admin/events`,
+  ADR-064); the response stays `list[EventSummary]` (non-breaking for the other consumers), and the
+  finder pages via TanStack `useInfiniteQuery` with a "Charger plus" button — a full page (== limit)
+  means there may be more.
+
+**Consequences.** Backend: new `index_event_best_effort`; `index` threaded through
+`create_event`/`update_event`/`approve_event` + their routes; `offset` on `GET /events`; `summary` on
+`RecommendationItem` hydrated in the reco route. Frontend: `discover.tsx` drops `useEvents()` and maps
+reco summaries; `useFilteredEvents` becomes a `useInfiniteQuery` with load-more; types regenerated.
+Stories: a member with matching interests sees an event **immediately** after an admin approves it,
+with no `POST /internal/embeddings/run` in between; the finder pages past the first 20. Builds on
+ADR-004/006 (derived index, workers-as-services), ADR-028 (reco pipeline), ADR-064 (offset paging),
+ADR-072 (moderation → publish).

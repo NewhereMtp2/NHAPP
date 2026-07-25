@@ -100,7 +100,7 @@ Query params:
 - city
 - start_after
 - limit
-- cursor
+- offset          # offset paging (ADR-074); the member finder loads more by advancing it
 
 ### GET /events/{slug}
 
@@ -155,11 +155,14 @@ Response:
     {
       "event_id": "uuid",
       "score": 0.92,
-      "reason": "Matches your interest in live music and local meetups."
+      "reason": "Matches your interest in live music and local meetups.",
+      "summary": { "id": "uuid", "slug": "...", "title": "...": "…full EventSummary" }
     }
   ]
 }
 ```
+
+Each item carries the full `EventSummary` (ADR-074) so Discover renders the card directly, without cross-referencing the paginated `GET /events` list.
 
 ## Scraped events
 

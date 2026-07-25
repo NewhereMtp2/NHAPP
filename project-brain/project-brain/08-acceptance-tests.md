@@ -86,12 +86,15 @@
 - Qdrant point contains source reference.
 - Deleting/unpublishing event removes or disables vector search result.
 - Application can rebuild Qdrant from PostgreSQL.
+- Publishing an event indexes it into Qdrant synchronously — created-as-published, admin-approved, or an edit of a published event — so it is discoverable immediately, without waiting for the batch worker (ADR-074).
 
 ## Recommendations
 
 - User can request recommended events.
 - Recommendation results only include published events.
 - Recommendation response includes score and optional explanation.
+- Each recommendation carries the full event summary, so Discover renders it without cross-referencing the paginated catalog list (ADR-074).
+- The member catalog (`GET /events`) supports `offset` paging so the finder can reach events beyond the first page (ADR-074).
 
 ## Notifications
 

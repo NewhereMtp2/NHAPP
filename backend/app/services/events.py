@@ -21,6 +21,7 @@ from app.models.category import Category
 from app.models.event import EVENT_STATUSES, Event, EventCategory, EventOccurrence, Image
 from app.models.organization import OrganizationMember, Partner
 from app.models.participant import EventParticipant
+from app.providers.vectors import VectorIndex
 from app.schemas.event import (
     EventCategoryResponse,
     EventCreate,
@@ -45,6 +46,7 @@ from app.services.occurrences import (
 )
 from app.services.publisher import resolve_publisher
 from app.services.translations import localized_fields, regenerate_translations
+from app.workers.embedding import index_event_best_effort
 
 logger = get_logger("app.events")
 
@@ -137,7 +139,12 @@ def assert_registerable(event: Event) -> None:
         raise problem("event_not_registerable")
 
 
-def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> Event:
+def create_event(
+    db: Session,
+    current_user: CurrentUser,
+    body: EventCreate,
+    index: VectorIndex | None = None,
+) -> Event:
     # City resolution (ADR-013/057): a partner event derives its city from the partner; a
     # platform-admin event defaults to the active city when omitted. _check_partner also does the
     # membership authorization (raises forbidden if the user can't act for this partner).
@@ -225,6 +232,10 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
         {"title": event.title, "description": event.description or ""},
         event.source_locale,
     )
+    # An admin can create an event straight as published — index it now so it's discoverable
+    # immediately, not only after the batch worker runs (ADR-074).
+    if event.status == "published":
+        index_event_best_effort(db, index, event)
     logger.info(
         "event_created",
         extra={
@@ -240,7 +251,13 @@ def create_event(db: Session, current_user: CurrentUser, body: EventCreate) -> E
     return event
 
 
-def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, body: EventUpdate):
+def update_event(
+    db: Session,
+    current_user: CurrentUser,
+    event_id: uuid.UUID,
+    body: EventUpdate,
+    index: VectorIndex | None = None,
+):
     event = db.get(Event, event_id)
     if event is None:
         raise problem("event_not_found")
@@ -300,6 +317,10 @@ def update_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID, bo
     if retranslate:
         # Source content changed → invalidate & regenerate the affected translations (ADR-022).
         regenerate_translations(db, "event", event.id, retranslate, event.source_locale)
+    # Keep the Qdrant index in step with a published event: (re)index on transition to published and
+    # refresh the payload (occurrence dates, categories, languages) on any published edit (ADR-074).
+    if event.status == "published":
+        index_event_best_effort(db, index, event)
     logger.info(
         "event_updated",
         extra={"extra_fields": {"event_id": str(event.id), "status": event.status}},
@@ -319,7 +340,12 @@ def _load_reviewable_event(db: Session, current_user: CurrentUser, event_id: uui
     return event
 
 
-def approve_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -> Event:
+def approve_event(
+    db: Session,
+    current_user: CurrentUser,
+    event_id: uuid.UUID,
+    index: VectorIndex | None = None,
+) -> Event:
     """Admin approves a partner event (pending_review → published) + notifies (ADR-072)."""
     event = _load_reviewable_event(db, current_user, event_id)
     event.status = "published"
@@ -327,6 +353,9 @@ def approve_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -
     if event.published_at is None:
         event.published_at = datetime.now(UTC)
     db.flush()
+    # Approval is the moment a partner event goes live → index it now so members can discover it
+    # immediately, without waiting for the batch embedding worker (ADR-074).
+    index_event_best_effort(db, index, event)
     _notify_partner_decision(db, event.partner_id, "event", event.title, approved=True)
     logger.info("event_approved", extra={"extra_fields": {"event_id": str(event.id)}})
     return event

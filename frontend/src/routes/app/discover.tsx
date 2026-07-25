@@ -17,7 +17,6 @@ import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   useBuyTicket,
-  useEvents,
   useMyRegistrations,
   useRecommendations,
   useRegisterToEvent,
@@ -26,7 +25,6 @@ import {
 // Discovery (index): personalized recommendations only. Browsing the full catalog + filters lives
 // under the Événements tab (user.md).
 export default function DiscoverRoute() {
-  const events = useEvents();
   const recos = useRecommendations();
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
@@ -37,17 +35,13 @@ export default function DiscoverRoute() {
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
     [registrations.data],
   );
-  const summaryById = useMemo(
-    () => new Map((events.data ?? []).map((e) => [e.id, e])),
-    [events.data],
-  );
 
-  // Pair each recommendation with its full summary (for the card) + keep the reason.
-  const recommended = (recos.data ?? [])
-    .map((r) => ({ summary: summaryById.get(r.event_id), reason: r.reason }))
-    .filter((x): x is { summary: EventSummary; reason: string } =>
-      Boolean(x.summary),
-    );
+  // Each recommendation carries its full card summary (ADR-074), so no cross-reference with the
+  // paginated catalog list is needed — a recommended event is never dropped for being off-page.
+  const recommended = (recos.data ?? []).map((r) => ({
+    summary: r.summary,
+    reason: r.reason,
+  }));
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {

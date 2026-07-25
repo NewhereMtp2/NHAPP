@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -36,18 +37,46 @@ export interface EventFilters {
   enabled?: boolean;
 }
 
-// Filtered published events for the "Trouver des événements" tab + publisher pages (user.md/ADR-048).
-export function useFilteredEvents(filters: EventFilters) {
+function filterParams(filters: EventFilters): URLSearchParams {
   const params = new URLSearchParams({ status: "published" });
   if (filters.category) params.set("category", filters.category);
   if (filters.isFree != null) params.set("is_free", String(filters.isFree));
   if (filters.startAfter) params.set("start_after", filters.startAfter);
   if (filters.partnerId) params.set("partner_id", filters.partnerId);
   if (filters.firstParty) params.set("first_party", "true");
-  const qs = params.toString();
+  return params;
+}
+
+// Filtered published events, single page (publisher/brand pages, bounded lists — user.md/ADR-048).
+export function useFilteredEvents(filters: EventFilters) {
+  const qs = filterParams(filters).toString();
   return useQuery({
     queryKey: [...qk.events, "filtered", qs],
     queryFn: () => apiFetch<EventSummary[]>(`/events?${qs}`),
+    enabled: filters.enabled ?? true,
+  });
+}
+
+// Page size for the member catalog finder (ADR-074). A full page implies there may be more.
+export const EVENTS_PAGE_SIZE = 12;
+
+// Offset-paginated published events for the "Trouver des événements" finder (ADR-074): "Charger
+// plus" advances the offset so the catalog is reachable beyond the first page (partner events, which
+// sort after first-party ones, were previously stranded past the 20-row cap). A filter change makes
+// a new query key → paging restarts from offset 0.
+export function useInfiniteFilteredEvents(filters: EventFilters) {
+  const params = filterParams(filters);
+  params.set("limit", String(EVENTS_PAGE_SIZE));
+  const qs = params.toString();
+  return useInfiniteQuery({
+    queryKey: [...qk.events, "infinite", qs],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      apiFetch<EventSummary[]>(`/events?${qs}&offset=${pageParam}`),
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === EVENTS_PAGE_SIZE
+        ? allPages.length * EVENTS_PAGE_SIZE
+        : undefined,
     enabled: filters.enabled ?? true,
   });
 }

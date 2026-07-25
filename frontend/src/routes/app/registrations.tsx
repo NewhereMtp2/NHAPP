@@ -34,7 +34,7 @@ import {
   useBuyTicket,
   useCancelRegistration,
   useCategories,
-  useFilteredEvents,
+  useInfiniteFilteredEvents,
   useMyRegistrations,
   useRegisterToEvent,
   useSetMatchable,
@@ -175,7 +175,7 @@ function FindEvents() {
   const buyTicket = useBuyTicket();
   const busy = register.isPending || buyTicket.isPending;
 
-  const events = useFilteredEvents({
+  const events = useInfiniteFilteredEvents({
     category: category === "all" ? undefined : category,
     isFree: price === "all" ? undefined : price === "free",
     startAfter: date ? new Date(date).toISOString() : undefined,
@@ -183,7 +183,7 @@ function FindEvents() {
   const registeredEventIds = new Set(
     (registrations.data ?? []).map((r) => r.event_id),
   );
-  const list = events.data ?? [];
+  const list = events.data?.pages.flat() ?? [];
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
@@ -255,18 +255,31 @@ function FindEvents() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((e) => (
-            <EventCard
-              key={e.id}
-              event={e}
-              registered={registeredEventIds.has(e.id)}
-              busy={busy}
-              onRegister={doRegister}
-              onBuy={doBuyTicket}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((e) => (
+              <EventCard
+                key={e.id}
+                event={e}
+                registered={registeredEventIds.has(e.id)}
+                busy={busy}
+                onRegister={doRegister}
+                onBuy={doBuyTicket}
+              />
+            ))}
+          </div>
+          {events.hasNextPage && (
+            <div className="flex justify-center pt-1">
+              <Button
+                variant="outline"
+                onClick={() => void events.fetchNextPage()}
+                disabled={events.isFetchingNextPage}
+              >
+                {events.isFetchingNextPage ? "Chargement…" : "Charger plus"}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
