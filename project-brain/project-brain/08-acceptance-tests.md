@@ -17,6 +17,8 @@
 - A super admin can manage organizations.
 - An admin sees paginated (offset+total), first-party-only events and offers lists in the back-office (separate screens); partner items are excluded (ADR-064).
 - An admin can add/remove an event's occurrences via edit; removing a date with registered participants is rejected (409), and an event must keep at least one date (ADR-031).
+- The admin event list excludes archived events from every provenance tab; they are reachable only through the dedicated "Archivés" tab (`status=archived`).
+- A NewHere admin can edit a partner's public page (logo, description, links, languages) without the partner logging in; the form is shared with the partner's own profile screen.
 
 ## Frontend/API boundary
 
@@ -156,6 +158,7 @@
 - After an occurrence, the match list shows only checked-in participants, excluding non-matchable and blocked users (ADR-023/024).
 - A user can express a typed intent (friend/pro/romantic) toward a participant.
 - A reciprocal pair (regardless of type) creates a match and notifies both by WhatsApp + email in each one's locale.
+- A revealed contact offers copy (with a confirmation toast) and open: an https:// universal link per channel (wa.me, t.me, instagram.com, tel:, mailto:) so the native app opens when installed and the web version otherwise. An unusable value renders no open button rather than a broken link.
 - An anonymous attendee appears in matching only if they opted in (`match_opt_in`) at registration/checkout; otherwise they are never listed.
 - An anonymous attendee (opted in) can join matching via a post-event match-only magic link (scoped, no subscription gate).
 - A checked-in participant can optionally rate the occurrence 1-5, accounts and anonymous alike (ADR-027).

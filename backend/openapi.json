@@ -3476,7 +3476,7 @@
           "events"
         ],
         "summary": "Admin List Events",
-        "description": "Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:\n`internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);\nNone = all. Partner events are now visible here (the surface no longer forces first-party).",
+        "description": "Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:\n`internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);\nNone = all. Partner events are now visible here (the surface no longer forces first-party).\n\nArchived events are excluded unless asked for by name (`status=archived`): \"Tous\" is the working\nlist, and an archived event is withdrawn content that would otherwise pile up in it forever\n(client feedback 2026-07-25). They stay reachable through the dedicated tab.",
         "operationId": "admin_list_events_admin_events_get",
         "security": [
           {

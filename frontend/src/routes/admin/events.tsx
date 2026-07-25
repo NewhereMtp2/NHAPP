@@ -41,7 +41,7 @@ const PAGE_SIZE = 10;
 
 // Admin events (ADR-048/064): paginated list + create/edit dialogs, filterable by provenance
 // (all / NewHere hand-made / scraped / partner-owned) + a "pending review" queue tab (ADR-072).
-type Tab = "" | "pending" | "internal" | "scraped" | "partner";
+type Tab = "" | "pending" | "internal" | "scraped" | "partner" | "archived";
 
 const FILTERS: { value: Tab; label: string }[] = [
   { value: "", label: "Tous" },
@@ -49,6 +49,7 @@ const FILTERS: { value: Tab; label: string }[] = [
   { value: "internal", label: "Internes" },
   { value: "scraped", label: "Scrapés" },
   { value: "partner", label: "Partenaires" },
+  { value: "archived", label: "Archivés" },
 ];
 
 export default function AdminEventsRoute() {
@@ -58,7 +59,14 @@ export default function AdminEventsRoute() {
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
 
   const isPending = tab === "pending";
-  const page = useAdminEventsPage(PAGE_SIZE, offset, isPending ? undefined : tab || undefined);
+  const isArchived = tab === "archived";
+  // "Archivés" filters by status, the provenance tabs by origin — never both.
+  const page = useAdminEventsPage(
+    PAGE_SIZE,
+    offset,
+    isPending || isArchived ? undefined : tab || undefined,
+    isArchived ? "archived" : undefined,
+  );
   const pending = useEventsPendingReview(); // also drives the "À valider" count badge
   const categories = useCategories();
   const createEvent = useCreateNewhereEvent();

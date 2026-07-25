@@ -1257,6 +1257,10 @@ export interface paths {
          * @description Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:
          *     `internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);
          *     None = all. Partner events are now visible here (the surface no longer forces first-party).
+         *
+         *     Archived events are excluded unless asked for by name (`status=archived`): "Tous" is the working
+         *     list, and an archived event is withdrawn content that would otherwise pile up in it forever
+         *     (client feedback 2026-07-25). They stay reachable through the dedicated tab.
          */
         get: operations["admin_list_events_admin_events_get"];
         put?: never;

@@ -364,3 +364,34 @@ def test_story_partner_cannot_manage_another_partners_event(
     other.post("/partner/invitations/accept", {"token": token})
 
     assert other.get(f"/occurrences/{published_occurrence.id}/manage").status_code == 403
+
+
+def test_story_admin_edits_a_partners_public_page(db, actor, make_city, make_user, grant_role):
+    """En tant qu'admin NewHere, je peux corriger la fiche publique d'un partenaire (logo,
+    description, liens) sans attendre qu'il se connecte (retour client 2026-07-25).
+
+    L'API l'autorisait déjà (get_managed_partner laisse passer un admin de la ville) ; c'est
+    l'écran back-office qui manquait — ce test verrouille l'autorisation côté serveur."""
+    city = make_city()
+    admin = make_user("fiche-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+
+    pid = a.post("/admin/partners", {"name": "Café Riche", "city_id": str(city.id)}).json()["id"]
+
+    updated = a.patch(
+        f"/partner/profile/{pid}",
+        {
+            "description": "Torréfacteur depuis 1998.",
+            "website_url": "https://cafe-riche.example",
+            "languages": ["fr", "en"],
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    body = updated.json()
+    assert body["description"] == "Torréfacteur depuis 1998."
+    assert body["website_url"] == "https://cafe-riche.example"
+    assert body["languages"] == ["fr", "en"]
+
+    # And it is what the fiche returns afterwards.
+    assert a.get(f"/partner/profile/{pid}").json()["description"] == "Torréfacteur depuis 1998."

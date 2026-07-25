@@ -121,10 +121,16 @@ def admin_list_events(
 ) -> EventPage:
     """Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:
     `internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);
-    None = all. Partner events are now visible here (the surface no longer forces first-party)."""
+    None = all. Partner events are now visible here (the surface no longer forces first-party).
+
+    Archived events are excluded unless asked for by name (`status=archived`): "Tous" is the working
+    list, and an archived event is withdrawn content that would otherwise pile up in it forever
+    (client feedback 2026-07-25). They stay reachable through the dedicated tab."""
     base = filter_by_city(select(Event), Event, current_user)
     if status:
         base = base.where(Event.status == status)
+    else:
+        base = base.where(Event.status != "archived")
     if origin == "internal":
         base = base.where(Event.partner_id.is_(None), Event.source_type == "manual")
     elif origin == "scraped":

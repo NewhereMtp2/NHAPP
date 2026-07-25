@@ -103,17 +103,28 @@ export function useNewhereEvents() {
 // (internal | scraped | partner; unset = all — partner events included). Server-side offset paging
 // keeps the smooth page-to-page transition via keepPreviousData. Keyed under qk.newhereEvents so
 // create/update invalidations (prefix match) refresh every page.
+// Archived events are excluded server-side unless `status` asks for them by name, so the default
+// list stays the working set and the "Archivés" tab is the only way to see withdrawn content.
 export function useAdminEventsPage(
   limit: number,
   offset: number,
   origin?: "internal" | "scraped" | "partner",
+  status?: string,
 ) {
   const originParam = origin ? `&origin=${origin}` : "";
+  const statusParam = status ? `&status=${status}` : "";
   return useQuery({
-    queryKey: [...qk.newhereEvents, "page", limit, offset, origin ?? "all"],
+    queryKey: [
+      ...qk.newhereEvents,
+      "page",
+      limit,
+      offset,
+      origin ?? "all",
+      status ?? "active",
+    ],
     queryFn: () =>
       apiFetch<EventPage>(
-        `/admin/events?limit=${limit}&offset=${offset}${originParam}`,
+        `/admin/events?limit=${limit}&offset=${offset}${originParam}${statusParam}`,
       ),
     placeholderData: keepPreviousData,
   });
