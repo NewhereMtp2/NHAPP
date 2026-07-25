@@ -207,6 +207,12 @@ def cancel_occurrence(
         entity_id=occ.id,
         meta={"refunds": refunds, "notified": notified, "event_id": str(event.id)},
     )
+    # Cancelling one date refunds exactly like archiving the event → same written recap, with a
+    # Stripe link per attendee (ADR-076).
+    if refunds:
+        from app.services.notifications import notify_newhere_refunds_needed
+
+        notify_newhere_refunds_needed(db, event=event, refunds=refunds)
     db.flush()
     logger.info(
         "occurrence_cancelled",

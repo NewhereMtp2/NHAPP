@@ -1,7 +1,24 @@
 {% extends "_layout.mjml" %}
 {% block content %}
 <mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+{% if event_title %}<mj-text font-size="16px" font-weight="bold" color="#B4403F">{{ event_title }}</mj-text>{% endif %}
 <mj-text>{{ body }}</mj-text>
+{% if refunds %}
+<mj-table font-size="14px" cellpadding="6">
+  <tr style="border-bottom:1px solid #E7DFD3;text-align:left;">
+    <th>{% if locale == 'en' %}Attendee{% elif locale == 'es' %}Asistente{% else %}Participant·e{% endif %}</th>
+    <th>{% if locale == 'en' %}Amount{% elif locale == 'es' %}Importe{% else %}Montant{% endif %}</th>
+    <th>Stripe</th>
+  </tr>
+  {% for r in refunds %}
+  <tr style="border-bottom:1px solid #F2ECE2;">
+    <td>{{ r.name }}{% if r.email %}<br/><span style="color:#6B6257;font-size:12px;">{{ r.email }}</span>{% endif %}</td>
+    <td>{{ r.amount }}</td>
+    <td>{% if r.url %}<a href="{{ r.url }}" style="color:#B4403F;">{% if locale == 'en' %}Refund{% elif locale == 'es' %}Reembolsar{% else %}Rembourser{% endif %}</a>{% else %}<span style="color:#6B6257;font-size:12px;">{{ r.fallback }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</mj-table>
+{% endif %}
 <mj-button href="{{ app_url }}/admin/events">
   {% if locale == 'en' %}Open the back-office{% elif locale == 'es' %}Abrir el back-office{% else %}Ouvrir le back-office{% endif %}
 </mj-button>

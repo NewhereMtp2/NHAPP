@@ -183,6 +183,13 @@ def _send_confirmation(db: Session, order: EventOrder, participant: EventPartici
             amount_cents=order.amount_cents,
             currency=order.currency,
             qr_code=participant.qr_code,
+            holder_name=order.holder_name,
+            venue=", ".join(
+                p
+                for p in ((event.venue_name if event else None), (event.address if event else None))
+                if p
+            )
+            or None,
         )
     except Exception:  # noqa: BLE001 - never let a confirmation email break order completion
         logger.warning(

@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.notification import (
     Notification,
@@ -49,14 +50,14 @@ _TICKET_TITLE = {
 }
 _TICKET_BODY = {
     "fr": "Merci pour votre achat ! Votre paiement pour « {title} » est bien confirmé et votre "
-    "place est réservée. Vous trouverez ci-dessous votre billet à présenter le jour de "
-    "l'événement — nous avons hâte de vous y accueillir.",
+    "place est réservée. Le récapitulatif ci-dessous fait office de justificatif : conservez cet "
+    "email et présentez-le le jour de l'événement — nous avons hâte de vous y accueillir.",
     "en": "Thank you for your purchase! Your payment for “{title}” is confirmed and your spot is "
-    "booked. You'll find your ticket below — just show it on the day of the event. We can't wait "
-    "to see you there.",
-    "es": "¡Gracias por tu compra! Tu pago por «{title}» está confirmado y tu plaza reservada. A "
-    "continuación encontrarás tu entrada para mostrar el día del evento. Tenemos muchas ganas de "
-    "recibirte.",
+    "booked. The recap below is your proof of registration: keep this email and show it on the "
+    "day of the event. We can't wait to see you there.",
+    "es": "¡Gracias por tu compra! Tu pago por «{title}» está confirmado y tu plaza reservada. El "
+    "resumen siguiente es tu comprobante: guarda este correo y muéstralo el día del evento. "
+    "Tenemos muchas ganas de recibirte.",
 }
 _SUB_TITLE = {
     "fr": "Votre abonnement est actif",
@@ -269,15 +270,23 @@ def notify_ticket_confirmation(
     amount_cents: int | None,
     currency: str | None,
     qr_code: str | None,
+    holder_name: str | None = None,
+    venue: str | None = None,
 ) -> None:
     """Confirm a paid ticket purchase (ADR-066). A member gets a localized notification via the
     standard layer (opt-in aware); an anonymous buyer (no account, public iframe) gets a direct
-    FR email, mirroring the anonymous match path (ADR-050)."""
+    FR email, mirroring the anonymous match path (ADR-050).
+
+    The email doubles as the proof of registration (ADR-076): there is no "my ticket" screen to
+    link to, so it carries the full recap — who, what, when, where, how much — and `qr_code` is
+    presented as the entry code it actually is, not as an opaque payment reference."""
     payload = {
         "event_title": event_title,
         "event_date": event_date,
         "amount": _format_amount(amount_cents, currency),
         "qr_code": qr_code,
+        "holder_name": holder_name,
+        "venue": venue,
     }
     if user_id is not None:
         user = db.get(User, user_id)
@@ -447,21 +456,40 @@ _REFUNDS_TITLE = {
     "es": "Reembolsos a procesar",
 }
 _REFUNDS_BODY = {
-    "fr": "Un partenaire vient d'archiver l'événement payant « {title} », et {count} "
-    "participant·e·s doivent être remboursé·e·s. Ouvrez le back-office pour retrouver la liste "
-    "complète, avec les références Stripe de chaque commande, et traiter les remboursements.",
-    "en": "A partner has just archived the paid event “{title}”, and {count} attendee(s) need to "
-    "be refunded. Open the back-office to find the full list, including each order's Stripe "
-    "references, and process the refunds.",
-    "es": "Un socio acaba de archivar el evento de pago «{title}», y {count} asistentes deben ser "
-    "reembolsados. Abre el back-office para consultar la lista completa, con las referencias de "
-    "Stripe de cada pedido, y procesar los reembolsos.",
+    "fr": "L'événement payant « {title} » vient d'être archivé, et {count} participant·e·s "
+    "doivent être remboursé·e·s. Voici le récapitulatif ; chaque ligne pointe vers le paiement "
+    "Stripe correspondant, où le remboursement se déclenche.",
+    "en": "The paid event “{title}” has just been archived, and {count} attendee(s) need to be "
+    "refunded. Here is the recap; each line links to the matching Stripe payment, where the "
+    "refund is issued.",
+    "es": "El evento de pago «{title}» acaba de archivarse, y {count} asistentes deben ser "
+    "reembolsados. Este es el resumen; cada línea enlaza con el pago de Stripe correspondiente, "
+    "donde se emite el reembolso.",
+}
+_REFUNDS_UNLINKED = {
+    "fr": "Pas de référence Stripe — à retrouver manuellement.",
+    "en": "No Stripe reference — look it up manually.",
+    "es": "Sin referencia de Stripe — búscalo manualmente.",
 }
 
 
-def notify_newhere_refunds_needed(db: Session, *, event, refund_count: int) -> None:
-    """Email NewHere admins in the event's city that a partner-archived paid event needs refunds
-    (ADR-073). Best-effort."""
+def stripe_payment_url(payment_intent_id: str) -> str:
+    """Deep link to a payment in the Stripe dashboard, where the operator hits Refund. Test-mode
+    keys live under /test/ — read from the configured key so a staging email doesn't send an
+    operator to the live dashboard."""
+    prefix = "/test" if get_settings().stripe_secret_key.startswith("sk_test_") else ""
+    return f"https://dashboard.stripe.com{prefix}/payments/{payment_intent_id}"
+
+
+def notify_newhere_refunds_needed(db: Session, *, event, refunds: list[dict]) -> None:
+    """Email NewHere admins in the event's city the list of people to refund after a paid event was
+    archived (ADR-073/ADR-076). Each line carries the attendee, the amount and a one-click Stripe
+    link, so the operator never has to reconcile by hand. Best-effort."""
+    from app.services.events import list_event_orders_unchecked
+
+    # Refund entries carry order_id (occurrences._cancel_and_refund_occurrence); the order row is
+    # where the holder name, currency and Stripe reference live.
+    by_order = {str(o["order_id"]): o for o in list_event_orders_unchecked(db, event.id)}
     admin_ids = list(
         db.execute(
             select(UserRole.user_id).where(
@@ -475,14 +503,32 @@ def notify_newhere_refunds_needed(db: Session, *, event, refund_count: int) -> N
         if user is None:
             continue
         locale = user.locale if user.locale in _REFUNDS_TITLE else "fr"
+        lines = []
+        for r in refunds:
+            order = by_order.get(str(r.get("order_id"))) or {}
+            intent = order.get("stripe_payment_intent_id")
+            lines.append(
+                {
+                    "name": order.get("holder_name") or r.get("email") or "—",
+                    "email": r.get("email"),
+                    "amount": _format_amount(r.get("amount_cents"), order.get("currency") or "eur"),
+                    "url": stripe_payment_url(intent) if intent else None,
+                    "fallback": _REFUNDS_UNLINKED[locale],
+                }
+            )
         notif = create_notification(
             db,
             uid,
             type="newhere_refunds_needed",
             channel="email",
             title=_REFUNDS_TITLE[locale],
-            body=_REFUNDS_BODY[locale].format(title=event.title, count=refund_count),
-            payload={"event_id": str(event.id), "refund_count": refund_count},
+            body=_REFUNDS_BODY[locale].format(title=event.title, count=len(refunds)),
+            payload={
+                "event_id": str(event.id),
+                "event_title": event.title,
+                "refund_count": len(refunds),
+                "refunds": lines,
+            },
         )
         dispatch(db, notif, user)
 

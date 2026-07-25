@@ -2085,3 +2085,37 @@ list and detail; a partner is refused the affiliate type and the URL; a URL with
 is refused. **Deferred:** click tracking on affiliate links; a `currency` column if a second country
 appears. Builds on ADR-046 (offer lifecycle), ADR-048 (first-party), ADR-014 (deny-by-default),
 ADR-017 (public embed), ADR-072 (partner review).
+
+## ADR-076: The refund recap is an email, not a screen; the ticket confirmation is the proof of registration
+
+**Context.** Client review of 2026-07-25, on the money-back path and the ticket email.
+
+- Archiving a paid event (or cancelling one date) already refunded the orders and emailed the
+  attendees, and `GET /admin/events/{id}/orders` already carried `stripe_payment_intent_id`
+  (ADR-073). But the person who actually has to issue the refunds got either nothing (an *admin*
+  archive notified no one — the list existed only in the HTTP response they'd already navigated away
+  from) or, on a *partner* archive, a mail whose entire content was a "open the back-office" button.
+- The ticket email offered "Voir mon billet", linking to `/app` — **there is no ticket screen**. It
+  also showed the bare `qr_code` (`tkt_…`), which the client read as an opaque Stripe reference.
+
+**Decision.**
+
+- **Refund recap by email, to whoever must act.** `notify_newhere_refunds_needed` now takes the
+  `refunds` list (not just its count) and renders one row per attendee: name, email, amount, and a
+  **deep link to the Stripe payment** (`dashboard.stripe.com[/test]/payments/{pi}`, the `/test`
+  segment derived from the configured key so a staging mail never points at the live dashboard). An
+  order with no payment intent (stub mode, legacy row) renders an explicit "look it up manually"
+  instead of a dead link. It fires on **every** archive that produces refunds — admin or partner —
+  and on **occurrence cancel**, which refunds identically and previously notified no one.
+  `list_event_orders_unchecked` is the read model without the authz check, for this caller which has
+  no acting user; it is deliberately not routable.
+- **The ticket email is the proof.** No "my ticket" screen exists, so the email carries the whole
+  recap — holder, event, date, venue, amount, entry code — and states that it stands as the
+  justificatif at the door. The CTA becomes "Retour sur l'app". `qr_code` is **kept** (the door
+  scans it) but labelled "code d'entrée", so it reads as what it is.
+
+**Consequences.** `notify_ticket_confirmation` gains `holder_name`/`venue`; `tickets._send_confirmation`
+passes them. Both MJML templates gain a table. Stories: an admin archiving their own paid event gets
+a named recap with amount + Stripe state; cancelling one date does the same; the ticket payload
+carries the full recap. **Deferred:** issuing refunds from the back-office via the Stripe API (still
+manual, ADR-073); per-order refund status beyond `refunded`.

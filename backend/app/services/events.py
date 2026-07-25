@@ -474,14 +474,20 @@ def list_event_orders(db: Session, current_user: CurrentUser, event_id: uuid.UUI
     """Paid/refunded ticket orders for an event, with attendee + Stripe references, so NewHere can
     see who to refund on an archived paid event (ADR-073). Admin-only; Stripe refs never go to a
     partner."""
-    from app.models.payment import EventOrder
-
     if not is_content_admin(current_user):
         raise problem("forbidden")
     event = db.get(Event, event_id)
     if event is None:
         raise problem("event_not_found")
     _authorize_event_city(db, current_user, event.city_id, event.partner_id)
+    return list_event_orders_unchecked(db, event_id)
+
+
+def list_event_orders_unchecked(db: Session, event_id: uuid.UUID) -> list[dict]:
+    """Same read model, without the authorization check — for server-side callers that have no
+    acting user, like the admin refund-recap email (ADR-076). Never expose this on a route."""
+    from app.models.payment import EventOrder
+
     rows = db.execute(
         select(EventOrder, EventOccurrence.start_at)
         .join(EventOccurrence, EventOccurrence.id == EventOrder.occurrence_id)
@@ -546,11 +552,13 @@ def archive_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -
         meta={"refunds": refunds, "notified": notified},
     )
 
-    # A partner archiving a PAID event → NewHere must action the refunds.
-    if refunds and not is_content_admin(current_user) and event.partner_id is not None:
+    # Any archive of a PAID event → NewHere gets the refund recap in writing, with a Stripe link
+    # per attendee (ADR-076). Previously only a *partner* archive notified, so an admin archiving
+    # the event had the list once in the HTTP response and nowhere else.
+    if refunds:
         from app.services.notifications import notify_newhere_refunds_needed
 
-        notify_newhere_refunds_needed(db, event=event, refund_count=len(refunds))
+        notify_newhere_refunds_needed(db, event=event, refunds=refunds)
     logger.info(
         "event_archived",
         extra={"extra_fields": {"event_id": str(event_id), "refunds": len(refunds)}},

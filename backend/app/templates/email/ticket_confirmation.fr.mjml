@@ -3,11 +3,54 @@
 <mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
 {% if event_title %}<mj-text font-size="16px" font-weight="bold" color="#B4403F">{{ event_title }}</mj-text>{% endif %}
 <mj-text>{{ body }}</mj-text>
-{% if event_date %}<mj-text>📅 {{ event_date }}</mj-text>{% endif %}
-{% if amount %}<mj-text>💳 {% if locale == 'en' %}Amount paid{% elif locale == 'es' %}Importe pagado{% else %}Montant payé{% endif %} : {{ amount }}</mj-text>{% endif %}
-{% if qr_code %}<mj-text>🎟️ {% if locale == 'en' %}Your ticket{% elif locale == 'es' %}Tu entrada{% else %}Votre billet{% endif %} : <strong>{{ qr_code }}</strong> — {% if locale == 'en' %}show this code at the door.{% elif locale == 'es' %}muestra este código en la entrada.{% else %}présentez ce code à l'entrée.{% endif %}</mj-text>{% endif %}
+
+{# Recap = the proof of registration. There is no "my ticket" screen to send anyone to, so the
+   email itself has to stand on its own at the door (ADR-076). #}
+<mj-text font-size="13px" font-weight="bold" text-transform="uppercase" letter-spacing="1px" color="#6B6257" padding-bottom="4px">
+  {% if locale == 'en' %}Your registration{% elif locale == 'es' %}Tu inscripción{% else %}Votre inscription{% endif %}
+</mj-text>
+<mj-table font-size="14px" cellpadding="4">
+  {% if holder_name %}
+  <tr>
+    <td width="130" style="color:#6B6257;">{% if locale == 'en' %}Name{% elif locale == 'es' %}Nombre{% else %}Nom{% endif %}</td>
+    <td><strong>{{ holder_name }}</strong></td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td width="130" style="color:#6B6257;">{% if locale == 'en' %}Event{% elif locale == 'es' %}Evento{% else %}Événement{% endif %}</td>
+    <td><strong>{{ event_title }}</strong></td>
+  </tr>
+  {% if event_date %}
+  <tr>
+    <td style="color:#6B6257;">{% if locale == 'en' %}Date{% elif locale == 'es' %}Fecha{% else %}Date{% endif %}</td>
+    <td>{{ event_date }}</td>
+  </tr>
+  {% endif %}
+  {% if venue %}
+  <tr>
+    <td style="color:#6B6257;">{% if locale == 'en' %}Where{% elif locale == 'es' %}Dónde{% else %}Lieu{% endif %}</td>
+    <td>{{ venue }}</td>
+  </tr>
+  {% endif %}
+  {% if amount %}
+  <tr>
+    <td style="color:#6B6257;">{% if locale == 'en' %}Amount paid{% elif locale == 'es' %}Importe pagado{% else %}Montant payé{% endif %}</td>
+    <td>{{ amount }}</td>
+  </tr>
+  {% endif %}
+  {% if qr_code %}
+  <tr>
+    <td style="color:#6B6257;">{% if locale == 'en' %}Entry code{% elif locale == 'es' %}Código de entrada{% else %}Code d'entrée{% endif %}</td>
+    <td><strong style="font-family:monospace;letter-spacing:1px;">{{ qr_code }}</strong></td>
+  </tr>
+  {% endif %}
+</mj-table>
+<mj-text font-size="13px" color="#6B6257">
+  {% if locale == 'en' %}This email is your proof of registration — show it at the door.{% elif locale == 'es' %}Este correo es tu comprobante de inscripción: muéstralo en la entrada.{% else %}Cet email fait office de justificatif d'inscription — présentez-le à l'entrée.{% endif %}
+</mj-text>
+
 <mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
-  {% if locale == 'en' %}View my ticket{% elif locale == 'es' %}Ver mi entrada{% else %}Voir mon billet{% endif %}
+  {% if locale == 'en' %}Back to the app{% elif locale == 'es' %}Volver a la app{% else %}Retour sur l'app{% endif %}
 </mj-button>
 {% endblock %}
 {% block footer %}{% if locale == 'en' %}You're receiving this email following your purchase on NewHere.{% elif locale == 'es' %}Recibes este correo tras tu compra en NewHere.{% else %}Vous recevez cet email à la suite de votre achat sur NewHere.{% endif %}{% endblock %}

@@ -59,6 +59,8 @@
 - Registering twice for the same occurrence is rejected (idempotent): unique by account, and by email for anonymous.
 - Editing the event definition updates all occurrences (and regenerates translations).
 - One occurrence can be cancelled without ending the series; cancellation yields the paid-attendee refund list, logged in `admin_audit_logs`.
+- Any archive or occurrence-cancel that produces refunds emails NewHere admins a named recap: attendee, amount, and a deep link to the Stripe payment (or an explicit "look it up manually" when there is no payment intent). It fires whoever archived — admin or partner (ADR-076).
+- The ticket confirmation email is self-contained proof: holder, event, date, venue, amount and the entry code, with no link to a non-existent ticket screen (ADR-076).
 - One or more categories per event, exactly one primary (ADR-019).
 - An occurrence can carry an end time as well as a start; a recurring event reuses the anchor's duration. An end before its start is rejected in the form.
 - The event form offers "Enregistrer" (keeps the selected status) and, on staff surfaces, "Publier" (forces `published`); a partner is still clamped to `pending_review` server-side (ADR-072).
