@@ -93,18 +93,32 @@
         src: traefik-static.yml.j2
         dest: "{{ app_dir }}/infra/traefik-static.yml"
         mode: "0644"
+      register: traefik_static
 
     - name: Render the Traefik routing config
       ansible.builtin.template:
         src: traefik-dynamic.yml.j2
         dest: "{{ app_dir }}/infra/traefik-dynamic.yml"
         mode: "0644"
+      register: traefik_dynamic
 
     - name: Build and (re)start the stack
       # --profile ml starts the heavy TEI embedding/reranker containers only when ml_mode=real.
       ansible.builtin.command:
         cmd: docker compose --env-file {{ app_dir }}/infra/.env -f compose.prod.yml{{ ' --profile ml' if (ml_mode | default('stub')) == 'real' else '' }} up -d --build
         chdir: "{{ app_dir }}/infra"
+
+    - name: Restart Traefik when its config changed
+      # Both Traefik configs are bind-mounted as SINGLE FILES. `template` writes a temp file and
+      # renames it over the target, which allocates a NEW INODE — the bind mount still points at
+      # the old one, so the container keeps serving the previous config forever. `watch: true`
+      # never fires either: from inside, nothing changed. `compose up -d` doesn't help, as compose
+      # only reacts to image/service changes, not to bind-mount *content*.
+      # So: restart explicitly, and only when a render actually changed something.
+      ansible.builtin.command:
+        cmd: docker compose --env-file {{ app_dir }}/infra/.env -f compose.prod.yml restart traefik
+        chdir: "{{ app_dir }}/infra"
+      when: traefik_static.changed or traefik_dynamic.changed
 
     - name: Wait for the API to be healthy
       ansible.builtin.uri:
