@@ -293,3 +293,76 @@ def test_story_admin_broadcast_requires_email_body(
     refused = a.post(f"/admin/offers/{offer['id']}/broadcast", {"channel": "email"})
     assert refused.status_code == 422
     assert refused.json()["code"] == "broadcast_body_required"
+
+
+def test_story_partner_issues_a_coupon_for_their_service(
+    db, actor, make_city, make_user, make_partner, grant_role
+):
+    """En tant que partenaire, je crée un coupon limité pour un de mes Services & Produits ; un
+    membre l'utilise en le saisissant à l'échange, et le coupon s'épuise (ADR-085)."""
+    city = make_city()
+    owner = make_user("coupon-owner@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    p = actor(owner)
+
+    offer = p.post(
+        "/offers",
+        {
+            "partner_id": str(partner.id),
+            "title": "Massage découverte",
+            "offer_type": "local_promotion",
+        },
+    ).json()
+    p.patch(f"/offers/{offer['id']}", {"status": "published"})
+    _approve_offer(actor, make_user, grant_role, city, offer["id"])
+
+    # Le coupon est plafonné à 1 utilisation : c'est ce plafond qui fait tout son intérêt.
+    created = p.post(
+        "/partner/promo-codes",
+        {
+            "partner_id": str(partner.id),
+            "code": "MASSAGE1",
+            "kind": "offer_redemption",
+            "discount_type": "percent",
+            "discount_value": 30,
+            "offer_id": offer["id"],
+            "max_uses": 1,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["kind"] == "offer_redemption"
+    assert created.json()["offer_id"] == offer["id"]
+    assert created.json()["status"] == "active"
+    # Rien à miroiter côté Stripe : l'avantage est rendu en boutique, pas encaissé par NewHere.
+    assert created.json()["stripe_coupon_id"] is None
+
+    member = actor(make_user("coupon-member@newhere.io", city_id=city.id))
+    used = member.post(f"/offers/{offer['id']}/redeem", {"promo_code": "MASSAGE1"})
+    assert used.status_code == 200, used.text
+    assert used.json()["promo_code"] == "MASSAGE1"
+
+    # Épuisé : le membre suivant se voit refuser le code (mais garde l'offre elle-même).
+    other = actor(make_user("coupon-member2@newhere.io", city_id=city.id))
+    refused = other.post(f"/offers/{offer['id']}/redeem", {"promo_code": "MASSAGE1"})
+    assert refused.status_code == 422 and refused.json()["code"] == "promo_exhausted"
+    assert other.post(f"/offers/{offer['id']}/redeem").status_code == 200
+
+    # Un code d'un autre Service & Produit ne passe pas non plus.
+    second = p.post(
+        "/offers",
+        {"partner_id": str(partner.id), "title": "Cours de yoga", "offer_type": "local_promotion"},
+    ).json()
+    p.patch(f"/offers/{second['id']}", {"status": "published"})
+    _approve_offer(actor, make_user, grant_role, city, second["id"])
+    p.post(
+        "/partner/promo-codes",
+        {
+            "partner_id": str(partner.id),
+            "code": "YOGA10",
+            "kind": "offer_redemption",
+            "discount_value": 10,
+            "offer_id": second["id"],
+        },
+    )
+    mismatched = other.post(f"/offers/{offer['id']}/redeem", {"promo_code": "YOGA10"})
+    assert mismatched.status_code == 422 and mismatched.json()["code"] == "promo_invalid"

@@ -197,9 +197,17 @@ export function useModerateOffer() {
 export function useRedeemOffer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (offerId: string) =>
+    // `promoCode` is the partner's own coupon for this service/product (ADR-085); optional.
+    mutationFn: ({
+      offerId,
+      promoCode,
+    }: {
+      offerId: string;
+      promoCode?: string | null;
+    }) =>
       apiFetch<Schemas["OfferRedemptionResponse"]>(`/offers/${offerId}/redeem`, {
         method: "POST",
+        body: JSON.stringify({ promo_code: promoCode || null }),
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
   });

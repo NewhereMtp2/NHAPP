@@ -181,3 +181,56 @@ def test_story_anonymous_buyer_is_confirmed_by_direct_email(
         db.execute(select(Notification).where(Notification.type == "ticket_confirmation")).first()
         is None
     )
+
+
+def test_story_member_gets_the_early_bird_price(db, actor, make_city, make_user, grant_role):
+    """En tant que membre, j'achète un billet en prévente au tarif réduit ; une fois la date de
+    prévente passée, le tarif normal s'applique (ADR-085)."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.event import Event
+
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("presale-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+    ev = a.post(
+        "/events",
+        {
+            "title": "Presale gig",
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+            "status": "published",
+            "is_free": False,
+            "price_cents": 3000,
+            "currency": "eur",
+            "presale_price_cents": 2000,
+            "presale_until": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
+        },
+    )
+    assert ev.status_code == 201, ev.text
+    slug = ev.json()["slug"]
+
+    member = actor(make_user("presale-member@newhere.io", city_id=city.id))
+    card = member.get(f"/events/{slug}").json()
+    # Le prix facial reste affiché (barré côté UI), le prix payé est celui de la prévente.
+    assert card["price_cents"] == 3000
+    assert card["effective_price_cents"] == 2000
+
+    occ = card["occurrences"][0]["id"]
+    checkout = member.post(f"/occurrences/{occ}/checkout", {"match_opt_in": True})
+    assert checkout.status_code in (200, 201), checkout.text
+    order = db.execute(
+        select(EventOrder).where(EventOrder.id == checkout.json()["order_id"])
+    ).scalar_one()
+    assert order.amount_cents == 2000
+
+    # La prévente expire → retour au tarif normal, sans rien toucher au prix facial.
+    event = db.execute(select(Event).where(Event.slug == slug)).scalar_one()
+    event.presale_until = datetime.now(UTC) - timedelta(minutes=1)
+    db.flush()
+    later = actor(make_user("late-member@newhere.io", city_id=city.id))
+    assert later.get(f"/events/{slug}").json()["effective_price_cents"] == 3000

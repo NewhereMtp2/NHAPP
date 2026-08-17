@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
+import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
 import { OfferCard } from "@/components/offers/offer-card";
 import { OfferRedeemDialog } from "@/components/offers/offer-redeem-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +12,6 @@ import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   type OfferSummary,
-  useBuyTicket,
   useMyRegistrations,
   useRegisterToEvent,
 } from "@/lib/queries";
@@ -28,9 +28,9 @@ export function PublisherContent({
   const { t } = useTranslation();
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
-  const buyTicket = useBuyTicket();
+  const purchase = useTicketPurchase();
   const [activeOffer, setActiveOffer] = useState<OfferSummary | null>(null);
-  const busy = register.isPending || buyTicket.isPending;
+  const busy = register.isPending || purchase.pending;
 
   const registeredEventIds = useMemo(
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
@@ -45,13 +45,6 @@ export function PublisherContent({
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
-  function doBuy(ev: EventSummary) {
-    buyTicket.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.bought", { title: ev.title })),
-      onError: (e) => toast.error(errorMessage(e)),
-    });
-  }
-
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -71,7 +64,7 @@ export function PublisherContent({
                 registered={registeredEventIds.has(e.id)}
                 busy={busy}
                 onRegister={doRegister}
-                onBuy={doBuy}
+                onBuy={purchase.start}
               />
             ))}
           </div>
@@ -99,6 +92,7 @@ export function PublisherContent({
         offer={currentOffer}
         onClose={() => setActiveOffer(null)}
       />
+      {purchase.dialog}
     </div>
   );
 }

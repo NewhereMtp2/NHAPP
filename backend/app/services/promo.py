@@ -20,7 +20,7 @@ from app.schemas.promo import PromoCreate
 
 logger = get_logger("app.promo")
 
-PROMO_KINDS = ("account_signup", "event_payment")
+PROMO_KINDS = ("account_signup", "event_payment", "offer_redemption")
 DISCOUNT_TYPES = ("percent", "amount")
 
 
@@ -30,6 +30,7 @@ def validate_promo(
     kind: str,
     *,
     event_id: uuid.UUID | None = None,
+    offer_id: uuid.UUID | None = None,
     now: datetime | None = None,
 ) -> PromoCode:
     now = now or datetime.now(UTC)
@@ -44,6 +45,8 @@ def validate_promo(
         raise problem("promo_exhausted")
     if kind == "event_payment" and promo.event_id is not None and promo.event_id != event_id:
         raise problem("promo_invalid", "Promo not valid for this event.")
+    if kind == "offer_redemption" and promo.offer_id is not None and promo.offer_id != offer_id:
+        raise problem("promo_invalid", "Promo not valid for this service or product.")
     return promo
 
 
@@ -87,7 +90,25 @@ def create_promo(db: Session, current_user: CurrentUser, data: PromoCreate) -> P
 
 def _mirror_and_activate(db: Session, promo: PromoCode) -> None:
     """Mirror the promo to a Stripe coupon BEFORE activating (ADR-025): a failed mirror leaves
-    the promo `disabled` and raises, so an un-mirrored promo is never usable."""
+    the promo `disabled` and raises, so an un-mirrored promo is never usable.
+
+    An `offer_redemption` coupon is the exception: the benefit is granted in the partner's own
+    shop, never through Stripe, so there is nothing to mirror (ADR-085)."""
+    if promo.kind == "offer_redemption":
+        promo.status = "active"
+        db.flush()
+        logger.info(
+            "promo_created",
+            extra={
+                "extra_fields": {
+                    "code": promo.code,
+                    "kind": promo.kind,
+                    "offer_id": str(promo.offer_id),
+                    "owner_partner_id": str(promo.owner_partner_id),
+                }
+            },
+        )
+        return
     coupon_id = get_payment_provider().create_coupon(
         name=promo.code,
         percent_off=promo.discount_value if promo.discount_type == "percent" else None,
@@ -122,6 +143,7 @@ def create_partner_promo(
     discount_value: int,
     currency: str | None = None,
     event_id: uuid.UUID | None = None,
+    offer_id: uuid.UUID | None = None,
     max_uses: int | None = None,
     valid_until: datetime | None = None,
 ) -> PromoCode:
@@ -131,6 +153,7 @@ def create_partner_promo(
       with a manageable `max_uses` (number of redeems).
     Ownership is by org membership; the city derives from the partner."""
     from app.models.event import Event
+    from app.models.offer import Offer
     from app.models.organization import Partner
     from app.services.partner import managed_partner_ids
 
@@ -155,13 +178,23 @@ def create_partner_promo(
     if kind == "account_signup":
         # Subscription coupons are single-use (partner.md "une seule utilisation par coupon").
         event_id = None
+        offer_id = None
         max_uses = 1
+    elif kind == "offer_redemption":
+        # A code the partner hands out for one of their own services/products (ADR-085). The
+        # benefit itself lives on the offer; the code is what makes it *limited* — which is the
+        # whole reason a partner wants one rather than a discount open to every member.
+        offer = db.get(Offer, offer_id) if offer_id else None
+        if offer is None or offer.partner_id != partner_id:
+            raise problem("offer_not_found", "Service or product not found for this partner.")
+        event_id = None
     else:  # event_payment: scope to one of the partner's own paid events
         event = db.get(Event, event_id) if event_id else None
         if event is None or event.partner_id != partner_id:
             raise problem("event_not_found", "Event not found for this partner.")
         if event.is_free:
             raise problem("event_not_free", "A coupon only applies to a paid event.")
+        offer_id = None
 
     promo = PromoCode(
         code=code,
@@ -172,6 +205,7 @@ def create_partner_promo(
         discount_value=discount_value,
         currency=currency,
         event_id=event_id,
+        offer_id=offer_id,
         max_uses=max_uses,
         valid_until=valid_until,
         status="disabled",
@@ -215,6 +249,7 @@ def record_redemption(
     user_id: uuid.UUID | None = None,
     subscription_id: uuid.UUID | None = None,
     event_order_id: uuid.UUID | None = None,
+    offer_redemption_id: uuid.UUID | None = None,
 ) -> PromoCodeRedemption:
     promo.used_count += 1
     redemption = PromoCodeRedemption(
@@ -222,6 +257,7 @@ def record_redemption(
         user_id=user_id,
         subscription_id=subscription_id,
         event_order_id=event_order_id,
+        offer_redemption_id=offer_redemption_id,
     )
     db.add(redemption)
     db.flush()

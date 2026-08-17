@@ -294,7 +294,16 @@ export function useRegisterToEvent() {
 export function useBuyTicket() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (slug: string) => {
+    // A promo code is optional; the API validates it and 4xxs with a typed code when it is
+    // invalid, expired or exhausted (ADR-025). The field simply never existed in the UI
+    // (client feedback 2026-08-17).
+    mutationFn: async ({
+      slug,
+      promoCode,
+    }: {
+      slug: string;
+      promoCode?: string | null;
+    }) => {
       const detail = await apiFetch<{ occurrences: { id: string }[] }>(
         `/events/${slug}`,
       );
@@ -304,7 +313,13 @@ export function useBuyTicket() {
         );
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occ.id}/checkout`,
-        { method: "POST", body: JSON.stringify({ match_opt_in: true }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            match_opt_in: true,
+            promo_code: promoCode || null,
+          }),
+        },
       );
       await completeOrRedirect(checkout, {
         kind: "order",
@@ -335,10 +350,22 @@ export function useRegisterToOccurrence() {
 export function useBuyOccurrenceTicket() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (occurrenceId: string) => {
+    mutationFn: async ({
+      occurrenceId,
+      promoCode,
+    }: {
+      occurrenceId: string;
+      promoCode?: string | null;
+    }) => {
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occurrenceId}/checkout`,
-        { method: "POST", body: JSON.stringify({ match_opt_in: true }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            match_opt_in: true,
+            promo_code: promoCode || null,
+          }),
+        },
       );
       await completeOrRedirect(checkout, {
         kind: "order",

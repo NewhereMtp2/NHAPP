@@ -59,6 +59,17 @@ export const common = {
     en: "−{pct}% members",
     es: "−{pct} % suscriptores",
   },
+  "price.presale": { fr: "Prévente", en: "Early bird", es: "Preventa" },
+  "price.presaleUntil": {
+    fr: "Prévente → {date}",
+    en: "Early bird → {date}",
+    es: "Preventa → {date}",
+  },
+  "price.presaleHint": {
+    fr: "Tarif prévente jusqu'au {date}, puis {price}.",
+    en: "Early-bird price until {date}, then {price}.",
+    es: "Precio de preventa hasta el {date}, después {price}.",
+  },
   "count.seatsLeft": {
     fr: "{count} place restante|{count} places restantes",
     en: "{count} seat left|{count} seats left",
@@ -125,6 +136,22 @@ export const common = {
   },
 
   // --- Checkout return (ADR-071) ---
+  "checkout.dialog.detail": {
+    fr: "Vérifie ta commande, puis tu seras redirigé·e vers le paiement sécurisé.",
+    en: "Check your order, then you'll be taken to secure payment.",
+    es: "Revisa tu pedido y te llevaremos al pago seguro.",
+  },
+  "checkout.promoLabel": {
+    fr: "Code promo (facultatif)",
+    en: "Promo code (optional)",
+    es: "Código promocional (opcional)",
+  },
+  "checkout.promoPlaceholder": { fr: "ACME20", en: "ACME20", es: "ACME20" },
+  "checkout.promoHint": {
+    fr: "Un code de NewHere ou d'un partenaire. La réduction s'applique au paiement.",
+    en: "A code from NewHere or a partner. The discount is applied at checkout.",
+    es: "Un código de NewHere o de un socio. El descuento se aplica al pagar.",
+  },
   "checkout.confirmed": {
     fr: "Paiement confirmé. Merci !",
     en: "Payment confirmed. Thank you!",

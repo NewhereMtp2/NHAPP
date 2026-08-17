@@ -306,16 +306,32 @@ def redeem_offer(
     *,
     rating: int | None = None,
     comment: str | None = None,
+    promo_code: str | None = None,
 ) -> OfferRedemption:
     """Mark a published offer as used by the current user. One row per (offer, user); a repeat
     use increments `times_used` (reusable local promo, user.md). An optional 1-5 rating/comment
-    (ADR-027) can be attached on the first or a later call."""
+    (ADR-027) can be attached on the first or a later call. An optional partner coupon scoped to
+    this offer is validated and consumed here (ADR-085) — it caps how many members can claim the
+    benefit, so an invalid or exhausted code fails the whole redeem rather than passing silently."""
+    from app.services.promo import record_redemption, validate_promo
+
     offer = db.get(Offer, offer_id)
     visible = offer is not None and (
         current_user.can_access_all_cities or offer.city_id in current_user.allowed_city_ids
     )
     if offer is None or not visible or offer.status != "published":
         raise problem("offer_not_found")
+
+    promo = (
+        validate_promo(
+            db,
+            code=promo_code,
+            kind="offer_redemption",
+            offer_id=offer_id,
+        )
+        if promo_code
+        else None
+    )
 
     existing = db.execute(
         select(OfferRedemption).where(
@@ -331,6 +347,8 @@ def redeem_offer(
         if comment is not None:
             existing.comment = comment
         db.flush()
+        if promo is not None:
+            record_redemption(db, promo, user_id=current_user.id, offer_redemption_id=existing.id)
         return existing
 
     redemption = OfferRedemption(
@@ -344,6 +362,8 @@ def redeem_offer(
     )
     db.add(redemption)
     db.flush()
+    if promo is not None:
+        record_redemption(db, promo, user_id=current_user.id, offer_redemption_id=redemption.id)
     logger.info(
         "offer_redeemed",
         extra={

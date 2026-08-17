@@ -2443,3 +2443,57 @@ pretending to sell a seat) and `OfferSummary` gains `description` (the catalogue
 a price and nothing explaining the service). **Deferred:** partner keywords and per-product T&Cs,
 multi-image upload at creation, duplicate-a-content, pre-sale pricing — all requested, all larger
 than a correction.
+
+## ADR-085: What a partner actually sells — galleries, early-bird, coupons that reach the checkout
+
+**Context.** The client's second pass (Nat, 2026-08-17) was almost entirely about the *selling*
+side of the product, and every item had the same shape: the capability existed in the API but had
+no way in through the UI, or it did not exist at all because nobody had needed it before there
+were real partners.
+
+- A promo code could be applied at subscription and ticket checkout **since ADR-025** — and there
+  was no field to type one anywhere in the app. A partner's coupon was, in practice, unusable.
+- A partner could only put **one image** on an event, in one upload, and the cover was whichever
+  file happened to go first. Reordering meant deleting and re-uploading.
+- There was **no early-bird price**, which is how every one of these organizers actually sells.
+- Partners could create coupons for their **events** but not for their **Services & Produits** —
+  the surface where a local partner has the most to give away.
+- Assorted holes the same review found: no back link on detail screens, no legal footer, no
+  keywords/socials/terms on a partner page, and a match email that never said *what kind* of match.
+
+**Decision.**
+
+- **Early-bird pricing on the event** — `presale_price_cents` + `presale_until`, both or neither.
+  `services/pricing.facial_price_cents()` is the single place that answers "what does this cost
+  right now", and it refuses a presale that is not actually cheaper: honouring one would overcharge
+  exactly the people who booked earliest. The API exposes `effective_price_cents` *alongside* an
+  unchanged `price_cents`, so every surface can strike the standard price through rather than
+  recompute the rule. The member discount stacks on top of whichever price applies.
+- **A promo field at every checkout.** `TicketCheckoutDialog` + `useTicketPurchase()` own the step
+  once for the three card surfaces; the subscription gate grows the same field. The dialog recaps
+  what is being bought before it hands over to Stripe.
+- **`offer_redemption` coupons.** A third promo kind, scoped to one of the partner's own offers and
+  capped by `max_uses`; the member types it in the redeem dialog and it is consumed there. **No
+  Stripe coupon is mirrored** — the benefit is granted in the partner's own shop and never touches
+  a payment we process, so `_mirror_and_activate` short-circuits. The cap *is* the feature: without
+  it, an offer discount is already open to every member.
+- **Galleries are edited, not re-uploaded.** `POST /images/{id}/cover` and `POST /images/reorder`,
+  with multi-file upload at creation (first = cover) so a partner is not forced to save, reopen and
+  edit to add a second photo.
+- **Partner identity**: `keywords`, `tiktok`/`youtube`/`whatsapp`, and per-partner `terms` shown
+  with the offer at redeem time — the T&C is part of what is being promised, so it belongs next to
+  the promise.
+- Corrections in the same pass: a `<BackLink>` that walks history when there is history and falls
+  back to a route when there is not; a legal footer (CGV/privacy/legal/contact) rendered outside
+  any overridable email block and on the web shell; and the match notification naming the type
+  (ami·e / pro / rencontre) — "vous avez un match" without saying which was the single most
+  confusing message in the product.
+
+**Consequences.** Migrations `d4e5f6a7b8cc` (keywords/socials/terms), `e5f6a7b8c9dd` (presale),
+`57fcae47e6c5` (offer coupons). `EventSummary`/`EventDetail` gain `effective_price_cents` +
+presale fields; `PromoCode.offer_id` and `PromoCodeRedemption.offer_redemption_id` extend the promo
+domain to a non-Stripe path, which is the first time a promo exists without a mirrored coupon —
+`validate_promo` is now the only place that knows the scoping rules for all three kinds.
+**Still deferred:** duplicating a content item, self-service unsubscribe-with-refund, a partnership
+FAQ tab (waiting on content), revenue-by-category reporting, and the Pennylane invoicing
+integration — all four need product decisions or credentials we do not have.

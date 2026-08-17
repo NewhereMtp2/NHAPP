@@ -25,12 +25,13 @@ class PartnerPromoCreate(BaseModel):
 
     partner_id: uuid.UUID
     code: str
-    kind: str = "account_signup"  # account_signup | event_payment
+    kind: str = "account_signup"  # account_signup | event_payment | offer_redemption
     discount_type: str = "percent"  # percent | amount
     discount_value: int = Field(ge=0, default=20)  # percent 0-100, or cents for amount
     currency: str | None = None  # required for an amount discount
     event_id: uuid.UUID | None = None  # required for event_payment (an owned paid event)
-    max_uses: int | None = None  # event_payment: redeem count; account_signup: forced to 1
+    offer_id: uuid.UUID | None = None  # required for offer_redemption (an owned offer)
+    max_uses: int | None = None  # redeem count; account_signup is forced to 1
     valid_until: datetime | None = None
 
 
@@ -43,6 +44,7 @@ class PromoResponse(BaseModel):
     currency: str | None = None
     owner_partner_id: uuid.UUID | None = None
     event_id: uuid.UUID | None = None
+    offer_id: uuid.UUID | None = None
     max_uses: int | None = None
     used_count: int = 0
     status: str

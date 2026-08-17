@@ -237,6 +237,8 @@ function EditEventDialog({
     is_free: event.is_free,
     price_cents: event.price_cents,
     member_discount_pct: event.member_discount_pct,
+    presale_price_cents: event.presale_price_cents,
+    presale_until: event.presale_until,
     status: event.status,
   };
 
@@ -285,6 +287,9 @@ function EditEventDialog({
                       is_free: values.is_free,
                       price_cents: values.price_cents,
                       member_discount_pct: values.member_discount_pct,
+                      presale_price_cents: values.presale_price_cents,
+                      presale_until: values.presale_until,
+                      clear_presale: values.clear_presale,
                       currency: values.currency,
                       status: values.status,
                       occurrences: values.occurrences,

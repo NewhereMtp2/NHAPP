@@ -59,6 +59,11 @@ class EventSummary(BaseModel):
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     is_free: bool
     price_cents: int | None
+    # What a buyer pays right now, early-bird included (ADR-085). `price_cents` stays the
+    # standard price so the card can strike it through.
+    effective_price_cents: int | None = None
+    presale_price_cents: int | None = None
+    presale_until: datetime | None = None
     # Subscriber discount on a paid event — surfaced on the card, not only the detail, so the
     # member benefit is visible while browsing (client feedback 2026-07-25).
     member_discount_pct: int | None = None
@@ -100,6 +105,9 @@ class EventDetail(BaseModel):
     address: str | None
     is_free: bool
     price_cents: int | None
+    effective_price_cents: int | None = None
+    presale_price_cents: int | None = None
+    presale_until: datetime | None = None
     member_discount_pct: int | None
     currency: str | None
     recurrence_type: str
@@ -174,6 +182,8 @@ class EventCreate(BaseModel):
     longitude: float | None = None
     is_free: bool = True
     price_cents: int | None = None
+    presale_price_cents: int | None = Field(default=None, ge=0)
+    presale_until: datetime | None = None
     member_discount_pct: int | None = Field(default=None, ge=0, le=100)
     currency: str | None = None
     # Occurrence dates — two mutually-exclusive modes (ADR-031):
@@ -213,6 +223,9 @@ class EventUpdate(BaseModel):
     address: str | None = None
     is_free: bool | None = None
     price_cents: int | None = None
+    presale_price_cents: int | None = Field(default=None, ge=0)
+    presale_until: datetime | None = None
+    clear_presale: bool = False  # explicitly drop the early-bird window
     member_discount_pct: int | None = Field(default=None, ge=0, le=100)
     currency: str | None = None
     languages: list[str] | None = None

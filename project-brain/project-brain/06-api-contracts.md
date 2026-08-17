@@ -250,7 +250,8 @@ Offers across every partner the caller manages (partner self-service surface).
 ### POST /offers/{id}/redeem
 
 Marks offer as used by current user; idempotent (`UNIQUE(offer_id, user_id)`, ADR-046). Optional
-`rating` (1-5) / `comment` (ADR-027).
+`rating` (1-5) / `comment` (ADR-027) and optional `promo_code` — a partner coupon scoped to this
+offer, validated and consumed here; an invalid/exhausted code fails the whole redeem (ADR-085).
 
 ### POST /admin/offers/{offer_id}/broadcast
 
@@ -382,7 +383,7 @@ Internal job endpoint or worker trigger.
 
 ### POST /admin/promo-codes
 
-NewHere creates/lists promo codes (ADR-025). Partners use `POST /partner/promo-codes` for their own codes. Body sets kind (`account_signup`|`event_payment`), discount (percent/amount), max uses, validity, optional event/city scope; a Stripe coupon is mirrored on creation.
+NewHere creates/lists promo codes (ADR-025). Partners use `POST /partner/promo-codes` for their own codes. Body sets kind (`account_signup`|`event_payment`|`offer_redemption`), discount (percent/amount), max uses, validity, optional event/offer/city scope; a Stripe coupon is mirrored on creation — except for `offer_redemption`, which is never charged through Stripe (ADR-085).
 
 ### POST /billing/create-subscription-checkout
 

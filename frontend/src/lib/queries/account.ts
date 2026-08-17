@@ -105,10 +105,19 @@ export function useUploadAvatar() {
 export function useSubscribe() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (plan: "monthly" | "semiannual") => {
+    mutationFn: async ({
+      plan,
+      promoCode,
+    }: {
+      plan: "monthly" | "semiannual";
+      promoCode?: string | null;
+    }) => {
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         "/billing/create-subscription-checkout",
-        { method: "POST", body: JSON.stringify({ plan }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ plan, promo_code: promoCode || null }),
+        },
       );
       await completeOrRedirect(checkout, {
         kind: "subscription",

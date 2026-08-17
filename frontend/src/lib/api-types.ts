@@ -1131,7 +1131,9 @@ export interface paths {
         put?: never;
         /**
          * Create Partner Promo Code
-         * @description Create a subscription discount the partner owns (20% by default, ADR-025/partner.md).
+         * @description Create a discount the partner owns: a subscription coupon (20% by default,
+         *     ADR-025/partner.md), an event coupon, or one scoped to one of their services & produits
+         *     (ADR-085).
          */
         post: operations["create_partner_promo_code_partner_promo_codes_post"];
         delete?: never;
@@ -2706,6 +2708,10 @@ export interface components {
             is_free: boolean;
             /** Price Cents */
             price_cents?: number | null;
+            /** Presale Price Cents */
+            presale_price_cents?: number | null;
+            /** Presale Until */
+            presale_until?: string | null;
             /** Member Discount Pct */
             member_discount_pct?: number | null;
             /** Currency */
@@ -2775,6 +2781,12 @@ export interface components {
             is_free: boolean;
             /** Price Cents */
             price_cents: number | null;
+            /** Effective Price Cents */
+            effective_price_cents?: number | null;
+            /** Presale Price Cents */
+            presale_price_cents?: number | null;
+            /** Presale Until */
+            presale_until?: string | null;
             /** Member Discount Pct */
             member_discount_pct: number | null;
             /** Currency */
@@ -2883,6 +2895,12 @@ export interface components {
             is_free: boolean;
             /** Price Cents */
             price_cents: number | null;
+            /** Effective Price Cents */
+            effective_price_cents?: number | null;
+            /** Presale Price Cents */
+            presale_price_cents?: number | null;
+            /** Presale Until */
+            presale_until?: string | null;
             /** Member Discount Pct */
             member_discount_pct?: number | null;
             /** Primary Category Slug */
@@ -2961,6 +2979,15 @@ export interface components {
             is_free?: boolean | null;
             /** Price Cents */
             price_cents?: number | null;
+            /** Presale Price Cents */
+            presale_price_cents?: number | null;
+            /** Presale Until */
+            presale_until?: string | null;
+            /**
+             * Clear Presale
+             * @default false
+             */
+            clear_presale: boolean;
             /** Member Discount Pct */
             member_discount_pct?: number | null;
             /** Currency */
@@ -3676,6 +3703,8 @@ export interface components {
             rating?: number | null;
             /** Comment */
             comment?: string | null;
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /** OfferRedemptionResponse */
         OfferRedemptionResponse: {
@@ -3694,6 +3723,8 @@ export interface components {
             rating: number | null;
             /** Comment */
             comment: string | null;
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /** OfferSummary */
         OfferSummary: {
@@ -4052,6 +4083,8 @@ export interface components {
             currency?: string | null;
             /** Event Id */
             event_id?: string | null;
+            /** Offer Id */
+            offer_id?: string | null;
             /** Max Uses */
             max_uses?: number | null;
             /** Valid Until */
@@ -4257,6 +4290,8 @@ export interface components {
             owner_partner_id?: string | null;
             /** Event Id */
             event_id?: string | null;
+            /** Offer Id */
+            offer_id?: string | null;
             /** Max Uses */
             max_uses?: number | null;
             /**

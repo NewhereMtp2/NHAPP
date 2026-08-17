@@ -184,6 +184,8 @@ Definition / shared data. Venue and pricing default here; date and capacity live
 - is_free boolean                    # back-office "free event" checkbox
 - price_cents int nullable           # facial/public price, when not free
 - member_discount_pct int nullable   # 0-100; subscriber price = price_cents * (1 - pct/100)
+- presale_price_cents int nullable   # early-bird price; applies only while cheaper and before presale_until (ADR-085)
+- presale_until timestamp nullable   # end of the early-bird window
 - currency text nullable
 - recurrence_type text               # 'none' | 'weekly' | 'monthly' (ADR-031)
 - recurrence_until timestamp nullable # generate occurrences up to this date (capped by the horizon)
@@ -470,13 +472,14 @@ Partner- or NewHere-owned discount codes. NewHere owns attribution/usage; the di
 
 - id uuid pk
 - code text unique
-- kind text                  # 'account_signup' | 'event_payment'
+- kind text                  # 'account_signup' | 'event_payment' | 'offer_redemption' (ADR-085)
 - owner_partner_id uuid fk partners nullable   # null = NewHere
 - city_id uuid fk cities nullable              # optional tenant scope
 - discount_type text         # 'percent' | 'amount'
 - discount_value int         # percent 0-100, or amount in cents
 - currency text nullable     # required when discount_type = 'amount'
 - event_id uuid fk events nullable             # event_payment: null = any event, set = one event
+- offer_id uuid fk offers nullable             # offer_redemption: the partner's own service/product (ADR-085)
 - max_uses int nullable      # null = unlimited
 - used_count int
 - stripe_coupon_id text nullable               # mirrored Stripe coupon / promotion code
@@ -496,6 +499,7 @@ Usage trail and affiliation attribution. `user_id` is null for anonymous event-p
 - user_id uuid fk users nullable
 - subscription_id uuid fk subscriptions nullable   # account_signup
 - event_order_id uuid fk event_orders nullable     # event_payment
+- offer_redemption_id uuid fk offer_redemptions nullable  # offer_redemption (ADR-085)
 - redeemed_at timestamp
 - created_at timestamp
 

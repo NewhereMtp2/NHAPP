@@ -29,12 +29,23 @@ export function EventCard({
   const { t } = useTranslation();
   const f = useFormat();
   const categoryLabel = useCategoryLabel();
+  // `effective_price_cents` is what a buyer pays right now — early-bird included (ADR-085);
+  // `price_cents` stays the standard price so it can be struck through.
+  const facialCents = event.effective_price_cents ?? event.price_cents;
+  const presale =
+    !event.is_free &&
+    facialCents != null &&
+    event.price_cents != null &&
+    facialCents < event.price_cents;
   const memberCents = event.is_free
     ? null
-    : memberPriceCents(event.price_cents, event.member_discount_pct);
+    : memberPriceCents(facialCents, event.member_discount_pct);
+  const payCents = memberCents ?? facialCents;
   const priceLabel = event.is_free
     ? t("price.free")
     : f.price(event.price_cents, "eur");
+  const struck =
+    !event.is_free && payCents != null && event.price_cents != null && payCents < event.price_cents;
   const noDate = !event.next_occurrence_start;
   const kicker = [
     event.next_occurrence_start
@@ -81,9 +92,9 @@ export function EventCard({
         {/* Price pill — with a discount, the facial price is struck through and the subscriber
             price leads, so the member benefit reads at a glance while browsing. */}
         <span className="absolute right-3 top-3 rounded-full bg-foreground/55 px-2.5 py-1 font-mono text-[11px] text-background backdrop-blur-sm">
-          {memberCents != null ? (
+          {struck ? (
             <>
-              <s className="opacity-70">{priceLabel}</s> {f.price(memberCents, "eur")}
+              <s className="opacity-70">{priceLabel}</s> {f.price(payCents, "eur")}
             </>
           ) : (
             priceLabel
@@ -96,6 +107,16 @@ export function EventCard({
             {memberCents === 0
               ? t("price.memberFree")
               : t("price.memberDiscount", { pct: event.member_discount_pct })}
+          </span>
+        ) : null}
+        {/* Early-bird: the deadline is the whole point of the price, so it rides with it. */}
+        {presale && !noDate && event.presale_until ? (
+          <span
+            className={`absolute right-3 rounded-full bg-accent px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-accent-foreground ${
+              event.member_discount_pct ? "top-[4.25rem]" : "top-10"
+            }`}
+          >
+            {t("price.presaleUntil", { date: f.date(event.presale_until) })}
           </span>
         ) : null}
         {registered && (

@@ -12,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
@@ -32,6 +34,9 @@ export function OfferRedeemDialog({
   // Show the server-authoritative count from the last redeem so the badge updates instantly, before
   // the invalidated offers query refetches — both converge to the same value, so no double count.
   const [lastUsed, setLastUsed] = useState<number | null>(null);
+  // A partner may hand out a limited coupon for this very offer (ADR-085); typing it here is the
+  // only way to consume it, so the field is always available rather than gated on knowing one exists.
+  const [promoCode, setPromoCode] = useState("");
 
   // Forget the last-redeem count whenever a different offer opens.
   const offerId = offer?.id ?? null;
@@ -39,6 +44,7 @@ export function OfferRedeemDialog({
   if (offerId !== seenId) {
     setSeenId(offerId);
     setLastUsed(null);
+    setPromoCode("");
   }
 
   if (!offer) return null;
@@ -47,13 +53,16 @@ export function OfferRedeemDialog({
 
   function use() {
     if (!offer) return;
-    redeem.mutate(offer.id, {
-      onSuccess: (res) => {
-        setLastUsed(res.times_used);
-        toast.success(t("offer.redeem.toast", { count: res.times_used }));
+    redeem.mutate(
+      { offerId: offer.id, promoCode: promoCode.trim() || null },
+      {
+        onSuccess: (res) => {
+          setLastUsed(res.times_used);
+          toast.success(t("offer.redeem.toast", { count: res.times_used }));
+        },
+        onError: (e) => toast.error(errorMessage(e)),
       },
-      onError: (e) => toast.error(errorMessage(e)),
-    });
+    );
   }
 
   return (
@@ -110,6 +119,16 @@ export function OfferRedeemDialog({
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t("offer.redeem.usableBy")}</span>
             <span className="font-medium">{name}</span>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="offer-promo">{t("offer.redeem.promoLabel")}</Label>
+            <Input
+              id="offer-promo"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+              placeholder={t("checkout.promoPlaceholder")}
+              className="uppercase"
+            />
           </div>
         </div>
 

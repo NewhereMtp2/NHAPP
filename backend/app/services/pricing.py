@@ -1,14 +1,44 @@
-"""Ticket price computation (ADR-016/017/025).
+"""Ticket price computation (ADR-016/017/025/085).
 
-Facial price is on the event. A subscriber gets `member_discount_pct` off; an anonymous
-buyer always pays the facial price (no member discount). An event_payment promo stacks on
-top of whatever price applies.
+Facial price is on the event, unless an early-bird window is open and cheaper. A subscriber gets
+`member_discount_pct` off; an anonymous buyer always pays the facial price (no member discount).
+An event_payment promo stacks on top of whatever price applies.
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from app.models.event import Event
 from app.models.promo import PromoCode
+
+
+def facial_price_cents(event: Event, *, now: datetime | None = None) -> int:
+    """The public price right now, early-bird included (ADR-085).
+
+    A presale price only applies while its deadline is ahead, and only if it actually is a
+    discount — a presale dearer than the standard price is a data-entry mistake, and honouring it
+    would silently overcharge the people who booked earliest.
+    """
+    facial = event.price_cents or 0
+    presale = event.presale_price_cents
+    until = event.presale_until
+    if presale is None or until is None:
+        return facial
+    now = now or datetime.now(UTC)
+    if now >= until or presale >= facial:
+        return facial
+    return presale
+
+
+def presale_is_open(event: Event, *, now: datetime | None = None) -> bool:
+    """Whether the early-bird window is currently what a buyer would pay."""
+    return (
+        event.presale_price_cents is not None
+        and event.presale_until is not None
+        and facial_price_cents(event, now=now) == event.presale_price_cents
+        and event.presale_price_cents < (event.price_cents or 0)
+    )
 
 
 def apply_member_discount(facial_cents: int, member_discount_pct: int | None) -> int:
@@ -31,6 +61,6 @@ def compute_ticket_amount(
     event: Event, *, is_subscriber: bool, promo: PromoCode | None = None
 ) -> int:
     """Return the amount to charge in cents for one ticket to this event."""
-    facial = event.price_cents or 0
+    facial = facial_price_cents(event)
     base = apply_member_discount(facial, event.member_discount_pct) if is_subscriber else facial
     return apply_promo(base, promo)

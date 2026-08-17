@@ -53,6 +53,10 @@ class Event(Base, TimestampMixin):
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_free: Mapped[bool] = mapped_column(Boolean, default=True)
     price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Early-bird price and the moment it stops applying (ADR-085). Both or neither; the presale
+    # only ever applies while it is *cheaper* than the standard price.
+    presale_price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    presale_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     member_discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
     currency: Mapped[str | None] = mapped_column(String, nullable=True)
     recurrence_type: Mapped[str] = mapped_column(String, default="none")  # none|weekly|monthly

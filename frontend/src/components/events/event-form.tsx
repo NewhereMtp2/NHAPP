@@ -32,6 +32,11 @@ export interface EventFormValues {
   is_free: boolean;
   price_cents: number | null;
   member_discount_pct: number | null; // subscriber discount % on a paid event (backoffice.md)
+  // Early-bird price and the day it stops applying (ADR-085). Both or neither; `clear_presale`
+  // is how an edit drops one, since an omitted field means "unchanged" server-side.
+  presale_price_cents: number | null;
+  presale_until: string | null; // ISO
+  clear_presale?: boolean;
   currency: string | null;
   capacity: number | null;
   status: string;
@@ -45,6 +50,15 @@ export interface EventFormValues {
 }
 
 type FieldErrors = Partial<Record<"title" | "categories" | "dates" | "price", string>>;
+
+/** ISO → the `yyyy-mm-dd` a `type="date"` input wants, in the *local* day (not UTC's). */
+function toDateInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 /** One date row: a start and an optional end, both `datetime-local` strings. */
 type DateRow = { start: string; end: string };
@@ -173,6 +187,13 @@ export function EventForm({
     if (!free && (!Number.isFinite(priceRaw) || priceRaw <= 0))
       next.price = t("event.form.err.price");
     const discountRaw = String(data.get("member_discount_pct") || "").trim();
+    const presaleRaw = Number(data.get("presale_price") || 0);
+    const presaleUntilRaw = String(data.get("presale_until") || "").trim();
+    const hasPresale = !free && presaleRaw > 0 && Boolean(presaleUntilRaw);
+    if (!free && (presaleRaw > 0) !== Boolean(presaleUntilRaw))
+      next.price = t("event.form.err.presalePair");
+    else if (hasPresale && presaleRaw >= priceRaw)
+      next.price = t("event.form.err.presaleCheaper");
 
     if (Object.keys(next).length > 0) {
       setErrors(next);
@@ -198,6 +219,12 @@ export function EventForm({
         is_free: free,
         price_cents: free ? null : Math.round(priceRaw * 100),
         member_discount_pct: free || !discountRaw ? null : Number(discountRaw),
+        presale_price_cents: hasPresale ? Math.round(presaleRaw * 100) : null,
+        // End of the chosen day, so "prévente jusqu'au 3" includes the 3rd.
+        presale_until: hasPresale
+          ? new Date(`${presaleUntilRaw}T23:59:59`).toISOString()
+          : null,
+        clear_presale: !hasPresale,
         currency: free ? null : "eur",
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
         // "Publier" overrides the status select; "Enregistrer" respects it. A partner is clamped
@@ -520,6 +547,33 @@ export function EventForm({
               }
               className="w-28"
               aria-invalid={Boolean(errors.price)}
+            />
+          </Field>
+        )}
+        {!isFree && (
+          <Field label={t("event.form.presalePrice")}>
+            <Input
+              type="number"
+              name="presale_price"
+              min="0"
+              step="0.01"
+              placeholder={t("state.optional")}
+              defaultValue={
+                initialValues?.presale_price_cents != null
+                  ? (initialValues.presale_price_cents / 100).toString()
+                  : ""
+              }
+              className="w-28"
+            />
+          </Field>
+        )}
+        {!isFree && (
+          <Field label={t("event.form.presaleUntil")}>
+            <Input
+              type="date"
+              name="presale_until"
+              defaultValue={toDateInput(initialValues?.presale_until)}
+              className="w-40"
             />
           </Field>
         )}

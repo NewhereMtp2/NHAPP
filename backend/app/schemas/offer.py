@@ -104,6 +104,9 @@ class OfferUpdate(BaseModel):
 class OfferRedeemRequest(BaseModel):
     rating: int | None = Field(default=None, ge=1, le=5)
     comment: str | None = None
+    # A partner-issued coupon for this very offer (ADR-085); optional, the offer stays redeemable
+    # without one.
+    promo_code: str | None = None
 
 
 class OfferRedemptionResponse(BaseModel):
@@ -113,6 +116,7 @@ class OfferRedemptionResponse(BaseModel):
     redeemed_at: datetime | None
     rating: int | None
     comment: str | None
+    promo_code: str | None = None  # the coupon accepted on this redeem, if any (ADR-085)
 
 
 class OfferBroadcastAudience(BaseModel):

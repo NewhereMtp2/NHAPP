@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import { toast } from "sonner";
 
 import { PhotoViewer } from "@/components/events/photo-viewer";
+import { TicketCheckoutDialog } from "@/components/events/ticket-checkout-dialog";
 import { PublisherBadge } from "@/components/publisher-badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +55,8 @@ export default function EventDetailRoute() {
   const matchable = useSetMatchable();
   const busy = register.isPending || buy.isPending || cancel.isPending;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // The occurrence awaiting checkout — the promo-code step sits between the button and Stripe.
+  const [buying, setBuying] = useState<string | null>(null);
 
   const regByOcc = new Map<string, MyRegistration>(
     (registrations.data ?? []).map((r) => [r.occurrence_id, r]),
@@ -78,9 +81,20 @@ export default function EventDetailRoute() {
   );
   const cover = gallery[0];
   const priceLabel = e.is_free ? t("price.free") : f.price(e.price_cents, e.currency);
+  // What a buyer pays right now, early-bird included (ADR-085); `price_cents` stays the standard
+  // price, so the member discount stacks on top of the presale rather than replacing it.
+  const facialCents = e.effective_price_cents ?? e.price_cents;
+  const presale =
+    !e.is_free &&
+    facialCents != null &&
+    e.price_cents != null &&
+    facialCents < e.price_cents;
   const memberCents = e.is_free
     ? null
-    : memberPriceCents(e.price_cents, e.member_discount_pct);
+    : memberPriceCents(facialCents, e.member_discount_pct);
+  const payCents = memberCents ?? facialCents;
+  const struck =
+    !e.is_free && payCents != null && e.price_cents != null && payCents < e.price_cents;
   // Social proof + the differentiator in one line: an outsider can't tell from this page that
   // attending opens connections afterwards (client audit 2026-08-17).
   const totalRegistered = e.occurrences.reduce(
@@ -95,7 +109,7 @@ export default function EventDetailRoute() {
     });
   }
   function doBuy(occId: string) {
-    buy.mutate(occId, { onError: (err) => toast.error(errorMessage(err)) });
+    setBuying(occId);
   }
   function doCancel(occId: string) {
     cancel.mutate(occId, {
@@ -187,19 +201,24 @@ export default function EventDetailRoute() {
           {/* The subscriber price leads and the facial price is struck through — the member
               benefit is a headline argument, not a footnote (client feedback 2026-07-25). */}
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {memberCents != null ? (
+            {struck ? (
               <>
                 <span className="font-mono text-sm uppercase tracking-wide text-muted-foreground line-through">
                   {priceLabel}
                 </span>
                 <span className="font-serif text-2xl text-foreground">
-                  {memberCents === 0
+                  {payCents === 0
                     ? t("price.memberFree")
-                    : f.price(memberCents, e.currency)}
+                    : f.price(payCents, e.currency)}
                 </span>
-                {memberCents > 0 && (
+                {memberCents != null && memberCents > 0 && (
                   <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
                     {t("price.memberDiscount", { pct: e.member_discount_pct ?? 0 })}
+                  </span>
+                )}
+                {presale && (
+                  <span className="rounded-full bg-accent px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-accent-foreground">
+                    {t("price.presale")}
                   </span>
                 )}
               </>
@@ -209,6 +228,15 @@ export default function EventDetailRoute() {
               </span>
             )}
           </div>
+          {/* The deadline, spelled out: a presale price with no visible end date is just a price. */}
+          {presale && e.presale_until && (
+            <p className="text-xs text-muted-foreground">
+              {t("price.presaleHint", {
+                date: f.dateTimeLong(e.presale_until),
+                price: f.price(e.price_cents, e.currency),
+              })}
+            </p>
+          )}
           {totalRegistered > 0 && (
             <p className="flex items-center gap-1.5 text-sm text-brand-ink">
               <Users className="size-4 shrink-0" aria-hidden />
@@ -297,6 +325,31 @@ export default function EventDetailRoute() {
         images={gallery}
         openIndex={viewerIndex}
         onClose={() => setViewerIndex(null)}
+      />
+
+      <TicketCheckoutDialog
+        target={
+          buying
+            ? {
+                title: e.title,
+                priceCents: facialCents,
+                memberDiscountPct: e.member_discount_pct,
+                currency: e.currency,
+              }
+            : null
+        }
+        pending={buy.isPending}
+        onClose={() => setBuying(null)}
+        onConfirm={(promoCode) => {
+          if (!buying) return;
+          buy.mutate(
+            { occurrenceId: buying, promoCode },
+            {
+              onSuccess: () => setBuying(null),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          );
+        }}
       />
 
       <section className="space-y-3">

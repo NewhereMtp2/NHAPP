@@ -45,6 +45,7 @@ from app.services.occurrences import (
     generate_occurrence_starts,
     new_checkin_code,
 )
+from app.services.pricing import facial_price_cents
 from app.services.publisher import resolve_publisher
 from app.services.translations import localized_fields, regenerate_translations
 from app.workers.embedding import index_event_best_effort
@@ -200,6 +201,8 @@ def create_event(
         longitude=body.longitude,
         is_free=body.is_free,
         price_cents=body.price_cents,
+        presale_price_cents=body.presale_price_cents,
+        presale_until=body.presale_until,
         member_discount_pct=body.member_discount_pct,
         currency=body.currency,
         recurrence_type=recurrence_type,
@@ -277,6 +280,8 @@ def update_event(
         "address",
         "is_free",
         "price_cents",
+        "presale_price_cents",
+        "presale_until",
         "member_discount_pct",
         "currency",
         "languages",
@@ -286,6 +291,9 @@ def update_event(
             if field in ("title", "description") and value != getattr(event, field):
                 retranslate[field] = value or ""
             setattr(event, field, value)
+    if body.clear_presale:  # an omitted field means "unchanged", so clearing is explicit
+        event.presale_price_cents = None
+        event.presale_until = None
 
     # Resolve the target status through the review gate (ADR-072): a partner can't self-publish,
     # and a partner editing a published event re-queues it for review.
@@ -701,6 +709,9 @@ def build_detail(
         address=event.address,
         is_free=event.is_free,
         price_cents=event.price_cents,
+        effective_price_cents=facial_price_cents(event),
+        presale_price_cents=event.presale_price_cents,
+        presale_until=event.presale_until,
         member_discount_pct=event.member_discount_pct,
         currency=event.currency,
         recurrence_type=event.recurrence_type,
@@ -745,6 +756,9 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         moderation_note=event.moderation_note,
         is_free=event.is_free,
         price_cents=event.price_cents,
+        effective_price_cents=facial_price_cents(event),
+        presale_price_cents=event.presale_price_cents,
+        presale_until=event.presale_until,
         member_discount_pct=event.member_discount_pct,
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,

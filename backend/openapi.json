@@ -3088,7 +3088,7 @@
           "partner"
         ],
         "summary": "Create Partner Promo Code",
-        "description": "Create a subscription discount the partner owns (20% by default, ADR-025/partner.md).",
+        "description": "Create a discount the partner owns: a subscription coupon (20% by default,\nADR-025/partner.md), an event coupon, or one scoped to one of their services & produits\n(ADR-085).",
         "operationId": "create_partner_promo_code_partner_promo_codes_post",
         "requestBody": {
           "content": {
@@ -7833,6 +7833,30 @@
             ],
             "title": "Price Cents"
           },
+          "presale_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Price Cents"
+          },
+          "presale_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Until"
+          },
           "member_discount_pct": {
             "anyOf": [
               {
@@ -8052,6 +8076,40 @@
               }
             ],
             "title": "Price Cents"
+          },
+          "effective_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Price Cents"
+          },
+          "presale_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Price Cents"
+          },
+          "presale_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Until"
           },
           "member_discount_pct": {
             "anyOf": [
@@ -8347,6 +8405,40 @@
             ],
             "title": "Price Cents"
           },
+          "effective_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Price Cents"
+          },
+          "presale_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Price Cents"
+          },
+          "presale_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Until"
+          },
           "member_discount_pct": {
             "anyOf": [
               {
@@ -8607,6 +8699,35 @@
               }
             ],
             "title": "Price Cents"
+          },
+          "presale_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Price Cents"
+          },
+          "presale_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presale Until"
+          },
+          "clear_presale": {
+            "type": "boolean",
+            "title": "Clear Presale",
+            "default": false
           },
           "member_discount_pct": {
             "anyOf": [
@@ -10494,6 +10615,17 @@
               }
             ],
             "title": "Comment"
+          },
+          "promo_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Code"
           }
         },
         "type": "object",
@@ -10547,6 +10679,17 @@
               }
             ],
             "title": "Comment"
+          },
+          "promo_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Code"
           }
         },
         "type": "object",
@@ -11634,6 +11777,18 @@
             ],
             "title": "Event Id"
           },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
           "max_uses": {
             "anyOf": [
               {
@@ -12413,6 +12568,18 @@
               }
             ],
             "title": "Event Id"
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
           },
           "max_uses": {
             "anyOf": [

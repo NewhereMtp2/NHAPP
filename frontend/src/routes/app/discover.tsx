@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
+import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -17,7 +18,6 @@ import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
-  useBuyTicket,
   useMyRegistrations,
   useRecommendations,
   useRegisterToEvent,
@@ -30,8 +30,8 @@ export default function DiscoverRoute() {
   const recos = useRecommendations();
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
-  const buyTicket = useBuyTicket();
-  const busy = register.isPending || buyTicket.isPending;
+  const purchase = useTicketPurchase();
+  const busy = register.isPending || purchase.pending;
 
   const registeredEventIds = useMemo(
     () => new Set((registrations.data ?? []).map((r) => r.event_id)),
@@ -51,13 +51,6 @@ export default function DiscoverRoute() {
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
-  function doBuyTicket(ev: EventSummary) {
-    buyTicket.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.bought", { title: ev.title })),
-      onError: (e) => toast.error(errorMessage(e)),
-    });
-  }
-
   return (
     <div className="space-y-5">
       <PageHeader
@@ -95,7 +88,7 @@ export default function DiscoverRoute() {
                 registered={registeredEventIds.has(summary.id)}
                 busy={busy}
                 onRegister={doRegister}
-                onBuy={doBuyTicket}
+                onBuy={purchase.start}
               />
               {reason && (
                 <p className="px-1 text-xs text-muted-foreground">
@@ -107,6 +100,7 @@ export default function DiscoverRoute() {
           ))}
         </div>
       )}
+      {purchase.dialog}
     </div>
   );
 }

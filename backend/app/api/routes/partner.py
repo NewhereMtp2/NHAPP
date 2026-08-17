@@ -45,6 +45,7 @@ def _promo_response(promo) -> PromoResponse:  # type: ignore[no-untyped-def]
         currency=promo.currency,
         owner_partner_id=promo.owner_partner_id,
         event_id=promo.event_id,
+        offer_id=promo.offer_id,
         max_uses=promo.max_uses,
         used_count=promo.used_count,
         status=promo.status,
@@ -119,7 +120,9 @@ def create_partner_promo_code(
     current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
     db: Session = Depends(get_db),
 ) -> PromoResponse:
-    """Create a subscription discount the partner owns (20% by default, ADR-025/partner.md)."""
+    """Create a discount the partner owns: a subscription coupon (20% by default,
+    ADR-025/partner.md), an event coupon, or one scoped to one of their services & produits
+    (ADR-085)."""
     promo = create_partner_promo(
         db,
         current_user,
@@ -130,6 +133,7 @@ def create_partner_promo_code(
         discount_value=body.discount_value,
         currency=body.currency,
         event_id=body.event_id,
+        offer_id=body.offer_id,
         max_uses=body.max_uses,
         valid_until=body.valid_until,
     )

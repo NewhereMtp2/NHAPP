@@ -27,6 +27,7 @@ import { errorMessage } from "@/lib/errors";
 import {
   useCreatePartnerPromo,
   usePartnerEvents,
+  usePartnerOffers,
   usePartnerPromos,
 } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
@@ -112,6 +113,8 @@ export default function PartnerCouponsRoute() {
 
       <EventCouponForm partnerId={partner.id} />
 
+      <OfferCouponForm partnerId={partner.id} />
+
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">{t("partner.coupons.mine")}</h2>
         {list.length === 0 ? (
@@ -142,7 +145,9 @@ export default function PartnerCouponsRoute() {
                 <Badge variant="outline" className="font-normal">
                   {p.kind === "event_payment"
                     ? t("partner.coupons.scope.event")
-                    : t("partner.coupons.scope.subscription")}
+                    : p.kind === "offer_redemption"
+                      ? t("partner.coupons.scope.offer")
+                      : t("partner.coupons.scope.subscription")}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   {p.max_uses != null
@@ -277,6 +282,119 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
               type="number"
               min="1"
               placeholder="∞"
+              className="w-20"
+            />
+          </div>
+          <Button type="submit" disabled={create.isPending}>
+            {t("partner.coupons.create")}
+          </Button>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+// A coupon scoped to one of the partner's published services & produits (ADR-085). The benefit is
+// granted in their own shop, so the code's job is to make it *limited* — hence the redeem cap.
+function OfferCouponForm({ partnerId }: { partnerId: string }) {
+  const { t } = useTranslation();
+  const offers = usePartnerOffers(true);
+  const create = useCreatePartnerPromo();
+  const [offerId, setOfferId] = useState("");
+  const [type, setType] = useState("percent");
+  const published = (offers.data ?? []).filter((o) => o.status === "published");
+
+  return (
+    <Card className="space-y-3 p-4 shadow-sm">
+      <div>
+        <h2 className="font-serif text-2xl">{t("partner.coupons.offerTitle")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t("partner.coupons.offerDetail")}
+        </p>
+      </div>
+      {published.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("partner.coupons.noOffer")}</p>
+      ) : (
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = new FormData(e.currentTarget);
+            const code = String(d.get("code") || "")
+              .trim()
+              .toUpperCase();
+            const value = Number(d.get("discount_value") || 0);
+            if (!code || !offerId || value <= 0) return;
+            create.mutate(
+              {
+                partner_id: partnerId,
+                code,
+                kind: "offer_redemption",
+                offer_id: offerId,
+                discount_type: type,
+                discount_value: type === "amount" ? Math.round(value * 100) : value,
+                currency: type === "amount" ? "eur" : null,
+                max_uses: d.get("max_uses") ? Number(d.get("max_uses")) : null,
+              },
+              {
+                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
+                onError: (err) => toast.error(errorMessage(err)),
+              },
+            );
+            e.currentTarget.reset();
+            setOfferId("");
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label>{t("partner.coupons.scope.offer")}</Label>
+            <Select value={offerId} onValueChange={setOfferId}>
+              <SelectTrigger className="w-48" aria-label={t("partner.coupons.scope.offer")}>
+                <SelectValue placeholder={t("partner.coupons.choose")} />
+              </SelectTrigger>
+              <SelectContent>
+                {published.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="oc-code">{t("partner.coupons.code")}</Label>
+            <Input id="oc-code" name="code" placeholder="SPA30" className="w-36 uppercase" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("partner.coupons.type")}</Label>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger className="w-36" aria-label={t("partner.coupons.type")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="percent">{t("partner.coupons.typePercent")}</SelectItem>
+                <SelectItem value="amount">{t("partner.coupons.typeAmount")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="oc-value">{t("partner.coupons.value")}</Label>
+            <Input
+              id="oc-value"
+              name="discount_value"
+              type="number"
+              min="0"
+              step="0.01"
+              className="w-24"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="oc-max">{t("partner.coupons.max")}</Label>
+            <Input
+              id="oc-max"
+              name="max_uses"
+              type="number"
+              min="1"
+              placeholder="\u221e"
               className="w-20"
             />
           </div>

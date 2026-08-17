@@ -62,6 +62,11 @@ export const offers = {
     en: "{count} time|{count} times",
     es: "{count} vez|{count} veces",
   },
+  "offer.redeem.promoLabel": {
+    fr: "Coupon du partenaire (facultatif)",
+    en: "Partner coupon (optional)",
+    es: "Cupón del socio (opcional)",
+  },
   "offer.redeem.usableBy": {
     fr: "Peut être utilisé par",
     en: "Can be used by",

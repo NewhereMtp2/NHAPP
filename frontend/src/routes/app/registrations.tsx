@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
+import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
 import { EventRating } from "@/components/matching/event-rating";
 import { MatchPanel } from "@/components/matching/match-panel";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,6 @@ import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
   type MyRegistration,
-  useBuyTicket,
   useCancelRegistration,
   useCategories,
   useInfiniteFilteredEvents,
@@ -222,8 +222,8 @@ function FindEvents() {
   const [date, setDate] = useState("");
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
-  const buyTicket = useBuyTicket();
-  const busy = register.isPending || buyTicket.isPending;
+  const purchase = useTicketPurchase();
+  const busy = register.isPending || purchase.pending;
 
   const events = useInfiniteFilteredEvents({
     category: category === "all" ? undefined : category,
@@ -241,13 +241,6 @@ function FindEvents() {
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
-  function doBuyTicket(ev: EventSummary) {
-    buyTicket.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.bought", { title: ev.title })),
-      onError: (e) => toast.error(errorMessage(e)),
-    });
-  }
-
   return (
     <div className="space-y-4">
       <Card className="flex flex-wrap items-end gap-3 p-3">
@@ -312,7 +305,7 @@ function FindEvents() {
                 registered={registeredEventIds.has(e.id)}
                 busy={busy}
                 onRegister={doRegister}
-                onBuy={doBuyTicket}
+                onBuy={purchase.start}
               />
             ))}
           </div>
@@ -331,6 +324,7 @@ function FindEvents() {
           )}
         </>
       )}
+      {purchase.dialog}
     </div>
   );
 }

@@ -150,6 +150,26 @@ export const partner = {
     en: "A discount (percentage or amount) on a ticket for one of your paid events, capped by a number of uses.",
     es: "Un descuento (en % o en euros) en la entrada de uno de tus eventos de pago, con un máximo de usos.",
   },
+  "partner.coupons.offerTitle": {
+    fr: "Créer un coupon Service & Produit",
+    en: "Create a service & product coupon",
+    es: "Crear un cupón de servicio o producto",
+  },
+  "partner.coupons.offerDetail": {
+    fr: "Un code que vous distribuez pour un de vos services ou produits : le membre le saisit en l'échangeant, et le nombre d'utilisations est plafonné.",
+    en: "A code you hand out for one of your services or products: the member enters it when redeeming, and the number of uses is capped.",
+    es: "Un código que repartes para uno de tus servicios o productos: el miembro lo introduce al canjearlo y el número de usos está limitado.",
+  },
+  "partner.coupons.noOffer": {
+    fr: "Aucun service ou produit publié. Créez-en un pour proposer un coupon.",
+    en: "No published service or product yet. Create one to offer a coupon.",
+    es: "Aún no hay servicios ni productos publicados. Crea uno para ofrecer un cupón.",
+  },
+  "partner.coupons.scope.offer": {
+    fr: "Service & Produit",
+    en: "Service & product",
+    es: "Servicio y producto",
+  },
   "partner.coupons.noPaidEvent": {
     fr: "Aucun événement payant. Créez-en un pour proposer un coupon.",
     en: "No paid event yet. Create one to offer a coupon.",

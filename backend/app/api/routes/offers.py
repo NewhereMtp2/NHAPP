@@ -199,7 +199,14 @@ def redeem_offer_route(
     db: Session = Depends(get_db),
 ) -> OfferRedemptionResponse:
     body = body or OfferRedeemRequest()
-    redemption = redeem_offer(db, current_user, offer_id, rating=body.rating, comment=body.comment)
+    redemption = redeem_offer(
+        db,
+        current_user,
+        offer_id,
+        rating=body.rating,
+        comment=body.comment,
+        promo_code=body.promo_code,
+    )
     track("offer_redeemed", {"offer_id": str(offer_id)})
     return OfferRedemptionResponse(
         offer_id=offer_id,
@@ -208,4 +215,5 @@ def redeem_offer_route(
         redeemed_at=redemption.redeemed_at,
         rating=redemption.rating,
         comment=redemption.comment,
+        promo_code=body.promo_code,
     )

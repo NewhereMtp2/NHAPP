@@ -165,6 +165,26 @@ export const events = {
   "event.form.recurrence.monthly": { fr: "Mensuelle", en: "Monthly", es: "Mensual" },
   "event.form.free": { fr: "Gratuit", en: "Free", es: "Gratis" },
   "event.form.price": { fr: "Prix (€)", en: "Price (€)", es: "Precio (€)" },
+  "event.form.presalePrice": {
+    fr: "Prix prévente (€)",
+    en: "Early-bird price (€)",
+    es: "Precio de preventa (€)",
+  },
+  "event.form.presaleUntil": {
+    fr: "Prévente jusqu'au",
+    en: "Early bird until",
+    es: "Preventa hasta el",
+  },
+  "event.form.err.presalePair": {
+    fr: "Renseignez le prix prévente ET sa date de fin.",
+    en: "Fill in both the early-bird price and its end date.",
+    es: "Indica el precio de preventa Y su fecha de fin.",
+  },
+  "event.form.err.presaleCheaper": {
+    fr: "Le prix prévente doit être inférieur au prix normal.",
+    en: "The early-bird price must be lower than the standard price.",
+    es: "El precio de preventa debe ser inferior al precio normal.",
+  },
   "event.form.memberDiscount": {
     fr: "Réduction abonné·es (%)",
     en: "Member discount (%)",
