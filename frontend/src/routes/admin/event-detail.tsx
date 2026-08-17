@@ -9,6 +9,7 @@ import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PersonLink } from "@/components/ui/person-link";
@@ -26,6 +27,7 @@ import {
   useCreateAdminPromo,
   useEventDetail,
   useEventOrders,
+  useRefundOrder,
   useEventRevenue,
   useOccurrenceManage,
 } from "@/lib/queries";
@@ -482,6 +484,7 @@ function RefundList({ eventId }: { eventId: string }) {
   const { t } = useTranslation();
   const f = useFormat();
   const orders = useEventOrders(eventId);
+  const refund = useRefundOrder(eventId);
   const rows = orders.data ?? [];
   if (rows.length === 0) return null;
 
@@ -511,12 +514,43 @@ function RefundList({ eventId }: { eventId: string }) {
                 </Badge>
               </span>
             </div>
-            <div className="break-all font-mono text-xs text-muted-foreground">
-              {o.stripe_payment_intent_id
-                ? `PaymentIntent : ${o.stripe_payment_intent_id}`
-                : o.stripe_checkout_session_id
-                  ? `Session : ${o.stripe_checkout_session_id}`
-                  : t("admin.eventDetail.noStripeRef")}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="break-all font-mono text-xs text-muted-foreground">
+                {o.stripe_refund_id
+                  ? `Refund : ${o.stripe_refund_id}`
+                  : o.stripe_payment_intent_id
+                    ? `PaymentIntent : ${o.stripe_payment_intent_id}`
+                    : o.stripe_checkout_session_id
+                      ? `Session : ${o.stripe_checkout_session_id}`
+                      : t("admin.eventDetail.noStripeRef")}
+              </span>
+              {/* Refunding also frees the seat, so it is confirmed rather than one-click. */}
+              {o.status === "paid" && (
+                <ConfirmDialog
+                  trigger={
+                    <Button size="sm" variant="outline" disabled={refund.isPending}>
+                      {t("admin.eventDetail.refund")}
+                    </Button>
+                  }
+                  title={t("admin.eventDetail.confirmRefund.title")}
+                  description={t("admin.eventDetail.confirmRefund.detail", {
+                    amount: f.price(o.amount_cents, o.currency),
+                    who: o.holder_name || o.email || "—",
+                  })}
+                  confirmLabel={t("admin.eventDetail.refund")}
+                  destructive
+                  onConfirm={() =>
+                    refund.mutate(
+                      { orderId: o.order_id },
+                      {
+                        onSuccess: () =>
+                          toast.success(t("admin.eventDetail.refunded.toast")),
+                        onError: (e) => toast.error(errorMessage(e)),
+                      },
+                    )
+                  }
+                />
+              )}
             </div>
           </Card>
         ))}

@@ -445,6 +445,9 @@ On payment completion the order materializes the paid participant and links it v
 - occurrence_id uuid fk event_occurrences   # order is for one date (ADR-031)
 - participant_id uuid fk event_participants nullable   # set on payment success
 - stripe_checkout_session_id text nullable
+- stripe_payment_intent_id text nullable   # the handle a refund is issued against (ADR-073)
+- stripe_refund_id text nullable     # provider refund reference; set only when money really moved (ADR-088)
+- refunded_at timestamp nullable
 - status text                        # 'pending' | 'paid' | 'refunded'
 - amount_cents int
 - currency text

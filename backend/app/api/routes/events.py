@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.models.category import Category
 from app.models.embedding import IndexedEntity
 from app.models.event import Event, EventCategory, EventOccurrence
+from app.models.payment import EventOrder
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.event import (
     AdminEventOrder,
@@ -29,6 +30,7 @@ from app.schemas.event import (
     EventTranslations,
     EventTranslationUpdate,
     EventUpdate,
+    RefundRequest,
 )
 from app.schemas.moderation import ModerationReject
 from app.services.events import (
@@ -45,6 +47,7 @@ from app.services.events import (
     update_event,
 )
 from app.services.images import cover_urls
+from app.services.refunds import refund_order_by_id
 from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
 from app.services.translations import get_entity_translations, set_human_translation
 
@@ -283,6 +286,37 @@ def admin_event_orders(
 ) -> list[AdminEventOrder]:
     """Paid/refunded orders of an event with Stripe references — who to refund (ADR-073)."""
     return [AdminEventOrder(**o) for o in list_event_orders(db, current_user, event_id)]
+
+
+@router.post("/admin/orders/{order_id}/refund", response_model=AdminEventOrder)
+def refund_order_endpoint(
+    order_id: uuid.UUID,
+    body: RefundRequest | None = None,
+    current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
+    db: Session = Depends(get_db),
+) -> AdminEventOrder:
+    """Refund one ticket order for real, through the payment provider, and free its seat
+    (ADR-088). Admin-only: the money sits on NewHere's account, not the partner's."""
+    refund_order_by_id(db, current_user, order_id, reason=(body.reason if body else None))
+    track("order_refunded", {"order_id": str(order_id)})
+    order = db.get(EventOrder, order_id)
+    assert order is not None
+    occ = db.get(EventOccurrence, order.occurrence_id)
+    assert occ is not None
+    return AdminEventOrder(
+        order_id=order.id,
+        occurrence_id=order.occurrence_id,
+        start_at=occ.start_at,
+        holder_name=order.holder_name,
+        email=order.email,
+        amount_cents=order.amount_cents,
+        currency=order.currency,
+        status=order.status,
+        stripe_checkout_session_id=order.stripe_checkout_session_id,
+        stripe_payment_intent_id=order.stripe_payment_intent_id,
+        stripe_refund_id=order.stripe_refund_id,
+        refunded_at=order.refunded_at,
+    )
 
 
 @router.post("/admin/events/{event_id}/approve", response_model=EventDetail)

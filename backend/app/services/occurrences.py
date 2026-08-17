@@ -22,9 +22,9 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.participant import EventParticipant
-from app.models.payment import EventOrder
 from app.models.user import User
 from app.services.audit import record_audit
+from app.services.refunds import refund_orders_for_occurrence
 
 logger = get_logger("app.occurrences")
 
@@ -146,25 +146,9 @@ def _cancel_and_refund_occurrence(
     (ADR-031/073). Returns (refunds, notified_count). Assumes authorization already done."""
     occ.status = "cancelled"
 
-    paid_orders = list(
-        db.execute(
-            select(EventOrder).where(
-                EventOrder.occurrence_id == occ.id, EventOrder.status == "paid"
-            )
-        ).scalars()
-    )
-    refunds: list[dict[str, Any]] = []
-    for order in paid_orders:
-        refunds.append(
-            {
-                "order_id": str(order.id),
-                "participant_id": str(order.participant_id) if order.participant_id else None,
-                "user_id": str(order.user_id) if order.user_id else None,
-                "email": order.email,
-                "amount_cents": order.amount_cents,
-            }
-        )
-        order.status = "refunded"
+    # The money actually moves here now (ADR-088); a card the provider refuses stays `paid` and
+    # comes back in the list with its error, so the operator sees what is left to do by hand.
+    refunds: list[dict[str, Any]] = list(refund_orders_for_occurrence(db, occ.id))
 
     participants = list(
         db.execute(
@@ -184,9 +168,8 @@ def _cancel_and_refund_occurrence(
 def cancel_occurrence(
     db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
 ) -> dict[str, Any]:
-    """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, build the refund
-    list, log it to admin_audit_logs, and notify registrants. No real Stripe refund at MVP
-    (the list is recorded for the operator to action)."""
+    """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, refund every paid
+    order through the provider (ADR-088), log it to admin_audit_logs and notify registrants."""
     occ = db.get(EventOccurrence, occurrence_id)
     if occ is None:
         raise problem("occurrence_not_found")

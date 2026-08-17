@@ -133,6 +133,8 @@ class AdminEventOrder(BaseModel):
     status: str  # paid | refunded
     stripe_checkout_session_id: str | None
     stripe_payment_intent_id: str | None
+    stripe_refund_id: str | None = None  # set once refunded through the provider (ADR-088)
+    refunded_at: datetime | None = None
 
 
 class EventTranslation(BaseModel):
@@ -164,6 +166,12 @@ class OccurrenceInput(BaseModel):
 
     start_at: datetime
     end_at: datetime | None = None
+
+
+class RefundRequest(BaseModel):
+    """Why the refund was issued — stored on the audit entry (ADR-088)."""
+
+    reason: str | None = None
 
 
 class DuplicateRequest(BaseModel):

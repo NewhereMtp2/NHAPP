@@ -46,6 +46,8 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "source_not_found": (404, "Not Found", "Ingestion source not found."),
     "subscription_not_found": (404, "Not Found", "Subscription not found."),
     "order_not_found": (404, "Not Found", "Order not found."),
+    # The provider refused the refund; the order deliberately stays `paid` (ADR-088).
+    "refund_failed": (502, "Bad Gateway", "The payment provider refused the refund."),
     "report_not_found": (404, "Not Found", "Report not found."),
     # 409 — conflicts
     "occurrence_cancelled": (409, "Conflict", "This date is cancelled."),

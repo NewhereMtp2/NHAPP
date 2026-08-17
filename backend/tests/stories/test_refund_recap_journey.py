@@ -171,3 +171,51 @@ def test_story_ticket_email_is_a_self_contained_proof(
     # The entry code is kept — it is what the door scans — but presented as such, not as a
     # payment reference.
     assert payload["qr_code"].startswith("tkt_")
+
+
+def test_story_admin_refunds_one_order_and_frees_the_seat(
+    client, db, make_city, make_user, grant_role, auth_headers, signup
+):
+    """En tant qu'admin, je rembourse un billet d'un clic : l'argent est rendu via le prestataire,
+    la place est libérée, et rembourser deux fois ne rembourse pas deux fois (ADR-088)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("refund-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    head = auth_headers(admin)
+    ev = _paid_event(client, head, city.id, "Concert remboursable")
+    occ = ev["occurrences"][0]["id"]
+
+    buyer = _subscribed_buyer(signup, "refund-buyer@newhere.io")
+    order = buyer.post(f"/occurrences/{occ}/checkout", {}).json()
+    buyer.post("/dev/stripe/complete", {"kind": "order", "id": order["order_id"]})
+    assert any(r["occurrence_id"] == occ for r in buyer.get("/me/registrations").json())
+
+    orders = client.get(f"/admin/events/{ev['id']}/orders", headers=head).json()
+    assert len(orders) == 1 and orders[0]["status"] == "paid"
+
+    refunded = client.post(
+        f"/admin/orders/{orders[0]['order_id']}/refund",
+        headers=head,
+        json={"reason": "geste commercial"},
+    )
+    assert refunded.status_code == 200, refunded.text
+    assert refunded.json()["status"] == "refunded"
+    assert refunded.json()["refunded_at"] is not None
+
+    # La place est rendue : l'inscription n'est plus dans les billets du membre.
+    assert not any(r["occurrence_id"] == occ for r in buyer.get("/me/registrations").json())
+
+    # Idempotent : un second clic ne redéclenche pas de remboursement.
+    again = client.post(f"/admin/orders/{orders[0]['order_id']}/refund", headers=head)
+    assert again.status_code == 200 and again.json()["status"] == "refunded"
+
+    # Un partenaire ne rembourse pas : l'argent est sur le compte Stripe de NewHere.
+    owner = make_user("refund-partner@acme.io", city_id=city.id)
+    grant_role(owner, "partner_admin")
+    assert (
+        client.post(
+            f"/admin/orders/{orders[0]['order_id']}/refund", headers=auth_headers(owner)
+        ).status_code
+        == 403
+    )

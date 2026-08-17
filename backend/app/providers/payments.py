@@ -85,6 +85,11 @@ class PaymentProvider(Protocol):
         """Undo a pending cancel-at-period-end so the subscription renews again (ADR-081)."""
         ...
 
+    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+        """Refund a ticket payment; returns the refund id. `amount_cents` is None for a full
+        refund (ADR-088)."""
+        ...
+
 
 class StubPaymentProvider:
     def create_checkout_session(self, intent: CheckoutIntent) -> CheckoutSession:
@@ -115,6 +120,9 @@ class StubPaymentProvider:
 
     def resume_subscription(self, stripe_subscription_id: str) -> None:
         return None
+
+    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+        return f"re_stub_{secrets.token_hex(6)}"
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Deterministic fake ids so stub-mode dev/tests are offline and idempotent.
@@ -218,6 +226,19 @@ class StripePaymentProvider:
             stripe.Subscription.modify(stripe_subscription_id, cancel_at_period_end=False)
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
+
+    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+        # Refunds go against the PaymentIntent, not the Checkout Session: the session is a
+        # front-door and stops existing as a handle once paid (ADR-088).
+        stripe = self._stripe()
+        try:
+            refund = stripe.Refund.create(
+                payment_intent=payment_intent_id,
+                **({"amount": amount_cents} if amount_cents is not None else {}),
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return str(refund.id)
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Idempotent: a Price is matched by its lookup_key; the shared Product is found by a

@@ -626,6 +626,8 @@ def list_event_orders_unchecked(db: Session, event_id: uuid.UUID) -> list[dict]:
             "status": o.status,
             "stripe_checkout_session_id": o.stripe_checkout_session_id,
             "stripe_payment_intent_id": o.stripe_payment_intent_id,
+            "stripe_refund_id": o.stripe_refund_id,
+            "refunded_at": o.refunded_at,
         }
         for o, start_at in rows
     ]

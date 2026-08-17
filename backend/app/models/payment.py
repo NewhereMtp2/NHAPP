@@ -33,6 +33,10 @@ class EventOrder(Base, TimestampMixin):
     stripe_checkout_session_id: Mapped[str | None] = mapped_column(String, nullable=True)
     # PaymentIntent id — the reference an operator refunds in the Stripe dashboard (ADR-073).
     stripe_payment_intent_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Refund reference + when it happened (ADR-088): a refund is issued through the provider
+    # before the order is marked refunded, so a row that says `refunded` really was.
+    stripe_refund_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String, default="pending")  # pending | paid | refunded
     amount_cents: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String, default="eur")

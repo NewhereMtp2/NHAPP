@@ -242,6 +242,23 @@ export function useEventOrders(eventId: string, enabled = true) {
   });
 }
 
+// Refund one order for real, through the payment provider (ADR-088). Admin-only server-side.
+export function useRefundOrder(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason?: string }) =>
+      apiFetch<AdminEventOrder>(`/admin/orders/${orderId}/refund`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason ?? null }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...qk.events, "orders", eventId] });
+      void qc.invalidateQueries({ queryKey: qk.paymentSummary });
+      void qc.invalidateQueries({ queryKey: qk.eventRevenue });
+    },
+  });
+}
+
 // Partner events awaiting NewHere review (ADR-072) — the admin moderation queue.
 export function useEventsPendingReview() {
   return useQuery({

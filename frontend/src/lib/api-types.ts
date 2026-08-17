@@ -1572,6 +1572,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{order_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund Order Endpoint
+         * @description Refund one ticket order for real, through the payment provider, and free its seat
+         *     (ADR-088). Admin-only: the money sits on NewHere's account, not the partner's.
+         */
+        post: operations["refund_order_endpoint_admin_orders__order_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/events/{event_id}/approve": {
         parameters: {
             query?: never;
@@ -2281,6 +2302,10 @@ export interface components {
             stripe_checkout_session_id: string | null;
             /** Stripe Payment Intent Id */
             stripe_payment_intent_id: string | null;
+            /** Stripe Refund Id */
+            stripe_refund_id?: string | null;
+            /** Refunded At */
+            refunded_at?: string | null;
         };
         /**
          * AdminMemberDetail
@@ -4639,6 +4664,14 @@ export interface components {
         RecommendationsResponse: {
             /** Items */
             items: components["schemas"]["RecommendationItem"][];
+        };
+        /**
+         * RefundRequest
+         * @description Why the refund was issued — stored on the audit entry (ADR-088).
+         */
+        RefundRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -7607,6 +7640,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminEventOrder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_order_endpoint_admin_orders__order_id__refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEventOrder"];
                 };
             };
             /** @description Validation Error */

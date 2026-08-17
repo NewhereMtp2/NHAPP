@@ -247,6 +247,13 @@ POST, plus `clear_price_cents` to drop the facial price (mirrors `clear_ends_at`
 
 Offers across every partner the caller manages (partner self-service surface).
 
+### POST /admin/orders/{order_id}/refund
+
+Refund one ticket order through the payment provider and free its seat (ADR-088). Admin-only —
+the balance is NewHere's, not the partner's. Optional body `{ "reason": "…" }`, recorded on the
+audit entry. Idempotent: an already-refunded order returns unchanged. `refund_failed` (502) when
+the provider refuses, and the order stays `paid`.
+
 ### GET /admin/payments/breakdown
 
 Ticket revenue grouped by `category` | `partner` | `month` (`by`, default `category`), over an

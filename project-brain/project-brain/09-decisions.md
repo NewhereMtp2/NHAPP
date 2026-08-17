@@ -2560,3 +2560,39 @@ partner sort by net revenue, because those two are rankings.
 added; the admin Payments screen gains a "Ventilation" tab with the grouping switch, a date window
 and a period total. Subscription revenue is deliberately **not** in this breakdown: it is not
 attributable to a category or a partner, and mixing the two would produce a number nobody can act on.
+
+## ADR-088: Refunds actually move money, and only NewHere can issue one
+
+**Context.** Since ADR-073, cancelling an occurrence or archiving an event flipped its paid orders
+to `refunded` and produced a named recap (ADR-076) for an operator to action **by hand** in the
+Stripe dashboard. So `event_orders.status = 'refunded'` meant "someone ought to refund this", while
+Stripe still said paid. That is a database that lies, and the mismatch is invisible: nothing in the
+product can tell a refunded-and-paid-back order from a refunded-and-forgotten one. Nat asked for a
+refund button; the button is the small half of the problem.
+
+**Decision.** `refund_payment()` joins the payment-provider port (stub returns a fake id; Stripe
+calls `Refund.create` **against the PaymentIntent**, since the Checkout Session stops being a handle
+once paid). `services/refunds.py` is the only caller, with three rules:
+
+- **Issue first, mark second.** A provider error leaves the order `paid` — the truth — and returns
+  the error. Marking an order refunded that was never refunded is the one state nobody can detect
+  later, so it must be impossible by construction.
+- **A sweep never aborts on one failure.** Cancelling an occurrence refunds each order
+  independently and returns per-order outcomes; one refused card must not leave the other twenty
+  attendees uncancelled.
+- **Idempotent by status.** An already-refunded order is a no-op, so a retried sweep or a
+  double-clicked button cannot refund twice.
+
+`POST /admin/orders/{id}/refund` is **admin-only**, deliberately: the money sits on NewHere's Stripe
+account, and a partner issuing refunds against it would be spending someone else's balance. A
+partner asks; NewHere refunds. Refunding also **cancels the admission** — a refunded ticket still
+holding a seat would keep someone else out of a sold-out date.
+
+**Consequences.** Migration `1ccfc40d6f63` adds `event_orders.stripe_refund_id` + `refunded_at`,
+both surfaced on `AdminEventOrder` so the refund list shows the provider's reference instead of the
+PaymentIntent once done. The occurrence-cancel / archive path now really refunds, which changes what
+`refunds` in its response means: it is an outcome list, not a to-do list. New error `refund_failed`
+(502). **Not covered:** subscription refunds — ADR-059 is explicit that cancelling a subscription
+gives access until the period end with no refund, and Nat's "désabonnement avec remboursement
+automatique" is a commercial decision (pro-rata? full month?) that needs an answer before it can be
+built.

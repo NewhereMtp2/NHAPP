@@ -4536,6 +4536,72 @@
         }
       }
     },
+    "/admin/orders/{order_id}/refund": {
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Refund Order Endpoint",
+        "description": "Refund one ticket order for real, through the payment provider, and free its seat\n(ADR-088). Admin-only: the money sits on NewHere's account, not the partner's.",
+        "operationId": "refund_order_endpoint_admin_orders__order_id__refund_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefundRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEventOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/events/{event_id}/approve": {
       "post": {
         "tags": [
@@ -6698,6 +6764,29 @@
               }
             ],
             "title": "Stripe Payment Intent Id"
+          },
+          "stripe_refund_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Refund Id"
+          },
+          "refunded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded At"
           }
         },
         "type": "object",
@@ -13675,6 +13764,24 @@
           "items"
         ],
         "title": "RecommendationsResponse"
+      },
+      "RefundRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "RefundRequest",
+        "description": "Why the refund was issued \u2014 stored on the audit entry (ADR-088)."
       },
       "RegisterRequest": {
         "properties": {

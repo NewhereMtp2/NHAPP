@@ -478,6 +478,22 @@ export const admin = {
   // --- Payments ---
   "admin.payments.title": { fr: "Paiements", en: "Payments", es: "Pagos" },
   "admin.payments.tab.events": { fr: "Billetterie", en: "Ticketing", es: "Entradas" },
+  "admin.eventDetail.refund": { fr: "Rembourser", en: "Refund", es: "Reembolsar" },
+  "admin.eventDetail.confirmRefund.title": {
+    fr: "Rembourser ce billet ?",
+    en: "Refund this ticket?",
+    es: "¿Reembolsar esta entrada?",
+  },
+  "admin.eventDetail.confirmRefund.detail": {
+    fr: "{amount} sera rendu à {who} via Stripe, et la place sera libérée. L'opération n'est pas annulable depuis NewHere.",
+    en: "{amount} will be returned to {who} via Stripe and the seat will be released. This cannot be undone from NewHere.",
+    es: "Se devolverán {amount} a {who} mediante Stripe y la plaza quedará libre. No se puede deshacer desde NewHere.",
+  },
+  "admin.eventDetail.refunded.toast": {
+    fr: "Remboursement effectué.",
+    en: "Refund issued.",
+    es: "Reembolso realizado.",
+  },
   "admin.payments.tab.breakdown": {
     fr: "Ventilation",
     en: "Breakdown",
