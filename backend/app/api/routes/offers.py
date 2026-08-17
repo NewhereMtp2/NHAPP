@@ -15,6 +15,7 @@ from app.core.authz import filter_by_city, require_roles
 from app.core.errors import problem
 from app.db.session import get_db
 from app.models.offer import Offer
+from app.schemas.event import DuplicateRequest
 from app.schemas.moderation import ModerationReject
 from app.schemas.offer import (
     OfferCreate,
@@ -32,6 +33,7 @@ from app.services.offers import (
     build_summary,
     create_offer,
     delete_offer,
+    duplicate_offer,
     list_offers,
     my_times_used_map,
     redeem_offer,
@@ -164,6 +166,19 @@ def delete_offer_endpoint(
     """Delete an offer never used (owner or admin); otherwise archive it (ADR-073)."""
     delete_offer(db, current_user, offer_id)
     track("offer_deleted", {"offer_id": str(offer_id)})
+
+
+@router.post("/offers/{offer_id}/duplicate", response_model=OfferDetail, status_code=201)
+def duplicate_offer_endpoint(
+    offer_id: uuid.UUID,
+    body: DuplicateRequest | None = None,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> OfferDetail:
+    """Copy a service/product into a new draft (ADR-086)."""
+    copy = duplicate_offer(db, current_user, offer_id, title=(body.title if body else None))
+    track("offer_duplicated", {"offer_id": str(offer_id), "copy_id": str(copy.id)})
+    return build_detail(db, copy, user_id=current_user.id)
 
 
 @router.post("/admin/offers/{offer_id}/approve", response_model=OfferDetail)

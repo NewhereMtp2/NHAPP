@@ -247,6 +247,12 @@ POST, plus `clear_price_cents` to drop the facial price (mirrors `clear_ends_at`
 
 Offers across every partner the caller manages (partner self-service surface).
 
+### POST /events/{id}/duplicate · POST /offers/{id}/duplicate
+
+Copy a content item into a new **draft** (ADR-086). Optional body `{ "title": "… (copie)" }` — the
+caller supplies the localized suffix. Never copies `status`, `published_at`, `moderation_note`,
+`is_featured`, `previous_slug`, `source_url`, or check-in codes. Returns the copy's detail (201).
+
 ### POST /offers/{id}/redeem
 
 Marks offer as used by current user; idempotent (`UNIQUE(offer_id, user_id)`, ADR-046). Optional

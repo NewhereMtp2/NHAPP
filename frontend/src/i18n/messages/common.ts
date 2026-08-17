@@ -59,6 +59,27 @@ export const common = {
     en: "−{pct}% members",
     es: "−{pct} % suscriptores",
   },
+  "action.duplicate": { fr: "Dupliquer", en: "Duplicate", es: "Duplicar" },
+  "content.copyOf": {
+    fr: "{title} (copie)",
+    en: "{title} (copy)",
+    es: "{title} (copia)",
+  },
+  "content.duplicate.title": {
+    fr: "Créer une copie ?",
+    en: "Create a copy?",
+    es: "¿Crear una copia?",
+  },
+  "content.duplicate.detail": {
+    fr: "Le contenu, les catégories, les dates et les photos sont repris. La copie est un brouillon : rien n'est mis en ligne tant que vous ne l'avez pas décidé.",
+    en: "Content, categories, dates and photos are copied over. The copy is a draft: nothing goes live until you decide it does.",
+    es: "Se copian el contenido, las categorías, las fechas y las fotos. La copia es un borrador: nada se publica hasta que tú lo decidas.",
+  },
+  "content.duplicated.toast": {
+    fr: "Copie créée en brouillon.",
+    en: "Copy created as a draft.",
+    es: "Copia creada como borrador.",
+  },
   "price.presale": { fr: "Prévente", en: "Early bird", es: "Preventa" },
   "price.presaleUntil": {
     fr: "Prévente → {date}",

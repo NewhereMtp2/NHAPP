@@ -158,6 +158,66 @@ def authorize_offer_edit(db: Session, current_user: CurrentUser, offer: Offer) -
         assert_same_city(current_user, offer.city_id)
 
 
+def duplicate_offer(
+    db: Session,
+    current_user: CurrentUser,
+    offer_id: uuid.UUID,
+    *,
+    title: str | None = None,
+) -> Offer:
+    """Copy a service/product into a fresh **draft** (ADR-086).
+
+    Same reasoning as `duplicate_event`: the editorial work is copied, nothing that would make it
+    live. A copy is never published, never featured, and never inherits a review verdict — it goes
+    through moderation on its own merits (ADR-072).
+    """
+    from app.models.event import Image
+
+    source = db.get(Offer, offer_id)
+    if source is None:
+        raise problem("offer_not_found")
+    authorize_offer_edit(db, current_user, source)
+
+    offer = Offer(
+        partner_id=source.partner_id,
+        city_id=source.city_id,
+        title=(title or f"{source.title} (copie)").strip() or source.title,
+        description=source.description,
+        source_locale=source.source_locale,
+        offer_type=source.offer_type,
+        price_cents=source.price_cents,
+        discount_pct=source.discount_pct,
+        gift_text=source.gift_text,
+        affiliate_url=source.affiliate_url,
+        status="draft",
+        starts_at=source.starts_at,
+        ends_at=source.ends_at,
+    )
+    db.add(offer)
+    db.flush()
+    for img in db.execute(
+        select(Image)
+        .where(Image.entity_type == "offer", Image.entity_id == source.id)
+        .order_by(Image.sort_order, Image.created_at)
+    ).scalars():
+        db.add(
+            Image(
+                entity_type="offer",
+                entity_id=offer.id,
+                url=img.url,
+                is_cover=img.is_cover,
+                sort_order=img.sort_order,
+                is_external=img.is_external,
+            )
+        )
+    db.flush()
+    logger.info(
+        "offer_duplicated",
+        extra={"extra_fields": {"source_id": str(source.id), "offer_id": str(offer.id)}},
+    )
+    return offer
+
+
 def update_offer(
     db: Session, current_user: CurrentUser, offer_id: uuid.UUID, body: OfferUpdate
 ) -> Offer:

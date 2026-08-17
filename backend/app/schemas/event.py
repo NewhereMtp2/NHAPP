@@ -166,6 +166,13 @@ class OccurrenceInput(BaseModel):
     end_at: datetime | None = None
 
 
+class DuplicateRequest(BaseModel):
+    """Optional title for a copy (ADR-086); the caller supplies it so the "(copie)" suffix can be
+    written in the user's own language."""
+
+    title: str | None = None
+
+
 class EventCreate(BaseModel):
     title: str
     description: str | None = None

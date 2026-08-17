@@ -1491,6 +1491,26 @@ export interface paths {
         patch: operations["patch_event_events__event_id__patch"];
         trace?: never;
     };
+    "/events/{event_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Event Endpoint
+         * @description Copy an event into a new draft — same content, nothing that would make it live (ADR-086).
+         */
+        post: operations["duplicate_event_endpoint_events__event_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/{event_id}/archive": {
         parameters: {
             query?: never;
@@ -1658,6 +1678,26 @@ export interface paths {
         head?: never;
         /** Patch Offer */
         patch: operations["patch_offer_offers__offer_id__patch"];
+        trace?: never;
+    };
+    "/offers/{offer_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Offer Endpoint
+         * @description Copy a service/product into a new draft (ADR-086).
+         */
+        post: operations["duplicate_offer_endpoint_offers__offer_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/offers/{offer_id}/approve": {
@@ -2667,6 +2707,15 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /**
+         * DuplicateRequest
+         * @description Optional title for a copy (ADR-086); the caller supplies it so the "(copie)" suffix can be
+         *     written in the user's own language.
+         */
+        DuplicateRequest: {
+            /** Title */
+            title?: string | null;
         };
         /** EventCategoryResponse */
         EventCategoryResponse: {
@@ -7402,6 +7451,41 @@ export interface operations {
             };
         };
     };
+    duplicate_event_endpoint_events__event_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DuplicateRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     archive_event_endpoint_events__event_id__archive_post: {
         parameters: {
             query?: never;
@@ -7775,6 +7859,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_offer_endpoint_offers__offer_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DuplicateRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

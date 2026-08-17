@@ -201,6 +201,24 @@ export function useDeleteEvent() {
   });
 }
 
+// Duplicate into a draft (ADR-086). The title travels from the client so the "(copie)" suffix is
+// written in the user's language rather than hardcoded French server-side.
+export function useDuplicateEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: string; title?: string }) =>
+      apiFetch<Schemas["EventDetail"]>(`/events/${id}/duplicate`, {
+        method: "POST",
+        body: JSON.stringify({ title: title ?? null }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.events });
+      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    },
+  });
+}
+
 export function useArchiveEvent() {
   const qc = useQueryClient();
   return useMutation({

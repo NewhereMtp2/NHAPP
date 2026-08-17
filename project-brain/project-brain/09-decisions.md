@@ -2497,3 +2497,37 @@ domain to a non-Stripe path, which is the first time a promo exists without a mi
 **Still deferred:** duplicating a content item, self-service unsubscribe-with-refund, a partnership
 FAQ tab (waiting on content), revenue-by-category reporting, and the Pennylane invoicing
 integration — all four need product decisions or credentials we do not have.
+
+## ADR-086: Duplicating a content item, and what a copy must never inherit
+
+**Context.** Partners run the same evening every month and sell the same formula every season. With
+no way to duplicate, keeping content current means re-typing the description, re-picking the
+categories and re-uploading the photos — so in practice it stops being kept current. Nat asked for
+it on both events and Services & Produits.
+
+**Decision.** `POST /events/{id}/duplicate` and `POST /offers/{id}/duplicate` copy the *editorial*
+work — title, description, venue, pricing (early-bird included), categories, occurrences, gallery —
+into a new **draft**. What a copy never inherits is the interesting half:
+
+- **`status` is always `draft`**, and `published_at` is null. A copy that inherited `published`
+  would put unreviewed content in front of members with one click, straight past ADR-072.
+- **No `moderation_note`, no review verdict.** A copy is judged on its own; carrying over an
+  approval (or a rejection) would make review meaningless.
+- **`is_featured` is dropped** — it is staff-privileged (ADR-048) and must not be reachable by
+  duplicating a featured event.
+- **`previous_slug` is not copied and the slug is fresh**: the old slug still belongs to the
+  original, and already-shared links must keep resolving to it (ADR-078).
+- **`source_type` becomes `manual` and `source_url` is dropped.** A duplicate is hand-made from now
+  on; claiming a source URL it does not answer to would corrupt the ingestion dedup signal (ADR-036).
+- **Check-in codes are regenerated**, never shared between two events.
+- **Occurrences come along**, because an event must have ≥1 (ADR-031) — the copy is usually made to
+  move them.
+
+Image rows point at the same stored objects; `delete_image` only drops the row, so tidying a copy
+never empties the original's gallery. The `(copie)` suffix is written **client-side** and sent as
+`title`: the server has no locale for the caller, and a French suffix on an English partner's copy
+is exactly the kind of half-translated string ADR-083 exists to prevent.
+
+**Consequences.** No migration. `DuplicateRequest` is shared by both routes. Authorization reuses
+`authorize_event_edit` / `authorize_offer_edit`, so a partner can only copy their own content and a
+copy lands in the same city as its source.

@@ -221,7 +221,7 @@ export default function AdminOffersRoute() {
                     >
                       {t("action.edit")}
                     </Button>
-                    <OfferDangerActions offerId={o.id} status={o.status} />
+                    <OfferDangerActions offerId={o.id} title={o.title} status={o.status} />
                   </>
                 )}
               </div>

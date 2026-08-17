@@ -59,7 +59,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-085)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-086)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack

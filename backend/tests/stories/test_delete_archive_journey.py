@@ -204,3 +204,62 @@ def test_story_delete_offer_only_when_never_used(
 
     refused = p.delete(f"/offers/{submitted['id']}")
     assert refused.status_code == 409 and refused.json()["code"] == "offer_has_redemptions"
+
+
+def test_story_partner_duplicates_an_event_and_a_service(
+    db, actor, make_city, make_user, make_partner
+):
+    """En tant que partenaire, je duplique un événement et un Service & Produit : le contenu est
+    repris (catégories, dates, photos), la copie est un brouillon et l'original est intact
+    (ADR-086)."""
+    from app.db.seed import seed_categories
+
+    seed_categories(db)
+    city = make_city()
+    owner = make_user("dup-owner@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+    p = actor(owner)
+
+    ev = p.post(
+        "/events",
+        {
+            "title": "Soirée mensuelle",
+            "partner_id": str(partner.id),
+            "category_slugs": ["concert"],
+            "primary_category_slug": "concert",
+            "recurrence_type": "none",
+            "start_at": "2026-11-05T19:00:00+00:00",
+            "is_free": False,
+            "price_cents": 1500,
+            "currency": "eur",
+        },
+    ).json()
+
+    copy = p.post(f"/events/{ev['id']}/duplicate", {"title": "Soirée mensuelle (copie)"})
+    assert copy.status_code == 201, copy.text
+    body = copy.json()
+    assert body["id"] != ev["id"]
+    assert body["slug"] != ev["slug"]  # les liens déjà partagés pointent toujours vers l'original
+    assert body["status"] == "draft"  # une copie ne part jamais en ligne toute seule
+    assert body["price_cents"] == 1500
+    assert [c["slug"] for c in body["categories"]] == ["concert"]
+    assert len(body["occurrences"]) == 1
+    # Le code de pointage n'est pas partagé : deux événements, deux check-ins.
+    assert p.get(f"/events/{ev['slug']}").json()["status"] == "draft"
+
+    offer = p.post(
+        "/offers",
+        {
+            "partner_id": str(partner.id),
+            "title": "Formule brunch",
+            "offer_type": "local_promotion",
+            "discount_pct": 15,
+        },
+    ).json()
+    p.patch(f"/offers/{offer['id']}", {"status": "published"})
+
+    offer_copy = p.post(f"/offers/{offer['id']}/duplicate")
+    assert offer_copy.status_code == 201, offer_copy.text
+    assert offer_copy.json()["status"] == "draft"  # pas d'héritage du passage en revue
+    assert offer_copy.json()["discount_pct"] == 15
+    assert p.get(f"/offers/{offer['id']}").json()["status"] == "pending_review"

@@ -260,6 +260,109 @@ def create_event(
     return event
 
 
+def duplicate_event(
+    db: Session,
+    current_user: CurrentUser,
+    event_id: uuid.UUID,
+    *,
+    title: str | None = None,
+) -> Event:
+    """Copy an event into a fresh **draft** (ADR-086).
+
+    Partners run the same evening every month with one line changed; re-typing the description,
+    the categories and the photos each time is where content stops being kept up to date. The
+    copy never inherits anything that would make it live or privileged: it is a draft, unfeatured,
+    with no publication date and no moderation history — only the editorial work is copied.
+    Occurrences come along so the ≥1-occurrence invariant holds (ADR-031); the point of the copy
+    is usually to move them.
+    """
+    source = db.get(Event, event_id)
+    if source is None:
+        raise problem("event_not_found")
+    authorize_event_edit(db, current_user, source)
+
+    new_title = (title or f"{source.title} (copie)").strip() or source.title
+    event = Event(
+        city_id=source.city_id,
+        partner_id=source.partner_id,
+        title=new_title,
+        slug=_unique_slug(db, new_title),
+        description=source.description,
+        source_locale=source.source_locale,
+        languages=list(source.languages or []),
+        venue_name=source.venue_name,
+        address=source.address,
+        latitude=source.latitude,
+        longitude=source.longitude,
+        is_free=source.is_free,
+        price_cents=source.price_cents,
+        presale_price_cents=source.presale_price_cents,
+        presale_until=source.presale_until,
+        member_discount_pct=source.member_discount_pct,
+        currency=source.currency,
+        recurrence_type="none",
+        status="draft",
+        # A duplicate is hand-made from now on, whatever the original came from (ADR-036): it must
+        # not claim a source URL it does not answer to.
+        source_type="manual",
+        tags=list(source.tags or []),
+    )
+    db.add(event)
+    db.flush()
+
+    for link in db.execute(
+        select(EventCategory).where(EventCategory.event_id == source.id)
+    ).scalars():
+        db.add(
+            EventCategory(
+                event_id=event.id, category_id=link.category_id, is_primary=link.is_primary
+            )
+        )
+    for occ in db.execute(
+        select(EventOccurrence).where(EventOccurrence.event_id == source.id)
+    ).scalars():
+        db.add(
+            EventOccurrence(
+                event_id=event.id,
+                start_at=occ.start_at,
+                end_at=occ.end_at,
+                capacity=occ.capacity,
+                checkin_code=new_checkin_code(),  # never share a check-in code between events
+                status="scheduled",
+            )
+        )
+    # Image rows point at the same stored objects; deleting one only drops its row (see
+    # `delete_image`), so the original's gallery is never emptied by tidying up a copy.
+    for img in db.execute(
+        select(Image)
+        .where(Image.entity_type == "event", Image.entity_id == source.id)
+        .order_by(Image.sort_order, Image.created_at)
+    ).scalars():
+        db.add(
+            Image(
+                entity_type="event",
+                entity_id=event.id,
+                url=img.url,
+                is_cover=img.is_cover,
+                sort_order=img.sort_order,
+                is_external=img.is_external,
+            )
+        )
+    db.flush()
+    regenerate_translations(
+        db,
+        "event",
+        event.id,
+        {"title": event.title, "description": event.description or ""},
+        event.source_locale,
+    )
+    logger.info(
+        "event_duplicated",
+        extra={"extra_fields": {"source_id": str(source.id), "event_id": str(event.id)}},
+    )
+    return event
+
+
 def update_event(
     db: Session,
     current_user: CurrentUser,

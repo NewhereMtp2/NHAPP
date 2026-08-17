@@ -20,6 +20,7 @@ from app.models.event import Event, EventCategory, EventOccurrence
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.event import (
     AdminEventOrder,
+    DuplicateRequest,
     EventCreate,
     EventDetail,
     EventPage,
@@ -38,6 +39,7 @@ from app.services.events import (
     build_summary,
     create_event,
     delete_event,
+    duplicate_event,
     list_event_orders,
     reject_event,
     update_event,
@@ -243,6 +245,19 @@ def delete_event_endpoint(
     """Delete an event with no registrations (owner or admin); otherwise archive it (ADR-073)."""
     delete_event(db, current_user, event_id)
     track("event_deleted", {"event_id": str(event_id)})
+
+
+@router.post("/events/{event_id}/duplicate", response_model=EventDetail, status_code=201)
+def duplicate_event_endpoint(
+    event_id: uuid.UUID,
+    body: DuplicateRequest | None = None,
+    current_user: CurrentUser = Depends(require_roles(*_EDITOR_ROLES)),
+    db: Session = Depends(get_db),
+) -> EventDetail:
+    """Copy an event into a new draft — same content, nothing that would make it live (ADR-086)."""
+    copy = duplicate_event(db, current_user, event_id, title=(body.title if body else None))
+    track("event_duplicated", {"event_id": str(event_id), "copy_id": str(copy.id)})
+    return build_detail(db, copy, upcoming_only=False)
 
 
 @router.post("/events/{event_id}/archive", response_model=EventDetail)

@@ -148,7 +148,7 @@ export default function PartnerOffersRoute() {
                   {t("partner.submitForReview")}
                 </Button>
               )}
-              <OfferDangerActions offerId={o.id} status={o.status} />
+              <OfferDangerActions offerId={o.id} title={o.title} status={o.status} />
             </div>
           </div>
         ))}

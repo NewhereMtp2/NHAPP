@@ -265,7 +265,7 @@ export default function AdminEventsRoute() {
                   {t("action.edit")}
                 </Button>
                 {e.status !== "archived" && (
-                  <EventDangerActions eventId={e.id} />
+                  <EventDangerActions eventId={e.id} title={e.title} />
                 )}
               </div>
             </Card>

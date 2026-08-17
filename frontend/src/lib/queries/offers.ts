@@ -194,6 +194,23 @@ export function useModerateOffer() {
   });
 }
 
+// Duplicate into a draft (ADR-086); see `useDuplicateEvent`.
+export function useDuplicateOffer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: string; title?: string }) =>
+      apiFetch<Schemas["OfferDetail"]>(`/offers/${id}/duplicate`, {
+        method: "POST",
+        body: JSON.stringify({ title: title ?? null }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.offers });
+      void qc.invalidateQueries({ queryKey: qk.newhereOffers });
+      void qc.invalidateQueries({ queryKey: qk.partnerOffers });
+    },
+  });
+}
+
 export function useRedeemOffer() {
   const qc = useQueryClient();
   return useMutation({
