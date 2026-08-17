@@ -17,6 +17,12 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "unauthorized": (401, "Unauthorized", "Authentication is required."),
     "invalid_token": (401, "Unauthorized", "Invalid or expired token."),
     "invalid_match_token": (401, "Unauthorized", "Invalid or expired match link."),
+    # A closed or suspended account gets told which it is: "unknown account" on a login that
+    # worked yesterday reads as a bug, and support can't triage it (ADR-079). Still 401, not
+    # 403 — the session has to be dropped and the person sent back to login; only the `code`
+    # differs, so the login screen can say what actually happened.
+    "account_suspended": (401, "Unauthorized", "This account has been suspended."),
+    "account_closed": (401, "Unauthorized", "This account has been closed."),
     # 400 — bad request
     "invalid_webhook_signature": (400, "Bad Request", "Invalid webhook signature."),
     # 402 — subscription gate (ADR-016)
@@ -40,6 +46,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "source_not_found": (404, "Not Found", "Ingestion source not found."),
     "subscription_not_found": (404, "Not Found", "Subscription not found."),
     "order_not_found": (404, "Not Found", "Order not found."),
+    "report_not_found": (404, "Not Found", "Report not found."),
     # 409 — conflicts
     "occurrence_cancelled": (409, "Conflict", "This date is cancelled."),
     "occurrence_has_participants": (
@@ -59,12 +66,18 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "already_reviewed": (409, "Conflict", "This item was already reviewed."),
     "invite_not_pending": (409, "Conflict", "Invitation already used."),
     "account_already_anonymized": (409, "Conflict", "This account is already deleted."),
+    "report_already_resolved": (409, "Conflict", "This report was already handled."),
     # 410 — gone
     "invite_expired": (410, "Gone", "Invitation has expired."),
     # 422 — unprocessable
     "validation_error": (422, "Validation Error", "One or more fields are invalid."),
     "invalid_role": (422, "Unprocessable Entity", "Unknown role."),
     "invalid_status": (422, "Unprocessable Entity", "Invalid status."),
+    "invalid_moderation_action": (
+        422,
+        "Unprocessable Entity",
+        "Action must be dismiss|warn|suspend.",
+    ),
     "invalid_plan": (422, "Unprocessable Entity", "Unknown plan."),
     "invalid_kind": (422, "Unprocessable Entity", "kind must be subscription|order."),
     "invalid_city": (422, "Unprocessable Entity", "Unknown city."),

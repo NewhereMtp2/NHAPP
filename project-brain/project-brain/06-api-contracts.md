@@ -303,9 +303,21 @@ Token-scoped anonymous matching surface (ADR-049). **No account / no subscriptio
 
 Account-to-account moderation (ADR-024). `block` hides both directions from the match list and blocks intents; `report` (`{ reason, details? }`) feeds the admin queue. The participant's `user_id` is resolved server-side (never exposed); an anonymous target → `cannot_moderate_anonymous`. Both `204`.
 
-### GET /admin/reports
+### POST /matches/block · POST /matches/report
 
-Admin moderation queue: open `user_reports` newest-first with reporter/reported emails (ADR-024).
+The same two actions, reachable from the connections list instead of an occurrence's participant list (ADR-079) — the screen you use when you want out is "Rencontres", not the event where you met. Body `{ user_id }`, plus `{ reason, details? }` for report. Both `204`. A blocked person also disappears from the blocker's own `GET /matches`.
+
+### GET /admin/reports?status=open|reviewed
+
+Admin moderation queue, newest-first (ADR-024/079). Each row carries both parties by **id and display name**, the reported account's `status`, `reports_against_user` (one report is noise, three is a pattern), and — once closed — `resolution`/`resolution_note`/`resolved_at`. Omitting `status` returns both.
+
+### POST /admin/reports/{id}/resolve
+
+Closes a report with an explicit outcome (ADR-079). Body `{ action: "dismiss" | "warn" | "suspend", note? }`. `warn` and `suspend` email the moderated member in their locale; `suspend` also sets `users.status='suspended'`. Returns the updated `AdminReport`. Typed errors: `invalid_moderation_action` (422), `report_already_resolved` (409), `report_not_found` (404).
+
+### POST /admin/users/{id}/suspension
+
+Suspend or reinstate an account outside any report, from the member sheet. Body `{ suspended: bool }`, `204`. An anonymized account (ADR-015) and the caller's own account are refused (`forbidden`). A suspended account is then refused everywhere with `account_suspended` (**401**, so the client drops the session and the login screen can explain).
 
 ### GET /matches
 

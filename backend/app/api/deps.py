@@ -105,8 +105,12 @@ def get_current_user(
         raise problem("invalid_token", "Invalid subject.") from None
 
     user = db.execute(select(User).where(User.auth_user_id == auth_user_id)).scalar_one_or_none()
-    if user is None or user.status != "active":
+    if user is None:
         raise problem("unauthorized", "Unknown account.")
+    if user.status == "suspended":  # moderation (ADR-079) — say so, don't play dumb
+        raise problem("account_suspended")
+    if user.status != "active":  # anonymized after a GDPR deletion (ADR-015)
+        raise problem("account_closed")
 
     roles, staff_city_ids, has_global_staff = _aggregate_roles(db, user)
     current = CurrentUser(

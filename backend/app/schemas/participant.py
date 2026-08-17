@@ -68,13 +68,45 @@ class ReportRequest(BaseModel):
 
 
 class AdminReport(BaseModel):
+    """A row of the moderation queue, carrying what it takes to decide (ADR-079): who is
+    involved by id and name, when, whether the account is already suspended, how many other
+    reports it has, and — once closed — how it was closed."""
+
     id: uuid.UUID
+    reporter_id: uuid.UUID
     reporter_email: str
+    reporter_name: str
+    reported_user_id: uuid.UUID
     reported_email: str
+    reported_name: str
+    reported_account_status: str  # active | suspended | anonymized
     reason: str
     details: str | None
-    status: str
+    status: str  # open | reviewed
+    resolution: str | None  # dismiss | warn | suspend
+    resolution_note: str | None
+    resolved_at: datetime | None
     created_at: datetime
+    reports_against_user: int
+
+
+class ResolveReportRequest(BaseModel):
+    action: str  # dismiss | warn | suspend (REPORT_ACTIONS)
+    note: str | None = None
+
+
+class SuspendUserRequest(BaseModel):
+    suspended: bool
+
+
+class BlockUserRequest(BaseModel):
+    user_id: uuid.UUID
+
+
+class ReportFromMatchesRequest(BaseModel):
+    user_id: uuid.UUID
+    reason: str
+    details: str | None = None
 
 
 class MatchContact(BaseModel):

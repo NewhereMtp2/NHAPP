@@ -46,7 +46,7 @@ A city is the tenant. This table only holds launched cities, not a national gaze
 - avatar_url text nullable
 - bio text nullable
 - locale text                       # 'fr' | 'en' | 'es'; drives UI, content display and push language (ADR-022)
-- status text                       # 'active' | 'anonymized'
+- status text                       # 'active' | 'suspended' (moderation, ADR-079) | 'anonymized' (GDPR, ADR-015)
 - deleted_at timestamp nullable
 - created_at timestamp
 - updated_at timestamp
@@ -335,7 +335,11 @@ Match-only access for anonymous attendees, delivered by a post-event email magic
 - reported_user_id uuid fk users
 - reason text
 - details text nullable
-- status text
+- status text                        # open | reviewed
+- resolution text nullable           # dismiss | warn | suspend — how a moderator closed it (ADR-079)
+- resolution_note text nullable
+- resolved_by_id uuid nullable fk users
+- resolved_at timestamp nullable
 - created_at timestamp
 
 ## Offers and partners

@@ -2211,3 +2211,52 @@ on a microsecond accident), and the "NewHere leads partner" story is replaced by
 Stories in `test_discovery_freshness_journey.py`. **Deferred:** a member-facing "past events" tab
 (the endpoint supports it, the screen doesn't yet); redirecting `previous_slug` hits to the canonical
 URL rather than serving them in place.
+
+## ADR-079: Moderation is an action, not a list — resolvable reports, account suspension, blocking from Rencontres, and a legal footer on every email
+
+**Context.** Two independent reviews landed on the same gap. The 2026-08-17 audit found
+`/admin/moderation` to be a wall of text: it listed a report and offered no button, no timestamp,
+no link to the account. Nat's feedback found the member-side half: you could only block someone
+from the participant list of the event where you met them, and the person you blocked stayed in
+your own "Rencontres" list, contact details included.
+
+That matters more here than on an average product. NewHere offers a **Romantique** matching mode
+to people who have just moved to a city and know nobody, and a match **reveals contact channels**
+(ADR-024). Opening that to beta testers with no way to act on a report is the one risk not worth
+taking. Nat separately asked for the company's legal notice on every outgoing email.
+
+**Decision.**
+
+- **A report is closed with an explicit outcome.** `POST /admin/reports/{id}/resolve` takes
+  `action ∈ {dismiss, warn, suspend}` plus an optional note, and writes `resolution`,
+  `resolution_note`, `resolved_by_id`, `resolved_at` on `user_reports`. One endpoint rather than
+  three: the moderator's act is always "close this, this way", and the outcome is the payload.
+  Re-resolving is a 409 — a decision is not something you take twice.
+- **`warn` and `suspend` always email the member**, localized fr/en/es. A sanction nobody is told
+  about is not a sanction, and support cannot answer "why can't I log in". Best-effort: a mail
+  failure never rolls back the decision.
+- **Suspension reuses `users.status`** (`active | suspended | anonymized`), which
+  `get_current_user` already gates on. `POST /admin/users/{id}/suspension` toggles it outside any
+  report, for the member sheet. An anonymized account cannot be suspended — it is already gone
+  (ADR-015) — and an admin cannot suspend themselves.
+- **`account_suspended` / `account_closed` are their own error codes, but stay 401.** The session
+  must be dropped and the person sent to login either way; only the `code` differs, so the login
+  screen can say what actually happened instead of "unknown account".
+- **Blocking and reporting are reachable from the connections list**: `POST /matches/block` and
+  `POST /matches/report`, keyed by `user_id`. The occurrence-scoped endpoints stay (that is where
+  you meet someone), but the screen you use when you want out is Rencontres. And
+  `list_user_matches` now filters `blocked_user_ids` — blocking someone and still seeing their
+  phone number is the opposite of what the button promises.
+- **The queue carries what it takes to decide**: both parties by id *and* display name, the
+  reported account's status, `reports_against_user` (one report is noise, three is a pattern),
+  the resolution, and a `status` filter so "open" is the working list.
+- **The legal notice lives in `_layout.mjml`, outside any overridable block**, and is injected by
+  `render_email` from settings (`legal_entity/address/siren/rcs/capital/vat/website/extra`, with
+  `legal_extra_{en,es}` falling back to fr). Config, not template literals: the company details
+  change without touching 13 templates, and no sender can forget it.
+
+**Consequences.** Migration `b2c3d4e5f6aa`. New schemas `ResolveReportRequest`,
+`SuspendUserRequest`, `BlockUserRequest`, `ReportFromMatchesRequest`; `AdminReport` widened.
+Stories in `test_moderation_actions_journey.py`. **Deferred:** the reported conversation/context
+(there are no in-app messages to attach yet); a per-member moderation history on the member sheet;
+"trusted member" exemptions; an appeal flow beyond replying to the email.

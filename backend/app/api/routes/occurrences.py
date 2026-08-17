@@ -14,6 +14,7 @@ from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.participant import (
+    BlockUserRequest,
     EventRatingRequest,
     EventRatingResponse,
     MatchableRequest,
@@ -22,6 +23,7 @@ from app.schemas.participant import (
     MatchIntentResponse,
     MatchSummary,
     ParticipantResponse,
+    ReportFromMatchesRequest,
     ReportRequest,
 )
 from app.schemas.registration import (
@@ -41,7 +43,12 @@ from app.services.matching import (
     rate_event,
     set_matchable,
 )
-from app.services.moderation import block_participant, report_participant
+from app.services.moderation import (
+    block_participant,
+    block_user,
+    report_participant,
+    report_user,
+)
 from app.services.occurrences import cancel_occurrence
 from app.services.registration import (
     cancel_registration,
@@ -103,6 +110,29 @@ def my_matches(
     db: Session = Depends(get_db),
 ) -> list[MatchSummary]:
     return [MatchSummary(**m) for m in list_user_matches(db, current_user)]
+
+
+@router.post("/matches/block", status_code=204)
+def block_from_matches(
+    body: BlockUserRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Block someone straight from "Rencontres" (ADR-079). Blocking used to require going back
+    to the event where you met — the one place you no longer want to visit."""
+    block_user(db, current_user, body.user_id)
+    track("user_blocked", {"from": "matches"})
+
+
+@router.post("/matches/report", status_code=204)
+def report_from_matches(
+    body: ReportFromMatchesRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Report someone from "Rencontres" — same admin queue as the participant-list flow."""
+    report_user(db, current_user, body.user_id, body.reason, body.details)
+    track("user_reported", {"from": "matches", "reason": body.reason})
 
 
 @router.get("/occurrences/{occurrence_id}/participants", response_model=list[ParticipantResponse])

@@ -45,6 +45,27 @@ def _resolve_template(key: str, locale: str) -> str | None:
     return None
 
 
+def _legal_context(settings, locale: str) -> dict:
+    """The legal notice every email carries in its footer (ADR-079). Injected here rather than
+    at each call site so no sender can forget it."""
+    website = settings.legal_website
+    extra = {
+        "en": settings.legal_extra_en,
+        "es": settings.legal_extra_es,
+    }.get(locale) or settings.legal_extra
+    return {
+        "legal_entity": settings.legal_entity,
+        "legal_address": settings.legal_address,
+        "legal_siren": settings.legal_siren,
+        "legal_rcs": settings.legal_rcs,
+        "legal_capital": settings.legal_capital,
+        "legal_vat": settings.legal_vat,
+        "legal_website": website,
+        "legal_website_label": website.replace("https://", "").replace("http://", ""),
+        "legal_extra": extra,
+    }
+
+
 def _fallback(context: dict) -> str:
     title = html.escape(str(context.get("title", "")))
     body = html.escape(str(context.get("body", "")))
@@ -64,10 +85,18 @@ def render_email(key: str, locale: str, context: dict) -> str:
         # every template's deep-links resolve to the real host, not the localhost default — callers
         # may still override it. `locale` is always the resolved locale so templates can localize
         # static chrome (CTA labels, footer) even when served via the .fr fallback (ADR-040).
+        settings = get_settings()
         mjml_source = (
             _env()
             .get_template(template_name)
-            .render(**{"app_url": get_settings().app_url, **context, "locale": loc})
+            .render(
+                **{
+                    "app_url": settings.app_url,
+                    **_legal_context(settings, loc),
+                    **context,
+                    "locale": loc,
+                }
+            )
         )
         return mrml.to_html(mjml_source).content
     except Exception as exc:  # missing mrml wheel, bad template, compile error

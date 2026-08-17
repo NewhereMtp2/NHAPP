@@ -111,6 +111,40 @@ class Settings(BaseSettings):
     newhere_brand_logo_url: str = ""  # e.g. a MinIO asset URL; empty = no logo
     newhere_brand_website_url: str = ""
 
+    # Legal notice printed at the foot of every outgoing email (ADR-079). Config, not hardcoded:
+    # the company details change (capital, registrations) without touching 13 templates.
+    legal_entity: str = "NEW HERE SAS"
+    legal_address: str = "250 rue Maryam Mirzakhani – Bâtiment TERRA, 34000 Montpellier"
+    legal_siren: str = "101 943 645"
+    legal_rcs: str = "Montpellier"
+    legal_capital: str = "3 000 €"
+    legal_vat: str = "FR35101943645"
+    legal_website: str = "https://newhere.fr"
+    # Free-text tail for regulated mentions (ORIAS registration, ACPR supervision, professional
+    # indemnity policy). One string per locale so legal can reword any of them without a code
+    # change; en/es fall back to fr when left empty (ADR-079).
+    legal_extra: str = (
+        "Enregistrée à l'ORIAS (www.orias.fr) sous le numéro 26005612 en qualité de courtier "
+        "en assurance. Sous le contrôle de l'ACPR, 4 place de Budapest, 75009 Paris cedex 9 "
+        "(www.acpr.banque-france.fr). Assurance Responsabilité Civile Professionnelle "
+        "(conforme aux articles L.511-1 à L.515-1 et R.511-1 à R.541-1 du Code des assurances) "
+        "— Police n° #RK0003741 - MARKEL INSURANCE SE"
+    )
+    legal_extra_en: str = (
+        "Registered with ORIAS (www.orias.fr) under number 26005612 as an insurance broker, "
+        "supervised by the ACPR, 4 place de Budapest, 75009 Paris cedex 9 "
+        "(www.acpr.banque-france.fr). Professional indemnity insurance (in accordance with "
+        "articles L.511-1 to L.515-1 and R.511-1 to R.541-1 of the French Insurance Code) "
+        "— Policy no. #RK0003741 - MARKEL INSURANCE SE"
+    )
+    legal_extra_es: str = (
+        "Inscrita en ORIAS (www.orias.fr) con el número 26005612 en calidad de corredora de "
+        "seguros, bajo la supervisión de la ACPR, 4 place de Budapest, 75009 París cedex 9 "
+        "(www.acpr.banque-france.fr). Seguro de Responsabilidad Civil Profesional (conforme a "
+        "los artículos L.511-1 a L.515-1 y R.511-1 a R.541-1 del Código de Seguros francés) "
+        "— Póliza n.º #RK0003741 - MARKEL INSURANCE SE"
+    )
+
     # ML serving (ADR-052). In real mode embeddings/rerank are served by HuggingFace TEI
     # containers (CPU); the LLM (Mistral Small) structures/translates/explains — never ranks
     # alone (ADR-028). URLs/keys here; the providers call them over HTTP.

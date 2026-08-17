@@ -172,8 +172,13 @@
 - An anonymous attendee (opted in) can join matching via a post-event match-only magic link (scoped, no subscription gate).
 - A checked-in participant can optionally rate the occurrence 1-5, accounts and anonymous alike (ADR-027).
 - User can hide their attendance / set themselves non-matchable.
-- User can block another user; a blocked user never appears in a match list.
+- User can block another user; a blocked user never appears in a match list — including the blocker's own "Rencontres" list (ADR-079).
+- User can block or report another user straight from "Rencontres" (`POST /matches/block|report`), not only from the participant list of the event where they met.
 - User can report another user.
+- An admin closes a report with an explicit outcome — `dismiss` | `warn` | `suspend` — recorded with the moderator and a note; re-resolving is a 409 (ADR-079).
+- `warn` and `suspend` email the moderated member in their locale; a suspended account is refused with `account_suspended` (401) and can be reinstated from the member sheet.
+- The moderation queue carries both parties by id and name, the reported account's status, and how many reports that account already has.
+- Every outgoing email ends with the company's legal notice, injected from settings and localized fr/en/es (ADR-079).
 
 ## Privacy / GDPR
 

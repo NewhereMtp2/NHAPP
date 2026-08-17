@@ -459,6 +459,13 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
         .order_by(Match.matched_at.desc())
     ).all()
 
+    # A blocked person disappears from the blocker's own list too — blocking someone and still
+    # seeing them, with their phone number, is the opposite of what the action promises
+    # (client feedback 2026-08-17, ADR-079).
+    from app.services.moderation import blocked_user_ids
+
+    blocked = blocked_user_ids(db, current_user.id)
+
     out: list[dict] = []
     for match, start_at, event_title in rows:
         i_am_a = match.participant_a_id in my_pids
@@ -466,6 +473,8 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
         my_type = match.type_a if i_am_a else match.type_b
         their_type = match.type_b if i_am_a else match.type_a
         other = db.get(EventParticipant, other_id)
+        if other is not None and other.user_id in blocked:
+            continue
         out.append(
             {
                 "match_id": match.id,

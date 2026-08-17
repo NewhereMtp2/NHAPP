@@ -24,10 +24,23 @@
         {% block content %}{% endblock %}
       </mj-column>
     </mj-section>
-    <mj-section padding="12px 0 28px">
+    <mj-section padding="12px 0 0">
       <mj-column>
         <mj-text font-size="12px" color="#6B6455">
           {% block footer %}{% if locale == 'en' %}You're receiving this email because you're a NewHere member.{% elif locale == 'es' %}Recibes este correo porque eres miembro de NewHere.{% else %}Vous recevez cet email car vous êtes membre NewHere.{% endif %}{% endblock %}
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    {# Legal notice — required on every outgoing email, so it lives here and NOT in a block a
+       template could override away (ADR-079). Values come from settings, not hardcoded. #}
+    <mj-section padding="4px 0 28px">
+      <mj-column>
+        <mj-text font-size="10px" color="#8A8477" line-height="1.5">
+          {{ legal_entity }}, {{ legal_address }}<br />
+          {% if locale == 'en' %}Company no.{% elif locale == 'es' %}N.º de sociedad{% else %}SIREN n°{% endif %} {{ legal_siren }} | R.C.S. {{ legal_rcs }}<br />
+          {% if locale == 'en' %}Share capital{% elif locale == 'es' %}Capital social{% else %}Capital social{% endif %} : {{ legal_capital }} — {% if locale == 'en' %}EU VAT{% elif locale == 'es' %}IVA intracomunitario{% else %}TVA intracommunautaire{% endif %} : {{ legal_vat }}<br />
+          <a href="{{ legal_website }}" style="color:#8A8477">{{ legal_website_label }}</a>
+          {% if legal_extra %}<br />{{ legal_extra }}{% endif %}
         </mj-text>
       </mj-column>
     </mj-section>
