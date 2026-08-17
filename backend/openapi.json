@@ -12326,6 +12326,17 @@
             "type": "string",
             "title": "Title"
           },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
           "description": {
             "anyOf": [
               {
@@ -13223,6 +13234,40 @@
               }
             ],
             "title": "Candidate Event Id"
+          },
+          "duplicate_of_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of Event Id"
+          },
+          "duplicate_of_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of Title"
+          },
+          "duplicate_of_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of Slug"
           },
           "source_url": {
             "type": "string",

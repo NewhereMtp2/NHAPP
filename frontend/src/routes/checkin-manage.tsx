@@ -12,7 +12,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelOccurrence,
@@ -20,6 +22,8 @@ import {
   useOccurrenceManage,
   useSendMatchPrompts,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 import { useAuth } from "@/providers/auth";
 
 export default function CheckinManage() {
@@ -33,6 +37,9 @@ export default function CheckinManage() {
 }
 
 function ManagePanel() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   const { occurrenceId = "" } = useParams();
   const navigate = useNavigate();
   const { hasRole } = useAuth();
@@ -47,16 +54,6 @@ function ManagePanel() {
     manage.error ?? mark.error ?? prompts.error ?? cancelOccurrence.error;
   const error = failure ? errorMessage(failure) : null;
 
-  function doCancelOccurrence() {
-    if (
-      !window.confirm(
-        "Annuler définitivement cette date ? Les inscrits seront notifiés et les billets payés marqués remboursables.",
-      )
-    )
-      return;
-    cancelOccurrence.mutate();
-  }
-
   if (!data) {
     return (
       <main className="mx-auto max-w-2xl space-y-4 p-6">
@@ -66,12 +63,12 @@ function ManagePanel() {
           className="-ml-2"
           onClick={() => navigate(-1)}
         >
-          <ArrowLeft className="mr-1.5 size-4" /> Retour
+          <ArrowLeft className="mr-1.5 size-4" /> {t("action.back")}
         </Button>
         {error ? (
           <p className="text-sm text-destructive">{error}</p>
         ) : (
-          <p>Chargement…</p>
+          <p>{t("state.loading")}</p>
         )}
       </main>
     );
@@ -85,25 +82,27 @@ function ManagePanel() {
         className="-ml-2"
         onClick={() => navigate(-1)}
       >
-        <ArrowLeft className="mr-1.5 size-4" /> Retour
+        <ArrowLeft className="mr-1.5 size-4" /> {t("action.back")}
       </Button>
       <header className="space-y-2 border-b pb-3">
-        <h1 className="font-serif text-2xl">Check-in — {data.event_title}</h1>
+        <h1 className="font-serif text-2xl">
+          {t("checkin.title")} — {data.event_title}
+        </h1>
         {data.occurrences.length > 1 ? (
           <label className="flex items-center gap-2 text-sm">
-            Date
+            {t("field.date")}
             <Select
               value={data.occurrence_id}
               onValueChange={(v) => navigate(`/occurrence/${v}/checkin`)}
             >
-              <SelectTrigger className="w-auto min-w-64" aria-label="Date">
+              <SelectTrigger className="w-auto min-w-64" aria-label={t("field.date")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {data.occurrences.map((o) => (
                   <SelectItem key={o.id} value={o.id}>
-                    {new Date(o.start_at).toLocaleString()} —{" "}
-                    {o.registered_count} inscrit(s)
+                    {f.dateTime(o.start_at)} —{" "}
+                    {t("checkin.registeredCount", { count: o.registered_count })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -111,11 +110,14 @@ function ManagePanel() {
           </label>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {new Date(data.start_at).toLocaleString()}
+            {f.dateTime(data.start_at)}
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          {data.attended_count}/{data.registered_count} présents
+          {t("checkin.attendedCount", {
+            attended: data.attended_count,
+            total: data.registered_count,
+          })}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -124,26 +126,34 @@ function ManagePanel() {
             disabled={prompts.isPending}
             onClick={() => prompts.mutate()}
           >
-            Lancer les rencontres
+            {t("checkin.startMatching")}
           </Button>
           {prompts.isSuccess && (
             <span className="text-xs text-muted-foreground">
-              {prompts.data.sent} participant(s) prévenu(s)
+              {t("checkin.prompted", { count: prompts.data.sent })}
             </span>
           )}
           {isAdmin && (
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={cancelOccurrence.isPending}
-              onClick={doCancelOccurrence}
-            >
-              Annuler cette date
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={cancelOccurrence.isPending}
+                >
+                  {t("checkin.cancelDate")}
+                </Button>
+              }
+              title={t("checkin.cancelDate.title")}
+              description={t("checkin.cancelDate.detail")}
+              confirmLabel={t("checkin.cancelDate")}
+              destructive
+              onConfirm={() => cancelOccurrence.mutate()}
+            />
           )}
           {cancelOccurrence.isSuccess && (
             <span className="text-xs text-muted-foreground">
-              Date annulée ({cancelOccurrence.data.notified} prévenu(s))
+              {t("checkin.cancelled", { count: cancelOccurrence.data.notified })}
             </span>
           )}
         </div>
@@ -151,21 +161,21 @@ function ManagePanel() {
 
       <section className="flex flex-col items-center gap-2 rounded-md border p-4">
         <p className="text-sm font-medium">
-          QR de check-in (à afficher à l'entrée)
+          {t("checkin.qrTitle")}
         </p>
-        <img src={data.qr_svg} alt="QR check-in" className="h-48 w-48" />
+        <img src={data.qr_svg} alt={t("checkin.qrAlt")} className="h-48 w-48" />
         <p className="break-all text-xs text-muted-foreground">
           {data.checkin_url}
         </p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Inscrits</h2>
+        <h2 className="font-serif text-2xl">{t("checkin.attendees")}</h2>
         {data.attendees.length === 0 && (
           <EmptyState
             icon={Users}
-            title="Aucun inscrit"
-            description="Personne n'est encore inscrit à cette date. Le QR ci-dessus permet le check-in."
+            title={t("checkin.empty.title")}
+            description={t("checkin.empty.detail")}
           />
         )}
         {data.attendees.map((a) => (
@@ -179,7 +189,7 @@ function ManagePanel() {
                 <div className="flex items-center gap-1.5 font-medium">
                   <PersonLink userId={a.user_id} name={a.name ?? a.email ?? "—"} />
                   <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
-                    {a.access === "paid" ? "Payé" : "Gratuit"}
+                    {a.access === "paid" ? t("checkin.paid") : t("checkin.free")}
                   </span>
                 </div>
                 <div className="text-muted-foreground">
@@ -191,11 +201,11 @@ function ManagePanel() {
                         : "text-muted-foreground"
                     }
                   >
-                    {a.attendance_status}
+                    {vocab.label("attendance", a.attendance_status)}
                   </span>
                   {a.attendance_status === "attended" && a.checkin_method && (
                     <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs">
-                      {a.checkin_method === "qr" ? "QR" : "manuel"}
+                      {a.checkin_method === "qr" ? "QR" : t("checkin.methodManual")}
                     </span>
                   )}
                 </div>
@@ -212,7 +222,7 @@ function ManagePanel() {
                   })
                 }
               >
-                Présent
+                {t("checkin.present")}
               </Button>
               <Button
                 size="sm"
@@ -225,13 +235,13 @@ function ManagePanel() {
                   })
                 }
               >
-                Absent
+                {t("checkin.absent")}
               </Button>
             </div>
           </div>
         ))}
         <Button size="sm" variant="ghost" onClick={() => void manage.refetch()}>
-          Recharger
+          {t("checkin.reload")}
         </Button>
       </section>
 

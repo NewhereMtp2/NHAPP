@@ -108,6 +108,11 @@ class ScrapedEventResponse(BaseModel):
     duplicate_status: str
     similarity_score: float | None
     candidate_event_id: uuid.UUID | None
+    # Which published event this looks like a duplicate of, by id AND title/slug — the queue said
+    # "duplicate_suggested 100%" and gave no way to see *which one* (client audit 2026-08-17).
+    duplicate_of_event_id: uuid.UUID | None = None
+    duplicate_of_title: str | None = None
+    duplicate_of_slug: str | None = None
     source_url: str = ""
     source_name: str | None = None  # name of the ingestion source (the "scrape source")
     created_at: datetime | None = None  # when it was scraped/ingested
@@ -125,6 +130,13 @@ class ScrapedEventResponse(BaseModel):
             duplicate_status=row.duplicate_status,  # type: ignore[attr-defined]
             similarity_score=row.similarity_score,  # type: ignore[attr-defined]
             candidate_event_id=row.candidate_event_id,  # type: ignore[attr-defined]
+            duplicate_of_event_id=row.duplicate_of_event_id,  # type: ignore[attr-defined]
+            duplicate_of_title=(
+                dup.title if (dup := getattr(row, "duplicate_of", None)) is not None else None
+            ),
+            duplicate_of_slug=(
+                dup.slug if (dup := getattr(row, "duplicate_of", None)) is not None else None
+            ),
             source_url=row.source_url or "",  # type: ignore[attr-defined]
             source_name=(source.name if source is not None else None),
             created_at=row.created_at,  # type: ignore[attr-defined]

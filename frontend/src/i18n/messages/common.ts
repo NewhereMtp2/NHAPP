@@ -98,6 +98,11 @@ export const common = {
   },
   "upload.choose": { fr: "Choisir une image", en: "Choose an image", es: "Elegir una imagen" },
   "upload.uploading": { fr: "Envoi…", en: "Uploading…", es: "Subiendo…" },
+  "images.hint": {
+    fr: "Plusieurs images possibles ; la première devient la couverture.",
+    en: "Several images allowed; the first becomes the cover.",
+    es: "Puedes subir varias imágenes; la primera será la portada.",
+  },
 
   // --- Moderated content (ADR-072/084) ---
   "form.saveDraft": {

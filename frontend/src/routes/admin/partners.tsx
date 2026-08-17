@@ -16,6 +16,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type Invite,
@@ -29,6 +30,7 @@ import {
 
 // Partner management: create partners + generate/email onboarding invitations.
 export default function AdminPartnersRoute() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const partners = useAdminPartners(search);
   const createPartner = useCreatePartner();
@@ -65,7 +67,7 @@ export default function AdminPartnersRoute() {
 
   return (
     <section className="space-y-3">
-      <h2 className="font-semibold">Partenaires</h2>
+      <h1 className="font-serif text-3xl">{t("admin.partners.title")}</h1>
       {error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {errorMessage(error)}
@@ -78,28 +80,30 @@ export default function AdminPartnersRoute() {
           submitPartner(e.currentTarget);
         }}
       >
-        <input
+        <Input
           name="name"
-          placeholder="Nom du partenaire"
+          placeholder={t("admin.partners.namePlaceholder")}
+          aria-label={t("admin.partners.namePlaceholder")}
           required
-          className="rounded-md border p-2 text-sm"
+          className="max-w-xs"
         />
-        <input
+        <Input
           name="organization_name"
-          placeholder="Organisation (option.)"
-          className="rounded-md border p-2 text-sm"
+          placeholder={t("admin.partners.orgPlaceholder")}
+          aria-label={t("admin.partners.orgPlaceholder")}
+          className="max-w-xs"
         />
         <Button type="submit" size="sm" disabled={busy}>
-          Créer
+          {t("action.create")}
         </Button>
       </form>
 
       <Input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Rechercher (nom, raison sociale, e-mail)…"
+        placeholder={t("admin.partners.search")}
         className="max-w-sm"
-        aria-label="Rechercher un partenaire"
+        aria-label={t("admin.partners.search")}
       />
 
       {(partners.data ?? []).map((p) => (
@@ -109,11 +113,11 @@ export default function AdminPartnersRoute() {
               <span className="text-sm font-medium">{p.name}</span>
               {p.account_created ? (
                 <Badge variant="secondary" className="font-normal">
-                  Compte créé
+                  {t("admin.partners.accountCreated")}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="font-normal">
-                  En attente
+                  {t("admin.partners.awaiting")}
                 </Badge>
               )}
             </div>
@@ -123,18 +127,22 @@ export default function AdminPartnersRoute() {
                 variant="outline"
                 onClick={() => setEditingId(p.id)}
               >
-                Modifier la fiche
+                {t("admin.partners.editProfile")}
               </Button>
               <Button asChild size="sm" variant="ghost">
-                <Link to={`/app/partners/${p.id}`}>Voir la fiche →</Link>
+                <Link to={`/app/partners/${p.id}`}>{t("admin.partners.viewProfile")}</Link>
               </Button>
             </div>
           </div>
 
           <div className="text-xs">
-            <span className="text-muted-foreground">Membres : </span>
+            <span className="text-muted-foreground">
+              {t("admin.partners.members")} :{" "}
+            </span>
             {p.members.length === 0 ? (
-              <span className="text-muted-foreground">aucun</span>
+              <span className="text-muted-foreground">
+                {t("admin.partners.noMembers")}
+              </span>
             ) : (
               p.members.map((m) => (
                 <span
@@ -147,7 +155,8 @@ export default function AdminPartnersRoute() {
             )}
             {p.pending_invites > 0 && (
               <span className="ml-1 text-muted-foreground">
-                · {p.pending_invites} invitation(s) en attente
+                ·{" "}
+                {t("admin.partners.pendingInvites", { count: p.pending_invites })}
               </span>
             )}
           </div>
@@ -160,20 +169,24 @@ export default function AdminPartnersRoute() {
               submitInvite(p.id, String(fd.get("email") || ""));
             }}
           >
-            <input
+            <Input
               name="email"
               type="email"
-              placeholder="Email (option. → envoie un mail)"
-              className="rounded-md border p-1.5 text-sm"
+              placeholder={t("admin.partners.invitePlaceholder")}
+              aria-label={t("admin.partners.invitePlaceholder")}
+              className="max-w-xs"
             />
             <Button type="submit" size="sm" variant="outline" disabled={busy}>
-              Générer une invitation
+              {t("admin.partners.generateInvite")}
             </Button>
           </form>
           {invites[p.id] && (
             <div className="break-all rounded-md bg-secondary p-2 text-xs">
-              Lien d'invitation
-              {invites[p.id].emailed ? " (email envoyé) " : " "}:{" "}
+              {t("admin.partners.inviteLink")}
+              {invites[p.id].emailed
+                ? ` (${t("admin.partners.inviteEmailed")}) `
+                : " "}
+              :{" "}
               <a className="text-primary underline" href={invites[p.id].url}>
                 {invites[p.id].url}
               </a>
@@ -184,8 +197,8 @@ export default function AdminPartnersRoute() {
       {(partners.data ?? []).length === 0 && (
         <EmptyState
           icon={Handshake}
-          title="Aucun partenaire"
-          description="Crée un premier partenaire avec le formulaire ci-dessus, puis invite-le."
+          title={t("admin.partners.empty")}
+          description={t("admin.partners.emptyHint")}
         />
       )}
 
@@ -205,6 +218,7 @@ function EditPartnerDialog({
   id: string | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const profile = usePartnerProfile(id); // guarded by `enabled` until a partner is picked
   const update = useUpdatePartnerProfile(id ?? "");
   const uploadLogo = useUploadPartnerLogo(id ?? "");
@@ -215,10 +229,10 @@ function EditPartnerDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            Fiche partenaire
+            {t("admin.partners.sheetTitle")}
           </DialogTitle>
           <DialogDescription>
-            La page publique du partenaire, vue par les membres.
+            {t("admin.partners.sheetDetail")}
           </DialogDescription>
         </DialogHeader>
         {profile.isLoading || !p ? (
@@ -233,14 +247,14 @@ function EditPartnerDialog({
             uploadingLogo={uploadLogo.isPending}
             onLogoChange={(file) =>
               uploadLogo.mutate(file, {
-                onSuccess: () => toast.success("Logo mis à jour."),
+                onSuccess: () => toast.success(t("partner.profile.logoSaved")),
                 onError: (err) => toast.error(errorMessage(err)),
               })
             }
             onSubmit={(values) =>
               update.mutate(values, {
                 onSuccess: () => {
-                  toast.success("Fiche partenaire enregistrée.");
+                  toast.success(t("admin.partners.saved"));
                   onClose();
                 },
                 onError: (err) => toast.error(errorMessage(err)),

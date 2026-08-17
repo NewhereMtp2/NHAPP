@@ -4228,6 +4228,8 @@ export interface components {
             slug: string;
             /** Title */
             title: string;
+            /** Cover Url */
+            cover_url?: string | null;
             /** Description */
             description: string | null;
             /** Venue Name */
@@ -4528,6 +4530,12 @@ export interface components {
             similarity_score: number | null;
             /** Candidate Event Id */
             candidate_event_id: string | null;
+            /** Duplicate Of Event Id */
+            duplicate_of_event_id?: string | null;
+            /** Duplicate Of Title */
+            duplicate_of_title?: string | null;
+            /** Duplicate Of Slug */
+            duplicate_of_slug?: string | null;
             /**
              * Source Url
              * @default

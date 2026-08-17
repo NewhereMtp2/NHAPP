@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { translate } from "@/i18n";
+import { standaloneLocale } from "@/i18n/standalone";
 import { apiFetch } from "@/lib/api";
 
 import { qk } from "./keys";
@@ -39,7 +41,7 @@ export function useUploadImage() {
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error("Échec de l'envoi du fichier au stockage");
+      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
       return apiFetch("/images", {
         method: "POST",
         body: JSON.stringify({

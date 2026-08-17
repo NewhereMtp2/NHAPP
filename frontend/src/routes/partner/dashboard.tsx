@@ -1,36 +1,33 @@
 import { Link, useOutletContext } from "react-router";
 
+import { Card } from "@/components/ui/card";
+import { useTranslation } from "@/i18n";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 // Partner overview: identity + quick links into the partner workspace.
 export default function PartnerDashboardRoute() {
+  const { t } = useTranslation();
   const { partner } = useOutletContext<PartnerOutletContext>();
+  const links = [
+    { to: "events", label: t("partner.events.title") },
+    { to: "offers", label: t("partner.offers.title") },
+    { to: "coupons", label: t("partner.coupons.title") },
+    { to: "profile", label: t("partner.profile.title") },
+  ];
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Partenaire :{" "}
-        <span className="font-medium text-foreground">{partner.name}</span> (
-        {partner.role})
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to="events"
-          className="rounded-md border p-3 text-sm hover:bg-accent"
-        >
-          Gérer mes événements →
-        </Link>
-        <Link
-          to="offers"
-          className="rounded-md border p-3 text-sm hover:bg-accent"
-        >
-          Gérer mes Services & Produits →
-        </Link>
-        <Link
-          to="coupons"
-          className="rounded-md border p-3 text-sm hover:bg-accent"
-        >
-          Coupons d'abonnement →
-        </Link>
+      <div>
+        <h1 className="font-serif text-3xl leading-tight">{partner.name}</h1>
+        <p className="text-sm text-muted-foreground">{partner.role}</p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {links.map((l) => (
+          <Card key={l.to} className="p-0 shadow-sm transition hover:shadow-md">
+            <Link to={l.to} className="block p-3 text-sm font-medium">
+              {l.label} →
+            </Link>
+          </Card>
+        ))}
       </div>
     </div>
   );

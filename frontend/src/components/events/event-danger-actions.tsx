@@ -1,4 +1,5 @@
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
+import { useTranslation } from "@/i18n";
 import { useArchiveEvent, useDeleteEvent } from "@/lib/queries";
 
 // Archive / delete an event (ADR-073), grouped in a "⋯" row menu. Delete is hard and only works
@@ -10,6 +11,7 @@ export function EventDangerActions({
   eventId: string;
   onDeleted?: () => void;
 }) {
+  const { t } = useTranslation();
   const archive = useArchiveEvent();
   const del = useDeleteEvent();
 
@@ -18,21 +20,19 @@ export function EventDangerActions({
       disabled={archive.isPending || del.isPending}
       actions={[
         {
-          label: "Archiver",
-          title: "Archiver cet événement ?",
-          description:
-            "Il sera masqué des membres mais conservé. S'il est payant, toutes ses dates sont annulées et les inscrits payants seront remboursés (ils reçoivent un e-mail).",
-          confirmLabel: "Archiver",
-          successMessage: "Événement archivé.",
+          label: t("action.archive"),
+          title: t("event.archive.title"),
+          description: t("event.archive.detail"),
+          confirmLabel: t("action.archive"),
+          successMessage: t("event.archived.toast"),
           onConfirm: () => archive.mutateAsync(eventId),
         },
         {
-          label: "Supprimer",
-          title: "Supprimer cet événement ?",
-          description:
-            "Suppression définitive, possible uniquement si personne ne s'est inscrit. Sinon, archive-le à la place.",
-          confirmLabel: "Supprimer",
-          successMessage: "Événement supprimé.",
+          label: t("action.delete"),
+          title: t("event.delete.title"),
+          description: t("event.delete.detail"),
+          confirmLabel: t("action.delete"),
+          successMessage: t("event.deleted.toast"),
           destructive: true,
           onConfirm: () => del.mutateAsync(eventId).then(() => onDeleted?.()),
         },

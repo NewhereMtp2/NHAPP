@@ -14,8 +14,10 @@ import { PersonLink } from "@/components/ui/person-link";
 import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
 import { SelectField } from "@/components/ui/select-field";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { LOCALES, useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
+import { useFormat } from "@/lib/use-format";
 import {
   type Attendee,
   type EventRevenueRow,
@@ -25,8 +27,6 @@ import {
   useEventRevenue,
   useOccurrenceManage,
 } from "@/lib/queries";
-
-const euros = (cents: number) => `${(cents / 100).toFixed(2)} €`;
 
 type Occ = {
   id: string;
@@ -40,13 +40,9 @@ type Occ = {
 // (capacity, registered, revenue) and the attendee list for the selected date. Actions (QR, mark
 // attendance, cancel a date, prompts) live on the dedicated /occurrence/:id/checkin screen — linked
 // here rather than duplicated.
-const LOCALES = [
-  { value: "fr", label: "FR" },
-  { value: "en", label: "EN" },
-  { value: "es", label: "ES" },
-] as const;
 
 export default function AdminEventDetailRoute() {
+  const { t } = useTranslation();
   const { slug = "" } = useParams();
   // Creator language preview (event.md / ADR-022): refetch the content in the chosen locale.
   const [locale, setLocale] = useState("fr");
@@ -59,7 +55,7 @@ export default function AdminEventDetailRoute() {
     return (
       <div className="space-y-3">
         <p className="text-sm text-destructive">
-          {event.error ? errorMessage(event.error) : "Événement introuvable."}
+          {event.error ? errorMessage(event.error) : t("event.detail.notFound")}
         </p>
         <Link to="/admin/events" className="text-sm text-brand-ink hover:underline">
           ← Événements
@@ -87,26 +83,28 @@ function LanguagePreview({
   source: string;
   onChange: (l: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2">
       <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-        Aperçu
+        {t("admin.eventDetail.preview")}
       </span>
       <div className="inline-flex overflow-hidden rounded-md border">
         {LOCALES.map((l) => (
           <button
-            key={l.value}
+            key={l}
             type="button"
-            onClick={() => onChange(l.value)}
+            onClick={() => onChange(l)}
+            aria-pressed={l === value}
             className={
               "px-2.5 py-1 text-xs font-medium " +
-              (l.value === value
+              (l === value
                 ? "bg-primary text-primary-foreground"
                 : "bg-background hover:bg-secondary")
             }
           >
-            {l.label}
-            {l.value === source ? " ·" : ""}
+            {l.toUpperCase()}
+            {l === source ? " ·" : ""}
           </button>
         ))}
       </div>
@@ -125,6 +123,8 @@ function AdminEventDetail({
   locale: string;
   onLocale: (l: string) => void;
 }) {
+  const { t } = useTranslation();
+  const f = useFormat();
   const occs = e.occurrences as Occ[];
   const revByOcc = new Map(
     revenue.map((r) => [r.occurrence_id as string, r]),
@@ -143,22 +143,22 @@ function AdminEventDetail({
   const occColumns: Column<Occ>[] = [
     {
       key: "date",
-      header: "Date",
+      header: t("field.date"),
       cell: (o) => new Date(o.start_at).toLocaleString(),
     },
     {
       key: "status",
-      header: "Statut",
+      header: t("field.status"),
       cell: (o) =>
         o.status === "cancelled" ? (
-          <Badge variant="destructive">Annulée</Badge>
+          <Badge variant="destructive">{t("admin.eventDetail.cancelled")}</Badge>
         ) : (
-          <Badge variant="secondary">Programmée</Badge>
+          <Badge variant="secondary">{t("admin.eventDetail.scheduled")}</Badge>
         ),
     },
     {
       key: "registered",
-      header: "Inscrits",
+      header: t("admin.eventDetail.attendees"),
       cell: (o) =>
         o.capacity != null
           ? `${o.participant_count} / ${o.capacity}`
@@ -166,10 +166,10 @@ function AdminEventDetail({
     },
     {
       key: "revenue",
-      header: "Revenu net",
+      header: t("admin.eventDetail.netRevenue"),
       cell: (o) => {
         const r = revByOcc.get(o.id);
-        return r ? euros(r.net_cents) : "—";
+        return r ? f.price(r.net_cents) : "—";
       },
     },
     {
@@ -186,10 +186,12 @@ function AdminEventDetail({
               variant="outline"
               onClick={() => setSelected(o.id)}
             >
-              Inscrits
+              {t("admin.eventDetail.attendees")}
             </Button>
             <Button asChild size="sm" variant="secondary">
-              <Link to={`/occurrence/${o.id}/checkin`}>Gérer</Link>
+              <Link to={`/occurrence/${o.id}/checkin`}>
+                {t("admin.eventDetail.manage")}
+              </Link>
             </Button>
           </div>
         ),
@@ -235,9 +237,11 @@ function AdminEventDetail({
         )}
         <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
           {e.is_free
-            ? "Gratuit"
-            : `${((e.price_cents ?? 0) / 100).toFixed(2)} ${e.currency ?? "EUR"}`}
-          {e.member_discount_pct ? ` · −${e.member_discount_pct}% abonnés` : ""}
+            ? t("price.free")
+            : f.price(e.price_cents, e.currency)}
+          {e.member_discount_pct
+            ? ` · ${t("admin.eventDetail.memberDiscount", { pct: e.member_discount_pct })}`
+            : ""}
         </p>
         {(e.venue_name || e.address) && (
           <a
@@ -253,18 +257,21 @@ function AdminEventDetail({
       </Card>
 
       <section className="grid grid-cols-3 gap-3">
-        <Stat label="Dates" value={String(occs.length)} />
-        <Stat label="Inscrits (total)" value={String(totalRegistered)} />
-        <Stat label="Revenu net" value={euros(netCents)} />
+        <Stat label={t("admin.eventDetail.occurrences")} value={String(occs.length)} />
+        <Stat
+          label={t("admin.eventDetail.totalRegistered")}
+          value={String(totalRegistered)}
+        />
+        <Stat label={t("admin.eventDetail.netRevenue")} value={f.price(netCents)} />
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Occurrences</h2>
+        <h2 className="font-serif text-2xl">{t("admin.eventDetail.occurrences")}</h2>
         <ResponsiveTable
           columns={occColumns}
           rows={occs}
           getRowKey={(o) => o.id}
-          empty="Aucune date."
+          empty={t("admin.eventDetail.noDates")}
         />
       </section>
 
@@ -274,9 +281,7 @@ function AdminEventDetail({
 
       {isScraped ? (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-          Événement récupéré automatiquement : NewHere ne le gère pas. Aucune
-          inscription ni gestion des présences — les visiteurs s'inscrivent sur
-          le site de l'organisateur.
+          {t("admin.eventDetail.importedNotice")}
         </p>
       ) : (
         <>
@@ -290,16 +295,16 @@ function AdminEventDetail({
 
 // Create an event-scoped ticket coupon (% or fixed amount), backoffice.md / ADR-025.
 function EventCouponSection({ eventId }: { eventId: string }) {
+  const { t } = useTranslation();
   const createPromo = useCreateAdminPromo();
   const [created, setCreated] = useState<string | null>(null);
 
   return (
     <section className="space-y-3">
-      <h2 className="font-serif text-2xl">Coupon de réduction</h2>
+      <h2 className="font-serif text-2xl">{t("admin.eventDetail.couponTitle")}</h2>
       <Card className="space-y-3 p-4">
         <p className="text-sm text-muted-foreground">
-          Un code promo applicable au paiement d'un billet de cet événement (%
-          ou montant fixe).
+          {t("admin.eventDetail.couponDetail")}
         </p>
         <form
           className="flex flex-wrap items-end gap-3"
@@ -335,7 +340,7 @@ function EventCouponSection({ eventId }: { eventId: string }) {
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="cp-code">Code</Label>
+            <Label htmlFor="cp-code">{t("partner.coupons.code")}</Label>
             <Input
               id="cp-code"
               name="code"
@@ -344,19 +349,19 @@ function EventCouponSection({ eventId }: { eventId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{t("partner.coupons.type")}</Label>
             <SelectField
               name="discount_type"
-              ariaLabel="Type de réduction"
+              ariaLabel={t("partner.coupons.type")}
               defaultValue="percent"
               options={[
-                { value: "percent", label: "Pourcentage (%)" },
-                { value: "amount", label: "Montant (€)" },
+                { value: "percent", label: t("partner.coupons.typePercent") },
+                { value: "amount", label: t("partner.coupons.typeAmount") },
               ]}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cp-value">Valeur</Label>
+            <Label htmlFor="cp-value">{t("partner.coupons.value")}</Label>
             <Input
               id="cp-value"
               name="discount_value"
@@ -367,12 +372,12 @@ function EventCouponSection({ eventId }: { eventId: string }) {
             />
           </div>
           <Button type="submit" disabled={createPromo.isPending}>
-            Créer le coupon
+            {t("partner.coupons.create")}
           </Button>
         </form>
         {created && (
           <p className="text-sm">
-            Coupon actif :{" "}
+            {t("admin.eventDetail.couponActive")}{" "}
             <span className="rounded bg-secondary px-2 py-0.5 font-mono font-semibold">
               {created}
             </span>
@@ -384,12 +389,13 @@ function EventCouponSection({ eventId }: { eventId: string }) {
 }
 
 function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
+  const { t } = useTranslation();
   const manage = useOccurrenceManage(occurrenceId);
 
   const columns: Column<Attendee>[] = [
     {
       key: "name",
-      header: "Nom",
+      header: t("field.name"),
       cell: (a) => (
         <span className="flex items-center gap-2">
           <UserAvatar
@@ -401,15 +407,16 @@ function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
         </span>
       ),
     },
-    { key: "email", header: "Email", cell: (a) => a.email ?? "—" },
+    { key: "email", header: t("field.email"), cell: (a) => a.email ?? "—" },
     {
       key: "access",
-      header: "Accès",
-      cell: (a) => (a.access === "paid" ? "Payé" : "Gratuit"),
+      header: t("admin.eventDetail.access"),
+      cell: (a) =>
+        a.access === "paid" ? t("checkin.paid") : t("checkin.free"),
     },
     {
       key: "attendance",
-      header: "Présence",
+      header: t("admin.eventDetail.attendance"),
       cell: (a) =>
         a.attendance_status === "attended"
           ? `Présent${a.checkin_method ? ` (${a.checkin_method})` : ""}`
@@ -436,7 +443,7 @@ function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
             columns={columns}
             rows={manage.data.attendees}
             getRowKey={(a) => a.participant_id}
-            empty="Aucun inscrit pour cette date."
+            empty={t("admin.eventDetail.noAttendees")}
           />
         </>
       )}
@@ -457,15 +464,17 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 // Paid/refunded orders with Stripe references — who to refund on an archived paid event (ADR-073).
 function RefundList({ eventId }: { eventId: string }) {
+  const { t } = useTranslation();
+  const f = useFormat();
   const orders = useEventOrders(eventId);
   const rows = orders.data ?? [];
   if (rows.length === 0) return null;
 
   return (
     <section className="space-y-2">
-      <h2 className="font-serif text-2xl">Billets payés / à rembourser</h2>
+      <h2 className="font-serif text-2xl">{t("admin.eventDetail.refundsTitle")}</h2>
       <p className="text-sm text-muted-foreground">
-        Références Stripe pour rembourser manuellement dans le tableau de bord Stripe.
+        {t("admin.eventDetail.refundsDetail")}
       </p>
       <div className="space-y-2">
         {rows.map((o) => (
@@ -476,12 +485,14 @@ function RefundList({ eventId }: { eventId: string }) {
               </span>
               <span className="flex items-center gap-2">
                 <span>
-                  {(o.amount_cents / 100).toFixed(2)} {o.currency.toUpperCase()}
+                  {f.price(o.amount_cents, o.currency)}
                 </span>
                 <Badge
                   variant={o.status === "refunded" ? "secondary" : "outline"}
                 >
-                  {o.status === "refunded" ? "Remboursé" : "Payé"}
+                  {o.status === "refunded"
+                    ? t("admin.eventDetail.refunded")
+                    : t("admin.eventDetail.paid")}
                 </Badge>
               </span>
             </div>
@@ -490,7 +501,7 @@ function RefundList({ eventId }: { eventId: string }) {
                 ? `PaymentIntent : ${o.stripe_payment_intent_id}`
                 : o.stripe_checkout_session_id
                   ? `Session : ${o.stripe_checkout_session_id}`
-                  : "Référence Stripe indisponible (paiement hors Stripe / mode test)"}
+                  : t("admin.eventDetail.noStripeRef")}
             </div>
           </Card>
         ))}

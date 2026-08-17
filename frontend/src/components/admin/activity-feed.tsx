@@ -6,61 +6,56 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation, type TranslationKey } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { type ActivityItem, useAdminActivity } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Coarse admin activity feed (ADR-068): grouped filter chips → CSV of activity types.
-const FILTERS: { label: string; types: string }[] = [
-  { label: "Tout", types: "" },
-  { label: "Abonnements", types: "subscription_started" },
-  { label: "Inscriptions", types: "free_registration,paid_order" },
-  { label: "Événements", types: "event_approved" },
-  { label: "Services & Produits", types: "offer_created,offer_redeemed" },
-  { label: "Partenaires", types: "partner_onboarded" },
-  { label: "Matchs", types: "match_intent_declared,match_formed" },
-  { label: "Scraping", types: "scrape_started,scrape_finished" },
-  { label: "Modération", types: "user_reported,account_deleted,admin_action" },
+const FILTERS: { labelKey: TranslationKey; types: string }[] = [
+  { labelKey: "admin.activity.filter.all", types: "" },
+  { labelKey: "admin.activity.filter.subscriptions", types: "subscription_started" },
+  {
+    labelKey: "admin.activity.filter.registrations",
+    types: "free_registration,paid_order",
+  },
+  { labelKey: "admin.activity.filter.events", types: "event_approved" },
+  {
+    labelKey: "admin.activity.filter.offers",
+    types: "offer_created,offer_redeemed",
+  },
+  { labelKey: "admin.activity.filter.partners", types: "partner_onboarded" },
+  {
+    labelKey: "admin.activity.filter.matches",
+    types: "match_intent_declared,match_formed",
+  },
+  { labelKey: "admin.activity.filter.import", types: "scrape_started,scrape_finished" },
+  {
+    labelKey: "admin.activity.filter.moderation",
+    types: "user_reported,account_deleted,admin_action",
+  },
 ];
 
-// Short FR label per type for the row badge.
-const TYPE_LABEL: Record<string, string> = {
-  subscription_started: "Abonnement",
-  free_registration: "Inscription",
-  paid_order: "Achat",
-  event_approved: "Event modéré",
-  offer_created: "Service & Produit",
-  offer_redeemed: "Service & Produit utilisé",
-  partner_onboarded: "Partenaire",
-  match_intent_declared: "Intention",
-  match_formed: "Match",
-  user_reported: "Signalement",
-  account_deleted: "RGPD",
-  scrape_started: "Scraping",
-  scrape_finished: "Scraping",
-  admin_action: "Action admin",
-};
-
 export function ActivityFeed() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState("");
   const activity = useAdminActivity(filter);
 
   return (
     <section className="space-y-3" data-testid="admin-activity">
-      <h1 className="font-serif text-3xl">Activité</h1>
-      <p className="text-sm text-muted-foreground">
-        Les événements clés du système (grosses mailles). Le détail granulaire vit dans
-        Mixpanel.
-      </p>
+      <h1 className="font-serif text-3xl">{t("admin.activity.title")}</h1>
+      <p className="text-sm text-muted-foreground">{t("admin.activity.detail")}</p>
 
       <div className="flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
+        {FILTERS.map((chip) => (
           <Button
-            key={f.label}
+            key={chip.labelKey}
             size="sm"
-            variant={filter === f.types ? "secondary" : "ghost"}
-            onClick={() => setFilter(f.types)}
+            variant={filter === chip.types ? "secondary" : "ghost"}
+            onClick={() => setFilter(chip.types)}
           >
-            {f.label}
+            {t(chip.labelKey)}
           </Button>
         ))}
       </div>
@@ -80,8 +75,8 @@ export function ActivityFeed() {
       ) : (activity.data ?? []).length === 0 ? (
         <EmptyState
           icon={Activity}
-          title="Aucune activité"
-          description="Les inscriptions, paiements, matchs et actions récents apparaîtront ici."
+          title={t("admin.activity.empty")}
+          description={t("admin.activity.emptyHint")}
         />
       ) : (
         <ol className="space-y-2">
@@ -95,16 +90,18 @@ export function ActivityFeed() {
 }
 
 function ActivityRow({ item }: { item: ActivityItem }) {
+  const f = useFormat();
+  const vocab = useVocabulary();
   return (
     <Card className="flex items-start justify-between gap-3 p-3 text-sm shadow-sm">
       <div className="space-y-0.5">
         <Badge variant="secondary" className="font-mono text-[11px] font-normal">
-          {TYPE_LABEL[item.type] ?? item.type}
+          {vocab.label("activityType", item.type)}
         </Badge>
         <div className="text-foreground">{item.summary}</div>
       </div>
       <time className="shrink-0 font-mono text-xs text-muted-foreground">
-        {new Date(item.at).toLocaleString()}
+        {f.dateTime(item.at)}
       </time>
     </Card>
   );

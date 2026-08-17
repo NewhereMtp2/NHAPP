@@ -202,6 +202,11 @@ export const account = {
     en: "Immediate and permanent: your profile is anonymized. Accounting records are kept, unlinked from your identity.",
     es: "Inmediata y definitiva: tu perfil se anonimiza. Los justificantes contables se conservan sin vínculo con tu identidad.",
   },
+  "privacy.exported": {
+    fr: "Tes données ont été exportées : le fichier JSON vient d'être téléchargé.",
+    en: "Your data has been exported: the JSON file has just downloaded.",
+    es: "Tus datos se han exportado: el archivo JSON acaba de descargarse.",
+  },
   "privacy.confirmDelete.title": {
     fr: "Supprimer définitivement ton compte ?",
     en: "Permanently delete your account?",

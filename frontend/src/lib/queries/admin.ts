@@ -53,10 +53,43 @@ export function useAdminPartners(q?: string) {
   });
 }
 
-export function useAdminReports() {
+export function useAdminReports(status?: "open" | "reviewed") {
   return useQuery({
-    queryKey: ["admin", "reports"],
-    queryFn: () => apiFetch<AdminReport[]>("/admin/reports"),
+    queryKey: qk.adminReports(status ?? "all"),
+    queryFn: () =>
+      apiFetch<AdminReport[]>(
+        `/admin/reports${status ? `?status=${status}` : ""}`,
+      ),
+  });
+}
+
+/**
+ * Close a report with an outcome (ADR-079).
+ *
+ * The queue used to be read-only — a moderator could see a signalement and do nothing about it,
+ * on a product that offers a "Romantique" mode to people who just arrived in a city.
+ */
+export function useResolveReport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      note,
+    }: {
+      id: string;
+      action: "dismiss" | "warn" | "suspend";
+      note?: string | null;
+    }) =>
+      apiFetch<AdminReport>(`/admin/reports/${id}/resolve`, {
+        method: "POST",
+        body: JSON.stringify({ action, note: note || null }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "reports"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      void qc.invalidateQueries({ queryKey: qk.adminDashboard });
+    },
   });
 }
 

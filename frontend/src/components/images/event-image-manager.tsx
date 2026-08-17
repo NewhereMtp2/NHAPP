@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { useDeleteImage, useUploadImage } from "@/lib/queries";
 
@@ -21,6 +22,7 @@ export function EventImageManager({
   entityId: string;
   images: Img[];
 }) {
+  const { t } = useTranslation();
   const upload = useUploadImage();
   const del = useDeleteImage();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,7 +93,7 @@ export function EventImageManager({
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Plusieurs images possibles ; la première devient la couverture.
+        {t("images.hint")}
       </p>
     </div>
   );

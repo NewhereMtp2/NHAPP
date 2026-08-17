@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -51,6 +52,11 @@ class ScrapedEvent(Base):
     duplicate_status: Mapped[str] = mapped_column(String, default="unique")
     duplicate_of_event_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("events.id"), nullable=True
+    )
+    # Eagerly loaded so the review queue can name the suspected duplicate instead of just
+    # asserting there is one (ADR-084).
+    duplicate_of: Mapped[Any] = relationship(
+        "Event", foreign_keys=[duplicate_of_event_id], lazy="joined"
     )
     similarity_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

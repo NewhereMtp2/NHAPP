@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/i18n";
 
 interface Img {
   id: string;
@@ -23,6 +24,7 @@ export function PhotoViewer({
   openIndex: number | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(openIndex ?? 0);
 
   useEffect(() => {
@@ -36,7 +38,9 @@ export function PhotoViewer({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl border-none bg-transparent p-0 shadow-none">
-        <DialogTitle className="sr-only">Photo {index + 1}</DialogTitle>
+        <DialogTitle className="sr-only">
+          {t("event.detail.viewPhoto", { n: index + 1 })}
+        </DialogTitle>
         {open && (
           <div className="relative">
             <img
@@ -49,7 +53,7 @@ export function PhotoViewer({
                 <Button
                   size="icon"
                   variant="secondary"
-                  aria-label="Photo précédente"
+                  aria-label={t("photo.previous")}
                   className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full"
                   onClick={() => go(-1)}
                 >
@@ -58,7 +62,7 @@ export function PhotoViewer({
                 <Button
                   size="icon"
                   variant="secondary"
-                  aria-label="Photo suivante"
+                  aria-label={t("photo.next")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full"
                   onClick={() => go(1)}
                 >

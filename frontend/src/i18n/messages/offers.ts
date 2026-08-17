@@ -56,7 +56,9 @@ export const offers = {
   },
   "offer.redeem.usedLabel": { fr: "Utilisé", en: "Used", es: "Usado" },
   "offer.redeem.timesBadge": {
-    fr: "{count} fois",
+    // "fois" is invariable in French, but both forms are still declared: a message must carry
+    // plural forms in every language or in none, or the split silently differs per locale.
+    fr: "{count} fois|{count} fois",
     en: "{count} time|{count} times",
     es: "{count} vez|{count} veces",
   },

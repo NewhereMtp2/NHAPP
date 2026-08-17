@@ -1,7 +1,10 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
+import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useInvitation, useMe } from "@/lib/queries";
@@ -11,6 +14,7 @@ import { useAuth } from "@/providers/auth";
 // the token is consumed to grant the partner role (no subscription needed). An already-logged-in
 // visitor just confirms acceptance.
 export default function PartnerAccept() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const { roles, loading, signUp, signOut, refreshRoles } = useAuth();
@@ -64,7 +68,7 @@ export default function PartnerAccept() {
     try {
       await acceptToken();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
+      setError(e instanceof Error ? e.message : t("state.error"));
     } finally {
       setBusy(false);
     }
@@ -76,7 +80,7 @@ export default function PartnerAccept() {
     try {
       await acceptToken();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
+      setError(e instanceof Error ? e.message : t("state.error"));
     } finally {
       setBusy(false);
     }
@@ -85,37 +89,31 @@ export default function PartnerAccept() {
   const unusable = info && (info.status !== "pending" || info.expired);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">Invitation partenaire</h1>
-
+    <AuthLayout title={t("partner.invite.title")}>
       {!token && (
         <p className="text-sm text-destructive">
-          Lien invalide (token manquant).
+          {t("partner.invite.missingToken")}
         </p>
       )}
 
       {info && (
         <p className="text-sm text-muted-foreground">
-          Créez votre compte pour gérer{" "}
-          <span className="font-medium text-foreground">
-            {info.partner_name}
-          </span>{" "}
-          sur NewHere.
+          {t("partner.invite.intro", { name: info.partner_name })}
         </p>
       )}
 
       {unusable && (
         <p className="text-sm text-destructive">
           {info?.expired
-            ? "Cette invitation a expiré."
-            : "Cette invitation a déjà été utilisée."}
+            ? t("error.invite_expired")
+            : t("partner.invite.used")}
         </p>
       )}
 
       {/* Logged-in visitor whose email matches: just confirm. */}
       {token && !unusable && !loading && !isAnon && !emailMismatch && (
         <Button onClick={() => void acceptLoggedIn()} disabled={busy}>
-          Accepter l'invitation
+          {t("partner.invite.accept")}
         </Button>
       )}
 
@@ -123,21 +121,20 @@ export default function PartnerAccept() {
       {token && !unusable && !loading && emailMismatch && (
         <div className="space-y-3 text-sm">
           <p className="text-destructive">
-            Vous êtes connecté avec{" "}
-            <span className="font-medium">{me.data?.email}</span>, mais cette
-            invitation est destinée à{" "}
-            <span className="font-medium">{info?.email}</span>.
+            {t("partner.invite.mismatch", {
+              current: me.data?.email ?? "",
+              invited: info?.email ?? "",
+            })}
           </p>
           <p className="text-muted-foreground">
-            Déconnectez-vous, puis créez le compte avec l'adresse invitée pour
-            accepter.
+            {t("partner.invite.mismatchHint")}
           </p>
           <Button
             variant="outline"
             disabled={busy}
             onClick={() => void signOut()}
           >
-            Se déconnecter
+            {t("nav.signout")}
           </Button>
         </div>
       )}
@@ -152,34 +149,35 @@ export default function PartnerAccept() {
               void registerAndAccept(e.currentTarget);
             }}
           >
-            <input
+            <Input
               name="email"
               type="email"
-              placeholder="Email"
+              placeholder={t("field.email")}
+              aria-label={t("field.email")}
               required
               defaultValue={info?.email ?? ""}
               readOnly={Boolean(info?.email)}
-              className="w-full rounded-md border p-2 read-only:bg-muted"
+              className="read-only:bg-muted"
             />
-            <input
+            <Input
               name="password"
               type="password"
-              placeholder="Mot de passe (min. 6 caractères)"
+              placeholder={t("auth.register.passwordPlaceholder")}
+              aria-label={t("field.password")}
               minLength={6}
               required
-              className="w-full rounded-md border p-2"
             />
             <Button type="submit" disabled={busy} className="w-full">
-              {busy ? "…" : "Créer mon compte & rejoindre"}
+              {busy ? "…" : t("partner.invite.submit")}
             </Button>
           </form>
           <p className="text-xs text-muted-foreground">
-            Déjà un compte ?{" "}
+            {t("auth.register.haveAccount")}{" "}
             <Link
               to={loginHref}
               className="text-primary underline-offset-4 hover:underline"
             >
-              Se connecter
+              {t("auth.register.signIn")}
             </Link>
           </p>
         </>
@@ -192,12 +190,12 @@ export default function PartnerAccept() {
             <>
               {" — "}
               <Link to={loginHref} className="underline">
-                se connecter
+                {t("auth.register.signIn")}
               </Link>
             </>
           )}
         </p>
       )}
-    </main>
+    </AuthLayout>
   );
 }

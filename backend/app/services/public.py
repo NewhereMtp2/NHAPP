@@ -73,6 +73,7 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
     return PublicEventDetail(
         slug=event.slug,
         title=event.title,
+        cover_url=cover_urls(db, "event", [event.id]).get(event.id),
         description=event.description,
         venue_name=event.venue_name,
         address=event.address,

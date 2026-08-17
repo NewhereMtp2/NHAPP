@@ -96,10 +96,10 @@ export default function AdminEventsRoute() {
           <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-serif text-2xl">
-                Nouvel événement NewHere
+                {t("admin.events.createTitle")}
               </DialogTitle>
               <DialogDescription>
-                Publié directement par NewHere (sans partenaire).
+                {t("admin.events.createDetail")}
               </DialogDescription>
             </DialogHeader>
             <EventForm

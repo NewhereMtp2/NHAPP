@@ -7,17 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type UserRecommendations,
   useComputeRecommendations,
   useSendRecommendations,
 } from "@/lib/queries";
+import { useCategoryLabel } from "@/lib/use-category-label";
+import { useFormat } from "@/lib/use-format";
 
 // Back-office recommendation curation (ADR-067): compute affinity matches per member (scored),
 // pick the user×event pairs to push, then send (email now; WhatsApp later). Anti-spam skips
 // re-sends server-side.
 export default function AdminRecommendationsRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const categoryLabel = useCategoryLabel();
   const compute = useComputeRecommendations();
   const send = useSendRecommendations();
   const rows: UserRecommendations[] = compute.data ?? [];
@@ -37,6 +43,10 @@ export default function AdminRecommendationsRoute() {
   function runCompute() {
     setSelected(new Set());
     compute.mutate(5, {
+      // The button used to go back to its idle state with no result and no message, leaving
+      // nobody able to tell a failure from an empty result (client audit 2026-08-17).
+      onSuccess: (res) =>
+        toast.success(t("admin.reco.computed", { count: res.length })),
       onError: (err) => toast.error(errorMessage(err)),
     });
   }
@@ -50,9 +60,11 @@ export default function AdminRecommendationsRoute() {
       onSuccess: (res) => {
         const skippedCount = res.skipped?.length ?? 0;
         const skipped = skippedCount
-          ? ` (${skippedCount} ignoré·es — déjà envoyé)`
+          ? t("admin.reco.skipped", { count: skippedCount })
           : "";
-        toast.success(`${res.sent} recommandation(s) envoyée(s)${skipped}`);
+        toast.success(
+          t("admin.reco.sentToast", { count: res.sent }) + skipped,
+        );
         setSelected(new Set());
       },
       onError: (err) => toast.error(errorMessage(err)),
@@ -62,7 +74,7 @@ export default function AdminRecommendationsRoute() {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl">Recommandations</h1>
+        <h1 className="font-serif text-3xl">{t("admin.reco.title")}</h1>
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -70,7 +82,7 @@ export default function AdminRecommendationsRoute() {
             disabled={compute.isPending}
             onClick={runCompute}
           >
-            {compute.isPending ? "Calcul…" : "Calculer les matchs"}
+            {compute.isPending ? t("admin.reco.computing") : t("admin.reco.compute")}
           </Button>
           <Button
             size="sm"
@@ -78,21 +90,29 @@ export default function AdminRecommendationsRoute() {
             onClick={sendSelected}
           >
             {send.isPending
-              ? "Envoi…"
-              : `Envoyer la sélection (${selected.size})`}
+              ? t("admin.reco.sending")
+              : t("admin.reco.send", { count: selected.size })}
           </Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        Events matchés par affinité (profil : catégories + intérêts), classés par score. Sélectionne
-        les paires membre×event à pousser par email. Les envois récents sont ignorés (anti-spam).
+        {t("admin.reco.detail")}
       </p>
 
+      {/* Two distinct empty states: nothing computed yet vs. computed and nothing to show. The
+          screen used to be blank in both cases (client audit 2026-08-17). */}
+      {!compute.data && !compute.isPending && (
+        <EmptyState
+          icon={Sparkles}
+          title={t("admin.reco.readyTitle")}
+          description={t("admin.reco.emptyBefore")}
+        />
+      )}
       {compute.data && rows.length === 0 && (
         <EmptyState
           icon={Sparkles}
-          title="Aucun match"
-          description="Aucun membre avec des affinités, ou les événements ne sont pas indexés."
+          title={t("admin.reco.emptyTitle")}
+          description={t("admin.reco.emptyAfter")}
         />
       )}
 
@@ -115,7 +135,7 @@ export default function AdminRecommendationsRoute() {
                     key={`c-${c}`}
                     className="border-transparent bg-brand/15 text-brand-ink"
                   >
-                    {c}
+                    {categoryLabel(c)}
                   </Badge>
                 ))}
                 {(r.interests ?? []).map((i) => (
@@ -138,21 +158,21 @@ export default function AdminRecommendationsRoute() {
                       checked={selected.has(key)}
                       disabled={it.already_sent}
                       onCheckedChange={() => toggle(r.user_id, it.event_id)}
-                      aria-label={`Sélectionner ${it.title}`}
+                      aria-label={t("admin.reco.select", { title: it.title })}
                     />
                     <ScoreBadge score={it.score} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{it.title}</div>
                       <div className="truncate text-xs text-muted-foreground">
                         {it.next_start_at
-                          ? new Date(it.next_start_at).toLocaleDateString()
-                          : "date à venir"}{" "}
+                          ? f.dateTime(it.next_start_at)
+                          : t("admin.reco.dateTbd")}{" "}
                         · {it.reason}
                       </div>
                     </div>
                     {it.already_sent && (
                       <Badge variant="secondary" className="shrink-0 font-normal">
-                        déjà envoyé
+                        {t("admin.reco.alreadySent")}
                       </Badge>
                     )}
                   </li>
@@ -168,6 +188,7 @@ export default function AdminRecommendationsRoute() {
 
 // Affinity score as a percentage with a color cue (Boulevard tokens).
 function ScoreBadge({ score }: { score: number }) {
+  const { t } = useTranslation();
   const pct = Math.round(score * 100);
   const tone =
     pct >= 75
@@ -178,7 +199,7 @@ function ScoreBadge({ score }: { score: number }) {
   return (
     <span
       className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${tone}`}
-      title="Score d'affinité"
+      title={t("admin.reco.affinity")}
     >
       {pct}%
     </span>

@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 
 // A per-row "⋯" menu grouping secondary actions (archive, delete, …) so the row stays uncluttered
@@ -38,6 +39,7 @@ export function RowActionsMenu({
   actions: RowAction[];
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const [active, setActive] = useState<RowAction | null>(null);
   if (actions.length === 0) return null;
 
@@ -77,7 +79,7 @@ export function RowActionsMenu({
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setActive(null)}>
-              Annuler
+              {t("action.cancel")}
             </Button>
             <Button
               variant={active?.destructive ? "destructive" : "default"}

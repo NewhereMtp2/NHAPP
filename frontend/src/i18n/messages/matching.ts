@@ -54,6 +54,12 @@ export const matching = {
     es: "¡Es un match! Ahora podéis ver vuestros datos de contacto.",
   },
 
+  "match.seeConnections": {
+    fr: "Voir mes rencontres",
+    en: "See my connections",
+    es: "Ver mis encuentros",
+  },
+
   // --- Rating ---
   "rating.title": { fr: "Ton avis", en: "Your rating", es: "Tu valoración" },
   "rating.hint": {
@@ -72,6 +78,13 @@ export const matching = {
   "contact.copy": { fr: "Copier {channel}", en: "Copy {channel}", es: "Copiar {channel}" },
   "contact.copied": { fr: "{channel} copié.", en: "{channel} copied.", es: "{channel} copiado." },
   "contact.open": { fr: "Ouvrir {channel}", en: "Open {channel}", es: "Abrir {channel}" },
+  "contact.call": { fr: "Appeler", en: "Call", es: "Llamar" },
+  "contact.write": { fr: "Écrire un email", en: "Send an email", es: "Enviar un correo" },
+  "contact.copyFailed": {
+    fr: "Copie impossible — {channel} : {value}",
+    en: "Couldn't copy — {channel}: {value}",
+    es: "No se ha podido copiar: {channel}: {value}",
+  },
   "contact.none": {
     fr: "Cette personne n'a pas partagé de coordonnées.",
     en: "This person hasn't shared any contact details.",
@@ -113,6 +126,12 @@ export const matching = {
     fr: "Intérêt envoyé à {name}.",
     en: "Interest sent to {name}.",
     es: "Interés enviado a {name}.",
+  },
+
+  "user.contactPrivate": {
+    fr: "Les coordonnées ne sont partagées qu'en cas de rencontre réciproque.",
+    en: "Contact details are only shared when the interest is mutual.",
+    es: "Los datos de contacto solo se comparten si el interés es mutuo.",
   },
 
   // --- Block & report ---

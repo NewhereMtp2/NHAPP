@@ -290,7 +290,7 @@ export function EventForm({
         <div className="flex flex-wrap gap-2 text-sm">
           {categories.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              Aucune catégorie disponible (lancer le seed ?).
+              {t("event.form.noCategories")}
             </p>
           )}
           {categories.map((c) => (
@@ -359,7 +359,7 @@ export function EventForm({
                 onCheckedChange={(v) => setCustomDates(v === true)}
                 aria-label={t("event.form.customDates")}
               />
-              Dates personnalisées
+              {t("event.form.customDates")}
             </label>
           }
         >
@@ -415,7 +415,7 @@ export function EventForm({
               {withRecurrence && (
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-muted-foreground">
-                    Récurrence
+                    {t("event.form.recurrence")}
                   </span>
                   <SelectField
                     name="recurrence_type"
@@ -495,7 +495,7 @@ export function EventForm({
             onCheckedChange={(v) => setIsFree(v === true)}
             aria-label={t("event.form.free")}
           />
-          Gratuit
+          {t("event.form.free")}
         </label>
         {!isFree && (
           <Field label={t("event.form.price")} error={errors.price}>

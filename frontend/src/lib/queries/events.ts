@@ -6,6 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { translate } from "@/i18n";
+import { standaloneLocale } from "@/i18n/standalone";
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
@@ -273,7 +275,9 @@ export function useRegisterToEvent() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error("Aucune date à venir pour cet événement.");
+      if (!occ) throw new Error(
+          translate(standaloneLocale(), "event.form.noUpcomingDate"),
+        );
       // Default opt-in to matching + visibility on register (user.md).
       await apiFetch(`/occurrences/${occ.id}/register`, {
         method: "POST",
@@ -295,7 +299,9 @@ export function useBuyTicket() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error("Aucune date à venir pour cet événement.");
+      if (!occ) throw new Error(
+          translate(standaloneLocale(), "event.form.noUpcomingDate"),
+        );
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/occurrences/${occ.id}/checkout`,
         { method: "POST", body: JSON.stringify({ match_opt_in: true }) },

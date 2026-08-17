@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 // Mobile-first tabular display (ADR-062): the shadcn `Table` primitive on md+, the same rows as
@@ -47,6 +48,7 @@ export function ResponsiveTable<T>({
   emptyHint?: React.ReactNode;
   className?: string;
 }) {
+  const { t } = useTranslation();
   if (rows.length === 0) {
     const Icon = emptyIcon ?? Inbox;
     return (
@@ -55,7 +57,7 @@ export function ResponsiveTable<T>({
           <EmptyMedia variant="icon">
             <Icon />
           </EmptyMedia>
-          <EmptyTitle>{empty ?? "Aucune donnée"}</EmptyTitle>
+          <EmptyTitle>{empty ?? t("state.empty")}</EmptyTitle>
           {emptyHint && <EmptyDescription>{emptyHint}</EmptyDescription>}
         </EmptyHeader>
       </Empty>

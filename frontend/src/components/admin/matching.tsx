@@ -201,16 +201,13 @@ export function AdminMatching() {
       </TabsList>
       <TabsContent value="funnel" className="space-y-2">
         <p className="text-sm text-muted-foreground">
-          Funnel par occurrence : participants → matchables → intentions → matches réciproques. La
-          colonne « Emails matching » indique si les invitations à matcher ont été envoyées ; le
-          bouton les lance manuellement pour un événement passé (idempotent).
+          {t("admin.matching.funnelDetail")}
         </p>
         <OccurrenceFunnel />
       </TabsContent>
       <TabsContent value="matches" className="space-y-2">
         <p className="text-sm text-muted-foreground">
-          Le détail de chaque match réciproque (qui ↔ qui), tous événements confondus — partenaires
-          inclus.
+          {t("admin.matching.matchesDetail")}
         </p>
         <MemberMatchesTable />
       </TabsContent>

@@ -2,6 +2,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { useDeleteAccount, useExportAccount } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -10,6 +12,7 @@ import { useAuth } from "@/providers/auth";
 // anonymization). Kept accessible even while the subscription gate is up (account is a gate
 // exception, ADR-016), so it lives in its own component reused by the gate view + profile.
 export function DataPrivacySection() {
+  const { t } = useTranslation();
   const { signOut } = useAuth();
   const exportAccount = useExportAccount();
   const deleteAccount = useDeleteAccount();
@@ -27,20 +30,13 @@ export function DataPrivacySection() {
         a.download = "newhere-mes-donnees.json";
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Tes données ont été exportées (JSON téléchargé).");
+        toast.success(t("privacy.exported"));
       },
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
 
   function doDeleteAccount() {
-    // TODO(ux): replace window.confirm with a shadcn Dialog during the screen-by-screen pass.
-    if (
-      !window.confirm(
-        "Supprimer définitivement ton compte ? Tes données personnelles seront anonymisées. Cette action est irréversible.",
-      )
-    )
-      return;
     deleteAccount.mutate(undefined, {
       onSuccess: () => void signOut(),
       onError: (e) => toast.error(errorMessage(e)),
@@ -49,19 +45,26 @@ export function DataPrivacySection() {
 
   return (
     <Card className="space-y-2 p-4 shadow-sm">
-      <h2 className="font-serif text-2xl">Données &amp; confidentialité</h2>
-      <p className="text-sm text-muted-foreground">
-        Exporte une copie de tes données, ou supprime ton compte (anonymisation
-        immédiate, irréversible).
-      </p>
+      <h2 className="font-serif text-2xl">{t("privacy.title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("privacy.exportHint")}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={doExport} disabled={busy}>
-          Exporter mes données
+          {t("privacy.export")}
         </Button>
-        <Button variant="destructive" onClick={doDeleteAccount} disabled={busy}>
-          Supprimer mon compte
-        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button variant="destructive" disabled={busy}>
+              {t("privacy.delete")}
+            </Button>
+          }
+          title={t("privacy.confirmDelete.title")}
+          description={t("privacy.confirmDelete.detail")}
+          confirmLabel={t("privacy.delete")}
+          destructive
+          onConfirm={doDeleteAccount}
+        />
       </div>
+      <p className="text-xs text-muted-foreground">{t("privacy.deleteHint")}</p>
     </Card>
   );
 }

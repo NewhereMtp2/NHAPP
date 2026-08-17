@@ -73,6 +73,11 @@ export const errors = {
     en: "No matching registration.",
     es: "No hay ninguna inscripción que coincida.",
   },
+  "error.user_not_found": {
+    fr: "Profil introuvable.",
+    en: "Profile not found.",
+    es: "Perfil no encontrado.",
+  },
   "error.partner_not_found": {
     fr: "Partenaire introuvable.",
     en: "Partner not found.",

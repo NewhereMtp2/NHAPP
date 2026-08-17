@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { translate } from "@/i18n";
+import { standaloneLocale } from "@/i18n/standalone";
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
@@ -79,7 +81,7 @@ export function useUploadPartnerLogo(partnerId: string) {
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error("Échec de l'envoi du logo au stockage");
+      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
       await apiFetch(`/partner/profile/${partnerId}`, {
         method: "PATCH",
         body: JSON.stringify({ logo_url: presign.object_url }),

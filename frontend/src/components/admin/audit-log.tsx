@@ -1,7 +1,9 @@
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { useAdminAuditLogs } from "@/lib/queries";
 
 export function AdminAuditLog() {
+  const { t } = useTranslation();
   const { data, error, isLoading } = useAdminAuditLogs();
 
   if (error)
@@ -35,7 +37,7 @@ export function AdminAuditLog() {
           {(data ?? []).length === 0 && (
             <tr>
               <td colSpan={5} className="p-2 text-muted-foreground">
-                Aucune action enregistrée.
+                {t("admin.audit.empty")}
               </td>
             </tr>
           )}

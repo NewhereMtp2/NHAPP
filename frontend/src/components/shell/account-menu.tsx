@@ -36,6 +36,10 @@ export function AccountMenu({
 
   const canPartner = hasRole("partner_admin") || hasRole("partner_member");
   const canAdmin = hasRole("admin") || hasRole("super_admin");
+  // A pure partner account has no member app to visit — no subscription, nothing to discover —
+  // so offering the link only sent them into the 402 gate and read as a bug (client feedback
+  // 2026-08-17). Staff keep it: they need to check the member surface.
+  const canApp = canAdmin || !canPartner;
 
   function pickLocale(next: string) {
     const loc = next as Locale;
@@ -65,7 +69,7 @@ export function AccountMenu({
           </DropdownMenuLabel>
         )}
 
-        {surface !== "app" && (
+        {surface !== "app" && canApp && (
           <DropdownMenuItem asChild>
             <Link to="/app">{t("nav.app")}</Link>
           </DropdownMenuItem>

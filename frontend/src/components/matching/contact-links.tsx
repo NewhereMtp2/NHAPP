@@ -2,16 +2,22 @@ import { Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { contactAction, type ContactChannel } from "@/lib/contact-links";
+import { useTranslation, type TFunction } from "@/i18n";
+import {
+  contactAction,
+  type ContactAction,
+  type ContactChannel,
+} from "@/lib/contact-links";
 import type { MatchContact } from "@/lib/queries";
 
-const LABELS: Record<string, string> = {
-  phone: "Tél",
-  whatsapp: "WhatsApp",
-  telegram: "Telegram",
-  instagram: "Instagram",
-  email: "Email",
-};
+// Channel names are proper nouns, so only "phone" and "email" need translating.
+const LABEL_KEY = {
+  phone: "field.phone",
+  whatsapp: null,
+  telegram: null,
+  instagram: null,
+  email: "field.email",
+} as const;
 // Display order of the channels.
 const ORDER: ContactChannel[] = [
   "phone",
@@ -21,28 +27,36 @@ const ORDER: ContactChannel[] = [
   "email",
 ];
 
+/** "Appeler" / "Écrire un email" / "Ouvrir WhatsApp" — built here, since the link module is pure. */
+function actionLabel(t: TFunction, action: ContactAction): string {
+  if (action.kind === "call") return t("contact.call");
+  if (action.kind === "write") return t("contact.write");
+  return t("contact.open", { channel: action.channel });
+}
+
 // Contact channels revealed by a match (ADR-024). Each row shows the value with two actions:
 // copy (with a toast confirming it) and open, which hands the OS an https:// universal link so
 // the native app takes over when installed and the web version answers otherwise.
 export function ContactLinks({ contact }: { contact: MatchContact }) {
+  const { t } = useTranslation();
   const entries = ORDER.filter((k) => contact[k]).map((k) => {
     const value = contact[k] as string;
-    return { key: k, label: LABELS[k], value, action: contactAction(k, value) };
+    const key = LABEL_KEY[k];
+    const label = key ? t(key) : k.charAt(0).toUpperCase() + k.slice(1);
+    return { key: k, label, value, action: contactAction(k, value) };
   });
 
   if (entries.length === 0)
-    return (
-      <p className="text-xs text-muted-foreground">Aucune coordonnée partagée.</p>
-    );
+    return <p className="text-xs text-muted-foreground">{t("contact.none")}</p>;
 
   async function copy(label: string, value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success("Copié dans le presse-papier");
+      toast.success(t("contact.copied", { channel: label }));
     } catch {
       // Clipboard unavailable (insecure context / permission denied) — say so rather than
       // pretending it worked; the value stays visible and selectable either way.
-      toast.error(`Copie impossible — ${label} : ${value}`);
+      toast.error(t("contact.copyFailed", { channel: label, value }));
     }
   }
 
@@ -59,7 +73,7 @@ export function ContactLinks({ contact }: { contact: MatchContact }) {
             type="button"
             size="sm"
             variant="ghost"
-            aria-label={`Copier ${e.label}`}
+            aria-label={t("contact.copy", { channel: e.label })}
             onClick={() => void copy(e.label, e.value)}
           >
             <Copy className="size-3.5" />
@@ -70,9 +84,9 @@ export function ContactLinks({ contact }: { contact: MatchContact }) {
                 href={e.action.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={e.action.label}
+                aria-label={actionLabel(t, e.action)}
               >
-                {e.action.label}
+                {actionLabel(t, e.action)}
                 <ExternalLink className="ml-1.5 size-3.5" />
               </a>
             </Button>

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PartnerProfileForm } from "@/components/partners/partner-profile-form";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   usePartnerProfile,
@@ -15,6 +16,7 @@ import type { PartnerOutletContext } from "@/routes/partner/layout";
 // Partner public profile (partner.md): logo, description, address, website, social links. The
 // form itself is shared with the admin edit dialog (components/partners/partner-profile-form).
 export default function PartnerProfileRoute() {
+  const { t } = useTranslation();
   const { partner } = useOutletContext<PartnerOutletContext>();
   const profile = usePartnerProfile(partner.id);
   const update = useUpdatePartnerProfile(partner.id);
@@ -25,11 +27,9 @@ export default function PartnerProfileRoute() {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl">Profil partenaire</h2>
+        <h2 className="font-serif text-2xl">{t("partner.profile.title")}</h2>
         <p className="max-w-prose text-sm text-muted-foreground">
-          La fiche publique de ta structure, vue par les membres sur tes
-          événements et tes Services & Produits. Distincte de ton compte
-          personnel (nom, photo, abonnement), qui se gère dans l'espace membre.
+          {t("partner.profile.detail")}
         </p>
       </div>
       {!p ? (
@@ -45,13 +45,13 @@ export default function PartnerProfileRoute() {
             uploadingLogo={uploadLogo.isPending}
             onLogoChange={(file) =>
               uploadLogo.mutate(file, {
-                onSuccess: () => toast.success("Logo mis à jour."),
+                onSuccess: () => toast.success(t("partner.profile.logoSaved")),
                 onError: (err) => toast.error(errorMessage(err)),
               })
             }
             onSubmit={(values) =>
               update.mutate(values, {
-                onSuccess: () => toast.success("Profil enregistré."),
+                onSuccess: () => toast.success(t("partner.profile.saved")),
                 onError: (err) => toast.error(errorMessage(err)),
               })
             }

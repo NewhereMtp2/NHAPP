@@ -5,12 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { type Source, useAdminSources, useRunSource } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
 
 // Back-office view of the configured ingestion sources (ADR-036): status, schedule, scraped counts,
 // and a one-click idempotent run. Runs feed the moderation queue (/admin/scraping).
 export default function AdminSourcesRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
   const sources = useAdminSources();
   const run = useRunSource();
   const rows = sources.data ?? [];
@@ -20,8 +24,8 @@ export default function AdminSourcesRoute() {
       onSuccess: (ingested) =>
         toast.success(
           ingested.length > 0
-            ? `${ingested.length} nouvel(le)(s) événement(s) ajouté(s) à la file`
-            : "Aucun nouvel événement (déjà à jour)",
+            ? t("admin.sources.ranToast", { count: ingested.length })
+            : t("admin.sources.upToDate"),
         ),
       onError: (err) => toast.error(errorMessage(err)),
     });
@@ -30,7 +34,7 @@ export default function AdminSourcesRoute() {
   const columns: Column<Source>[] = [
     {
       key: "name",
-      header: "Source",
+      header: t("admin.sources.source"),
       cell: (s) => (
         <div className="min-w-0">
           <div className="font-serif text-base leading-tight">{s.name}</div>
@@ -45,7 +49,7 @@ export default function AdminSourcesRoute() {
     },
     {
       key: "type",
-      header: "Type",
+      header: t("admin.sources.type"),
       cell: (s) => (
         <Badge variant="outline" className="font-mono font-normal">
           {s.type} · {s.adapter_key}
@@ -54,17 +58,19 @@ export default function AdminSourcesRoute() {
     },
     {
       key: "status",
-      header: "Statut",
+      header: t("field.status"),
       cell: (s) =>
         s.is_active ? (
-          <Badge className="border-transparent bg-success/15 text-success">Active</Badge>
+          <Badge className="border-transparent bg-success/15 text-success">
+            {t("admin.sources.active")}
+          </Badge>
         ) : (
-          <Badge variant="secondary">Inactive</Badge>
+          <Badge variant="secondary">{t("admin.sources.inactive")}</Badge>
         ),
     },
     {
       key: "schedule",
-      header: "Planification",
+      header: t("admin.sources.schedule"),
       cell: (s) =>
         s.schedule ? (
           <span className="font-mono text-xs">{s.schedule}</span>
@@ -74,22 +80,25 @@ export default function AdminSourcesRoute() {
     },
     {
       key: "last_run",
-      header: "Dernier run",
+      header: t("admin.sources.lastRun"),
       cell: (s) =>
         s.last_run_at ? (
-          new Date(s.last_run_at).toLocaleString()
+          f.dateTime(s.last_run_at)
         ) : (
-          <span className="text-muted-foreground">jamais</span>
+          <span className="text-muted-foreground">{t("admin.sources.never")}</span>
         ),
     },
     {
       key: "scraped",
-      header: "Scrappés",
+      header: t("admin.sources.imported"),
       cell: (s) => (
         <span>
           {s.total_scraped}
           {s.pending_scraped > 0 && (
-            <span className="text-muted-foreground"> ({s.pending_scraped} en attente)</span>
+            <span className="text-muted-foreground">
+              {" "}
+              ({t("admin.sources.awaitingCount", { count: s.pending_scraped })})
+            </span>
           )}
         </span>
       ),
@@ -103,7 +112,9 @@ export default function AdminSourcesRoute() {
           disabled={run.isPending}
           onClick={() => launch(s.id)}
         >
-          {run.isPending && run.variables === s.id ? "Lancement…" : "Lancer"}
+          {run.isPending && run.variables === s.id
+            ? t("admin.sources.running")
+            : t("admin.sources.run")}
         </Button>
       ),
     },
@@ -112,14 +123,13 @@ export default function AdminSourcesRoute() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl">Sources d'ingestion</h1>
+        <h1 className="font-serif text-3xl">{t("admin.sources.title")}</h1>
         <Button asChild size="sm" variant="ghost">
-          <Link to="/admin/scraping">File de modération</Link>
+          <Link to="/admin/scraping">{t("admin.sources.queueLink")}</Link>
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Les sources configurées (ADR-036). Lancer une source est idempotent : les événements déjà
-        ingérés sont ignorés. Les candidats atterrissent dans la file de modération.
+        {t("admin.sources.detail")}
       </p>
 
       {sources.error && (
@@ -133,7 +143,7 @@ export default function AdminSourcesRoute() {
           columns={columns}
           rows={rows}
           getRowKey={(s) => s.id}
-          empty="Aucune source configurée."
+          empty={t("admin.sources.empty")}
         />
       </Card>
     </section>

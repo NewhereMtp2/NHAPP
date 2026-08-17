@@ -30,6 +30,63 @@ export const admin = {
   },
   "admin.kpi.toReview": { fr: "À valider", en: "To review", es: "Por revisar" },
 
+  "admin.group.members": {
+    fr: "Membres & abonnements",
+    en: "Members & subscriptions",
+    es: "Miembros y suscripciones",
+  },
+  "admin.group.ticketRevenue": {
+    fr: "Recettes billetterie",
+    en: "Ticket revenue",
+    es: "Ingresos por entradas",
+  },
+  "admin.group.events": { fr: "Événements", en: "Events", es: "Eventos" },
+  "admin.group.offersMatching": {
+    fr: "Services, produits & rencontres",
+    en: "Services, products & connections",
+    es: "Servicios, productos y encuentros",
+  },
+  "admin.group.ops": { fr: "Pilotage", en: "Operations", es: "Operaciones" },
+  "admin.kpi.newMembers30d": {
+    fr: "Nouveaux (30 j)",
+    en: "New (30d)",
+    es: "Nuevos (30 d)",
+  },
+  "admin.kpi.planSplit": {
+    fr: "Mensuel / 6 mois",
+    en: "Monthly / 6 months",
+    es: "Mensual / 6 meses",
+  },
+  "admin.kpi.total": { fr: "Total", en: "Total", es: "Total" },
+  "admin.kpi.last30d": {
+    fr: "30 derniers jours",
+    en: "Last 30 days",
+    es: "Últimos 30 días",
+  },
+  "admin.kpi.published": { fr: "Publiés", en: "Published", es: "Publicados" },
+  "admin.kpi.upcomingDates": {
+    fr: "Dates à venir",
+    en: "Upcoming dates",
+    es: "Próximas fechas",
+  },
+  "admin.kpi.registrations": { fr: "Inscriptions", en: "Registrations", es: "Inscripciones" },
+  "admin.kpi.attended": { fr: "Présent·es", en: "Attended", es: "Asistieron" },
+  "admin.kpi.soldOut": { fr: "Complets", en: "Sold out", es: "Completos" },
+  "admin.kpi.redemptions": { fr: "Utilisations", en: "Redemptions", es: "Usos" },
+  "admin.kpi.intents": { fr: "Intentions", en: "Intents", es: "Intenciones" },
+  "admin.kpi.ingestQueue": {
+    fr: "File d'import",
+    en: "Import queue",
+    es: "Cola de importación",
+  },
+  "admin.kpi.duplicates": { fr: "Doublons", en: "Duplicates", es: "Duplicados" },
+  "admin.kpi.reports": { fr: "Signalements", en: "Reports", es: "Denuncias" },
+  "admin.kpi.notifications30d": {
+    fr: "Notifs envoyées / échouées (30 j)",
+    en: "Notifications sent / failed (30d)",
+    es: "Notificaciones enviadas / fallidas (30 d)",
+  },
+
   // --- Content lists ---
   "admin.events.title": { fr: "Événements", en: "Events", es: "Eventos" },
   "admin.events.new": { fr: "Nouvel événement", en: "New event", es: "Nuevo evento" },
@@ -53,6 +110,16 @@ export const admin = {
     fr: "Nouveau Service & Produit",
     en: "New service or product",
     es: "Nuevo servicio o producto",
+  },
+  "admin.events.createTitle": {
+    fr: "Nouvel événement NewHere",
+    en: "New NewHere event",
+    es: "Nuevo evento de NewHere",
+  },
+  "admin.events.createDetail": {
+    fr: "Publié directement par NewHere, sans partenaire.",
+    en: "Published directly by NewHere, with no partner.",
+    es: "Publicado directamente por NewHere, sin socio.",
   },
   "admin.events.emptyPending": {
     fr: "Aucun événement partenaire à valider",
@@ -144,6 +211,16 @@ export const admin = {
     en: "Rejection reason (sent to the partner)",
     es: "Motivo del rechazo (se envía al socio)",
   },
+  "admin.review.rejectTitle": {
+    fr: "Refuser ce contenu",
+    en: "Reject this content",
+    es: "Rechazar este contenido",
+  },
+  "admin.review.rejectHint": {
+    fr: "Le motif est envoyé au partenaire par email pour qu'il puisse corriger.",
+    en: "The reason is emailed to the partner so they can fix it.",
+    es: "El motivo se envía por correo al socio para que pueda corregirlo.",
+  },
   "admin.review.approved": { fr: "Publié.", en: "Published.", es: "Publicado." },
   "admin.review.rejected": {
     fr: "Refusé, le partenaire est prévenu.",
@@ -162,6 +239,11 @@ export const admin = {
     fr: "Aucun membre ne correspond.",
     en: "No member matches.",
     es: "Ningún miembro coincide.",
+  },
+  "admin.members.searchHint": {
+    fr: "Cherchez par prénom, nom ou email.",
+    en: "Search by first name, last name or email.",
+    es: "Busca por nombre, apellidos o correo.",
   },
   "admin.members.open": { fr: "Ouvrir la fiche", en: "Open member sheet", es: "Abrir ficha" },
   "admin.member.since": { fr: "Membre depuis le {date}", en: "Member since {date}", es: "Miembro desde el {date}" },
@@ -219,6 +301,152 @@ export const admin = {
     es: "Cuenta eliminada y anonimizada.",
   },
 
+  // --- Event detail (show page) ---
+  "admin.eventDetail.preview": { fr: "Aperçu", en: "Preview", es: "Vista previa" },
+  "admin.eventDetail.occurrences": { fr: "Dates", en: "Dates", es: "Fechas" },
+  "admin.eventDetail.noDates": { fr: "Aucune date.", en: "No dates.", es: "Sin fechas." },
+  "admin.eventDetail.scheduled": { fr: "Programmée", en: "Scheduled", es: "Programada" },
+  "admin.eventDetail.cancelled": { fr: "Annulée", en: "Cancelled", es: "Cancelada" },
+  "admin.eventDetail.netRevenue": { fr: "Revenu net", en: "Net revenue", es: "Ingresos netos" },
+  "admin.eventDetail.totalRegistered": {
+    fr: "Inscrit·es (total)",
+    en: "Registered (total)",
+    es: "Inscritos (total)",
+  },
+  "admin.eventDetail.manage": { fr: "Gérer", en: "Manage", es: "Gestionar" },
+  "admin.eventDetail.attendees": { fr: "Inscrit·es", en: "Registered", es: "Inscritos" },
+  "admin.eventDetail.noAttendees": {
+    fr: "Aucun·e inscrit·e pour cette date.",
+    en: "Nobody registered for this date.",
+    es: "Nadie inscrito en esta fecha.",
+  },
+  "admin.eventDetail.memberDiscount": {
+    fr: "−{pct} % abonné·es",
+    en: "−{pct}% members",
+    es: "−{pct} % suscriptores",
+  },
+  "admin.eventDetail.importedNotice": {
+    fr: "Événement importé : NewHere ne le gère pas. Pas d'inscription ni de présence ici — les visiteurs s'inscrivent sur la page de l'organisateur.",
+    en: "Imported event: NewHere doesn't run it. No registration or attendance here — visitors sign up on the organizer's page.",
+    es: "Evento importado: NewHere no lo gestiona. Aquí no hay inscripciones ni asistencia; los visitantes se inscriben en la página del organizador.",
+  },
+  "admin.eventDetail.couponTitle": {
+    fr: "Coupon de réduction",
+    en: "Discount coupon",
+    es: "Cupón de descuento",
+  },
+  "admin.eventDetail.couponDetail": {
+    fr: "Un code applicable au paiement d'un billet de cet événement, en pourcentage ou en euros.",
+    en: "A code that applies when paying for a ticket to this event, as a percentage or an amount.",
+    es: "Un código que se aplica al pagar una entrada de este evento, en porcentaje o en euros.",
+  },
+  "admin.eventDetail.couponActive": {
+    fr: "Coupon actif :",
+    en: "Active coupon:",
+    es: "Cupón activo:",
+  },
+  "admin.eventDetail.access": { fr: "Accès", en: "Access", es: "Acceso" },
+  "admin.eventDetail.attendance": { fr: "Présence", en: "Attendance", es: "Asistencia" },
+  "admin.eventDetail.refundsTitle": {
+    fr: "Billets payés / à rembourser",
+    en: "Paid tickets / to refund",
+    es: "Entradas pagadas / por reembolsar",
+  },
+  "admin.eventDetail.refundsDetail": {
+    fr: "Les références Stripe pour rembourser à la main depuis le tableau de bord Stripe.",
+    en: "The Stripe references for refunding by hand from the Stripe dashboard.",
+    es: "Las referencias de Stripe para reembolsar a mano desde el panel de Stripe.",
+  },
+  "admin.eventDetail.refunded": { fr: "Remboursé", en: "Refunded", es: "Reembolsado" },
+  "admin.eventDetail.paid": { fr: "Payé", en: "Paid", es: "Pagado" },
+  "admin.eventDetail.noStripeRef": {
+    fr: "Référence Stripe indisponible (paiement hors Stripe ou mode test).",
+    en: "No Stripe reference (payment outside Stripe, or test mode).",
+    es: "Sin referencia de Stripe (pago fuera de Stripe o modo de prueba).",
+  },
+
+  // --- Partners ---
+  "admin.partners.title": { fr: "Partenaires", en: "Partners", es: "Socios" },
+  "admin.partners.namePlaceholder": {
+    fr: "Nom du partenaire",
+    en: "Partner name",
+    es: "Nombre del socio",
+  },
+  "admin.partners.orgPlaceholder": {
+    fr: "Organisation (facultatif)",
+    en: "Organization (optional)",
+    es: "Organización (opcional)",
+  },
+  "admin.partners.search": {
+    fr: "Nom, raison sociale ou email…",
+    en: "Name, company or email…",
+    es: "Nombre, razón social o correo…",
+  },
+  "admin.partners.accountCreated": {
+    fr: "Compte créé",
+    en: "Account created",
+    es: "Cuenta creada",
+  },
+  "admin.partners.awaiting": { fr: "En attente", en: "Pending", es: "Pendiente" },
+  "admin.partners.editProfile": {
+    fr: "Modifier la fiche",
+    en: "Edit the page",
+    es: "Editar la ficha",
+  },
+  "admin.partners.viewProfile": {
+    fr: "Voir la fiche →",
+    en: "View the page →",
+    es: "Ver la ficha →",
+  },
+  "admin.partners.members": { fr: "Membres", en: "Members", es: "Miembros" },
+  "admin.partners.noMembers": { fr: "aucun", en: "none", es: "ninguno" },
+  "admin.partners.pendingInvites": {
+    fr: "{count} invitation en attente|{count} invitations en attente",
+    en: "{count} pending invitation|{count} pending invitations",
+    es: "{count} invitación pendiente|{count} invitaciones pendientes",
+  },
+  "admin.partners.invitePlaceholder": {
+    fr: "Email — laissez vide pour un lien seul",
+    en: "Email — leave empty for a link only",
+    es: "Correo: déjalo vacío para solo un enlace",
+  },
+  "admin.partners.generateInvite": {
+    fr: "Générer une invitation",
+    en: "Generate an invitation",
+    es: "Generar una invitación",
+  },
+  "admin.partners.inviteLink": {
+    fr: "Lien d'invitation",
+    en: "Invitation link",
+    es: "Enlace de invitación",
+  },
+  "admin.partners.inviteEmailed": {
+    fr: "email envoyé",
+    en: "email sent",
+    es: "correo enviado",
+  },
+  "admin.partners.empty": { fr: "Aucun partenaire", en: "No partners", es: "Sin socios" },
+  "admin.partners.emptyHint": {
+    fr: "Créez un premier partenaire avec le formulaire ci-dessus, puis invitez-le.",
+    en: "Create a first partner with the form above, then invite them.",
+    es: "Crea un primer socio con el formulario de arriba y después invítalo.",
+  },
+  "admin.partners.sheetTitle": {
+    fr: "Fiche partenaire",
+    en: "Partner page",
+    es: "Ficha del socio",
+  },
+  "admin.partners.sheetDetail": {
+    fr: "La page publique du partenaire, telle que les membres la voient.",
+    en: "The partner's public page, as members see it.",
+    es: "La página pública del socio, tal como la ven los miembros.",
+  },
+  "admin.partners.saved": {
+    fr: "Fiche partenaire enregistrée.",
+    en: "Partner page saved.",
+    es: "Ficha del socio guardada.",
+  },
+
   // --- Reports queue (ADR-079) ---
   "admin.reports.title": { fr: "Signalements", en: "Reports", es: "Denuncias" },
   "admin.reports.tab.open": { fr: "À traiter", en: "Open", es: "Pendientes" },
@@ -227,6 +455,11 @@ export const admin = {
     fr: "Aucun signalement à traiter. Tant mieux.",
     en: "No reports to handle. All good.",
     es: "No hay denuncias pendientes. Todo bien.",
+  },
+  "admin.reports.emptyHint": {
+    fr: "Les signalements déposés par les membres arriveront ici, avec de quoi trancher.",
+    en: "Reports filed by members will land here, with everything you need to decide.",
+    es: "Aquí llegarán las denuncias de los miembros, con todo lo necesario para decidir.",
   },
   "admin.reports.reportedBy": { fr: "Signalé par", en: "Reported by", es: "Denunciado por" },
   "admin.reports.otherReports": {
@@ -285,9 +518,193 @@ export const admin = {
     es: "La fila almacenada aún indica «{stored}»: el barrido diario la cerrará.",
   },
 
+  "admin.payments.grossTickets": {
+    fr: "Brut billetterie",
+    en: "Gross ticketing",
+    es: "Bruto de entradas",
+  },
+  "admin.payments.gross30d": { fr: "Brut 30 j", en: "Gross 30d", es: "Bruto 30 d" },
+  "admin.payments.tickets": { fr: "Billets", en: "Tickets", es: "Entradas" },
+  "admin.payments.refundedShort": { fr: "Remb.", en: "Refunded", es: "Reemb." },
+  "admin.payments.noSales": { fr: "Aucune vente.", en: "No sales.", es: "Sin ventas." },
+  "admin.payments.noSubscriptions": {
+    fr: "Aucun abonnement.",
+    en: "No subscriptions.",
+    es: "Sin suscripciones.",
+  },
+  "admin.payments.plan": { fr: "Formule", en: "Plan", es: "Plan" },
+  "admin.payments.promo": { fr: "Code promo", en: "Promo code", es: "Código promocional" },
+  "admin.payments.breakdown": {
+    fr: "Abonnements",
+    en: "Subscriptions",
+    es: "Suscripciones",
+  },
+
+  "admin.audit.empty": {
+    fr: "Aucune action enregistrée.",
+    en: "No action recorded.",
+    es: "Ninguna acción registrada.",
+  },
+
+  // --- Activity feed (ADR-068) ---
+  "admin.activity.detail": {
+    fr: "Les moments clés du système, à grosses mailles.",
+    en: "The system's key moments, at a coarse grain.",
+    es: "Los momentos clave del sistema, a grandes rasgos.",
+  },
+  "admin.activity.emptyHint": {
+    fr: "Les inscriptions, paiements, rencontres et actions récentes apparaîtront ici.",
+    en: "Recent registrations, payments, connections and actions will show up here.",
+    es: "Aquí aparecerán las inscripciones, pagos, encuentros y acciones recientes.",
+  },
+  "admin.activity.filter.all": { fr: "Tout", en: "All", es: "Todo" },
+  "admin.activity.filter.subscriptions": {
+    fr: "Abonnements",
+    en: "Subscriptions",
+    es: "Suscripciones",
+  },
+  "admin.activity.filter.registrations": {
+    fr: "Inscriptions",
+    en: "Registrations",
+    es: "Inscripciones",
+  },
+  "admin.activity.filter.events": { fr: "Événements", en: "Events", es: "Eventos" },
+  "admin.activity.filter.offers": {
+    fr: "Services & Produits",
+    en: "Services & products",
+    es: "Servicios y productos",
+  },
+  "admin.activity.filter.partners": { fr: "Partenaires", en: "Partners", es: "Socios" },
+  "admin.activity.filter.matches": { fr: "Rencontres", en: "Connections", es: "Encuentros" },
+  "admin.activity.filter.import": { fr: "Import", en: "Import", es: "Importación" },
+  "admin.activity.filter.moderation": { fr: "Modération", en: "Moderation", es: "Moderación" },
+  "activityType.subscription_started": {
+    fr: "Abonnement",
+    en: "Subscription",
+    es: "Suscripción",
+  },
+  "activityType.free_registration": {
+    fr: "Inscription",
+    en: "Registration",
+    es: "Inscripción",
+  },
+  "activityType.paid_order": { fr: "Achat", en: "Purchase", es: "Compra" },
+  "activityType.event_approved": {
+    fr: "Événement validé",
+    en: "Event approved",
+    es: "Evento aprobado",
+  },
+  "activityType.offer_created": {
+    fr: "Service & Produit",
+    en: "Service or product",
+    es: "Servicio o producto",
+  },
+  "activityType.offer_redeemed": {
+    fr: "Service & Produit utilisé",
+    en: "Service or product used",
+    es: "Servicio o producto usado",
+  },
+  "activityType.partner_onboarded": { fr: "Partenaire", en: "Partner", es: "Socio" },
+  "activityType.match_intent_declared": {
+    fr: "Intention",
+    en: "Intent",
+    es: "Intención",
+  },
+  "activityType.match_formed": { fr: "Rencontre", en: "Match", es: "Encuentro" },
+  "activityType.user_reported": { fr: "Signalement", en: "Report", es: "Denuncia" },
+  "activityType.account_deleted": { fr: "RGPD", en: "GDPR", es: "RGPD" },
+  "activityType.scrape_started": { fr: "Import", en: "Import", es: "Importación" },
+  "activityType.scrape_finished": { fr: "Import", en: "Import", es: "Importación" },
+  "activityType.admin_action": {
+    fr: "Action admin",
+    en: "Admin action",
+    es: "Acción de admin",
+  },
+
   // --- Ingestion (ADR-036) ---
   "admin.ingest.title": { fr: "Événements importés", en: "Imported events", es: "Eventos importados" },
   "admin.ingest.importedOn": { fr: "Importé le {date}", en: "Imported on {date}", es: "Importado el {date}" },
+  "admin.sources.title": {
+    fr: "Sources d'import",
+    en: "Import sources",
+    es: "Fuentes de importación",
+  },
+  "admin.sources.detail": {
+    fr: "Les sources configurées. Lancer une source est sans risque : les événements déjà importés sont ignorés, et les nouveaux candidats arrivent dans la file à valider.",
+    en: "The configured sources. Running one is safe: already-imported events are skipped, and new candidates land in the review queue.",
+    es: "Las fuentes configuradas. Lanzar una es seguro: los eventos ya importados se ignoran y los nuevos candidatos van a la cola de revisión.",
+  },
+  "admin.sources.queueLink": {
+    fr: "File à valider",
+    en: "Review queue",
+    es: "Cola de revisión",
+  },
+  "admin.sources.source": { fr: "Source", en: "Source", es: "Fuente" },
+  "admin.sources.type": { fr: "Type", en: "Type", es: "Tipo" },
+  "admin.sources.schedule": { fr: "Planification", en: "Schedule", es: "Programación" },
+  "admin.sources.lastRun": { fr: "Dernier lancement", en: "Last run", es: "Última ejecución" },
+  "admin.sources.never": { fr: "jamais", en: "never", es: "nunca" },
+  "admin.sources.imported": { fr: "Importés", en: "Imported", es: "Importados" },
+  "admin.sources.awaitingCount": {
+    fr: "{count} à valider",
+    en: "{count} to review",
+    es: "{count} por revisar",
+  },
+  "admin.sources.run": { fr: "Lancer", en: "Run", es: "Lanzar" },
+  "admin.sources.running": { fr: "Lancement…", en: "Running…", es: "Lanzando…" },
+  "admin.sources.active": { fr: "Active", en: "Active", es: "Activa" },
+  "admin.sources.inactive": { fr: "Inactive", en: "Inactive", es: "Inactiva" },
+  "admin.sources.empty": {
+    fr: "Aucune source configurée.",
+    en: "No source configured.",
+    es: "Ninguna fuente configurada.",
+  },
+  "admin.sources.ranToast": {
+    fr: "{count} nouvel événement ajouté à la file.|{count} nouveaux événements ajoutés à la file.",
+    en: "{count} new event added to the queue.|{count} new events added to the queue.",
+    es: "{count} nuevo evento añadido a la cola.|{count} nuevos eventos añadidos a la cola.",
+  },
+  "admin.sources.upToDate": {
+    fr: "Aucun nouvel événement — déjà à jour.",
+    en: "No new event — already up to date.",
+    es: "Ningún evento nuevo: ya está al día.",
+  },
+  "admin.ingest.queueTitle": {
+    fr: "Événements importés à valider",
+    en: "Imported events to review",
+    es: "Eventos importados por revisar",
+  },
+  "admin.ingest.queueEmpty": {
+    fr: "File vide — rien à valider.",
+    en: "Queue empty — nothing to review.",
+    es: "Cola vacía: nada que revisar.",
+  },
+  "admin.ingest.candidate": {
+    fr: "Candidat importé",
+    en: "Imported candidate",
+    es: "Candidato importado",
+  },
+  "admin.ingest.noCategory": {
+    fr: "sans catégorie",
+    en: "no category",
+    es: "sin categoría",
+  },
+  "admin.ingest.categories": {
+    fr: "Catégories proposées",
+    en: "Suggested categories",
+    es: "Categorías propuestas",
+  },
+  "admin.ingest.themes": {
+    fr: "Thèmes extraits",
+    en: "Extracted themes",
+    es: "Temas extraídos",
+  },
+  "admin.ingest.showRaw": {
+    fr: "Voir le contenu source brut",
+    en: "Show the raw source content",
+    es: "Ver el contenido original",
+  },
+  "admin.ingest.hideRaw": { fr: "Voir moins", en: "Show less", es: "Ver menos" },
   "admin.ingest.duplicateOf": {
     fr: "Doublon probable de",
     en: "Likely duplicate of",
@@ -349,7 +766,53 @@ export const admin = {
     en: "{count} pair computed.|{count} pairs computed.",
     es: "{count} par calculado.|{count} pares calculados.",
   },
-  "admin.reco.send": { fr: "Envoyer la sélection", en: "Send selection", es: "Enviar la selección" },
+  "admin.reco.send": {
+    fr: "Envoyer la sélection ({count})",
+    en: "Send selection ({count})",
+    es: "Enviar la selección ({count})",
+  },
+  "admin.reco.sending": { fr: "Envoi…", en: "Sending…", es: "Enviando…" },
+  "admin.reco.detail": {
+    fr: "Les événements les plus proches des centres d'intérêt de chaque membre, classés par affinité. Cochez les couples membre × événement à envoyer par email ; ceux déjà envoyés récemment sont ignorés.",
+    en: "The events closest to each member's interests, ranked by affinity. Tick the member × event pairs to email; anything sent recently is skipped.",
+    es: "Los eventos más afines a los intereses de cada miembro, ordenados por afinidad. Marca los pares miembro × evento que quieras enviar; los enviados recientemente se omiten.",
+  },
+  "admin.reco.emptyTitle": {
+    fr: "Aucune recommandation",
+    en: "No recommendations",
+    es: "Sin recomendaciones",
+  },
+  "admin.reco.readyTitle": {
+    fr: "Prêt à calculer",
+    en: "Ready to compute",
+    es: "Listo para calcular",
+  },
+  "admin.reco.select": {
+    fr: "Sélectionner {title}",
+    en: "Select {title}",
+    es: "Seleccionar {title}",
+  },
+  "admin.reco.alreadySent": {
+    fr: "déjà envoyé",
+    en: "already sent",
+    es: "ya enviado",
+  },
+  "admin.reco.dateTbd": { fr: "date à venir", en: "date to come", es: "fecha por confirmar" },
+  "admin.reco.affinity": {
+    fr: "Score d'affinité",
+    en: "Affinity score",
+    es: "Puntuación de afinidad",
+  },
+  "admin.reco.sentToast": {
+    fr: "{count} recommandation envoyée.|{count} recommandations envoyées.",
+    en: "{count} recommendation sent.|{count} recommendations sent.",
+    es: "{count} recomendación enviada.|{count} recomendaciones enviadas.",
+  },
+  "admin.reco.skipped": {
+    fr: " ({count} ignorée — déjà envoyée)| ({count} ignorées — déjà envoyées)",
+    en: " ({count} skipped — already sent)| ({count} skipped — already sent)",
+    es: " ({count} omitida: ya enviada)| ({count} omitidas: ya enviadas)",
+  },
 
   // --- Matching funnel (ADR-070) ---
   "admin.matching.title": { fr: "Rencontres", en: "Matching", es: "Encuentros" },
@@ -372,6 +835,16 @@ export const admin = {
     fr: "Aucun envoi : tout le monde a déjà été notifié.",
     en: "Nothing sent: everyone has already been notified.",
     es: "No se ha enviado nada: ya se ha avisado a todos.",
+  },
+  "admin.matching.funnelDetail": {
+    fr: "Le parcours par date : présent·es → visibles pour les rencontres → intentions → rencontres réciproques. La colonne « Emails rencontres » dit si les invitations sont parties ; le bouton les lance à la main pour une date passée, sans risque de doublon.",
+    en: "The funnel per date: attended → visible for connections → intents → mutual matches. The “Connection emails” column says whether the invitations went out; the button sends them by hand for a past date, with no risk of duplicates.",
+    es: "El embudo por fecha: asistieron → visibles para encuentros → intenciones → encuentros recíprocos. La columna «Correos de encuentros» indica si se enviaron las invitaciones; el botón las lanza a mano para una fecha pasada, sin riesgo de duplicados.",
+  },
+  "admin.matching.matchesDetail": {
+    fr: "Le détail de chaque rencontre réciproque (qui ↔ qui), tous événements confondus, partenaires inclus.",
+    en: "Every mutual match (who ↔ who), across all events, partners included.",
+    es: "Cada encuentro recíproco (quién ↔ quién), en todos los eventos, socios incluidos.",
   },
   "admin.matching.tab.byEvent": { fr: "Par événement", en: "By event", es: "Por evento" },
   "admin.matching.tab.matches": {

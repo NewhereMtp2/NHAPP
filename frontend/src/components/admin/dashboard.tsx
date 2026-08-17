@@ -1,9 +1,7 @@
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { type AdminMetrics, useAdminDashboard } from "@/lib/queries";
-
-function euros(cents: number): string {
-  return `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`;
-}
+import { useFormat } from "@/lib/use-format";
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
@@ -24,47 +22,52 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function AdminDashboard() {
+  const { t } = useTranslation();
+  const f = useFormat();
   const { data, error, isLoading } = useAdminDashboard();
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
   if (isLoading || !data)
-    return <p className="text-sm text-muted-foreground">Chargement…</p>;
+    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
   const m: AdminMetrics = data;
 
   return (
     <div className="space-y-5">
-      <Group title="Membres & abonnements">
-        <Stat label="Membres" value={m.members_total} />
-        <Stat label="Nouveaux (30j)" value={m.members_new_30d} />
-        <Stat label="Abonnés actifs" value={m.subs_active} />
+      <Group title={t("admin.group.members")}>
+        <Stat label={t("admin.kpi.members")} value={m.members_total} />
+        <Stat label={t("admin.kpi.newMembers30d")} value={m.members_new_30d} />
+        <Stat label={t("admin.kpi.subscribers")} value={m.subs_active} />
         <Stat
-          label="Mensuel / 6 mois"
+          label={t("admin.kpi.planSplit")}
           value={`${m.subs_active_monthly} / ${m.subs_active_semiannual}`}
         />
       </Group>
-      <Group title="Revenu billets">
-        <Stat label="Total" value={euros(m.ticket_revenue_cents_total)} />
-        <Stat label="30 derniers jours" value={euros(m.ticket_revenue_cents_30d)} />
-      </Group>
-      <Group title="Événements">
-        <Stat label="Publiés" value={m.events_published} />
-        <Stat label="Dates à venir" value={m.occurrences_upcoming} />
-        <Stat label="Inscriptions" value={m.registrations_total} />
-        <Stat label="Présents" value={m.attended_total} />
-        <Stat label="Complets" value={m.occurrences_sold_out} />
-      </Group>
-      <Group title="Services, produits & rencontres">
-        <Stat label="Services & Produits publiés" value={m.offers_published} />
-        <Stat label="Rédemptions" value={m.offer_redemptions_total} />
-        <Stat label="Intents" value={m.match_intents_total} />
-        <Stat label="Matches" value={m.matches_total} />
-      </Group>
-      <Group title="Pilotage">
-        <Stat label="File ingestion" value={m.ingestion_pending} />
-        <Stat label="Doublons" value={m.ingestion_duplicates} />
-        <Stat label="Signalements" value={m.reports_open} />
+      <Group title={t("admin.group.ticketRevenue")}>
+        <Stat label={t("admin.kpi.total")} value={f.price(m.ticket_revenue_cents_total)} />
         <Stat
-          label="Notifs envoyées / échec (30j)"
+          label={t("admin.kpi.last30d")}
+          value={f.price(m.ticket_revenue_cents_30d)}
+        />
+      </Group>
+      <Group title={t("admin.group.events")}>
+        <Stat label={t("admin.kpi.published")} value={m.events_published} />
+        <Stat label={t("admin.kpi.upcomingDates")} value={m.occurrences_upcoming} />
+        <Stat label={t("admin.kpi.registrations")} value={m.registrations_total} />
+        <Stat label={t("admin.kpi.attended")} value={m.attended_total} />
+        <Stat label={t("admin.kpi.soldOut")} value={m.occurrences_sold_out} />
+      </Group>
+      <Group title={t("admin.group.offersMatching")}>
+        <Stat label={t("admin.kpi.offers")} value={m.offers_published} />
+        <Stat label={t("admin.kpi.redemptions")} value={m.offer_redemptions_total} />
+        <Stat label={t("admin.kpi.intents")} value={m.match_intents_total} />
+        <Stat label={t("admin.kpi.matches")} value={m.matches_total} />
+      </Group>
+      <Group title={t("admin.group.ops")}>
+        <Stat label={t("admin.kpi.ingestQueue")} value={m.ingestion_pending} />
+        <Stat label={t("admin.kpi.duplicates")} value={m.ingestion_duplicates} />
+        <Stat label={t("admin.kpi.reports")} value={m.reports_open} />
+        <Stat
+          label={t("admin.kpi.notifications30d")}
           value={`${m.notifications_sent_30d} / ${m.notifications_failed_30d}`}
         />
       </Group>

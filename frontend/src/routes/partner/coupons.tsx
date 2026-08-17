@@ -22,17 +22,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreatePartnerPromo,
   usePartnerEvents,
   usePartnerPromos,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 // Partner-owned coupons (ADR-025, partner.md): single-use % off the subscription, and %/fixed
 // coupons scoped to a paid event with a redeem cap. All listed with a copyable code.
 export default function PartnerCouponsRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
   const { partner } = useOutletContext<PartnerOutletContext>();
   const promos = usePartnerPromos();
   const create = useCreatePartnerPromo();
@@ -49,10 +53,9 @@ export default function PartnerCouponsRoute() {
     <div className="space-y-6">
       <Card className="space-y-3 p-4 shadow-sm">
         <div>
-          <h2 className="font-serif text-2xl">Créer un coupon d'abonnement</h2>
+          <h2 className="font-serif text-2xl">{t("partner.coupons.title")}</h2>
           <p className="text-sm text-muted-foreground">
-            Une réduction sur l'abonnement NewHere, à partager avec votre
-            communauté. Le code s'applique au paiement de l'abonnement.
+            {t("partner.coupons.detail")}
           </p>
         </div>
         <form
@@ -73,7 +76,7 @@ export default function PartnerCouponsRoute() {
                 discount_value: Number(d.get("discount_value") || 20),
               },
               {
-                onSuccess: () => toast.success(`Coupon ${code} créé.`),
+                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
@@ -81,7 +84,7 @@ export default function PartnerCouponsRoute() {
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="code">Code</Label>
+            <Label htmlFor="code">{t("partner.coupons.code")}</Label>
             <Input
               id="code"
               name="code"
@@ -90,7 +93,7 @@ export default function PartnerCouponsRoute() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="discount_value">Réduction (%)</Label>
+            <Label htmlFor="discount_value">{t("partner.coupons.discount")}</Label>
             <Input
               id="discount_value"
               name="discount_value"
@@ -102,7 +105,7 @@ export default function PartnerCouponsRoute() {
             />
           </div>
           <Button type="submit" disabled={create.isPending}>
-            Créer le coupon
+            {t("partner.coupons.create")}
           </Button>
         </form>
       </Card>
@@ -110,18 +113,15 @@ export default function PartnerCouponsRoute() {
       <EventCouponForm partnerId={partner.id} />
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Mes coupons</h2>
+        <h2 className="font-serif text-2xl">{t("partner.coupons.mine")}</h2>
         {list.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Ticket />
               </EmptyMedia>
-              <EmptyTitle>Aucun coupon</EmptyTitle>
-              <EmptyDescription>
-                Créez un coupon ci-dessus pour offrir une réduction sur
-                l'abonnement.
-              </EmptyDescription>
+              <EmptyTitle>{t("partner.coupons.empty")}</EmptyTitle>
+              <EmptyDescription>{t("partner.coupons.emptyHint")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -136,15 +136,21 @@ export default function PartnerCouponsRoute() {
                 </span>
                 <Badge className="border-transparent bg-brand/15 text-brand-ink">
                   {p.discount_type === "amount"
-                    ? `−${(p.discount_value / 100).toFixed(2)} €`
+                    ? `−${f.price(p.discount_value)}`
                     : `−${p.discount_value}%`}
                 </Badge>
                 <Badge variant="outline" className="font-normal">
-                  {p.kind === "event_payment" ? "Événement" : "Abonnement"}
+                  {p.kind === "event_payment"
+                    ? t("partner.coupons.scope.event")
+                    : t("partner.coupons.scope.subscription")}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
-                  {p.used_count}
-                  {p.max_uses != null ? `/${p.max_uses}` : ""} utilisation(s)
+                  {p.max_uses != null
+                    ? t("partner.coupons.usesCapped", {
+                        used: p.used_count,
+                        max: p.max_uses,
+                      })
+                    : t("partner.coupons.uses", { used: p.used_count })}
                   {p.status !== "active" ? ` · ${p.status}` : ""}
                 </span>
               </div>
@@ -154,7 +160,7 @@ export default function PartnerCouponsRoute() {
                 ) : (
                   <Copy className="mr-1.5 size-4" />
                 )}
-                Copier
+                {copied === p.code ? t("action.copied") : t("action.copy")}
               </Button>
             </Card>
           ))
@@ -166,6 +172,7 @@ export default function PartnerCouponsRoute() {
 
 // Create a %/fixed coupon scoped to one of the partner's PAID events, with a redeem cap (partner.md).
 function EventCouponForm({ partnerId }: { partnerId: string }) {
+  const { t } = useTranslation();
   const events = usePartnerEvents(true);
   const create = useCreatePartnerPromo();
   const [eventId, setEventId] = useState("");
@@ -175,15 +182,14 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
   return (
     <Card className="space-y-3 p-4 shadow-sm">
       <div>
-        <h2 className="font-serif text-2xl">Créer un coupon événement</h2>
+        <h2 className="font-serif text-2xl">{t("partner.coupons.eventTitle")}</h2>
         <p className="text-sm text-muted-foreground">
-          Une réduction (% ou montant fixe) sur le billet d'un de vos événements
-          payants, avec un nombre d'utilisations maximum.
+          {t("partner.coupons.eventDetail")}
         </p>
       </div>
       {paid.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Aucun événement payant. Créez-en un pour proposer un coupon.
+          {t("partner.coupons.noPaidEvent")}
         </p>
       ) : (
         <form
@@ -208,7 +214,7 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
                 max_uses: d.get("max_uses") ? Number(d.get("max_uses")) : null,
               },
               {
-                onSuccess: () => toast.success(`Coupon ${code} créé.`),
+                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
@@ -217,10 +223,10 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
           }}
         >
           <div className="space-y-1.5">
-            <Label>Événement</Label>
+            <Label>{t("admin.matching.col.event")}</Label>
             <Select value={eventId} onValueChange={setEventId}>
-              <SelectTrigger className="w-48" aria-label="Événement">
-                <SelectValue placeholder="Choisir…" />
+              <SelectTrigger className="w-48" aria-label={t("admin.matching.col.event")}>
+                <SelectValue placeholder={t("partner.coupons.choose")} />
               </SelectTrigger>
               <SelectContent>
                 {paid.map((e) => (
@@ -232,7 +238,7 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ec-code">Code</Label>
+            <Label htmlFor="ec-code">{t("partner.coupons.code")}</Label>
             <Input
               id="ec-code"
               name="code"
@@ -241,19 +247,19 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{t("partner.coupons.type")}</Label>
             <Select value={type} onValueChange={setType}>
-              <SelectTrigger className="w-36" aria-label="Type de réduction">
+              <SelectTrigger className="w-36" aria-label={t("partner.coupons.type")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="percent">Pourcentage (%)</SelectItem>
-                <SelectItem value="amount">Montant (€)</SelectItem>
+                <SelectItem value="percent">{t("partner.coupons.typePercent")}</SelectItem>
+                <SelectItem value="amount">{t("partner.coupons.typeAmount")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ec-value">Valeur</Label>
+            <Label htmlFor="ec-value">{t("partner.coupons.value")}</Label>
             <Input
               id="ec-value"
               name="discount_value"
@@ -264,7 +270,7 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ec-max">Max</Label>
+            <Label htmlFor="ec-max">{t("partner.coupons.max")}</Label>
             <Input
               id="ec-max"
               name="max_uses"
@@ -275,7 +281,7 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
             />
           </div>
           <Button type="submit" disabled={create.isPending}>
-            Créer le coupon
+            {t("partner.coupons.create")}
           </Button>
         </form>
       )}

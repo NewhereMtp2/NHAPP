@@ -4,17 +4,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { usePublicUser } from "@/lib/queries";
-
-function prettySlug(slug: string): string {
-  const s = slug.replace(/-/g, " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+import { useCategoryLabel } from "@/lib/use-category-label";
 
 // Public member profile page (ADR-024): name, avatar, bio + interests. Contact details stay
 // private (revealed only through a match).
 export default function UserShowRoute() {
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const { id = "" } = useParams();
   const user = usePublicUser(id);
 
@@ -24,21 +23,24 @@ export default function UserShowRoute() {
     return (
       <div className="space-y-3">
         <p className="text-sm text-destructive">
-          {user.error ? errorMessage(user.error) : "Profil introuvable."}
+          {user.error ? errorMessage(user.error) : t("error.user_not_found")}
         </p>
         <Link to="/app" className="text-sm text-brand-ink hover:underline">
-          ← Découvrir
+          {t("event.detail.back")}
         </Link>
       </div>
     );
 
   const u = user.data;
-  const tags = [...u.preferred_category_slugs.map(prettySlug), ...u.interests];
+  const tags = [
+    ...u.preferred_category_slugs.map(categoryLabel),
+    ...u.interests,
+  ];
 
   return (
     <div className="space-y-4">
       <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        ← Découvrir
+        {t("event.detail.back")}
       </Link>
       <Card className="space-y-4 p-5 shadow-sm">
         <div className="flex items-center gap-4">
@@ -50,15 +52,15 @@ export default function UserShowRoute() {
         )}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {tags.map((t) => (
-              <Badge key={t} variant="secondary" className="font-normal">
-                {t}
+            {tags.map((tag) => (
+              <Badge key={tag} variant="secondary" className="font-normal">
+                {tag}
               </Badge>
             ))}
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          Les coordonnées ne sont partagées qu'en cas de connexion (match).
+          {t("user.contactPrivate")}
         </p>
       </Card>
     </div>

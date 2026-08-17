@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { useSelfCheckin } from "@/lib/queries";
 import { useAuth } from "@/providers/auth";
@@ -10,6 +11,7 @@ import { useAuth } from "@/providers/auth";
 // Attendee self check-in: opened by scanning the occurrence QR (carries occ + code). Requires
 // a logged-in account registered to that occurrence; POSTs the check-in automatically.
 export default function CheckinScan() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const occ = params.get("occ") ?? "";
   const code = params.get("code") ?? "";
@@ -28,34 +30,34 @@ export default function CheckinScan() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-semibold">Check-in</h1>
+      <h1 className="font-serif text-3xl">{t("checkin.title")}</h1>
       {!occ || !code ? (
-        <p className="text-sm text-destructive">Lien de check-in invalide.</p>
+        <p className="text-sm text-destructive">{t("checkin.scan.invalidLink")}</p>
       ) : !loading && isAnon ? (
         <p className="text-sm">
-          Connecte-toi pour valider ta présence.{" "}
+          {t("checkin.scan.signIn")}{" "}
           <Link
             to={loginHref}
             className="text-primary underline-offset-4 hover:underline"
           >
-            Se connecter
+            {t("auth.login.submit")}
           </Link>
         </p>
       ) : checkin.isSuccess ? (
         <p className="text-sm font-medium text-primary">
-          Check-in confirmé. Bon événement !
+          {t("checkin.scan.done")}
         </p>
       ) : checkin.isError ? (
         <p className="text-sm text-destructive">
           {errorMessage(checkin.error)}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Validation…</p>
+        <p className="text-sm text-muted-foreground">{t("checkin.scan.working")}</p>
       )}
       {!isAnon && (
         <Button asChild variant="outline" size="sm">
           <Link to="/app">
-            <ArrowLeft className="mr-1.5 size-4" /> Retour à l'app
+            <ArrowLeft className="mr-1.5 size-4" /> {t("partner.backToApp")}
           </Link>
         </Button>
       )}

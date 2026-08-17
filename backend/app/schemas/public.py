@@ -17,6 +17,9 @@ class PublicOccurrence(BaseModel):
 class PublicEventDetail(BaseModel):
     slug: str
     title: str
+    # The cover image was missing from this payload, so the widget on the corporate site showed
+    # a title and a form and no picture at all (client feedback 2026-08-17).
+    cover_url: str | None = None
     description: str | None
     venue_name: str | None
     address: str | None

@@ -26,6 +26,8 @@ export const qk = {
   // Admin back-office (ADR-055)
   adminDashboard: ["admin", "dashboard"] as const,
   adminUsers: (q: string) => ["admin", "users", q] as const,
+  adminMember: (id: string) => ["admin", "users", "detail", id] as const,
+  adminReports: (status: string) => ["admin", "reports", status] as const,
   adminAuditLogs: ["admin", "audit-logs"] as const,
   adminActivity: (types: string) => ["admin", "activity", types] as const,
   paymentSummary: ["admin", "payments", "summary"] as const,

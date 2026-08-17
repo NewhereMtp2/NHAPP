@@ -231,11 +231,135 @@ export const events = {
     en: "Enter a price above €0.",
     es: "Indica un precio superior a 0 €.",
   },
+  "event.form.noCategories": {
+    fr: "Aucune catégorie disponible.",
+    en: "No category available.",
+    es: "No hay categorías disponibles.",
+  },
+  "event.form.noUpcomingDate": {
+    fr: "Aucune date à venir pour cet événement.",
+    en: "No upcoming date for this event.",
+    es: "Este evento no tiene fechas próximas.",
+  },
   "event.form.created": { fr: "Événement créé.", en: "Event created.", es: "Evento creado." },
   "event.form.updated": {
     fr: "Événement mis à jour.",
     en: "Event updated.",
     es: "Evento actualizado.",
+  },
+
+  // --- Check-in (ADR-023) ---
+  "checkin.title": { fr: "Check-in", en: "Check-in", es: "Check-in" },
+  "checkin.attendedCount": {
+    fr: "{attended}/{total} présent·es",
+    en: "{attended}/{total} attended",
+    es: "{attended}/{total} han asistido",
+  },
+  "checkin.registeredCount": {
+    fr: "{count} inscrit·e|{count} inscrit·es",
+    en: "{count} registered|{count} registered",
+    es: "{count} inscrito|{count} inscritos",
+  },
+  "checkin.qrTitle": {
+    fr: "QR de check-in — à afficher à l'entrée",
+    en: "Check-in QR — display it at the door",
+    es: "QR de check-in: muéstralo en la entrada",
+  },
+  "checkin.qrAlt": { fr: "QR de check-in", en: "Check-in QR", es: "QR de check-in" },
+  "checkin.attendees": { fr: "Inscrit·es", en: "Registered", es: "Inscritos" },
+  "checkin.empty.title": {
+    fr: "Aucun·e inscrit·e",
+    en: "Nobody registered",
+    es: "Nadie inscrito",
+  },
+  "checkin.empty.detail": {
+    fr: "Personne n'est encore inscrit·e à cette date. Le QR ci-dessus permet le check-in.",
+    en: "Nobody has registered for this date yet. The QR above handles check-in.",
+    es: "Todavía nadie se ha inscrito en esta fecha. El QR de arriba permite el check-in.",
+  },
+  "checkin.scan.invalidLink": {
+    fr: "Lien de check-in invalide. Rescanne le QR affiché à l'entrée.",
+    en: "Invalid check-in link. Scan the QR at the door again.",
+    es: "Enlace de check-in no válido. Vuelve a escanear el QR de la entrada.",
+  },
+  "checkin.scan.signIn": {
+    fr: "Connecte-toi pour valider ta présence.",
+    en: "Sign in to confirm you're here.",
+    es: "Inicia sesión para confirmar tu asistencia.",
+  },
+  "checkin.scan.done": {
+    fr: "Check-in confirmé. Bon événement !",
+    en: "Checked in. Enjoy the event!",
+    es: "Check-in confirmado. ¡Que disfrutes del evento!",
+  },
+  "checkin.scan.working": { fr: "Validation…", en: "Checking you in…", es: "Validando…" },
+  "checkin.present": { fr: "Présent·e", en: "Attended", es: "Asistió" },
+  "checkin.absent": { fr: "Absent·e", en: "No-show", es: "No asistió" },
+  "checkin.reload": { fr: "Recharger", en: "Reload", es: "Recargar" },
+  "checkin.free": { fr: "Gratuit", en: "Free", es: "Gratis" },
+  "checkin.paid": { fr: "Payé", en: "Paid", es: "Pagado" },
+  "checkin.methodManual": { fr: "manuel", en: "manual", es: "manual" },
+  "checkin.startMatching": {
+    fr: "Lancer les rencontres",
+    en: "Start the connections",
+    es: "Lanzar los encuentros",
+  },
+  "checkin.prompted": {
+    fr: "{count} participant·e prévenu·e|{count} participant·es prévenu·es",
+    en: "{count} attendee notified|{count} attendees notified",
+    es: "{count} asistente avisado|{count} asistentes avisados",
+  },
+  "checkin.cancelDate": {
+    fr: "Annuler cette date",
+    en: "Cancel this date",
+    es: "Cancelar esta fecha",
+  },
+  "checkin.cancelDate.title": {
+    fr: "Annuler définitivement cette date ?",
+    en: "Permanently cancel this date?",
+    es: "¿Cancelar definitivamente esta fecha?",
+  },
+  "checkin.cancelDate.detail": {
+    fr: "Les inscrit·es sont prévenu·es par email et les billets payés passent en remboursables. L'événement et ses autres dates ne bougent pas.",
+    en: "Attendees are emailed and paid tickets become refundable. The event and its other dates are untouched.",
+    es: "Se avisa por correo a los inscritos y las entradas pagadas pasan a ser reembolsables. El evento y sus otras fechas no cambian.",
+  },
+  "checkin.cancelled": {
+    fr: "Date annulée — {count} personne prévenue.|Date annulée — {count} personnes prévenues.",
+    en: "Date cancelled — {count} person notified.|Date cancelled — {count} people notified.",
+    es: "Fecha cancelada: {count} persona avisada.|Fecha cancelada: {count} personas avisadas.",
+  },
+
+  // --- Danger zone (ADR-073) ---
+  "event.archive.title": {
+    fr: "Archiver cet événement ?",
+    en: "Archive this event?",
+    es: "¿Archivar este evento?",
+  },
+  "event.archive.detail": {
+    fr: "Il disparaît de l'app mais reste conservé. S'il est payant, toutes ses dates sont annulées et les inscrit·es payant·es sont remboursé·es — chacun·e reçoit un email.",
+    en: "It disappears from the app but is kept. If it's paid, every date is cancelled and paying attendees are refunded — each one gets an email.",
+    es: "Desaparece de la app pero se conserva. Si es de pago, se cancelan todas sus fechas y se reembolsa a los inscritos, que reciben un correo.",
+  },
+  "event.archived.toast": {
+    fr: "Événement archivé.",
+    en: "Event archived.",
+    es: "Evento archivado.",
+  },
+  "event.delete.title": {
+    fr: "Supprimer cet événement ?",
+    en: "Delete this event?",
+    es: "¿Eliminar este evento?",
+  },
+  "event.delete.detail": {
+    fr: "Suppression définitive, possible uniquement si personne ne s'est inscrit. Sinon, archivez-le.",
+    en: "Permanent deletion, only possible if nobody has registered. Otherwise archive it.",
+    es: "Eliminación definitiva, solo posible si nadie se ha inscrito. Si no, archívalo.",
+  },
+  "event.deleted.toast": {
+    fr: "Événement supprimé.",
+    en: "Event deleted.",
+    es: "Evento eliminado.",
   },
 
   // --- Translations editor (ADR-022) ---
@@ -298,6 +422,12 @@ export const events = {
     en: "Enlarge the photo",
     es: "Ampliar la foto",
   },
+  "photo.previous": {
+    fr: "Photo précédente",
+    en: "Previous photo",
+    es: "Foto anterior",
+  },
+  "photo.next": { fr: "Photo suivante", en: "Next photo", es: "Foto siguiente" },
   "event.detail.viewPhoto": {
     fr: "Voir la photo {n}",
     en: "View photo {n}",

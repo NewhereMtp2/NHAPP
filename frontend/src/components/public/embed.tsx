@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 
 // Shared chrome for the two embeddable lists (ADR-077). These render inside an iframe on the
 // WordPress corporate site: no AppShell, no nav, no account menu — the host page provides all of
@@ -38,13 +39,14 @@ export function EmbedPager({
   offset: number;
   onOffset: (offset: number) => void;
 }) {
+  const { t } = useTranslation();
   if (total <= limit) return null;
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + limit, total);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
       <span className="font-mono text-xs text-muted-foreground">
-        {from}–{to} sur {total}
+        {t("admin.pager.range", { from, to, total })}
       </span>
       <div className="flex gap-1">
         <Button
@@ -53,7 +55,7 @@ export function EmbedPager({
           disabled={offset === 0}
           onClick={() => onOffset(Math.max(0, offset - limit))}
         >
-          Précédent
+          {t("public.previous")}
         </Button>
         <Button
           size="sm"
@@ -61,7 +63,7 @@ export function EmbedPager({
           disabled={to >= total}
           onClick={() => onOffset(offset + limit)}
         >
-          Suivant
+          {t("public.next")}
         </Button>
       </div>
     </div>

@@ -98,6 +98,15 @@ export const vocab = {
   },
   "reportReason.other": { fr: "Autre", en: "Other", es: "Otro" },
 
+  // How a moderator closed a report (ADR-079).
+  "reportAction.dismiss": {
+    fr: "Classé sans suite",
+    en: "Dismissed",
+    es: "Archivada",
+  },
+  "reportAction.warn": { fr: "Avertissement", en: "Warning", es: "Advertencia" },
+  "reportAction.suspend": { fr: "Compte suspendu", en: "Account suspended", es: "Cuenta suspendida" },
+
   // Spoken/content languages (ADR-022) — endonyms, deliberately not translated.
   "lang.fr": { fr: "Français", en: "Français", es: "Français" },
   "lang.en": { fr: "English", en: "English", es: "English" },

@@ -17,6 +17,7 @@ export type EventRevenueRow = Schemas["EventRevenueRow"];
 export type SubscriptionRow = Schemas["SubscriptionRow"];
 export type OccurrenceMatchStats = Schemas["OccurrenceMatchStats"];
 export type MemberMatchRow = Schemas["MemberMatchRow"];
+export type AdminMemberDetail = Schemas["AdminMemberDetail"];
 
 export function useAdminDashboard() {
   return useQuery({
@@ -32,6 +33,44 @@ export function useAdminUsers(q: string) {
       apiFetch<AdminUserRow[]>(
         `/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`,
       ),
+  });
+}
+
+/** The member sheet: one account, whole (ADR-080). */
+export function useAdminMember(id: string | null) {
+  return useQuery({
+    queryKey: qk.adminMember(id ?? ""),
+    queryFn: () => apiFetch<AdminMemberDetail>(`/admin/users/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+/** Suspend or reinstate an account (ADR-079). */
+export function useSetMemberSuspension() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, suspended }: { id: string; suspended: boolean }) =>
+      apiFetch(`/admin/users/${id}/suspension`, {
+        method: "POST",
+        body: JSON.stringify({ suspended }),
+      }),
+    onSuccess: (_res, { id }) => {
+      void qc.invalidateQueries({ queryKey: qk.adminMember(id) });
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "reports"] });
+    },
+  });
+}
+
+/** Delete a member on their behalf — same anonymization as a self-service erasure (ADR-015/080). */
+export function useDeleteMember() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/admin/users/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      void qc.invalidateQueries({ queryKey: qk.adminDashboard });
+    },
   });
 }
 

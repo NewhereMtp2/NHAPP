@@ -152,6 +152,98 @@ export const partner = {
   "partner.coupons.create": { fr: "Créer le coupon", en: "Create coupon", es: "Crear cupón" },
   "partner.coupons.created": { fr: "Coupon créé.", en: "Coupon created.", es: "Cupón creado." },
 
+  "partner.coupons.mine": { fr: "Mes coupons", en: "My coupons", es: "Mis cupones" },
+  "partner.coupons.empty": { fr: "Aucun coupon", en: "No coupons", es: "Sin cupones" },
+  "partner.coupons.emptyHint": {
+    fr: "Créez un coupon ci-dessus pour offrir une réduction.",
+    en: "Create a coupon above to offer a discount.",
+    es: "Crea un cupón arriba para ofrecer un descuento.",
+  },
+  "partner.coupons.createdToast": {
+    fr: "Coupon {code} créé.",
+    en: "Coupon {code} created.",
+    es: "Cupón {code} creado.",
+  },
+  "partner.coupons.uses": {
+    fr: "{used} utilisation|{used} utilisations",
+    en: "{used} use|{used} uses",
+    es: "{used} uso|{used} usos",
+  },
+  "partner.coupons.usesCapped": {
+    fr: "{used}/{max} utilisations",
+    en: "{used}/{max} uses",
+    es: "{used}/{max} usos",
+  },
+  "partner.coupons.scope.event": { fr: "Événement", en: "Event", es: "Evento" },
+  "partner.coupons.scope.subscription": {
+    fr: "Abonnement",
+    en: "Subscription",
+    es: "Suscripción",
+  },
+  "partner.coupons.eventTitle": {
+    fr: "Créer un coupon événement",
+    en: "Create an event coupon",
+    es: "Crear un cupón de evento",
+  },
+  "partner.coupons.eventDetail": {
+    fr: "Une réduction (en % ou en euros) sur le billet d'un de vos événements payants, avec un nombre d'utilisations maximum.",
+    en: "A discount (percentage or amount) on a ticket for one of your paid events, capped by a number of uses.",
+    es: "Un descuento (en % o en euros) en la entrada de uno de tus eventos de pago, con un máximo de usos.",
+  },
+  "partner.coupons.noPaidEvent": {
+    fr: "Aucun événement payant. Créez-en un pour proposer un coupon.",
+    en: "No paid event yet. Create one to offer a coupon.",
+    es: "Aún no hay eventos de pago. Crea uno para ofrecer un cupón.",
+  },
+  "partner.coupons.type": { fr: "Type", en: "Type", es: "Tipo" },
+  "partner.coupons.typePercent": { fr: "Pourcentage (%)", en: "Percentage (%)", es: "Porcentaje (%)" },
+  "partner.coupons.typeAmount": { fr: "Montant (€)", en: "Amount (€)", es: "Importe (€)" },
+  "partner.coupons.value": { fr: "Valeur", en: "Value", es: "Valor" },
+  "partner.coupons.max": { fr: "Max", en: "Max", es: "Máx." },
+  "partner.coupons.choose": { fr: "Choisir…", en: "Choose…", es: "Elegir…" },
+
+  // --- Invitation ---
+  "partner.invite.title": {
+    fr: "Invitation partenaire",
+    en: "Partner invitation",
+    es: "Invitación de socio",
+  },
+  "partner.invite.intro": {
+    fr: "Créez votre compte pour gérer {name} sur NewHere.",
+    en: "Create your account to manage {name} on NewHere.",
+    es: "Crea tu cuenta para gestionar {name} en NewHere.",
+  },
+  "partner.invite.used": {
+    fr: "Cette invitation a déjà été utilisée.",
+    en: "This invitation has already been used.",
+    es: "Esta invitación ya se ha utilizado.",
+  },
+  "partner.invite.accept": {
+    fr: "Accepter l'invitation",
+    en: "Accept the invitation",
+    es: "Aceptar la invitación",
+  },
+  "partner.invite.mismatch": {
+    fr: "Vous êtes connecté·e avec {current}, mais cette invitation est destinée à {invited}.",
+    en: "You're signed in as {current}, but this invitation is for {invited}.",
+    es: "Has iniciado sesión como {current}, pero esta invitación es para {invited}.",
+  },
+  "partner.invite.mismatchHint": {
+    fr: "Déconnectez-vous, puis créez le compte avec l'adresse invitée pour accepter.",
+    en: "Sign out, then create the account with the invited address to accept.",
+    es: "Cierra sesión y crea la cuenta con la dirección invitada para aceptar.",
+  },
+  "partner.invite.submit": {
+    fr: "Créer mon compte et rejoindre",
+    en: "Create my account and join",
+    es: "Crear mi cuenta y unirme",
+  },
+  "partner.invite.missingToken": {
+    fr: "Lien invalide : il manque le jeton d'invitation. Ouvrez le lien depuis l'email reçu.",
+    en: "Invalid link: the invitation token is missing. Open the link from the email you received.",
+    es: "Enlace no válido: falta el token de invitación. Ábrelo desde el correo recibido.",
+  },
+
   // --- Public page / profile ---
   "partner.profile.title": {
     fr: "Ma page publique",
@@ -200,6 +292,11 @@ export const partner = {
     fr: "Affiché sur votre page et sur vos événements, pour que les membres puissent vous poser une question. Laissez vide pour ne rien publier.",
     en: "Shown on your page and your events so members can ask you a question. Leave empty to publish nothing.",
     es: "Se muestra en tu página y en tus eventos para que los miembros puedan preguntarte. Déjalo vacío para no publicar nada.",
+  },
+  "partner.profile.logoSaved": {
+    fr: "Logo mis à jour.",
+    en: "Logo updated.",
+    es: "Logotipo actualizado.",
   },
   "partner.profile.saved": {
     fr: "Page publique enregistrée.",

@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import {
@@ -18,16 +19,32 @@ import {
   useAdminScrapedEvents,
   useReviewScrapedEvent,
 } from "@/lib/queries";
+import { useCategoryLabel } from "@/lib/use-category-label";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Moderation queue for scraped/ingested events (ADR-036): inspect the extracted detail, approve
 // or reject candidates.
 export default function AdminScrapingRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
+  const categoryLabel = useCategoryLabel();
+  const [showPast, setShowPast] = useState(false);
   const queue = useAdminScrapedEvents();
   const review = useReviewScrapedEvent();
   const [detail, setDetail] = useState<ScrapedEvent | null>(null);
   const busy = review.isPending;
   const error = (queue.error as unknown) ?? review.error ?? null;
-  const rows = queue.data ?? [];
+  const all = queue.data ?? [];
+  // Approving a candidate whose date has already passed publishes a dead event; hidden by
+  // default, with the count said out loud rather than silently dropped (client audit 2026-08-17).
+  const isPast = (row: ScrapedEvent) => {
+    const start = row.extracted?.start_at;
+    return Boolean(start) && new Date(start as string).getTime() < Date.now();
+  };
+  const pastCount = all.filter(isPast).length;
+  const rows = showPast ? all : all.filter((r) => !isPast(r));
 
   function act(id: string, action: "approve" | "reject") {
     review.mutate({ id, action });
@@ -36,7 +53,15 @@ export default function AdminScrapingRoute() {
 
   return (
     <section className="space-y-3">
-      <h1 className="font-serif text-3xl">File de modération — événements scrappés</h1>
+      <h1 className="font-serif text-3xl">{t("admin.ingest.queueTitle")}</h1>
+      {pastCount > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {t("admin.ingest.pastHidden", { count: pastCount })}
+          <Button size="sm" variant="ghost" onClick={() => setShowPast((v) => !v)}>
+            {showPast ? t("admin.ingest.hideRaw") : t("admin.ingest.showPast")}
+          </Button>
+        </p>
+      )}
       {error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
           {errorMessage(error)}
@@ -44,7 +69,9 @@ export default function AdminScrapingRoute() {
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">File vide.</p>
+        <p className="text-sm text-muted-foreground">
+          {t("admin.ingest.queueEmpty")}
+        </p>
       ) : (
         <div className="space-y-2">
           {rows.map((s) => (
@@ -59,50 +86,62 @@ export default function AdminScrapingRoute() {
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   {s.source_name && <span>{s.source_name}</span>}
                   {s.extracted?.start_at && (
-                    <span>
-                      📅 {new Date(s.extracted.start_at).toLocaleDateString()}
+                    <span className={isPast(s) ? "text-destructive" : undefined}>
+                      {f.dateTime(s.extracted.start_at)}
                     </span>
                   )}
                   {s.created_at && (
                     <span>
-                      🕷 scrappé le {new Date(s.created_at).toLocaleDateString()}
+                      {t("admin.ingest.importedOn", { date: f.date(s.created_at) })}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {s.duplicate_status !== "unique" && (
                     <Badge variant="secondary" className="font-sans font-normal">
-                      {s.duplicate_status}
+                      {vocab.label("duplicateStatus", s.duplicate_status)}
                       {s.similarity_score != null
-                        ? ` ${Math.round(s.similarity_score * 100)}%`
+                        ? ` · ${t("admin.ingest.similarity", {
+                            score: Math.round(s.similarity_score * 100),
+                          })}`
                         : ""}
                     </Badge>
+                  )}
+                  {/* Naming the suspected duplicate: the queue used to assert "100%" and leave
+                      the moderator to find it by hand (client audit 2026-08-17). */}
+                  {s.duplicate_of_slug && (
+                    <a
+                      href={`/admin/events/${s.duplicate_of_slug}`}
+                      className="text-xs text-brand-ink underline underline-offset-4"
+                    >
+                      {t("admin.ingest.duplicateOf")} « {s.duplicate_of_title} »
+                    </a>
                   )}
                   {(s.extracted?.category_slugs ?? []).map((c) => (
                     <Badge
                       key={c}
                       className="border-transparent bg-brand/15 text-brand-ink"
                     >
-                      {c}
+                      {categoryLabel(c)}
                     </Badge>
                   ))}
                   {(s.extracted?.category_slugs ?? []).length === 0 && (
                     <span className="text-xs text-muted-foreground">
-                      sans catégorie
+                      {t("admin.ingest.noCategory")}
                     </span>
                   )}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setDetail(s)}>
-                  Détails
+                  {t("action.details")}
                 </Button>
                 <Button
                   size="sm"
                   disabled={busy}
                   onClick={() => act(s.id, "approve")}
                 >
-                  Approuver
+                  {t("action.approve")}
                 </Button>
                 <Button
                   size="sm"
@@ -110,7 +149,7 @@ export default function AdminScrapingRoute() {
                   disabled={busy}
                   onClick={() => act(s.id, "reject")}
                 >
-                  Rejeter
+                  {t("action.reject")}
                 </Button>
               </div>
             </Card>
@@ -119,7 +158,7 @@ export default function AdminScrapingRoute() {
       )}
 
       <Button size="sm" variant="ghost" onClick={() => void queue.refetch()}>
-        Recharger
+        {t("checkin.reload")}
       </Button>
 
       <ScrapedDetailDialog
@@ -146,6 +185,10 @@ function ScrapedDetailDialog({
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
 }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
+  const categoryLabel = useCategoryLabel();
   const e = row?.extracted;
   const [showRaw, setShowRaw] = useState(false);
   useEffect(() => setShowRaw(false), [row?.id]);
@@ -156,9 +199,10 @@ function ScrapedDetailDialog({
           <>
             <DialogHeader>
               <DialogDescription className="font-mono text-[10px] uppercase tracking-widest">
-                Candidat scrappé · {row.review_status}
+                {t("admin.ingest.candidate")} ·{" "}
+                {vocab.label("ingestStatus", row.review_status)}
                 {row.duplicate_status !== "unique"
-                  ? ` · ${row.duplicate_status}${row.similarity_score != null ? ` ${Math.round(row.similarity_score * 100)}%` : ""}`
+                  ? ` · ${vocab.label("duplicateStatus", row.duplicate_status)}`
                   : ""}
               </DialogDescription>
               <DialogTitle className="font-serif text-2xl">
@@ -170,14 +214,14 @@ function ScrapedDetailDialog({
               {e.image_url && (
                 <img
                   src={e.image_url}
-                  alt=""
+                  alt={e.title ?? row.raw_title}
                   className="max-h-48 w-full rounded-md object-cover"
                   loading="lazy"
                 />
               )}
               {e.start_at && (
                 <div className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-                  {new Date(e.start_at).toLocaleDateString()}
+                  {f.dateTimeLong(e.start_at)}
                 </div>
               )}
 
@@ -196,7 +240,7 @@ function ScrapedDetailDialog({
               {(e.category_slugs ?? []).length > 0 && (
                 <div className="space-y-1">
                   <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Catégories (Mistral)
+                    {t("admin.ingest.categories")}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {(e.category_slugs ?? []).map((c) => (
@@ -204,7 +248,7 @@ function ScrapedDetailDialog({
                         key={c}
                         className="border-transparent bg-brand/15 text-brand-ink"
                       >
-                        {c}
+                        {categoryLabel(c)}
                       </Badge>
                     ))}
                   </div>
@@ -214,12 +258,12 @@ function ScrapedDetailDialog({
               {(e.tags ?? []).length > 0 && (
                 <div className="space-y-1">
                   <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Thèmes extraits (Mistral)
+                    {t("admin.ingest.themes")}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {(e.tags ?? []).map((t) => (
-                      <Badge key={t} variant="outline">
-                        {t}
+                    {(e.tags ?? []).map((tag) => (
+                      <Badge key={tag} variant="outline">
+                        {tag}
                       </Badge>
                     ))}
                   </div>
@@ -250,7 +294,7 @@ function ScrapedDetailDialog({
                     onClick={() => setShowRaw((v) => !v)}
                     className="text-xs text-brand-ink underline underline-offset-4"
                   >
-                    {showRaw ? "Voir moins" : "Voir plus — contenu source brut"}
+                    {showRaw ? t("admin.ingest.hideRaw") : t("admin.ingest.showRaw")}
                   </button>
                   {showRaw && (
                     <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-2 font-sans text-xs text-muted-foreground">
@@ -267,10 +311,10 @@ function ScrapedDetailDialog({
                 disabled={busy}
                 onClick={() => onReject(row.id)}
               >
-                Rejeter
+                {t("action.reject")}
               </Button>
               <Button disabled={busy} onClick={() => onApprove(row.id)}>
-                Approuver
+                {t("action.approve")}
               </Button>
             </DialogFooter>
           </>

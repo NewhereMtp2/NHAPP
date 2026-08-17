@@ -28,8 +28,14 @@ function handle(value: string): string {
 
 export interface ContactAction {
   href: string;
-  /** Button label, e.g. "Ouvrir WhatsApp". */
-  label: string;
+  /**
+   * What tapping does, for the caller to translate: "call" (phone), "write" (email) or "open"
+   * (a messaging app). The label itself is not built here — this module is pure and has no
+   * locale (ADR-083).
+   */
+  kind: "call" | "write" | "open";
+  /** Proper-noun channel name to interpolate into the label ("WhatsApp", "Telegram"…). */
+  channel: string;
 }
 
 /** Where to send someone who taps this contact, or null when the value can't produce a link. */
@@ -42,13 +48,15 @@ export function contactAction(
   switch (channel) {
     case "phone":
       return digits(raw)
-        ? { href: `tel:${raw.replace(/\s/g, "")}`, label: "Appeler" }
+        ? { href: `tel:${raw.replace(/\s/g, "")}`, kind: "call", channel: "" }
         : null;
     case "email":
-      return { href: `mailto:${raw}`, label: "Écrire un email" };
+      return { href: `mailto:${raw}`, kind: "write", channel: "" };
     case "whatsapp": {
       const d = digits(raw);
-      return d ? { href: `https://wa.me/${d}`, label: "Ouvrir WhatsApp" } : null;
+      return d
+        ? { href: `https://wa.me/${d}`, kind: "open", channel: "WhatsApp" }
+        : null;
     }
     case "telegram": {
       const h = handle(raw);
@@ -57,13 +65,14 @@ export function contactAction(
       const isPhone = /^\+?\d[\d\s.-]*$/.test(h);
       return {
         href: `https://t.me/${isPhone ? `+${digits(h)}` : h}`,
-        label: "Ouvrir Telegram",
+        kind: "open",
+        channel: "Telegram",
       };
     }
     case "instagram": {
       const h = handle(raw);
       return h
-        ? { href: `https://instagram.com/${h}`, label: "Ouvrir Instagram" }
+        ? { href: `https://instagram.com/${h}`, kind: "open", channel: "Instagram" }
         : null;
     }
   }

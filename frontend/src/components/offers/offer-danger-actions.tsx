@@ -1,4 +1,5 @@
 import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu";
+import { useTranslation } from "@/i18n";
 import { useDeleteOffer, useSetOfferStatus } from "@/lib/queries";
 
 // Archive / delete an offer (ADR-073), grouped in a "⋯" row menu. Delete is hard and only works
@@ -10,28 +11,27 @@ export function OfferDangerActions({
   offerId: string;
   status: string;
 }) {
+  const { t } = useTranslation();
   const setStatus = useSetOfferStatus();
   const del = useDeleteOffer();
 
   const actions: RowAction[] = [];
   if (status !== "archived") {
     actions.push({
-      label: "Archiver",
-      title: "Archiver ce Service & Produit ?",
-      description:
-        "Elle sera masquée des membres mais conservée (avec l'historique d'utilisation).",
-      confirmLabel: "Archiver",
-      successMessage: "Service & Produit archivé.",
+      label: t("action.archive"),
+      title: t("offer.archive.title"),
+      description: t("offer.archive.detail"),
+      confirmLabel: t("action.archive"),
+      successMessage: t("offer.archived.toast"),
       onConfirm: () => setStatus.mutateAsync({ id: offerId, status: "archived" }),
     });
   }
   actions.push({
-    label: "Supprimer",
-    title: "Supprimer ce Service & Produit ?",
-    description:
-      "Suppression définitive, possible uniquement s'il n'a jamais été utilisé. Sinon, archive-le.",
-    confirmLabel: "Supprimer",
-    successMessage: "Service & Produit supprimé.",
+    label: t("action.delete"),
+    title: t("offer.delete.title"),
+    description: t("offer.delete.detail"),
+    confirmLabel: t("action.delete"),
+    successMessage: t("offer.deleted.toast"),
     destructive: true,
     onConfirm: () => del.mutateAsync(offerId),
   });
