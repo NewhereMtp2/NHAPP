@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PersonLink } from "@/components/ui/person-link";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useTranslation } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
 import {
@@ -25,6 +26,7 @@ export function MatchPanel({
   occurrenceId: string;
   defaultOpen?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   const participants = useParticipants(occurrenceId, open);
   const intent = useMatchIntent(occurrenceId);
@@ -33,7 +35,7 @@ export function MatchPanel({
   if (!open) {
     return (
       <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        Rencontres
+        {t("nav.app.connections")}
       </Button>
     );
   }
@@ -44,14 +46,13 @@ export function MatchPanel({
 
   return (
     <div className="space-y-2 rounded-md bg-secondary/40 p-2">
+      <p className="text-xs text-muted-foreground">{t("match.panel.hint")}</p>
       {gated ? (
         <p className="text-xs text-muted-foreground">
-          Active le matching à l'inscription pour voir les autres participants.
+          {t("error.not_a_participant")}
         </p>
       ) : (participants.data ?? []).length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Aucun autre participant pour le moment.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("match.panel.empty")}</p>
       ) : (
         (participants.data ?? []).map((p) => (
           <div
@@ -73,31 +74,31 @@ export function MatchPanel({
             <div className="flex items-center gap-2">
               {p.matched && (
                 <span className="text-xs font-medium text-success">
-                  Connecté ✓
+                  {t("match.matched")} ✓
                 </span>
               )}
               {/* Already matched on a previous event → no re-match, just a note. */}
               {p.already_matched ? (
                 <span className="text-xs font-medium text-muted-foreground">
-                  Match déjà fait
+                  {t("match.alreadyMet")}
                 </span>
               ) : (
                 <div className="flex gap-1">
-                  {RELATIONSHIP_TYPES.map((t) => (
+                  {RELATIONSHIP_TYPES.map((rt) => (
                     <Button
-                      key={t.value}
+                      key={rt.value}
                       size="sm"
-                      variant={p.my_intent === t.value ? "default" : "outline"}
-                      aria-pressed={p.my_intent === t.value}
+                      variant={p.my_intent === rt.value ? "default" : "outline"}
+                      aria-pressed={p.my_intent === rt.value}
                       disabled={intent.isPending}
                       onClick={() =>
                         intent.mutate({
                           to_participant_id: p.participant_id,
-                          relationship_type: t.value,
+                          relationship_type: rt.value,
                         })
                       }
                     >
-                      {t.label}
+                      {t(rt.labelKey)}
                     </Button>
                   ))}
                 </div>
@@ -108,14 +109,14 @@ export function MatchPanel({
                     size="sm"
                     variant="ghost"
                     disabled={block.isPending}
-                    title="Bloquer"
+                    title={t("moderation.block")}
                   >
-                    Bloquer
+                    {t("moderation.block")}
                   </Button>
                 }
-                title={`Bloquer ${p.display_name} ?`}
-                description="Cette personne n'apparaîtra plus dans tes rencontres et ne pourra plus te retrouver dans les siennes, sur cet événement comme sur les autres. Aucune notification ne lui est envoyée."
-                confirmLabel="Bloquer"
+                title={t("moderation.block.title", { name: p.display_name })}
+                description={t("moderation.block.detail")}
+                confirmLabel={t("moderation.block")}
                 destructive
                 onConfirm={() => block.mutate(p.participant_id)}
               />

@@ -1,10 +1,11 @@
-import { Globe, Instagram, Linkedin, MapPin } from "lucide-react";
+import { Globe, Instagram, Linkedin, Mail, MapPin, Phone } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { LANGUAGE_LABELS } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
 import { googleMapsUrl } from "@/lib/maps";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 interface PublisherHeaderProps {
   name: string;
@@ -17,14 +18,19 @@ interface PublisherHeaderProps {
   facebook?: string | null;
   linkedin?: string | null;
   languages?: string[];
+  contactEmail?: string | null;
+  contactPhone?: string | null;
   isBrand?: boolean;
 }
 
 // Profile header for a publisher (partner or the NewHere brand): logo, name, description,
-// address + social links.
+// address, how to reach them, and social links.
 export function PublisherHeader(p: PublisherHeaderProps) {
+  const { t } = useTranslation();
+  const vocab = useVocabulary();
+
   const socials = [
-    p.websiteUrl && { icon: Globe, href: p.websiteUrl, label: "Site web" },
+    p.websiteUrl && { icon: Globe, href: p.websiteUrl, label: t("publisher.website") },
     p.instagram && {
       icon: Instagram,
       href: toUrl(p.instagram, "https://instagram.com/"),
@@ -71,8 +77,9 @@ export function PublisherHeader(p: PublisherHeaderProps) {
 
       {p.languages && p.languages.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Langues parlées :{" "}
-          {p.languages.map((l) => LANGUAGE_LABELS[l] ?? l).join(", ")}
+          {t("publisher.speaks", {
+            languages: p.languages.map((l) => vocab.label("lang", l)).join(", "),
+          })}
         </p>
       )}
 
@@ -86,6 +93,34 @@ export function PublisherHeader(p: PublisherHeaderProps) {
           <MapPin className="size-4" />
           {p.address}
         </a>
+      )}
+
+      {/* Members had no way to ask an organizer a question about an event — the only addresses
+          on file were the team's private account emails (client feedback 2026-08-17). */}
+      {(p.contactEmail || p.contactPhone) && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+            {t("publisher.contact")}
+          </span>
+          {p.contactEmail && (
+            <a
+              href={`mailto:${p.contactEmail}`}
+              className="inline-flex items-center gap-1.5 text-sm text-brand-ink underline-offset-4 hover:underline"
+            >
+              <Mail className="size-4" />
+              {p.contactEmail}
+            </a>
+          )}
+          {p.contactPhone && (
+            <a
+              href={`tel:${p.contactPhone.replace(/\s/g, "")}`}
+              className="inline-flex items-center gap-1.5 text-sm text-brand-ink underline-offset-4 hover:underline"
+            >
+              <Phone className="size-4" />
+              {p.contactPhone}
+            </a>
+          )}
+        </div>
       )}
 
       {socials.length > 0 && (

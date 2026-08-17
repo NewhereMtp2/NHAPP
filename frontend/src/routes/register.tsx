@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 import { homeTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
 // Sign up against self-hosted GoTrue (ADR-039). In dev GoTrue auto-confirms, so the user is
 // logged in immediately; /auth/sync then provisions the local account.
 export default function Register() {
+  const { t } = useTranslation();
   const { signUp, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -29,22 +33,14 @@ export default function Register() {
     const roles = await refreshRoles();
     setPending(false);
     if (roles.every((r) => r === "anonymous")) {
-      setError(
-        "Compte créé sur GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?",
-      );
+      setError(t("auth.register.apiRefused"));
       return;
     }
     navigate(homeTarget(roles));
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <img
-        src="/logo-newhere.png"
-        alt="NewHere"
-        className="mx-auto h-11 w-auto"
-      />
-      <h1 className="text-2xl font-semibold">Créer un compte</h1>
+    <AuthLayout title={t("auth.register.title")}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -52,37 +48,37 @@ export default function Register() {
           void onSubmit(e.currentTarget);
         }}
       >
-        <input
+        <Input
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="Email"
+          placeholder={t("field.email")}
+          aria-label={t("field.email")}
           required
-          className="w-full rounded-md border p-2"
         />
-        <input
+        <Input
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="Mot de passe (min. 6 caractères)"
+          placeholder={t("auth.register.passwordPlaceholder")}
+          aria-label={t("field.password")}
           minLength={6}
           required
-          className="w-full rounded-md border p-2"
         />
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "…" : "S'inscrire"}
+          {pending ? "…" : t("auth.register.submit")}
         </Button>
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground">
-        Déjà inscrit ?{" "}
+        {t("auth.register.haveAccount")}{" "}
         <Link
           to="/login"
           className="text-primary underline-offset-4 hover:underline"
         >
-          Se connecter
+          {t("auth.register.signIn")}
         </Link>
       </p>
-    </main>
+    </AuthLayout>
   );
 }

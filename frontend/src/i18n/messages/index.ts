@@ -1,0 +1,38 @@
+import type { Messages } from "../types";
+import { account } from "./account";
+import { admin } from "./admin";
+import { auth } from "./auth";
+import { categories } from "./categories";
+import { common } from "./common";
+import { errors } from "./errors";
+import { events } from "./events";
+import { matching } from "./matching";
+import { nav } from "./nav";
+import { offers } from "./offers";
+import { partner } from "./partner";
+import { publicPages } from "./public";
+import { vocab } from "./vocab";
+
+/**
+ * The whole UI vocabulary, one entry per key, each carrying fr/en/es (ADR-083).
+ *
+ * Split by domain purely so the files stay readable — the runtime sees one flat map, and a key
+ * is global, so prefix it with its domain (`events.*`, `admin.*`) to keep collisions obvious.
+ */
+export const messages = {
+  ...common,
+  ...nav,
+  ...vocab,
+  ...categories,
+  ...auth,
+  ...account,
+  ...events,
+  ...offers,
+  ...matching,
+  ...partner,
+  ...admin,
+  ...publicPages,
+  ...errors,
+} satisfies Messages;
+
+export type TranslationKey = keyof typeof messages;

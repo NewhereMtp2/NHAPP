@@ -6,13 +6,16 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
-import { formatPrice, memberPriceCents } from "@/lib/pricing";
+import { memberPriceCents } from "@/lib/pricing";
 import {
   type PublicEventCard,
   usePublicCategories,
   usePublicEvents,
 } from "@/lib/queries";
+import { useCategoryLabel } from "@/lib/use-category-label";
+import { useFormat } from "@/lib/use-format";
 
 const PAGE_SIZE = 12;
 
@@ -20,6 +23,8 @@ const PAGE_SIZE = 12;
 // here must work with no session, inside an iframe. Registration still happens on the per-event
 // widget (/public/events/:slug), which this list links to.
 export default function PublicEventsWidget() {
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const [offset, setOffset] = useState(0);
   const [category, setCategory] = useState("all");
   const [price, setPrice] = useState("all");
@@ -47,39 +52,39 @@ export default function PublicEventsWidget() {
 
   return (
     <EmbedFrame
-      title="Les événements à venir"
-      intro="Réservez votre place en quelques secondes, avec ou sans compte."
+      title={t("public.events.title")}
+      intro={t("public.events.intro")}
     >
       <div className="flex flex-wrap items-end gap-2">
         <Input
           value={q}
           onChange={(e) => filter(() => setQ(e.target.value))}
-          placeholder="Rechercher un événement…"
-          aria-label="Rechercher un événement"
+          placeholder={t("public.search")}
+          aria-label={t("public.search")}
           className="max-w-xs"
         />
         <SelectField
           name="category"
-          ariaLabel="Catégorie"
+          ariaLabel={t("field.category")}
           defaultValue="all"
           onValueChange={(v) => filter(() => setCategory(v))}
           options={[
-            { value: "all", label: "Toutes les catégories" },
+            { value: "all", label: t("public.allCategories") },
             ...(categories.data ?? []).map((c) => ({
               value: c.slug,
-              label: c.label,
+              label: categoryLabel(c.slug),
             })),
           ]}
         />
         <SelectField
           name="price"
-          ariaLabel="Tarif"
+          ariaLabel={t("finder.price")}
           defaultValue="all"
           onValueChange={(v) => filter(() => setPrice(v))}
           options={[
-            { value: "all", label: "Tous les tarifs" },
-            { value: "free", label: "Gratuit" },
-            { value: "paid", label: "Payant" },
+            { value: "all", label: t("public.allPrices") },
+            { value: "free", label: t("finder.price.free") },
+            { value: "paid", label: t("finder.price.paid") },
           ]}
         />
       </div>
@@ -97,7 +102,7 @@ export default function PublicEventsWidget() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmbedEmpty message="Aucun événement ne correspond à votre recherche." />
+        <EmbedEmpty message={t("public.empty")} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((e) => (
@@ -117,20 +122,16 @@ export default function PublicEventsWidget() {
 }
 
 function PublicEventTile({ event }: { event: PublicEventCard }) {
+  const { t } = useTranslation();
+  const f = useFormat();
   const memberCents = event.is_free
     ? null
     : memberPriceCents(event.price_cents, event.member_discount_pct);
   const priceLabel = event.is_free
-    ? "Gratuit"
-    : formatPrice(event.price_cents, event.currency);
+    ? t("price.free")
+    : f.price(event.price_cents, event.currency);
   const date = event.next_occurrence_start
-    ? new Date(event.next_occurrence_start).toLocaleString(undefined, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? f.dateTime(event.next_occurrence_start)
     : null;
 
   return (
@@ -138,14 +139,16 @@ function PublicEventTile({ event }: { event: PublicEventCard }) {
       <Link
         to={`/public/events/${event.slug}`}
         className="relative block h-40 w-full"
-        aria-label={`Voir ${event.title}`}
+        aria-label={t("event.card.viewAria", { title: event.title })}
       >
         {event.cover_url ? (
           <img
             src={event.cover_url}
-            alt=""
-            className="h-full w-full object-cover"
+            alt={event.title}
+            className="h-full w-full bg-gradient-to-br from-brand to-brand-strong object-cover"
             loading="lazy"
+            width={640}
+            height={320}
           />
         ) : (
           <div className="flex h-full w-full items-end bg-gradient-to-br from-brand to-brand-strong p-3">
@@ -174,16 +177,22 @@ function PublicEventTile({ event }: { event: PublicEventCard }) {
         {memberCents != null && (
           <p className="text-sm">
             <span className="rounded-full bg-brand px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
-              −{event.member_discount_pct}% abonné·es
+              {memberCents === 0
+                ? t("price.memberFree")
+                : t("price.memberDiscount", {
+                    pct: event.member_discount_pct ?? 0,
+                  })}
             </span>{" "}
             <span className="text-muted-foreground">
-              soit {formatPrice(memberCents, event.currency)}
+              {t("public.memberPriceIs", {
+                price: f.price(memberCents, event.currency),
+              })}
             </span>
           </p>
         )}
         {event.publisher_name && (
           <p className="text-xs text-muted-foreground">
-            Par {event.publisher_name}
+            {t("public.by", { name: event.publisher_name })}
           </p>
         )}
       </div>

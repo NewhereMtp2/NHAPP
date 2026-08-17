@@ -19,3 +19,7 @@ class PublisherInfo(BaseModel):
     is_first_party: bool = False
     partner_id: uuid.UUID | None = None  # set for a partner; None = NewHere brand (links the badge)
     languages: list[str] = []  # partner's spoken languages, shown on its events (empty for NewHere)
+    # Public contact for questions about an event (ADR-084); empty when the publisher chose not
+    # to give one. Never a team member's account email.
+    contact_email: str | None = None
+    contact_phone: str | None = None

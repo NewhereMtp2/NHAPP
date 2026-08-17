@@ -7,10 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OFFER_TYPES, OFFER_TYPE_LABELS } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
+import { OFFER_TYPES } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
-import { formatPrice, memberPriceCents } from "@/lib/pricing";
+import { memberPriceCents } from "@/lib/pricing";
 import { type PublicOfferCard, usePublicOffers } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 const PAGE_SIZE = 12;
 
@@ -18,6 +21,8 @@ const PAGE_SIZE = 12;
 // a visitor sees the facial price and what membership would knock off it — there is nothing to
 // redeem here, redeeming happens in the app.
 export default function PublicOffersWidget() {
+  const { t } = useTranslation();
+  const vocab = useVocabulary();
   const [offset, setOffset] = useState(0);
   const [type, setType] = useState("all");
   const [q, setQ] = useState("");
@@ -37,25 +42,25 @@ export default function PublicOffersWidget() {
 
   return (
     <EmbedFrame
-      title="Services & Produits"
-      intro="Les avantages négociés chez nos partenaires locaux, réservés aux abonné·es."
+      title={t("public.offers.title")}
+      intro={t("public.offers.intro")}
     >
       <div className="flex flex-wrap items-end gap-2">
         <Input
           value={q}
           onChange={(e) => filter(() => setQ(e.target.value))}
-          placeholder="Rechercher…"
-          aria-label="Rechercher un service ou un produit"
+          placeholder={t("public.search")}
+          aria-label={t("public.search")}
           className="max-w-xs"
         />
         <SelectField
           name="offer_type"
-          ariaLabel="Type"
+          ariaLabel={t("offer.form.type")}
           defaultValue="all"
           onValueChange={(v) => filter(() => setType(v))}
           options={[
-            { value: "all", label: "Tous les types" },
-            ...OFFER_TYPES.map((t) => ({ value: t.value, label: t.label })),
+            { value: "all", label: t("public.allTypes") },
+            ...vocab.options(OFFER_TYPES, { includeStaffOnly: true }),
           ]}
         />
       </div>
@@ -73,7 +78,7 @@ export default function PublicOffersWidget() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmbedEmpty message="Aucun Service & Produit ne correspond à votre recherche." />
+        <EmbedEmpty message={t("public.empty")} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((o) => (
@@ -93,7 +98,11 @@ export default function PublicOffersWidget() {
 }
 
 function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   const memberCents = memberPriceCents(offer.price_cents, offer.discount_pct);
+  const hasDiscount = (offer.discount_pct ?? 0) > 0;
 
   return (
     <Card className="overflow-hidden shadow-sm transition hover:shadow-md">
@@ -101,9 +110,11 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
         {offer.cover_url ? (
           <img
             src={offer.cover_url}
-            alt=""
-            className="h-full w-full object-cover"
+            alt={offer.title}
+            className="h-full w-full bg-gradient-to-br from-brand to-brand-strong object-cover"
             loading="lazy"
+            width={640}
+            height={288}
           />
         ) : (
           <div className="flex h-full w-full items-end bg-gradient-to-br from-brand to-brand-strong p-3">
@@ -112,9 +123,11 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
             </span>
           </div>
         )}
-        {offer.discount_pct != null && (
+        {hasDiscount && (
           <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] font-semibold text-brand-foreground">
-            −{offer.discount_pct}%
+            {offer.discount_pct === 100
+              ? t("price.memberFree")
+              : `−${offer.discount_pct}%`}
           </span>
         )}
       </div>
@@ -122,10 +135,10 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
       <div className="space-y-1.5 p-3">
         <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
           {[
-            OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type,
+            vocab.label("offerType", offer.offer_type),
             offer.ends_at
-              ? `jusqu'au ${new Date(offer.ends_at).toLocaleDateString()}`
-              : "sans date de fin",
+              ? t("offer.until", { date: f.date(offer.ends_at) })
+              : t("offer.noEndDate"),
           ].join(" · ")}
         </p>
         <span className="block font-serif text-xl leading-tight tracking-tight">
@@ -136,18 +149,18 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
             {memberCents != null ? (
               <>
                 <s className="text-muted-foreground">
-                  {formatPrice(offer.price_cents)}
+                  {f.price(offer.price_cents)}
                 </s>
                 <strong className="font-serif text-lg">
-                  {formatPrice(memberCents)}
+                  {memberCents === 0 ? t("price.memberFree") : f.price(memberCents)}
                 </strong>
                 <span className="text-xs text-muted-foreground">
-                  pour les abonné·es
+                  {t("public.memberPerk")}
                 </span>
               </>
             ) : (
               <strong className="font-serif text-lg">
-                {formatPrice(offer.price_cents)}
+                {f.price(offer.price_cents)}
               </strong>
             )}
           </p>
@@ -160,7 +173,7 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
         )}
         {offer.publisher_name && (
           <p className="text-xs text-muted-foreground">
-            Par {offer.publisher_name}
+            {t("public.by", { name: offer.publisher_name })}
           </p>
         )}
         {offer.affiliate_url && (
@@ -170,7 +183,7 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
               target="_blank"
               rel="noopener noreferrer nofollow"
             >
-              Y aller <ExternalLink className="ml-1.5 size-3.5" />
+              {t("offer.goThere")} <ExternalLink className="ml-1.5 size-3.5" />
             </a>
           </Button>
         )}

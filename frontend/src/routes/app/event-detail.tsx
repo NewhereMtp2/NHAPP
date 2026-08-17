@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -9,11 +9,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { useTranslation } from "@/i18n";
-import { LANGUAGE_LABELS } from "@/lib/constants";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { LOCALES, useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
-import { formatPrice, memberPriceCents } from "@/lib/pricing";
+import { memberPriceCents } from "@/lib/pricing";
 import {
   type MyRegistration,
   useBuyOccurrenceTicket,
@@ -23,19 +27,17 @@ import {
   useRegisterToOccurrence,
   useSetMatchable,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Member event "show" page (ADR-067): full event + per-occurrence register/buy/cancel and the
 // per-date matching opt-in. Reached from the event cards; resolves the date the user picks
 // (instead of defaulting to the first upcoming occurrence).
-const LOCALES = [
-  { value: "fr", label: "FR" },
-  { value: "en", label: "EN" },
-  { value: "es", label: "ES" },
-] as const;
-
 export default function EventDetailRoute() {
   const { slug = "" } = useParams();
-  const { locale: uiLocale } = useTranslation();
+  const { locale: uiLocale, t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   // The page shows in the member's language by default (user.md / ADR-022); they can switch.
   const [locale, setLocale] = useState(uiLocale);
   const event = useEventDetail(slug, locale);
@@ -52,15 +54,15 @@ export default function EventDetailRoute() {
   );
 
   if (event.isLoading)
-    return <p className="text-sm text-muted-foreground">Chargement…</p>;
+    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
   if (event.error || !event.data)
     return (
       <div className="space-y-3">
         <p className="text-sm text-destructive">
-          {event.error ? errorMessage(event.error) : "Événement introuvable."}
+          {event.error ? errorMessage(event.error) : t("event.detail.notFound")}
         </p>
         <Link to="/app" className="text-sm text-brand-ink hover:underline">
-          ← Découvrir
+          {t("event.detail.back")}
         </Link>
       </div>
     );
@@ -71,14 +73,20 @@ export default function EventDetailRoute() {
     (a, b) => Number(b.is_cover) - Number(a.is_cover),
   );
   const cover = gallery[0];
-  const priceLabel = e.is_free ? "Gratuit" : formatPrice(e.price_cents, e.currency);
+  const priceLabel = e.is_free ? t("price.free") : f.price(e.price_cents, e.currency);
   const memberCents = e.is_free
     ? null
     : memberPriceCents(e.price_cents, e.member_discount_pct);
+  // Social proof + the differentiator in one line: an outsider can't tell from this page that
+  // attending opens connections afterwards (client audit 2026-08-17).
+  const totalRegistered = e.occurrences.reduce(
+    (n, o) => n + (o.participant_count ?? 0),
+    0,
+  );
 
   function doRegister(occId: string) {
     register.mutate(occId, {
-      onSuccess: () => toast.success(`Inscription confirmée : ${e.title}.`),
+      onSuccess: () => toast.success(t("event.toast.registered", { title: e.title })),
       onError: (err) => toast.error(errorMessage(err)),
     });
   }
@@ -87,7 +95,7 @@ export default function EventDetailRoute() {
   }
   function doCancel(occId: string) {
     cancel.mutate(occId, {
-      onSuccess: () => toast.success("Inscription annulée."),
+      onSuccess: () => toast.success(t("event.toast.cancelled", { title: e.title })),
       onError: (err) => toast.error(errorMessage(err)),
     });
   }
@@ -101,7 +109,7 @@ export default function EventDetailRoute() {
   return (
     <div className="space-y-6" data-testid="event-detail">
       <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        ← Découvrir
+        {t("event.detail.back")}
       </Link>
 
       <Card className="overflow-hidden">
@@ -110,12 +118,12 @@ export default function EventDetailRoute() {
             type="button"
             className="group relative block h-56 w-full sm:h-72"
             onClick={() => setViewerIndex(0)}
-            aria-label="Agrandir la photo"
+            aria-label={t("event.detail.enlargePhoto")}
           >
             <img
               src={cover.url}
-              alt=""
-              className="h-full w-full object-cover transition group-hover:brightness-95"
+              alt={e.title}
+              className="h-full w-full bg-gradient-to-br from-brand to-brand-strong object-cover transition group-hover:brightness-95"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-foreground/10 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 p-5">
@@ -124,7 +132,7 @@ export default function EventDetailRoute() {
               </h1>
               {e.is_featured && (
                 <Badge className="border-transparent bg-brand text-background">
-                  À la une
+                  {t("event.card.featured")}
                 </Badge>
               )}
             </div>
@@ -134,7 +142,7 @@ export default function EventDetailRoute() {
             <h1 className="font-serif text-3xl leading-none">{e.title}</h1>
             {e.is_featured && (
               <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                À la une
+                {t("event.card.featured")}
               </Badge>
             )}
           </div>
@@ -148,27 +156,30 @@ export default function EventDetailRoute() {
             <div className="inline-flex overflow-hidden rounded-md border">
               {LOCALES.map((l) => (
                 <button
-                  key={l.value}
+                  key={l}
                   type="button"
-                  onClick={() => setLocale(l.value)}
+                  onClick={() => setLocale(l)}
+                  aria-pressed={l === locale}
                   className={
                     "px-2 py-0.5 text-xs font-medium " +
-                    (l.value === locale
+                    (l === locale
                       ? "bg-primary text-primary-foreground"
                       : "bg-background hover:bg-secondary")
                   }
                 >
-                  {l.label}
+                  {l.toUpperCase()}
                 </button>
               ))}
             </div>
           </div>
           {e.publisher.languages && e.publisher.languages.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              <span aria-hidden>🗣️</span> Organisateur parlant{" "}
-              {e.publisher.languages
-                .map((l) => LANGUAGE_LABELS[l] ?? l)
-                .join(", ")}
+              <span aria-hidden>🗣️</span>{" "}
+              {t("event.detail.organizerSpeaks", {
+                languages: e.publisher.languages
+                  .map((l) => vocab.label("lang", l))
+                  .join(", "),
+              })}
             </p>
           )}
           {/* The subscriber price leads and the facial price is struck through — the member
@@ -180,11 +191,15 @@ export default function EventDetailRoute() {
                   {priceLabel}
                 </span>
                 <span className="font-serif text-2xl text-foreground">
-                  {formatPrice(memberCents, e.currency)}
+                  {memberCents === 0
+                    ? t("price.memberFree")
+                    : f.price(memberCents, e.currency)}
                 </span>
-                <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
-                  −{e.member_discount_pct}% abonné·es
-                </span>
+                {memberCents > 0 && (
+                  <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
+                    {t("price.memberDiscount", { pct: e.member_discount_pct ?? 0 })}
+                  </span>
+                )}
               </>
             ) : (
               <span className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
@@ -192,6 +207,12 @@ export default function EventDetailRoute() {
               </span>
             )}
           </div>
+          {totalRegistered > 0 && (
+            <p className="flex items-center gap-1.5 text-sm text-brand-ink">
+              <Users className="size-4 shrink-0" aria-hidden />
+              {t("event.detail.connections", { count: totalRegistered })}
+            </p>
+          )}
           {gallery.length > 1 && (
             <div className="flex flex-wrap gap-2">
               {gallery.map((img, i) => (
@@ -200,7 +221,7 @@ export default function EventDetailRoute() {
                   type="button"
                   onClick={() => setViewerIndex(i)}
                   className="size-16 overflow-hidden rounded-md border"
-                  aria-label={`Voir la photo ${i + 1}`}
+                  aria-label={t("event.detail.viewPhoto", { n: i + 1 })}
                 >
                   <img
                     src={img.url}
@@ -212,9 +233,16 @@ export default function EventDetailRoute() {
               ))}
             </div>
           )}
-          {e.description && (
+          {/* An empty description is said out loud rather than left as a hole: the page that is
+              supposed to make someone want to come was showing a title and a price and nothing
+              else (client audit 2026-08-17). */}
+          {e.description ? (
             <p className="whitespace-pre-line text-sm text-foreground/90">
               {e.description}
+            </p>
+          ) : (
+            <p className="text-sm italic text-muted-foreground">
+              {t("event.detail.noDescription")}
             </p>
           )}
           {(e.venue_name || e.address) && (
@@ -230,7 +258,10 @@ export default function EventDetailRoute() {
           )}
           {/* Ingested events are only summarized here; the origin page stays authoritative. */}
           {e.source_url && (
-            <div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">
+                {t("event.detail.sourceNotice")}
+              </p>
               <a
                 href={e.source_url}
                 target="_blank"
@@ -238,7 +269,7 @@ export default function EventDetailRoute() {
                 className="inline-flex items-center gap-1.5 text-sm text-brand-ink underline-offset-4 hover:underline"
               >
                 <ExternalLink className="size-4" aria-hidden />
-                Voir l'événement sur le site de l'organisateur
+                {t("event.detail.viewOnOrganizer")}
               </a>
             </div>
           )}
@@ -252,10 +283,10 @@ export default function EventDetailRoute() {
       />
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Dates</h2>
+        <h2 className="font-serif text-2xl">{t("event.detail.dates")}</h2>
         {e.occurrences.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Plus aucune date à venir pour cet événement.
+            {t("event.detail.noUpcoming")}
           </p>
         )}
         {e.occurrences.map((o) => {
@@ -264,15 +295,13 @@ export default function EventDetailRoute() {
             <Card key={o.id} className="space-y-2 p-3 text-sm shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-medium">
-                    {new Date(o.start_at).toLocaleString()}
-                  </div>
+                  <div className="font-medium">{f.range(o.start_at, o.end_at)}</div>
                   <div className="text-muted-foreground">
                     {o.is_sold_out
-                      ? "Complet"
+                      ? t("event.detail.soldOut")
                       : o.seats_remaining != null
-                        ? `${o.seats_remaining} places restantes`
-                        : "Places illimitées"}
+                        ? t("count.seatsLeft", { count: o.seats_remaining })
+                        : t("event.detail.unlimitedSeats")}
                   </div>
                 </div>
                 {/* Scraped events are someone else's: NewHere holds no seats (ADR-036). */}
@@ -280,13 +309,13 @@ export default function EventDetailRoute() {
                   e.source_url ? (
                     <Button asChild size="sm" variant="outline">
                       <a href={e.source_url} target="_blank" rel="noreferrer">
-                        S'inscrire sur le site de l'organisateur
+                        {t("event.detail.registerOnOrganizer")}
                       </a>
                     </Button>
                   ) : null
                 ) : reg ? (
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary">Inscrit ✓</Badge>
+                    <Badge variant="secondary">{t("event.card.registered")}</Badge>
                     {reg.access === "free" && (
                       <Button
                         size="sm"
@@ -294,13 +323,13 @@ export default function EventDetailRoute() {
                         disabled={busy}
                         onClick={() => doCancel(o.id)}
                       >
-                        Annuler
+                        {t("action.cancel")}
                       </Button>
                     )}
                   </div>
                 ) : o.is_sold_out ? (
                   <Button size="sm" disabled>
-                    Complet
+                    {t("event.detail.soldOut")}
                   </Button>
                 ) : e.is_free ? (
                   <Button
@@ -308,24 +337,31 @@ export default function EventDetailRoute() {
                     disabled={busy}
                     onClick={() => doRegister(o.id)}
                   >
-                    S'inscrire
+                    {t("event.card.register")}
                   </Button>
                 ) : (
                   <Button size="sm" disabled={busy} onClick={() => doBuy(o.id)}>
-                    Acheter (test)
+                    {t("event.card.buy")}
                   </Button>
                 )}
               </div>
               {reg && (
-                <label className="flex items-center gap-2 text-muted-foreground">
-                  <Switch
-                    checked={reg.is_matchable}
-                    disabled={matchable.isPending}
-                    onCheckedChange={(v) => toggleMatchable(o.id, v === true)}
-                    aria-label="Apparaître dans les rencontres pour cette date"
-                  />
-                  Apparaître dans les rencontres pour cette date
-                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <label className="flex w-fit cursor-help items-center gap-2 text-muted-foreground">
+                      <Switch
+                        checked={reg.is_matchable}
+                        disabled={matchable.isPending}
+                        onCheckedChange={(v) => toggleMatchable(o.id, v === true)}
+                        aria-label={t("event.detail.matchableForDate")}
+                      />
+                      {t("event.detail.matchableForDate")}
+                    </label>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    {t("myEvents.matchableHint")}
+                  </TooltipContent>
+                </Tooltip>
               )}
             </Card>
           );

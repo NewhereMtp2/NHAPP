@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { CONTENT_STATUS_LABELS } from "@/lib/constants";
+import { useTranslation, type TranslationKey } from "@/i18n";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -36,6 +36,8 @@ import {
   useUpdateNewhereEvent,
   useUploadImage,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 const PAGE_SIZE = 10;
 
@@ -43,16 +45,19 @@ const PAGE_SIZE = 10;
 // (all / NewHere hand-made / scraped / partner-owned) + a "pending review" queue tab (ADR-072).
 type Tab = "" | "pending" | "internal" | "scraped" | "partner" | "archived";
 
-const FILTERS: { value: Tab; label: string }[] = [
-  { value: "", label: "Tous" },
-  { value: "pending", label: "À valider" },
-  { value: "internal", label: "Internes" },
-  { value: "scraped", label: "Scrapés" },
-  { value: "partner", label: "Partenaires" },
-  { value: "archived", label: "Archivés" },
+const FILTERS: { value: Tab; labelKey: TranslationKey }[] = [
+  { value: "", labelKey: "admin.events.tab.all" },
+  { value: "pending", labelKey: "admin.events.tab.review" },
+  { value: "internal", labelKey: "admin.events.tab.internal" },
+  { value: "scraped", labelKey: "admin.events.tab.imported" },
+  { value: "partner", labelKey: "admin.events.tab.partners" },
+  { value: "archived", labelKey: "admin.events.tab.archived" },
 ];
 
 export default function AdminEventsRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   const [offset, setOffset] = useState(0);
   const [tab, setTab] = useState<Tab>("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -86,7 +91,7 @@ export default function AdminEventsRoute() {
         <h1 className="font-serif text-3xl">Événements</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button size="sm">Créer un événement</Button>
+            <Button size="sm">{t("admin.events.new")}</Button>
           </DialogTrigger>
           <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
@@ -104,7 +109,7 @@ export default function AdminEventsRoute() {
               withCover
               withPublish
               submitting={createEvent.isPending || uploadCover.isPending}
-              submitLabel="Enregistrer"
+              submitLabel={t("action.save")}
               onSubmit={(values, reset) => {
                 const { coverFile, ...body } = values;
                 return saveThenUploadCover({
@@ -122,7 +127,7 @@ export default function AdminEventsRoute() {
                     reset();
                     setCreateOpen(false);
                   },
-                  savedMessage: "Événement NewHere créé.",
+                  savedMessage: t("event.form.created"),
                 });
               }}
             />
@@ -131,18 +136,18 @@ export default function AdminEventsRoute() {
       </div>
 
       <div className="flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
+        {FILTERS.map((filter) => (
           <Button
-            key={f.value}
+            key={filter.value}
             size="sm"
-            variant={tab === f.value ? "secondary" : "ghost"}
+            variant={tab === filter.value ? "secondary" : "ghost"}
             onClick={() => {
-              setTab(f.value);
+              setTab(filter.value);
               setOffset(0);
             }}
           >
-            {f.label}
-            {f.value === "pending" && pendingCount > 0 && (
+            {t(filter.labelKey)}
+            {filter.value === "pending" && pendingCount > 0 && (
               <Badge className="ml-1.5 border-transparent bg-brand px-1.5 text-background">
                 {pendingCount}
               </Badge>
@@ -168,13 +173,13 @@ export default function AdminEventsRoute() {
           icon={CalendarPlus}
           title={
             isPending
-              ? "Aucun événement partenaire à valider"
-              : "Aucun événement"
+              ? t("admin.events.emptyPending")
+              : t("finder.empty.title")
           }
           description={
             isPending
-              ? "Les événements soumis par les partenaires apparaîtront ici."
-              : "Crée un premier événement first-party avec le bouton ci-dessus."
+              ? t("admin.events.emptyPendingHint")
+              : t("admin.events.emptyHint")
           }
         />
       ) : (
@@ -194,12 +199,13 @@ export default function AdminEventsRoute() {
                 {e.cover_url && (
                   <img
                     src={e.cover_url}
-                    alt=""
+                    alt={e.title}
                     className="size-12 shrink-0 rounded-md object-cover"
                     loading="lazy"
                   />
                 )}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
                   <Link
                     to={`/admin/events/${e.slug}`}
                     className="font-serif text-lg leading-tight hover:underline"
@@ -207,16 +213,16 @@ export default function AdminEventsRoute() {
                     {e.title}
                   </Link>
                   <Badge variant="secondary" className="font-sans font-normal">
-                    {CONTENT_STATUS_LABELS[e.status] ?? e.status}
+                    {vocab.label("contentStatus", e.status)}
                   </Badge>
                   {e.is_featured && (
                     <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                      À la une
+                      {t("admin.featured")}
                     </Badge>
                   )}
                   {e.source_type && e.source_type !== "manual" && (
                     <Badge className="border-transparent bg-accent-blue/15 text-accent-blue-ink">
-                      Scrapé
+                      {t("admin.events.tab.imported")}
                     </Badge>
                   )}
                   {!e.publisher.is_first_party && (
@@ -226,9 +232,17 @@ export default function AdminEventsRoute() {
                   )}
                   {e.embedded && (
                     <Badge className="border-transparent bg-success/15 text-success">
-                      Indexé
+                      {t("admin.column.indexed")}
                     </Badge>
                   )}
+                  </div>
+                  {/* The list carried no date at all, so a past event was indistinguishable
+                      from an upcoming one (client audit 2026-08-17). */}
+                  <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {e.next_occurrence_start
+                      ? f.dateTime(e.next_occurrence_start)
+                      : t("admin.noDate")}
+                  </p>
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -241,14 +255,14 @@ export default function AdminEventsRoute() {
                   />
                 )}
                 <Button asChild size="sm" variant="secondary">
-                  <Link to={`/admin/events/${e.slug}`}>Afficher</Link>
+                  <Link to={`/admin/events/${e.slug}`}>{t("action.details")}</Link>
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setEditingSlug(e.slug)}
                 >
-                  Modifier
+                  {t("action.edit")}
                 </Button>
                 {e.status !== "archived" && (
                   <EventDangerActions eventId={e.id} />
@@ -261,9 +275,7 @@ export default function AdminEventsRoute() {
 
       {!isPending && total > PAGE_SIZE && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {from}–{to} sur {total}
-          </span>
+          <span>{t("admin.pager.range", { from, to, total })}</span>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -271,7 +283,7 @@ export default function AdminEventsRoute() {
               disabled={offset === 0}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
             >
-              Précédent
+              {t("public.previous")}
             </Button>
             <Button
               size="sm"
@@ -279,7 +291,7 @@ export default function AdminEventsRoute() {
               disabled={offset + PAGE_SIZE >= total}
               onClick={() => setOffset((o) => o + PAGE_SIZE)}
             >
-              Suivant
+              {t("public.next")}
             </Button>
           </div>
         </div>
@@ -300,6 +312,7 @@ function EditEventDialog({
   slug: string | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const detail = useEventDetail(slug);
   const categories = useCategories();
   const updateEvent = useUpdateNewhereEvent();
@@ -326,11 +339,9 @@ function EditEventDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            Modifier l'événement
+            {t("partner.editEvent.title")}
           </DialogTitle>
-          <DialogDescription>
-            Édite la définition et ajoute/retire des dates (ADR-031).
-          </DialogDescription>
+          <DialogDescription>{t("partner.editEvent.detail")}</DialogDescription>
         </DialogHeader>
         {detail.isLoading || !event || !initial ? (
           <div className="space-y-2">
@@ -354,7 +365,7 @@ function EditEventDialog({
                 participant_count: o.participant_count,
               }))}
               submitting={updateEvent.isPending || uploadCover.isPending}
-              submitLabel="Enregistrer"
+              submitLabel={t("action.save")}
               onSubmit={(values, reset) =>
                 saveThenUploadCover({
                   save: async () => {
@@ -390,7 +401,7 @@ function EditEventDialog({
                     reset();
                     onClose();
                   },
-                  savedMessage: "Événement mis à jour.",
+                  savedMessage: t("event.form.updated"),
                 })
               }
             />

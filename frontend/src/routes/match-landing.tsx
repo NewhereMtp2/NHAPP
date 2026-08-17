@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTranslation } from "@/i18n";
 import { RELATIONSHIP_TYPES } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { useMatchAccess, useMatchAccessIntent } from "@/lib/queries";
@@ -12,6 +13,7 @@ import { useMatchAccess, useMatchAccessIntent } from "@/lib/queries";
 // only credential — no account, no subscription gate. Lists co-attendees and lets the visitor
 // express a typed match intent (a reciprocal one becomes a match server-side).
 export default function MatchLanding() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const access = useMatchAccess(token);
@@ -19,7 +21,7 @@ export default function MatchLanding() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const error =
-    (!token && "Lien invalide (token manquant).") ||
+    (!token && t("matchLanding.missingToken")) ||
     (access.error && errorMessage(access.error)) ||
     (intent.error && errorMessage(intent.error)) ||
     null;
@@ -32,8 +34,8 @@ export default function MatchLanding() {
         onSuccess: (res) =>
           setMsg(
             res.matched
-              ? `C'est réciproque avec ${name} ! 🎉`
-              : `Intérêt envoyé à ${name}.`,
+              ? t("matchLanding.reciprocal", { name })
+              : t("matchLanding.sent", { name }),
           ),
       },
     );
@@ -44,11 +46,10 @@ export default function MatchLanding() {
   return (
     <main className="mx-auto max-w-md space-y-5 p-6">
       <header className="space-y-1 border-b pb-3">
-        <h1 className="text-xl font-bold">Rencontres NewHere</h1>
+        <h1 className="font-serif text-2xl">{t("matchLanding.title")}</h1>
         {data && (
           <p className="text-sm text-muted-foreground">
-            Bonjour {data.display_name} — voici les autres participants ouverts
-            aux rencontres.
+            {t("matchLanding.greeting", { name: data.display_name })}
           </p>
         )}
       </header>
@@ -59,8 +60,8 @@ export default function MatchLanding() {
       {data && data.participants.length === 0 && (
         <EmptyState
           icon={Users}
-          title="Personne pour le moment"
-          description="Aucun autre participant n'est ouvert aux rencontres pour cet événement. Reviens un peu plus tard."
+          title={t("matchLanding.empty.title")}
+          description={t("matchLanding.empty.detail")}
         />
       )}
 
@@ -73,25 +74,25 @@ export default function MatchLanding() {
             <span className="font-medium">{p.display_name}</span>
             {p.matched && (
               <span className="text-xs font-medium text-success">
-                Connecté ✓
+                {t("match.matched")} ✓
               </span>
             )}
           </div>
           {/* The chosen type comes from the server, so it survives a page reload — the emailed
               link is meant to be reopened, and the choice stays changeable. */}
           <div className="flex flex-wrap gap-2">
-            {RELATIONSHIP_TYPES.map((t) => (
+            {RELATIONSHIP_TYPES.map((rt) => (
               <Button
-                key={t.value}
+                key={rt.value}
                 size="sm"
-                variant={p.my_intent === t.value ? "default" : "outline"}
-                aria-pressed={p.my_intent === t.value}
+                variant={p.my_intent === rt.value ? "default" : "outline"}
+                aria-pressed={p.my_intent === rt.value}
                 disabled={intent.isPending}
                 onClick={() =>
-                  express(p.participant_id, p.display_name, t.value)
+                  express(p.participant_id, p.display_name, rt.value)
                 }
               >
-                {t.label}
+                {t(rt.labelKey)}
               </Button>
             ))}
           </div>

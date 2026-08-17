@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "@/i18n";
 import type { AdminCity, Category } from "@/lib/queries";
+import { useCategoryLabel } from "@/lib/use-category-label";
 
 // Uncontrolled, presentational event form (create + edit). Owns its fields, parses FormData and
 // calls onSubmit(values, reset); the parent owns the mutation + invalidation. Two date modes
@@ -53,9 +55,10 @@ export function EventForm({
   withFeatured = false,
   withCover = false,
   withPublish = false,
+  moderated = false,
   initialCoverUrl,
   submitting,
-  submitLabel = "Créer",
+  submitLabel,
   mode = "create",
   initialValues,
   initialOccurrences,
@@ -69,6 +72,9 @@ export function EventForm({
   // Render a second submit that forces `published`, next to the status-respecting "Enregistrer"
   // (backoffice.md). Staff surfaces only — a partner cannot self-publish (ADR-072).
   withPublish?: boolean;
+  // This actor's content goes through NewHere review (ADR-072/084): no status dropdown offering
+  // "Publié" the server would clamp anyway — "save draft" / "send for review" instead.
+  moderated?: boolean;
   initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
@@ -83,6 +89,8 @@ export function EventForm({
   }[];
   onSubmit: (values: EventFormValues, reset: () => void) => void;
 }) {
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const isEdit = mode === "edit";
   const [errors, setErrors] = useState<FieldErrors>({});
   const [customDates, setCustomDates] = useState(false);
@@ -100,10 +108,10 @@ export function EventForm({
     const next: FieldErrors = {};
 
     const title = String(data.get("title") || "").trim();
-    if (!title) next.title = "Le titre est requis.";
+    if (!title) next.title = t("event.form.err.title");
 
     const slugs = data.getAll("cat").map(String);
-    if (slugs.length === 0) next.categories = "Sélectionne au moins une catégorie.";
+    if (slugs.length === 0) next.categories = t("event.form.err.categories");
 
     // Block past dates at creation / when adding a date: a past-only occurrence is hidden from
     // discovery & buying (detail returns upcoming only), which is the "no date available" footgun.
@@ -127,30 +135,30 @@ export function EventForm({
     if (isEdit) {
       const addedRaw = filled(newDates);
       if (addedRaw.some((r) => isPast(r.start)))
-        next.dates = "Les dates ajoutées doivent être dans le futur.";
+        next.dates = t("event.form.err.addedFutureDates");
       else if (addedRaw.some(endsBeforeStart))
-        next.dates = "L'heure de fin doit suivre l'heure de début.";
+        next.dates = t("event.form.err.endBeforeStart");
       const desired = [
         ...keptOcc.map((o) => ({ id: o.id, start_at: o.start_at })),
         ...addedRaw.map(toOccurrence),
       ];
-      if (desired.length === 0) next.dates = "Garde au moins une date.";
+      if (desired.length === 0) next.dates = t("event.form.err.keepOneDate");
       else if (!next.dates) occurrences = desired;
     } else if (customDates) {
       const picked = filled(dates);
-      if (picked.length === 0) next.dates = "Ajoute au moins une date.";
+      if (picked.length === 0) next.dates = t("event.form.err.addOneDate");
       else if (picked.some((r) => isPast(r.start)))
-        next.dates = "Les dates doivent être dans le futur.";
+        next.dates = t("event.form.err.futureDates");
       else if (picked.some(endsBeforeStart))
-        next.dates = "L'heure de fin doit suivre l'heure de début.";
+        next.dates = t("event.form.err.endBeforeStart");
       else occurrences = picked.map(toOccurrence);
     } else {
       const raw = String(data.get("start_at") || "");
       const rawEnd = String(data.get("end_at") || "");
-      if (!raw) next.dates = "La date est requise.";
-      else if (isPast(raw)) next.dates = "La date doit être dans le futur.";
+      if (!raw) next.dates = t("event.form.err.dateRequired");
+      else if (isPast(raw)) next.dates = t("event.form.err.dateFuture");
       else if (endsBeforeStart({ start: raw, end: rawEnd }))
-        next.dates = "L'heure de fin doit suivre l'heure de début.";
+        next.dates = t("event.form.err.endBeforeStart");
       else {
         start_at = new Date(raw).toISOString();
         end_at = rawEnd ? new Date(rawEnd).toISOString() : undefined;
@@ -160,7 +168,7 @@ export function EventForm({
     const free = data.get("is_free") === "on";
     const priceRaw = Number(data.get("price") || 0);
     if (!free && (!Number.isFinite(priceRaw) || priceRaw <= 0))
-      next.price = "Indique un prix supérieur à 0 €.";
+      next.price = t("event.form.err.price");
     const discountRaw = String(data.get("member_discount_pct") || "").trim();
 
     if (Object.keys(next).length > 0) {
@@ -191,7 +199,14 @@ export function EventForm({
         capacity: data.get("capacity") ? Number(data.get("capacity")) : null,
         // "Publier" overrides the status select; "Enregistrer" respects it. A partner is clamped
         // back to pending_review server-side either way (ADR-072).
-        status: intent.current === "publish" ? "published" : String(data.get("status")),
+        // On a moderated surface there is no status select, so "save" means draft; the server
+        // clamps a partner's "publish" to pending_review anyway (ADR-072/084).
+        status:
+          intent.current === "publish"
+            ? "published"
+            : moderated
+              ? "draft"
+              : String(data.get("status") ?? "draft"),
         recurrence_type:
           !isEdit && !customDates && withRecurrence
             ? String(data.get("recurrence_type"))
@@ -222,7 +237,7 @@ export function EventForm({
         <Input
           id="ev-title"
           name="title"
-          placeholder="Titre de l'événement"
+          placeholder={t("event.form.titlePlaceholder")}
           defaultValue={initialValues?.title ?? ""}
           aria-invalid={Boolean(errors.title)}
         />
@@ -232,7 +247,7 @@ export function EventForm({
         <Textarea
           id="ev-desc"
           name="description"
-          placeholder="Description"
+          placeholder={t("field.description")}
           defaultValue={initialValues?.description ?? ""}
         />
       </Field>
@@ -242,7 +257,7 @@ export function EventForm({
           <Input
             id="ev-venue"
             name="venue_name"
-            placeholder="Nom du lieu (ex. Café Riche)"
+            placeholder={t("event.form.venue")}
             defaultValue={initialValues?.venue_name ?? ""}
           />
         </Field>
@@ -250,14 +265,14 @@ export function EventForm({
           <AddressAutocomplete
             id="ev-address"
             name="address"
-            placeholder="Adresse complète (ex. 2 Place de la Comédie, Montpellier)"
+            placeholder={t("event.form.address")}
             defaultValue={initialValues?.address ?? ""}
           />
         </Field>
       </div>
 
       {withCover && (
-        <Field label="Image de couverture">
+        <Field label={t("event.form.cover")}>
           <div className="flex items-center gap-3">
             {initialCoverUrl && (
               <img
@@ -271,7 +286,7 @@ export function EventForm({
         </Field>
       )}
 
-      <Field label="Catégories" error={errors.categories}>
+      <Field label={t("event.form.categories")} error={errors.categories}>
         <div className="flex flex-wrap gap-2 text-sm">
           {categories.length === 0 && (
             <p className="text-sm text-muted-foreground">
@@ -290,7 +305,7 @@ export function EventForm({
                 value={c.slug}
                 defaultChecked={initialValues?.category_slugs?.includes(c.slug)}
               />
-              {c.label}
+              {categoryLabel(c.slug)}
             </Label>
           ))}
         </div>
@@ -298,17 +313,17 @@ export function EventForm({
 
       <div className="flex flex-wrap items-end gap-4">
         {cities && (
-          <Field label="Ville">
+          <Field label={t("event.form.city")}>
             <SelectField
               name="city_id"
-              placeholder="Ville…"
-              ariaLabel="Ville"
+              placeholder={t("event.form.city")}
+              ariaLabel={t("event.form.city")}
               options={cities.map((c) => ({ value: c.id, label: c.name }))}
             />
           </Field>
         )}
         {!isEdit && (
-          <Field label="Capacité">
+          <Field label={t("event.form.capacity")}>
             <Input
               type="number"
               name="capacity"
@@ -318,29 +333,31 @@ export function EventForm({
             />
           </Field>
         )}
-        <Field label="Statut">
-          <SelectField
-            name="status"
-            ariaLabel="Statut"
-            defaultValue={initialValues?.status ?? "draft"}
-            options={[
-              { value: "draft", label: "Brouillon" },
-              { value: "published", label: "Publié" },
-            ]}
-          />
-        </Field>
+        {!moderated && (
+          <Field label={t("field.status")}>
+            <SelectField
+              name="status"
+              ariaLabel={t("field.status")}
+              defaultValue={initialValues?.status ?? "draft"}
+              options={[
+                { value: "draft", label: t("contentStatus.draft") },
+                { value: "published", label: t("contentStatus.published") },
+              ]}
+            />
+          </Field>
+        )}
       </div>
 
       {!isEdit && (
         <Field
-          label="Dates"
+          label={t("event.form.dates")}
           error={errors.dates}
           hint={
             <label className="flex items-center gap-1.5 font-normal text-muted-foreground">
               <Switch
                 checked={customDates}
                 onCheckedChange={(v) => setCustomDates(v === true)}
-                aria-label="Dates personnalisées"
+                aria-label={t("event.form.customDates")}
               />
               Dates personnalisées
             </label>
@@ -373,12 +390,14 @@ export function EventForm({
           ) : (
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">Début</span>
+                <span className="text-xs text-muted-foreground">
+          {t("event.form.start")}
+        </span>
                 <Input
                   type="datetime-local"
                   name="start_at"
                   className="w-auto"
-                  aria-label="Début"
+                  aria-label={t("event.form.start")}
                   aria-invalid={Boolean(errors.dates)}
                 />
               </div>
@@ -390,7 +409,7 @@ export function EventForm({
                   type="datetime-local"
                   name="end_at"
                   className="w-auto"
-                  aria-label="Heure de fin"
+                  aria-label={t("event.form.end")}
                 />
               </div>
               {withRecurrence && (
@@ -400,12 +419,12 @@ export function EventForm({
                   </span>
                   <SelectField
                     name="recurrence_type"
-                    ariaLabel="Récurrence"
+                    ariaLabel={t("event.form.recurrence")}
                     defaultValue="none"
                     options={[
-                      { value: "none", label: "Aucune" },
-                      { value: "weekly", label: "Hebdo" },
-                      { value: "monthly", label: "Mensuel" },
+                      { value: "none", label: t("event.form.recurrence.none") },
+                      { value: "weekly", label: t("event.form.recurrence.weekly") },
+                      { value: "monthly", label: t("event.form.recurrence.monthly") },
                     ]}
                   />
                 </div>
@@ -416,7 +435,7 @@ export function EventForm({
       )}
 
       {isEdit && (
-        <Field label="Dates (occurrences)" error={errors.dates}>
+        <Field label={t("event.form.occurrences")} error={errors.dates}>
           <div className="space-y-2 text-sm">
             {keptOcc.map((o) => (
               <div
@@ -434,7 +453,7 @@ export function EventForm({
                 ) : (
                   <button
                     type="button"
-                    aria-label="Retirer cette date"
+                    aria-label={t("event.form.removeDate")}
                     onClick={() =>
                       setKeptOcc((prev) => prev.filter((x) => x.id !== o.id))
                     }
@@ -474,12 +493,12 @@ export function EventForm({
             name="is_free"
             checked={isFree}
             onCheckedChange={(v) => setIsFree(v === true)}
-            aria-label="Gratuit"
+            aria-label={t("event.form.free")}
           />
           Gratuit
         </label>
         {!isFree && (
-          <Field label="Prix (€)" error={errors.price}>
+          <Field label={t("event.form.price")} error={errors.price}>
             <Input
               type="number"
               name="price"
@@ -496,7 +515,7 @@ export function EventForm({
           </Field>
         )}
         {!isFree && (
-          <Field label="Réduction abonnés (%)">
+          <Field label={t("event.form.memberDiscount")}>
             <Input
               type="number"
               name="member_discount_pct"
@@ -513,29 +532,33 @@ export function EventForm({
             <Switch
               name="featured"
               defaultChecked={initialValues?.is_featured ?? false}
-              aria-label="À la une"
+              aria-label={t("event.form.featured")}
             />
             À la une
           </label>
         )}
       </div>
 
+      {moderated && (
+        <p className="text-xs text-muted-foreground">{t("form.reviewNotice")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="submit"
+          variant={moderated ? "outline" : "default"}
           disabled={submitting}
           onClick={() => (intent.current = "save")}
         >
-          {submitLabel}
+          {submitLabel ?? (moderated ? t("form.saveDraft") : t("action.create"))}
         </Button>
-        {withPublish && (
+        {(withPublish || moderated) && (
           <Button
             type="submit"
-            variant="outline"
+            variant={moderated ? "default" : "outline"}
             disabled={submitting}
             onClick={() => (intent.current = "publish")}
           >
-            Publier
+            {moderated ? t("form.submitForReview") : t("action.publish")}
           </Button>
         )}
       </div>
@@ -554,32 +577,37 @@ function DateRowFields({
   onChange: (row: DateRow) => void;
   onRemove?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-muted-foreground">Début</span>
+        <span className="text-xs text-muted-foreground">
+          {t("event.form.start")}
+        </span>
         <Input
           type="datetime-local"
           value={row.start}
           onChange={(e) => onChange({ ...row, start: e.target.value })}
           className="w-auto"
-          aria-label="Début"
+          aria-label={t("event.form.start")}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-muted-foreground">Fin (facultatif)</span>
+        <span className="text-xs text-muted-foreground">
+          {t("event.form.end")} ({t("state.optional")})
+        </span>
         <Input
           type="datetime-local"
           value={row.end}
           onChange={(e) => onChange({ ...row, end: e.target.value })}
           className="w-auto"
-          aria-label="Fin"
+          aria-label={t("event.form.end")}
         />
       </div>
       {onRemove && (
         <button
           type="button"
-          aria-label="Retirer cette date"
+          aria-label={t("event.form.removeDate")}
           onClick={onRemove}
           className="pb-2 text-muted-foreground hover:text-destructive"
         >

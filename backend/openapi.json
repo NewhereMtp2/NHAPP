@@ -209,6 +209,33 @@
         ]
       }
     },
+    "/account/resume-subscription": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Resume My Subscription",
+        "description": "Undo a scheduled cancellation while the paid period is still running (ADR-081).\n\nWithout this, changing your mind meant subscribing again \u2014 a second Stripe subscription\non top of the first, and two charges. Idempotent; `no_active_subscription` (409) if there\nis nothing running.",
+        "operationId": "resume_my_subscription_account_resume_subscription_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/account/delete": {
       "post": {
         "tags": [
@@ -1303,6 +1330,60 @@
         }
       }
     },
+    "/internal/subscriptions/lapse": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run Lapse Subscriptions",
+        "description": "Close out subscriptions whose paid period has run out (ADR-081). Pinged daily.\n\nIn real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,\nso rows accumulated reading \"active\" with a period end weeks in the past.",
+        "operationId": "run_lapse_subscriptions_internal_subscriptions_lapse_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Run Lapse Subscriptions Internal Subscriptions Lapse Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/sources": {
       "get": {
         "tags": [
@@ -1592,6 +1673,106 @@
                     "$ref": "#/components/schemas/AdminUserRow"
                   },
                   "title": "Response Members Admin Users Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{member_id}": {
+      "get": {
+        "tags": [
+          "admin-backoffice"
+        ],
+        "summary": "Member Sheet",
+        "description": "One account, whole: profile, subscriptions, attendance, matches, reports (ADR-080).\nRead-only \u2014 the actions live on their own endpoints (suspension, deletion).",
+        "operationId": "member_sheet_admin_users__member_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMemberDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-backoffice"
+        ],
+        "summary": "Delete Member",
+        "description": "Delete a member on their behalf \u2014 same immediate anonymization as a self-service RGPD\nerasure (ADR-015): a scrubbed tombstone, accounting records retained under an anonymized\nlink. Irreversible, and audited. To merely cut access, suspend instead (ADR-079).",
+        "operationId": "delete_member_admin_users__member_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Member Admin Users  Member Id  Delete"
                 }
               }
             }
@@ -2445,27 +2626,168 @@
         ],
         "summary": "Admin Reports",
         "operationId": "admin_reports_admin_reports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "open | reviewed; omit for both",
+              "title": "Status"
+            },
+            "description": "open | reviewed; omit for both"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/AdminReport"
                   },
-                  "type": "array",
                   "title": "Response Admin Reports Admin Reports Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
+        }
+      }
+    },
+    "/admin/reports/{report_id}/resolve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Resolve Report",
+        "description": "Close a report: `dismiss` files it, `warn` emails the member, `suspend` also locks them\nout. Warn and suspend always notify \u2014 a silent sanction is not a sanction (ADR-079).",
+        "operationId": "admin_resolve_report_admin_reports__report_id__resolve_post",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{user_id}/suspension": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Set Suspension",
+        "description": "Suspend or reinstate an account outside any specific report (member sheet).",
+        "operationId": "admin_set_suspension_admin_users__user_id__suspension_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/admin/recommendations/compute": {
@@ -3497,6 +3819,7 @@
           "events"
         ],
         "summary": "List Events",
+        "description": "The member catalogue: published events that still have a date ahead, soonest first\n(ADR-078). `include_past=true` opts back into the whole catalogue (the back-office and the\n\"past events\" tab); `status` is honoured for staff and switches to the editorial view.",
         "operationId": "list_events_events_get",
         "security": [
           {
@@ -3594,6 +3917,16 @@
               "type": "boolean",
               "default": false,
               "title": "First Party"
+            }
+          },
+          {
+            "name": "include_past",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Past"
             }
           },
           {
@@ -5149,6 +5482,86 @@
         ]
       }
     },
+    "/matches/block": {
+      "post": {
+        "tags": [
+          "occurrences"
+        ],
+        "summary": "Block From Matches",
+        "description": "Block someone straight from \"Rencontres\" (ADR-079). Blocking used to require going back\nto the event where you met \u2014 the one place you no longer want to visit.",
+        "operationId": "block_from_matches_matches_block_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/matches/report": {
+      "post": {
+        "tags": [
+          "occurrences"
+        ],
+        "summary": "Report From Matches",
+        "description": "Report someone from \"Rencontres\" \u2014 same admin queue as the participant-list flow.",
+        "operationId": "report_from_matches_matches_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportFromMatchesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/occurrences/{occurrence_id}/participants": {
       "get": {
         "tags": [
@@ -5983,6 +6396,365 @@
         "title": "AdminEventOrder",
         "description": "A paid ticket order for an event, for the refund-list back-office view (ADR-073). Carries\nthe Stripe references so an operator can refund in the dashboard."
       },
+      "AdminMemberDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "city_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Id"
+          },
+          "city_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Name"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "social_visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Visibility"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "spoken_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Spoken Languages"
+          },
+          "preferred_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preferred Categories"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMemberSubscription"
+            },
+            "type": "array",
+            "title": "Subscriptions"
+          },
+          "registrations": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMemberRegistration"
+            },
+            "type": "array",
+            "title": "Registrations"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMemberMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "reports_filed": {
+            "type": "integer",
+            "title": "Reports Filed"
+          },
+          "reports_against": {
+            "type": "integer",
+            "title": "Reports Against"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "avatar_url",
+          "bio",
+          "locale",
+          "status",
+          "city_id",
+          "city_name",
+          "roles",
+          "phone",
+          "whatsapp",
+          "telegram",
+          "instagram",
+          "social_visibility",
+          "interests",
+          "spoken_languages",
+          "preferred_categories",
+          "created_at",
+          "deleted_at",
+          "subscriptions",
+          "registrations",
+          "matches",
+          "reports_filed",
+          "reports_against"
+        ],
+        "title": "AdminMemberDetail",
+        "description": "Read-only member sheet (ADR-080). Everything a moderator or support needs to understand\none account in one screen: who they are, what they pay, what they attended, who they met,\nand what has been reported about them."
+      },
+      "AdminMemberMatch": {
+        "properties": {
+          "match_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Match Id"
+          },
+          "other_name": {
+            "type": "string",
+            "title": "Other Name"
+          },
+          "event_title": {
+            "type": "string",
+            "title": "Event Title"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "displayed_type": {
+            "type": "string",
+            "title": "Displayed Type"
+          },
+          "real_types": {
+            "type": "string",
+            "title": "Real Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_id",
+          "other_name",
+          "event_title",
+          "start_at",
+          "displayed_type",
+          "real_types"
+        ],
+        "title": "AdminMemberMatch"
+      },
+      "AdminMemberRegistration": {
+        "properties": {
+          "occurrence_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Occurrence Id"
+          },
+          "event_title": {
+            "type": "string",
+            "title": "Event Title"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "attendance_status": {
+            "type": "string",
+            "title": "Attendance Status"
+          },
+          "is_matchable": {
+            "type": "boolean",
+            "title": "Is Matchable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurrence_id",
+          "event_title",
+          "start_at",
+          "attendance_status",
+          "is_matchable"
+        ],
+        "title": "AdminMemberRegistration"
+      },
+      "AdminMemberSubscription": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "plan",
+          "status",
+          "current_period_end",
+          "cancel_at_period_end",
+          "created_at"
+        ],
+        "title": "AdminMemberSubscription"
+      },
       "AdminMetrics": {
         "properties": {
           "members_total": {
@@ -6154,13 +6926,35 @@
             "format": "uuid",
             "title": "Id"
           },
+          "reporter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reporter Id"
+          },
           "reporter_email": {
             "type": "string",
             "title": "Reporter Email"
           },
+          "reporter_name": {
+            "type": "string",
+            "title": "Reporter Name"
+          },
+          "reported_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reported User Id"
+          },
           "reported_email": {
             "type": "string",
             "title": "Reported Email"
+          },
+          "reported_name": {
+            "type": "string",
+            "title": "Reported Name"
+          },
+          "reported_account_status": {
+            "type": "string",
+            "title": "Reported Account Status"
           },
           "reason": {
             "type": "string",
@@ -6181,23 +6975,71 @@
             "type": "string",
             "title": "Status"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "reports_against_user": {
+            "type": "integer",
+            "title": "Reports Against User"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "reporter_id",
           "reporter_email",
+          "reporter_name",
+          "reported_user_id",
           "reported_email",
+          "reported_name",
+          "reported_account_status",
           "reason",
           "details",
           "status",
-          "created_at"
+          "resolution",
+          "resolution_note",
+          "resolved_at",
+          "created_at",
+          "reports_against_user"
         ],
-        "title": "AdminReport"
+        "title": "AdminReport",
+        "description": "A row of the moderation queue, carrying what it takes to decide (ADR-079): who is\ninvolved by id and name, when, whether the account is already suspended, how many other\nreports it has, and \u2014 once closed \u2014 how it was closed."
       },
       "AdminUserRecommendations": {
         "properties": {
@@ -6314,6 +7156,33 @@
             },
             "type": "array",
             "title": "Roles"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           }
         },
         "type": "object",
@@ -6326,7 +7195,8 @@
           "plan",
           "subscription_status",
           "registrations_count",
-          "roles"
+          "roles",
+          "status"
         ],
         "title": "AdminUserRow"
       },
@@ -6540,6 +7410,20 @@
           "filename"
         ],
         "title": "AvatarPresignRequest"
+      },
+      "BlockUserRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "BlockUserRequest"
       },
       "CategoryResponse": {
         "properties": {
@@ -7420,6 +8304,17 @@
             "type": "string",
             "title": "Source Type",
             "default": "manual"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
           },
           "embedded": {
             "type": "boolean",
@@ -9564,6 +10459,17 @@
             "type": "string",
             "title": "Title"
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "offer_type": {
             "type": "string",
             "title": "Offer Type"
@@ -10265,6 +11171,28 @@
             "title": "Languages",
             "default": []
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -10390,6 +11318,28 @@
               }
             ],
             "title": "Languages"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
           }
         },
         "type": "object",
@@ -10577,6 +11527,28 @@
             "type": "array",
             "title": "Languages",
             "default": []
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
           },
           "status": {
             "type": "string",
@@ -11789,6 +12761,28 @@
             "type": "array",
             "title": "Languages",
             "default": []
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
           }
         },
         "type": "object",
@@ -12022,6 +13016,36 @@
         ],
         "title": "RegistrationResponse"
       },
+      "ReportFromMatchesRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "reason"
+        ],
+        "title": "ReportFromMatchesRequest"
+      },
       "ReportRequest": {
         "properties": {
           "reason": {
@@ -12045,6 +13069,30 @@
           "reason"
         ],
         "title": "ReportRequest"
+      },
+      "ResolveReportRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ResolveReportRequest"
       },
       "ScrapedCandidate": {
         "properties": {
@@ -12463,6 +13511,10 @@
             "type": "string",
             "title": "Status"
           },
+          "stored_status": {
+            "type": "string",
+            "title": "Stored Status"
+          },
           "current_period_end": {
             "anyOf": [
               {
@@ -12474,6 +13526,11 @@
               }
             ],
             "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End",
+            "default": false
           },
           "promo_code": {
             "anyOf": [
@@ -12493,6 +13550,7 @@
           "email",
           "plan",
           "status",
+          "stored_status",
           "current_period_end",
           "promo_code"
         ],
@@ -12555,6 +13613,19 @@
           "is_active"
         ],
         "title": "SubscriptionStatusResponse"
+      },
+      "SuspendUserRequest": {
+        "properties": {
+          "suspended": {
+            "type": "boolean",
+            "title": "Suspended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suspended"
+        ],
+        "title": "SuspendUserRequest"
       },
       "TicketCheckoutRequest": {
         "properties": {

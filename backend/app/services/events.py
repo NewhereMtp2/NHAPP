@@ -751,4 +751,5 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         publisher=resolve_publisher(db, event.partner_id),
         is_featured=event.is_featured,
         source_type=event.source_type,
+        source_url=event.source_url,
     )

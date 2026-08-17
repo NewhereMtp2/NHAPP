@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Locale } from "@/i18n";
+import { translate, type Locale } from "@/i18n";
+import { standaloneLocale } from "@/i18n/standalone";
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
@@ -87,7 +88,7 @@ export function useUploadAvatar() {
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error("Échec de l'envoi de l'image au stockage");
+      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
       await apiFetch("/profile", {
         method: "PATCH",
         body: JSON.stringify({ avatar_url: presign.object_url }),
@@ -140,6 +141,26 @@ export function useCancelSubscription() {
   return useMutation({
     mutationFn: () =>
       apiFetch<SubscriptionStatus>("/account/cancel-subscription", {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.accountSubscription });
+      void qc.invalidateQueries({ queryKey: qk.me });
+    },
+  });
+}
+
+/**
+ * Undo a scheduled cancellation while the paid period is still running (ADR-081).
+ *
+ * Without this, "I changed my mind" meant subscribing again — a second Stripe subscription on
+ * top of the first, and two charges every period.
+ */
+export function useResumeSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<SubscriptionStatus>("/account/resume-subscription", {
         method: "POST",
       }),
     onSuccess: () => {

@@ -29,6 +29,8 @@ class PartnerResponse(BaseModel):
     facebook: str | None = None
     linkedin: str | None = None
     languages: list[str] = []
+    contact_email: str | None = None
+    contact_phone: str | None = None
     status: str
 
 
@@ -48,6 +50,9 @@ class PartnerProfile(BaseModel):
     facebook: str | None
     linkedin: str | None
     languages: list[str] = []
+    # Public contact for member questions about an event (ADR-084).
+    contact_email: str | None = None
+    contact_phone: str | None = None
     status: str
 
 
@@ -61,6 +66,8 @@ class PartnerProfileUpdate(BaseModel):
     facebook: str | None = None
     linkedin: str | None = None
     languages: list[str] | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
 
 
 class PartnerContext(BaseModel):

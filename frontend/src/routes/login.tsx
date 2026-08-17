@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
+import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 import { postLoginTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
 // Email/password login against self-hosted GoTrue (ADR-039).
 export default function Login() {
+  const { t } = useTranslation();
   const { signIn, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,9 +35,9 @@ export default function Login() {
     const roles = await refreshRoles();
     setPending(false);
     if (roles.every((r) => r === "anonymous")) {
-      setError(
-        "Connecté à GoTrue, mais l'API a refusé la session. Le backend est-il lancé sur :8000 ?",
-      );
+      // Deliberately not "is the backend running on :8000?" — that message shipped to production
+      // and told a beta tester about our dev setup (client audit 2026-08-17).
+      setError(t("auth.login.apiRefused"));
       return;
     }
     // `next` only wins when it is a real destination — a bare surface root is just where
@@ -42,13 +46,7 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <img
-        src="/logo-newhere.png"
-        alt="NewHere"
-        className="mx-auto h-11 w-auto"
-      />
-      <h1 className="text-2xl font-semibold">Connexion</h1>
+    <AuthLayout title={t("auth.login.title")}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -56,24 +54,24 @@ export default function Login() {
           void onSubmit(e.currentTarget);
         }}
       >
-        <input
+        <Input
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="Email"
+          placeholder={t("field.email")}
+          aria-label={t("field.email")}
           required
-          className="w-full rounded-md border p-2"
         />
-        <input
+        <Input
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="Mot de passe"
+          placeholder={t("field.password")}
+          aria-label={t("field.password")}
           required
-          className="w-full rounded-md border p-2"
         />
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "…" : "Se connecter"}
+          {pending ? "…" : t("auth.login.submit")}
         </Button>
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -82,18 +80,18 @@ export default function Login() {
           to="/forgot-password"
           className="text-muted-foreground underline-offset-4 hover:underline"
         >
-          Mot de passe oublié ?
+          {t("auth.login.forgot")}
         </Link>
       </p>
       <p className="text-sm text-muted-foreground">
-        Pas de compte ?{" "}
+        {t("auth.login.noAccount")}{" "}
         <Link
           to="/register"
           className="text-primary underline-offset-4 hover:underline"
         >
-          Créer un compte
+          {t("auth.login.createAccount")}
         </Link>
       </p>
-    </main>
+    </AuthLayout>
   );
 }

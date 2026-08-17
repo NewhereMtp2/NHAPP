@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { type OfferSummary, useMe, useRedeemOffer } from "@/lib/queries";
 
@@ -25,6 +26,7 @@ export function OfferRedeemDialog({
   offer: OfferSummary | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const me = useMe();
   const redeem = useRedeemOffer();
   // Show the server-authoritative count from the last redeem so the badge updates instantly, before
@@ -48,7 +50,7 @@ export function OfferRedeemDialog({
     redeem.mutate(offer.id, {
       onSuccess: (res) => {
         setLastUsed(res.times_used);
-        toast.success(`Service & Produit utilisé (${res.times_used}×).`);
+        toast.success(t("offer.redeem.toast", { count: res.times_used }));
       },
       onError: (e) => toast.error(errorMessage(e)),
     });
@@ -59,17 +61,18 @@ export function OfferRedeemDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{offer.title}</DialogTitle>
-          <DialogDescription>
-            Montrez cet écran au commerçant pour valider votre avantage.
-          </DialogDescription>
+          <DialogDescription>{t("offer.redeem.instructions")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
-          {offer.discount_pct != null && (
+          {offer.description && (
+            <p className="text-sm text-muted-foreground">{offer.description}</p>
+          )}
+          {(offer.discount_pct ?? 0) > 0 && (
             <p className="flex items-center gap-2 text-sm">
               <Percent className="size-4 text-brand-ink" />
               <span>
-                Réduction appliquée :{" "}
+                {t("offer.redeem.discount")} :{" "}
                 <strong className="text-brand-ink">−{offer.discount_pct}%</strong>
               </span>
             </p>
@@ -78,34 +81,34 @@ export function OfferRedeemDialog({
             <p className="flex items-center gap-2 text-sm">
               <Gift className="size-4 text-brand-ink" />
               <span>
-                Cadeau offert : <strong>{offer.gift_text}</strong>
+                {t("offer.redeem.gift")} : <strong>{offer.gift_text}</strong>
               </span>
             </p>
           )}
-          {offer.discount_pct == null && !offer.gift_text && (
-            <p className="text-sm text-muted-foreground">
-              Présentez ce Service & Produit au commerçant.
-            </p>
+          {!(offer.discount_pct ?? 0) && !offer.gift_text && (
+            <p className="text-sm text-muted-foreground">{t("offer.redeem.plain")}</p>
           )}
 
           <Separator />
 
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Utilisée</span>
-            <Badge variant="secondary">{total} fois</Badge>
+            <span className="text-muted-foreground">{t("offer.redeem.usedLabel")}</span>
+            <Badge variant="secondary">
+              {t("offer.redeem.timesBadge", { count: total })}
+            </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Peut être utilisée par</span>
+            <span className="text-muted-foreground">{t("offer.redeem.usableBy")}</span>
             <span className="font-medium">{name}</span>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Fermer
+            {t("action.close")}
           </Button>
           <Button disabled={redeem.isPending} onClick={use}>
-            <Check className="mr-1.5 size-4" /> J'ai utilisé
+            <Check className="mr-1.5 size-4" /> {t("offer.redeem.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

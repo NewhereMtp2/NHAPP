@@ -10,16 +10,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/i18n";
 
 // A confirm-before-acting modal built on the Dialog primitive (there is no AlertDialog primitive
 // in the project). The trigger opens it; confirming runs `onConfirm` and closes. Use for
 // irreversible or surprising actions — blocking someone, deleting/archiving an event.
+//
+// It also replaces `window.confirm`, which was still in use in a few places: a native dialog
+// blocks the whole page, ignores the design system, and is never translated.
 export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = "Confirmer",
-  cancelLabel = "Annuler",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   onConfirm,
 }: {
@@ -31,6 +35,7 @@ export function ConfirmDialog({
   destructive?: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -42,7 +47,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            {cancelLabel}
+            {cancelLabel ?? t("action.cancel")}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
@@ -51,7 +56,7 @@ export function ConfirmDialog({
               setOpen(false);
             }}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("action.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

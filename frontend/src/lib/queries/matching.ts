@@ -41,6 +41,44 @@ export function useBlockParticipant(occurrenceId: string) {
   });
 }
 
+/**
+ * Block someone straight from the connections list (ADR-079).
+ *
+ * The occurrence-scoped variant above needs the event where you met; from "Rencontres" you only
+ * know the person — and that is the screen where you actually want the button.
+ */
+export function useBlockUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      apiFetch("/matches/block", {
+        method: "POST",
+        body: JSON.stringify({ user_id: userId }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.matches });
+      void qc.invalidateQueries({ queryKey: qk.registrations });
+    },
+  });
+}
+
+/** Report someone from the connections list — same admin queue as the participant flow. */
+export function useReportUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      user_id: string;
+      reason: string;
+      details?: string | null;
+    }) =>
+      apiFetch("/matches/report", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.matches }),
+  });
+}
+
 export function useRateEvent(occurrenceId: string) {
   const qc = useQueryClient();
   return useMutation({

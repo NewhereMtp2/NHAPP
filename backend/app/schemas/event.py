@@ -59,6 +59,9 @@ class EventSummary(BaseModel):
     is_featured: bool = False
     cover_url: str | None = None
     source_type: str = "manual"  # "manual" = first-party hand-made; else ingested (scraper/api…)
+    # The organizer's own page, for ingested events. On the card too, not just the detail: a
+    # scraped event has no NewHere seat to sell, so the card must point somewhere real (ADR-036).
+    source_url: str | None = None
     embedded: bool = False  # has an IndexedEntity row → indexed in Qdrant (ADR-006); admin-only
 
 

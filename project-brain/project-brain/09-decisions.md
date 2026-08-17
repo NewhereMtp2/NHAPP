@@ -2358,3 +2358,88 @@ ADR-070 follow-up pointed at the same hole.
 **Consequences.** Timers now exist for all seven jobs on any deploy. Emails start flowing without
 a human. **Deferred:** alerting when a timer fails (`OnFailure=` + a notification unit); a
 back-office view of last-run/next-run per job.
+
+## ADR-083: One dictionary, three languages, checked by the compiler — and locale-aware formatting
+
+**Context.** The client asked for the app fully localized in English and Spanish. The audit read
+the symptom as "the English pack is incomplete": nav in English over French content, a stray
+`Popular in your city.` under every card. The code said otherwise. `i18n/translations.ts` held
+**136 lines covering the navigation and almost nothing else**; every other string on every screen
+was a French literal in JSX. EN and ES were not 90% done, they were ~2% done. (The audit also read
+`<html lang>` as pinned to English — it was pinned to `fr`, and the provider already rewrote it at
+runtime.)
+
+Two second-order problems came with it. Screens formatted dates with
+`toLocaleString(undefined, …)`, which follows the *browser's* locale rather than the app's — a
+French member on an English browser read English dates. And detail screens printed the raw API
+string (`31/08/2026 19:05:00`, seconds included), which is a database value, not a date.
+
+**Decision.**
+
+- **A message is declared once, with its three translations side by side** —
+  `{ fr, en, es }` — in `i18n/messages/<domain>.ts`, each file `satisfies Messages`. Three parallel
+  per-locale dictionaries make a missing translation a silent French leak; this shape makes it a
+  **compile error**. Domain files are merged into one flat map, so a key is global and carries its
+  domain as a prefix.
+- **`t(key, params)` interpolates `{name}` placeholders and picks a plural form** across a `|`
+  separator via `Intl.PluralRules` — not `count > 1`, because French keeps the singular at 0 and
+  English does not.
+- **`useTranslation()` degrades to the stored locale outside a provider** instead of throwing.
+  Nearly every component translates now; a missing provider used to turn a subtree — a portal, the
+  root error boundary, a unit test — into a crash rather than a page in French.
+- **`useFormat()` binds dates, times, ranges, money and numbers to the app locale.** No screen
+  passes a locale around, and none can silently fall back to the browser's.
+- **Controlled vocabularies are data + a message key**, not a hardcoded label map:
+  `OFFER_TYPES`/`PLANS`/`CONTENT_STATUSES`/… pair the wire value with its `labelKey`, resolved by
+  `useVocabulary()`. That is what ends the raw `monthly` / `pending_review` / `duplicate_suggested`
+  leaking onto back-office screens.
+- **The category taxonomy is translated client-side** (`category.<slug>`), falling back to the
+  API's French label then to a prettified slug. Ten stable slugs (ADR-019) do not justify a
+  translations table, and it ends the two-vocabularies problem the audit found: "Plein air" in the
+  profile next to a raw `outdoor` tag on an event.
+- **Error messages are keyed `error.<code>`** off the backend's Problem Details code (ADR-045), so
+  `errorMessage()` translates; an uncatalogued code still falls back to the server's own text.
+- **Emails were already localized** — the MJML shell branches on `locale` and titles/bodies come
+  from per-locale Python dicts — so this ADR is frontend-only.
+
+**Consequences.** `i18n/translations.ts` is gone, replaced by `i18n/messages/*`; new modules
+`lib/format.ts`, `lib/use-format.ts`, `lib/use-vocabulary.ts`, `lib/use-category-label.ts`,
+`i18n/standalone.ts`. `lib/constants.ts` no longer exports label maps. **Deferred:** extracting the
+catalogue to translator-friendly files (JSON/PO) if a human translator ever takes over; a lint rule
+banning bare string literals in JSX.
+
+## ADR-084: The UI stops promising what the server will refuse — and organizers get a public contact
+
+**Context.** Two findings that are the same mistake in different places. A partner's event/offer
+form still showed a **"Statut: Brouillon / Publié" dropdown** even though ADR-072 clamps a partner
+to `pending_review` server-side: the UI offered an outcome the API would never honour, which is how
+the client's screenshot came back labelled "toujours ancien système". And on the member side, a
+member had **no way to reach an organizer** with a question about an event — the only addresses on
+file were the team members' private account emails.
+
+**Decision.**
+
+- **`moderated` is a prop on both content forms.** When set, the status dropdown disappears and the
+  form submits through two explicit buttons — *save draft* (private) and *send to NewHere for
+  review* — with a sentence saying what happens next. A surface that can publish keeps the
+  dropdown. The server-side clamp is unchanged; this only stops the UI from lying about it.
+- **`partners.contact_email` / `contact_phone`**: public by design, editable on the partner's own
+  page and by an admin, surfaced on `PublisherInfo` and rendered on the publisher header as
+  `mailto:` / `tel:` links. Deliberately separate from the team's account emails, which stay
+  private — publishing those would be a data leak, not a feature.
+- Smaller corrections in the same pass, each from a specific finding: `make dev-partner …` removed
+  from the partner empty state (a Makefile target was on screen for a beta tester); a branded 404 /
+  error page and a `HydrateFallback` (a blank white document reads as a crash on 4G); a `−0 %`
+  badge suppressed and a 100% discount worded "Offert aux abonné·es"; a discount pill hidden on an
+  unbookable card; the language switcher moved onto the auth screens, which is where someone who
+  cannot read French first lands; a `window.confirm` replaced by the design-system dialog; images
+  given `alt`, explicit dimensions and a brand-gradient placeholder; past bookings moved to their
+  own section; the matching opt-in explained in a tooltip instead of being a bare switch; and the
+  admin event list finally showing a date.
+
+**Consequences.** Migration `c3d4e5f6a7bb`. `PartnerProfile`/`PartnerProfileUpdate`/`PublisherInfo`
+widened. `EventSummary` gains `source_url` (a scraped card now points at the organizer instead of
+pretending to sell a seat) and `OfferSummary` gains `description` (the catalogue showed a title and
+a price and nothing explaining the service). **Deferred:** partner keywords and per-product T&Cs,
+multi-image upload at creation, duplicate-a-content, pre-sale pricing — all requested, all larger
+than a correction.

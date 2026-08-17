@@ -6,6 +6,7 @@ import { EventCard } from "@/components/events/event-card";
 import { OfferCard } from "@/components/offers/offer-card";
 import { OfferRedeemDialog } from "@/components/offers/offer-redeem-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -24,6 +25,7 @@ export function PublisherContent({
   events: EventSummary[];
   offers: OfferSummary[];
 }) {
+  const { t } = useTranslation();
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
   const buyTicket = useBuyTicket();
@@ -39,13 +41,13 @@ export function PublisherContent({
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
-      onSuccess: () => toast.success(`Inscription confirmée : ${ev.title}.`),
+      onSuccess: () => toast.success(t("event.toast.registered", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
   function doBuy(ev: EventSummary) {
     buyTicket.mutate(ev.slug, {
-      onSuccess: () => toast.success(`Billet acheté (test) : ${ev.title}.`),
+      onSuccess: () => toast.success(t("event.toast.bought", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
@@ -53,12 +55,12 @@ export function PublisherContent({
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Événements</h2>
+        <h2 className="font-serif text-2xl">{t("publisher.events")}</h2>
         {events.length === 0 ? (
           <EmptyState
             icon={CalendarDays}
-            title="Aucun événement publié"
-            description="Les événements de ce publisher apparaîtront ici."
+            title={t("publisher.noEvents")}
+            description={t("publisher.noEventsHint")}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -77,12 +79,12 @@ export function PublisherContent({
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Services & Produits</h2>
+        <h2 className="font-serif text-2xl">{t("publisher.offers")}</h2>
         {offers.length === 0 ? (
           <EmptyState
             icon={Tag}
-            title="Aucun Service & Produit"
-            description="Les Services & Produits de ce publisher apparaîtront ici."
+            title={t("publisher.noOffers")}
+            description={t("publisher.noOffersHint")}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

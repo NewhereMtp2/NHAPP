@@ -7,7 +7,7 @@ import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
 import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -16,14 +16,14 @@ import {
   useSetOfferStatus,
   useUploadImage,
 } from "@/lib/queries";
+import { useVocabulary } from "@/lib/use-vocabulary";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
-const STATUS_TABS: { value: "active" | "archived"; label: string }[] = [
-  { value: "active", label: "En cours" },
-  { value: "archived", label: "Archivées" },
-];
+const STATUS_TABS = ["active", "archived"] as const;
 
 export default function PartnerOffersRoute() {
+  const { t } = useTranslation();
+  const vocab = useVocabulary();
   const { partner } = useOutletContext<PartnerOutletContext>();
   const [statusTab, setStatusTab] = useState<"active" | "archived">("active");
   const offers = usePartnerOffers(true);
@@ -49,9 +49,10 @@ export default function PartnerOffersRoute() {
       )}
 
       <div className="space-y-3 rounded-md border p-4">
-        <h2 className="font-semibold">Créer un Service & Produit</h2>
+        <h2 className="font-serif text-2xl">{t("partner.offers.create")}</h2>
         <OfferForm
           withCover
+          moderated
           submitting={busy}
           onSubmit={(values, reset) => {
             // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
@@ -71,23 +72,23 @@ export default function PartnerOffersRoute() {
                   isCover: true,
                 }),
               onSaved: reset,
-              savedMessage: "Service & Produit créé.",
+              savedMessage: t("offer.form.created"),
             });
           }}
         />
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Mes Services & Produits</h2>
+        <h2 className="font-serif text-2xl">{t("partner.offers.title")}</h2>
         <div className="flex gap-1">
-          {STATUS_TABS.map((t) => (
+          {STATUS_TABS.map((tab) => (
             <Button
-              key={t.value}
+              key={tab}
               size="sm"
-              variant={statusTab === t.value ? "secondary" : "ghost"}
-              onClick={() => setStatusTab(t.value)}
+              variant={statusTab === tab ? "secondary" : "ghost"}
+              onClick={() => setStatusTab(tab)}
             >
-              {t.label}
+              {tab === "archived" ? t("partner.tab.archived") : t("partner.tab.active")}
             </Button>
           ))}
         </div>
@@ -96,10 +97,10 @@ export default function PartnerOffersRoute() {
             icon={Tag}
             title={
               statusTab === "archived"
-                ? "Aucun Service & Produit archivé"
-                : "Aucun Service & Produit"
+                ? t("partner.offers.emptyArchived")
+                : t("offers.empty.title")
             }
-            description="Créez votre premier Service & Produit ci-dessus pour le proposer à vos clients."
+            description={t("partner.offers.emptyHint")}
           />
         )}
         {shownOffers.map((o) => (
@@ -111,16 +112,19 @@ export default function PartnerOffersRoute() {
               <div className="font-medium">
                 {o.title}{" "}
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
-                  {CONTENT_STATUS_LABELS[o.status] ?? o.status}
+                  {vocab.label("contentStatus", o.status)}
                 </span>
               </div>
               <div className="text-muted-foreground">
-                {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
-                {` · ${o.redemption_count ?? 0} utilisation(s)`}
+                {vocab.label("offerType", o.offer_type)}
+                {" · "}
+                {t("partner.offers.redemptions", {
+                  count: o.redemption_count ?? 0,
+                })}
               </div>
               {o.status === "rejected" && o.moderation_note && (
                 <p className="mt-1 text-xs text-destructive">
-                  Refusé : {o.moderation_note}
+                  {t("partner.events.rejected", { reason: o.moderation_note })}
                 </p>
               )}
             </div>
@@ -130,7 +134,7 @@ export default function PartnerOffersRoute() {
                   Archive/delete live in the ⋯ menu (OfferDangerActions). */}
               {o.status === "pending_review" ? (
                 <Button size="sm" variant="outline" disabled>
-                  En attente
+                  {t("partner.awaitingReview")}
                 </Button>
               ) : o.status === "published" || o.status === "archived" ? null : (
                 <Button
@@ -141,7 +145,7 @@ export default function PartnerOffersRoute() {
                     setStatus.mutate({ id: o.id, status: "published" })
                   }
                 >
-                  Soumettre à validation
+                  {t("partner.submitForReview")}
                 </Button>
               )}
               <OfferDangerActions offerId={o.id} status={o.status} />

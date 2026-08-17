@@ -1,18 +1,16 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ExternalLink } from "lucide-react";
 import { Link } from "react-router";
 
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatPrice, memberPriceCents } from "@/lib/pricing";
+import { useTranslation } from "@/i18n";
+import { useCategoryLabel } from "@/lib/use-category-label";
+import { useFormat } from "@/lib/use-format";
+import { memberPriceCents } from "@/lib/pricing";
 import type { EventSummary } from "@/lib/queries";
 
-function prettySlug(slug: string): string {
-  const s = slug.replace(/-/g, " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-// Member-facing event card (browse + register + voir). Photo-forward, editorial (Boulevard,
+// Member-facing event card (browse + register + view). Photo-forward, editorial (Boulevard,
 // ADR-063): a big cover with floating price/featured pills, a mono date·category kicker and a
 // serif title — the magazine look from the client mockup.
 export function EventCard({
@@ -28,24 +26,21 @@ export function EventCard({
   onRegister: (event: EventSummary) => void;
   onBuy: (event: EventSummary) => void;
 }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const categoryLabel = useCategoryLabel();
   const memberCents = event.is_free
     ? null
     : memberPriceCents(event.price_cents, event.member_discount_pct);
   const priceLabel = event.is_free
-    ? "Gratuit"
-    : formatPrice(event.price_cents, "eur");
+    ? t("price.free")
+    : f.price(event.price_cents, "eur");
   const noDate = !event.next_occurrence_start;
   const kicker = [
     event.next_occurrence_start
-      ? new Date(event.next_occurrence_start).toLocaleString(undefined, {
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "Plus de date à venir",
-    event.primary_category_slug && prettySlug(event.primary_category_slug),
+      ? f.dateTime(event.next_occurrence_start)
+      : t("event.card.noDateLeft"),
+    event.primary_category_slug && categoryLabel(event.primary_category_slug),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -55,14 +50,20 @@ export function EventCard({
       <Link
         to={`/app/events/${event.slug}`}
         className="relative block h-44 w-full"
-        aria-label={`Voir ${event.title}`}
+        aria-label={t("event.card.viewAria", { title: event.title })}
       >
         {event.cover_url ? (
           <img
             src={event.cover_url}
-            alt=""
-            className="h-full w-full object-cover"
+            // The title, not an empty alt: when the image 404s (and staging's did, en masse)
+            // the card still says what it is instead of showing a broken-image glyph.
+            alt={event.title}
+            // The brand gradient sits under the image, so a slow load reads as a designed
+            // placeholder rather than a white hole — the box never resizes either way.
+            className="h-full w-full bg-gradient-to-br from-brand to-brand-strong object-cover"
             loading="lazy"
+            width={640}
+            height={352}
           />
         ) : (
           <div className="flex h-full w-full items-end bg-gradient-to-br from-brand to-brand-strong p-3">
@@ -74,7 +75,7 @@ export function EventCard({
         {/* floating pills */}
         {event.is_featured && (
           <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-ink">
-            À la une
+            {t("event.card.featured")}
           </span>
         )}
         {/* Price pill — with a discount, the facial price is struck through and the subscriber
@@ -82,21 +83,24 @@ export function EventCard({
         <span className="absolute right-3 top-3 rounded-full bg-foreground/55 px-2.5 py-1 font-mono text-[11px] text-background backdrop-blur-sm">
           {memberCents != null ? (
             <>
-              <s className="opacity-70">{priceLabel}</s>{" "}
-              {formatPrice(memberCents, "eur")}
+              <s className="opacity-70">{priceLabel}</s> {f.price(memberCents, "eur")}
             </>
           ) : (
             priceLabel
           )}
         </span>
-        {event.member_discount_pct ? (
+        {/* A discount on something nobody can book any more is noise, so the pill follows the
+            bookability of the card, not just the presence of a percentage. */}
+        {event.member_discount_pct && !noDate ? (
           <span className="absolute right-3 top-10 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-foreground">
-            −{event.member_discount_pct}% abonné·es
+            {memberCents === 0
+              ? t("price.memberFree")
+              : t("price.memberDiscount", { pct: event.member_discount_pct })}
           </span>
         ) : null}
         {registered && (
           <span className="absolute bottom-3 left-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-foreground">
-            Inscrit ✓
+            {t("event.card.registered")}
           </span>
         )}
       </Link>
@@ -120,25 +124,35 @@ export function EventCard({
       <div className="flex items-center justify-end gap-2 border-t bg-secondary/30 px-3 py-2">
         <Button asChild size="sm" variant="ghost">
           <Link to={`/app/events/${event.slug}`}>
-            <CalendarDays className="mr-1.5 size-4" /> Voir
+            <CalendarDays className="mr-1.5 size-4" /> {t("event.card.view")}
           </Link>
         </Button>
-        {/* Scraped events are someone else's: NewHere has no seats to give (ADR-036). */}
-        {event.source_type === "scraper" ? null : registered ? (
+        {/* Scraped events are someone else's: NewHere has no seats to give (ADR-036), so the
+            card points at the organizer instead of pretending to sell a place. */}
+        {event.source_type === "scraper" ? (
+          event.source_url ? (
+            <Button asChild size="sm" variant="secondary">
+              <a href={event.source_url} target="_blank" rel="noreferrer noopener">
+                <ExternalLink className="mr-1.5 size-4" />
+                {t("event.card.organizerPage")}
+              </a>
+            </Button>
+          ) : null
+        ) : registered ? (
           <Button size="sm" variant="secondary" disabled>
-            Inscrit ✓
+            {t("event.card.registered")}
           </Button>
         ) : noDate ? (
           <Button size="sm" disabled>
-            Indisponible
+            {t("event.card.unavailable")}
           </Button>
         ) : event.is_free ? (
           <Button size="sm" disabled={busy} onClick={() => onRegister(event)}>
-            S'inscrire
+            {t("event.card.register")}
           </Button>
         ) : (
           <Button size="sm" disabled={busy} onClick={() => onBuy(event)}>
-            Acheter (test)
+            {t("event.card.buy")}
           </Button>
         )}
       </div>

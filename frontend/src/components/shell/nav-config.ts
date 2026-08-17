@@ -19,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-import type { TranslationKey } from "@/i18n/translations";
+import type { TranslationKey } from "@/i18n";
 
 // Single source of truth for per-surface navigation (ADR-062). Adding a screen = adding a
 // NavItem here; the AppShell renders it in the right metaphor (bottom tab bar / sidebar). `to`

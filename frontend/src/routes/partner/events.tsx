@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventDangerActions } from "@/components/events/event-danger-actions";
+import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
-import { CONTENT_STATUS_LABELS } from "@/lib/constants";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -33,9 +33,14 @@ import {
   useUpdateNewhereEvent,
   useUploadImage,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 export default function PartnerEventsRoute() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   const { partner } = useOutletContext<PartnerOutletContext>();
   const navigate = useNavigate();
   const events = usePartnerEvents(true);
@@ -67,11 +72,12 @@ export default function PartnerEventsRoute() {
       )}
 
       <section className="space-y-3 rounded-md border p-4">
-        <h2 className="font-semibold">Créer un événement</h2>
+        <h2 className="font-serif text-2xl">{t("partner.events.create")}</h2>
         <EventForm
           categories={categories.data ?? []}
           withRecurrence
           withCover
+          moderated
           submitting={createEvent.isPending || uploadCover.isPending}
           onSubmit={(values, reset) => {
             // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
@@ -92,19 +98,19 @@ export default function PartnerEventsRoute() {
                   isCover: true,
                 }),
               onSaved: reset,
-              savedMessage: "Événement créé.",
+              savedMessage: t("event.form.created"),
             });
           }}
         />
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Mes événements</h2>
+        <h2 className="font-serif text-2xl">{t("partner.events.title")}</h2>
         {(events.data ?? []).length === 0 && (
           <EmptyState
             icon={Calendar}
-            title="Aucun événement"
-            description="Créez votre premier événement ci-dessus pour le publier."
+            title={t("finder.empty.title")}
+            description={t("partner.events.emptyHint")}
           />
         )}
         {(events.data ?? []).map((e) => (
@@ -116,16 +122,14 @@ export default function PartnerEventsRoute() {
               <div className="font-medium">
                 {e.title}{" "}
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">
-                  {CONTENT_STATUS_LABELS[e.status] ?? e.status}
+                  {vocab.label("contentStatus", e.status)}
                 </span>
               </div>
               <div className="text-muted-foreground">
-                {e.is_free
-                  ? "Gratuit"
-                  : `${((e.price_cents ?? 0) / 100).toFixed(2)} €`}
+                {e.is_free ? t("price.free") : f.price(e.price_cents)}
                 {e.next_occurrence_start
-                  ? ` · ${new Date(e.next_occurrence_start).toLocaleString()}`
-                  : ""}
+                  ? ` · ${f.dateTime(e.next_occurrence_start)}`
+                  : ` · ${t("event.card.noDateLeft")}`}
                 {e.status === "published" && (
                   <>
                     {" · "}
@@ -135,14 +139,14 @@ export default function PartnerEventsRoute() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      page publique
+                      {t("partner.publicPage")}
                     </a>
                   </>
                 )}
               </div>
               {e.status === "rejected" && e.moderation_note && (
                 <p className="mt-1 text-xs text-destructive">
-                  Refusé : {e.moderation_note}
+                  {t("partner.events.rejected", { reason: e.moderation_note })}
                 </p>
               )}
             </div>
@@ -154,7 +158,7 @@ export default function PartnerEventsRoute() {
                 disabled={busy}
                 onClick={() => setEditingSlug(e.slug)}
               >
-                Modifier
+                {t("action.edit")}
               </Button>
               <Button
                 size="sm"
@@ -162,7 +166,7 @@ export default function PartnerEventsRoute() {
                 disabled={busy}
                 onClick={() => void openManage(e.slug)}
               >
-                Voir
+                {t("partner.manage")}
               </Button>
               {/* A partner can't self-publish (ADR-072): "publishing" submits for review. */}
               {e.status === "published" ? (
@@ -174,11 +178,11 @@ export default function PartnerEventsRoute() {
                     setEventStatus.mutate({ id: e.id, status: "draft" })
                   }
                 >
-                  Dépublier
+                  {t("partner.unpublish")}
                 </Button>
               ) : e.status === "pending_review" ? (
                 <Button size="sm" variant="ghost" disabled>
-                  En attente
+                  {t("partner.awaitingReview")}
                 </Button>
               ) : e.status === "archived" ? null : (
                 <Button
@@ -189,7 +193,7 @@ export default function PartnerEventsRoute() {
                     setEventStatus.mutate({ id: e.id, status: "published" })
                   }
                 >
-                  Soumettre à validation
+                  {t("partner.submitForReview")}
                 </Button>
               )}
               {e.status !== "archived" && <EventDangerActions eventId={e.id} />}
@@ -215,6 +219,7 @@ function EditEventDialog({
   slug: string | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const detail = useEventDetail(slug);
   const categories = useCategories();
   const updateEvent = useUpdateNewhereEvent();
@@ -240,11 +245,9 @@ function EditEventDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            Modifier l'événement
+            {t("partner.editEvent.title")}
           </DialogTitle>
-          <DialogDescription>
-            Édite la définition et ajoute/retire des dates (ADR-031).
-          </DialogDescription>
+          <DialogDescription>{t("partner.editEvent.detail")}</DialogDescription>
         </DialogHeader>
         {detail.isLoading || !event || !initial ? (
           <div className="space-y-2">
@@ -257,6 +260,7 @@ function EditEventDialog({
             <EventImageManager entityId={event.id} images={event.images} />
             <EventForm
               mode="edit"
+              moderated
               categories={categories.data ?? []}
               initialValues={initial}
               initialOccurrences={event.occurrences.map((o) => ({
@@ -266,7 +270,7 @@ function EditEventDialog({
                 participant_count: o.participant_count,
               }))}
               submitting={updateEvent.isPending || uploadCover.isPending}
-              submitLabel="Enregistrer"
+              submitLabel={t("action.save")}
               onSubmit={async (values, reset) => {
                 try {
                   await updateEvent.mutateAsync({
@@ -296,7 +300,7 @@ function EditEventDialog({
                   }
                   reset();
                   onClose();
-                  toast.success("Événement mis à jour.");
+                  toast.success(t("event.form.updated"));
                 } catch (e) {
                   toast.error(errorMessage(e));
                 }

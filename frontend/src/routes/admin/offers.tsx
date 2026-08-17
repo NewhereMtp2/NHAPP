@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { CONTENT_STATUS_LABELS, OFFER_TYPE_LABELS } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
 import { saveThenUploadCover } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -30,6 +30,7 @@ import {
   useUpdateNewhereOffer,
   useUploadImage,
 } from "@/lib/queries";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 const PAGE_SIZE = 10;
 
@@ -37,13 +38,16 @@ const PAGE_SIZE = 10;
 // "pending review" queue tab (ADR-072).
 type Tab = "active" | "archived" | "pending";
 
-const STATUS_TABS: { value: Tab; label: string }[] = [
-  { value: "active", label: "En cours" },
-  { value: "pending", label: "À valider" },
-  { value: "archived", label: "Archivées" },
-];
+const STATUS_TABS: Tab[] = ["active", "pending", "archived"];
+const TAB_LABEL_KEY = {
+  active: "admin.tab.active",
+  pending: "admin.tab.pending",
+  archived: "admin.tab.archived",
+} as const;
 
 export default function AdminOffersRoute() {
+  const { t } = useTranslation();
+  const vocab = useVocabulary();
   const [offset, setOffset] = useState(0);
   const [tab, setTab] = useState<Tab>("active");
   const [createOpen, setCreateOpen] = useState(false);
@@ -72,18 +76,18 @@ export default function AdminOffersRoute() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-serif text-3xl">Services & Produits NewHere</h1>
+        <h1 className="font-serif text-3xl">{t("admin.offers.pageTitle")}</h1>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button size="sm">Créer un Service & Produit</Button>
+            <Button size="sm">{t("admin.offers.new")}</Button>
           </DialogTrigger>
           <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-serif text-2xl">
-                Nouveau Service & Produit NewHere
+                {t("admin.offers.createTitle")}
               </DialogTitle>
               <DialogDescription>
-                Publié directement par NewHere (sans partenaire).
+                {t("admin.offers.createDetail")}
               </DialogDescription>
             </DialogHeader>
             <OfferForm
@@ -108,7 +112,7 @@ export default function AdminOffersRoute() {
                     reset();
                     setCreateOpen(false);
                   },
-                  savedMessage: "Service & Produit NewHere créé.",
+                  savedMessage: t("admin.offers.created"),
                 });
               }}
             />
@@ -117,18 +121,18 @@ export default function AdminOffersRoute() {
       </div>
 
       <div className="flex flex-wrap gap-1">
-        {STATUS_TABS.map((t) => (
+        {STATUS_TABS.map((value) => (
           <Button
-            key={t.value}
+            key={value}
             size="sm"
-            variant={tab === t.value ? "secondary" : "ghost"}
+            variant={tab === value ? "secondary" : "ghost"}
             onClick={() => {
-              setTab(t.value);
+              setTab(value);
               setOffset(0);
             }}
           >
-            {t.label}
-            {t.value === "pending" && pendingItems.length > 0 && (
+            {t(TAB_LABEL_KEY[value])}
+            {value === "pending" && pendingItems.length > 0 && (
               <Badge className="ml-1.5 border-transparent bg-brand px-1.5 text-background">
                 {pendingItems.length}
               </Badge>
@@ -153,14 +157,12 @@ export default function AdminOffersRoute() {
         <EmptyState
           icon={Tag}
           title={
-            isPending
-              ? "Aucun Service & Produit partenaire à valider"
-              : "Aucun Service & Produit"
+            isPending ? t("admin.offers.emptyPending") : t("offers.empty.title")
           }
           description={
             isPending
-              ? "Les Services & Produits soumis par les partenaires apparaîtront ici."
-              : "Crée un premier Service & Produit first-party avec le bouton ci-dessus."
+              ? t("admin.offers.emptyPendingHint")
+              : t("admin.offers.emptyHint")
           }
         />
       ) : (
@@ -180,7 +182,7 @@ export default function AdminOffersRoute() {
                 {o.cover_url && (
                   <img
                     src={o.cover_url}
-                    alt=""
+                    alt={o.title}
                     className="size-12 shrink-0 rounded-md object-cover"
                     loading="lazy"
                   />
@@ -190,15 +192,15 @@ export default function AdminOffersRoute() {
                     {o.title}
                   </span>
                   <Badge variant="secondary" className="font-sans font-normal">
-                    {CONTENT_STATUS_LABELS[o.status] ?? o.status}
+                    {vocab.label("contentStatus", o.status)}
                   </Badge>
                   {o.is_featured && (
                     <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                      À la une
+                      {t("admin.featured")}
                     </Badge>
                   )}
                   <span className="text-xs text-muted-foreground">
-                    {OFFER_TYPE_LABELS[o.offer_type] ?? o.offer_type}
+                    {vocab.label("offerType", o.offer_type)}
                   </span>
                 </div>
               </div>
@@ -217,7 +219,7 @@ export default function AdminOffersRoute() {
                       variant="outline"
                       onClick={() => setEditingId(o.id)}
                     >
-                      Modifier
+                      {t("action.edit")}
                     </Button>
                     <OfferDangerActions offerId={o.id} status={o.status} />
                   </>
@@ -230,9 +232,7 @@ export default function AdminOffersRoute() {
 
       {!isPending && total > PAGE_SIZE && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {from}–{to} sur {total}
-          </span>
+          <span>{t("admin.pager.range", { from, to, total })}</span>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -240,7 +240,7 @@ export default function AdminOffersRoute() {
               disabled={offset === 0}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
             >
-              Précédent
+              {t("public.previous")}
             </Button>
             <Button
               size="sm"
@@ -248,7 +248,7 @@ export default function AdminOffersRoute() {
               disabled={offset + PAGE_SIZE >= total}
               onClick={() => setOffset((o) => o + PAGE_SIZE)}
             >
-              Suivant
+              {t("public.next")}
             </Button>
           </div>
         </div>
@@ -266,6 +266,7 @@ function EditOfferDialog({
   id: string | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const detail = useOfferDetail(id);
   const updateOffer = useUpdateNewhereOffer();
   const uploadCover = useUploadImage();
@@ -291,11 +292,9 @@ function EditOfferDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">
-            Modifier le Service & Produit
+            {t("admin.offers.editTitle")}
           </DialogTitle>
-          <DialogDescription>
-            Édite la définition du Service & Produit.
-          </DialogDescription>
+          <DialogDescription>{t("admin.offers.editDetail")}</DialogDescription>
         </DialogHeader>
         {detail.isLoading || !offer || !initial ? (
           <div className="space-y-2">
@@ -311,7 +310,7 @@ function EditOfferDialog({
             initialCoverUrl={coverUrl}
             initialValues={initial}
             submitting={updateOffer.isPending || uploadCover.isPending}
-            submitLabel="Enregistrer"
+            submitLabel={t("action.save")}
             onSubmit={(values, reset) =>
               saveThenUploadCover({
                 save: async () => {
@@ -347,7 +346,7 @@ function EditOfferDialog({
                   reset();
                   onClose();
                 },
-                savedMessage: "Service & Produit mis à jour.",
+                savedMessage: t("offer.form.updated"),
               })
             }
           />

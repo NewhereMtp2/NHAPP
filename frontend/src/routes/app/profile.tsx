@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -21,178 +22,131 @@ import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LOCALES, type Locale, useTranslation } from "@/i18n";
-import { PLAN_LABELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelSubscription,
   useCategories,
   useProfile,
+  useResumeSubscription,
   useSubscription,
   useUpdateProfile,
   useUploadAvatar,
 } from "@/lib/queries";
+import { useCategoryLabel } from "@/lib/use-category-label";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Account screen: identity (avatar/name), interests (categories + free-text tags for matching),
 // contact details (revealed to matches), subscription management, GDPR actions.
 export default function ProfileRoute() {
+  const { t } = useTranslation();
   const profile = useProfile();
-  const subscription = useSubscription();
-  const updateProfile = useUpdateProfile();
-  const cancelSubscription = useCancelSubscription();
-  const busy = updateProfile.isPending || cancelSubscription.isPending;
-
-  function doCancelSubscription() {
-    if (
-      !window.confirm(
-        "Annuler ton abonnement ? Tu gardes l'accès jusqu'à la fin de la période déjà payée, puis il ne sera pas renouvelé.",
-      )
-    )
-      return;
-    cancelSubscription.mutate(undefined, {
-      onSuccess: () =>
-        toast.success(
-          "Abonnement annulé : accès maintenu jusqu'à la fin de la période en cours.",
-        ),
-      onError: (e) => toast.error(errorMessage(e)),
-    });
-  }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Ton profil"
-        title="Mon"
-        accent="compte"
-        subtitle="Ton profil personnel de membre — nom, photo, centres d'intérêt, abonnement. Si tu gères aussi une structure, sa fiche publique se modifie depuis l'espace Partenaire."
+        eyebrow={t("profile.eyebrow")}
+        title={t("profile.title")}
+        accent={t("profile.accent")}
+        subtitle={t("profile.subtitle")}
       />
       {profile.data && <IdentityCard profile={profile.data} />}
       <LanguageCard />
       {profile.data && <InterestsCard profile={profile.data} />}
-
-      {profile.data && (
-        <Card className="space-y-3 p-4 shadow-sm">
-          <div>
-            <h2 className="font-serif text-2xl">Mes coordonnées</h2>
-            <p className="text-sm text-muted-foreground">
-              Révélées à tes connexions (matchs) selon ta préférence. Laisse un
-              champ vide pour ne pas le partager.
-            </p>
-          </div>
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const d = new FormData(e.currentTarget);
-              updateProfile.mutate(
-                {
-                  phone: String(d.get("phone") || ""),
-                  whatsapp: String(d.get("whatsapp") || ""),
-                  telegram: String(d.get("telegram") || ""),
-                  instagram: String(d.get("instagram") || ""),
-                  social_visibility: String(d.get("social_visibility")),
-                },
-                {
-                  onSuccess: () => toast.success("Coordonnées enregistrées."),
-                  onError: (err) => toast.error(errorMessage(err)),
-                },
-              );
-            }}
-          >
-            <Input
-              name="phone"
-              defaultValue={profile.data.phone ?? ""}
-              placeholder="Téléphone"
-            />
-            <Input
-              name="whatsapp"
-              defaultValue={profile.data.whatsapp ?? ""}
-              placeholder="WhatsApp"
-            />
-            <Input
-              name="telegram"
-              defaultValue={profile.data.telegram ?? ""}
-              placeholder="Telegram (@pseudo)"
-            />
-            <Input
-              name="instagram"
-              defaultValue={profile.data.instagram ?? ""}
-              placeholder="Instagram (@pseudo)"
-            />
-            <div className="flex items-center gap-2 text-sm">
-              <Label>Visibilité</Label>
-              <SelectField
-                name="social_visibility"
-                ariaLabel="Visibilité"
-                defaultValue={profile.data.social_visibility}
-                options={[
-                  { value: "matches_only", label: "Visible par mes matchs" },
-                  { value: "never", label: "Jamais" },
-                ]}
-              />
-            </div>
-            <Button type="submit" size="sm" disabled={busy}>
-              Enregistrer
-            </Button>
-          </form>
-        </Card>
-      )}
-
-      {subscription.data && subscription.data.status !== "none" && (
-        <Card className="space-y-2 p-4 shadow-sm">
-          <h2 className="font-serif text-2xl">Abonnement</h2>
-          {subscription.data.cancel_at_period_end ? (
-            <p className="text-sm text-muted-foreground">
-              Abonnement {PLAN_LABELS[subscription.data.plan ?? ""] ?? ""}{" "}
-              annulé.
-              {subscription.data.current_period_end
-                ? ` Accès maintenu jusqu'au ${new Date(
-                    subscription.data.current_period_end,
-                  ).toLocaleDateString()}, sans renouvellement.`
-                : " Il ne sera pas renouvelé."}
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Abonnement {PLAN_LABELS[subscription.data.plan ?? ""] ?? ""}{" "}
-                actif.
-                {subscription.data.current_period_end
-                  ? ` Prochain renouvellement le ${new Date(
-                      subscription.data.current_period_end,
-                    ).toLocaleDateString()}.`
-                  : ""}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={doCancelSubscription}
-                disabled={busy}
-              >
-                Annuler l'abonnement
-              </Button>
-            </>
-          )}
-        </Card>
-      )}
-
+      {profile.data && <ContactCard profile={profile.data} />}
+      <SubscriptionCard />
       <DataPrivacySection />
     </div>
   );
 }
 
+function SubscriptionCard() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
+  const subscription = useSubscription();
+  const cancelSubscription = useCancelSubscription();
+  const resumeSubscription = useResumeSubscription();
+  const busy = cancelSubscription.isPending || resumeSubscription.isPending;
+
+  const sub = subscription.data;
+  if (!sub || sub.status === "none") return null;
+  const plan = vocab.label("plan", sub.plan);
+
+  return (
+    <Card className="space-y-2 p-4 shadow-sm">
+      <h2 className="font-serif text-2xl">{t("subscription.title")}</h2>
+      {sub.cancel_at_period_end ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {t("subscription.cancelled", { plan })}{" "}
+            {sub.current_period_end
+              ? t("subscription.accessUntil", {
+                  date: f.date(sub.current_period_end),
+                })
+              : t("subscription.noRenewal")}
+          </p>
+          {/* Changing your mind must not mean subscribing again — that opened a second Stripe
+              subscription and billed twice (ADR-081). */}
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              resumeSubscription.mutate(undefined, {
+                onSuccess: () => toast.success(t("subscription.resumed.toast")),
+                onError: (e) => toast.error(errorMessage(e)),
+              })
+            }
+          >
+            {t("subscription.resume")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {t("subscription.active", { plan })}{" "}
+            {sub.current_period_end
+              ? t("subscription.renewsOn", { date: f.date(sub.current_period_end) })
+              : ""}
+          </p>
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" size="sm" disabled={busy}>
+                {t("subscription.cancel")}
+              </Button>
+            }
+            title={t("subscription.confirmCancel.title")}
+            description={t("subscription.confirmCancel.detail")}
+            confirmLabel={t("subscription.cancel")}
+            destructive
+            onConfirm={() =>
+              cancelSubscription.mutate(undefined, {
+                onSuccess: () => toast.success(t("subscription.cancelled.toast")),
+                onError: (e) => toast.error(errorMessage(e)),
+              })
+            }
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
 // Preferred display language (user.md): drives the UI, content display and pushes (ADR-022).
 function LanguageCard() {
-  const { locale, setLocale } = useTranslation();
+  const { locale, setLocale, t } = useTranslation();
+  const vocab = useVocabulary();
   const update = useUpdateProfile();
   return (
     <Card className="space-y-3 p-4 shadow-sm">
       <div>
-        <h2 className="font-serif text-2xl">Langue</h2>
+        <h2 className="font-serif text-2xl">{t("profile.language.title")}</h2>
         <p className="text-sm text-muted-foreground">
-          Ta langue d'affichage et de tes notifications.
+          {t("profile.language.detail")}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Label htmlFor="locale-select">Langue préférée</Label>
+        <Label htmlFor="locale-select">{t("profile.language.field")}</Label>
         <Select
           value={locale}
           onValueChange={(next) => {
@@ -200,19 +154,23 @@ function LanguageCard() {
             update.mutate(
               { locale: next },
               {
-                onSuccess: () => toast.success("Langue enregistrée."),
+                onSuccess: () => toast.success(t("profile.language.saved")),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
           }}
         >
-          <SelectTrigger id="locale-select" className="w-40" aria-label="Langue">
+          <SelectTrigger
+            id="locale-select"
+            className="w-48"
+            aria-label={t("language.label")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {LOCALES.map((l) => (
               <SelectItem key={l} value={l}>
-                {LOCALE_LABELS[l]}
+                {vocab.label("lang", l)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -222,23 +180,105 @@ function LanguageCard() {
   );
 }
 
-const LOCALE_LABELS: Record<string, string> = {
-  fr: "Français",
-  en: "English",
-  es: "Español",
-};
-
 type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
+
+function ContactCard({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
+  const update = useUpdateProfile();
+
+  return (
+    <Card className="space-y-3 p-4 shadow-sm">
+      <div>
+        <h2 className="font-serif text-2xl">{t("profile.contact.title")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t("profile.contact.detail")}
+        </p>
+      </div>
+      <form
+        className="space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          update.mutate(
+            {
+              phone: String(d.get("phone") || ""),
+              whatsapp: String(d.get("whatsapp") || ""),
+              telegram: String(d.get("telegram") || ""),
+              instagram: String(d.get("instagram") || ""),
+              social_visibility: String(d.get("social_visibility")),
+            },
+            {
+              onSuccess: () => toast.success(t("profile.contact.saved")),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          );
+        }}
+      >
+        <Input
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          defaultValue={profile.phone ?? ""}
+          placeholder={t("profile.contact.phonePlaceholder")}
+        />
+        <Input
+          name="whatsapp"
+          type="tel"
+          inputMode="tel"
+          defaultValue={profile.whatsapp ?? ""}
+          placeholder={t("profile.contact.whatsappPlaceholder")}
+        />
+        {/* The format is the whole point: a national number silently fails to open WhatsApp
+            or a tel: link on someone else's phone (client feedback 2026-08-17). */}
+        <p className="text-xs text-muted-foreground">
+          {t("profile.contact.phoneHint")}
+        </p>
+        <Input
+          name="telegram"
+          defaultValue={profile.telegram ?? ""}
+          placeholder={t("profile.contact.telegramPlaceholder")}
+        />
+        <Input
+          name="instagram"
+          defaultValue={profile.instagram ?? ""}
+          placeholder={t("profile.contact.instagramPlaceholder")}
+        />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Label>{t("profile.contact.visibility")}</Label>
+          <SelectField
+            name="social_visibility"
+            ariaLabel={t("profile.contact.visibility")}
+            defaultValue={profile.social_visibility}
+            // Wide enough for the longest option in all three languages — it used to clip to
+            // "Visible par mes matc" (client audit 2026-08-17).
+            className="w-60"
+            options={[
+              {
+                value: "matches_only",
+                label: t("profile.contact.visibility.matches"),
+              },
+              { value: "never", label: t("profile.contact.visibility.never") },
+            ]}
+          />
+        </div>
+        <Button type="submit" size="sm" disabled={update.isPending}>
+          {t("action.save")}
+        </Button>
+      </form>
+    </Card>
+  );
+}
 
 // Avatar (used in match + attendee lists, ADR-024) + display name.
 function IdentityCard({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
   const upload = useUploadAvatar();
   const update = useUpdateProfile();
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
     <Card className="space-y-3 p-4 shadow-sm">
-      <h2 className="font-serif text-2xl">Mon profil</h2>
+      <h2 className="font-serif text-2xl">{t("profile.identity.title")}</h2>
       <div className="flex items-center gap-4">
         <UserAvatar
           name={profile.display_name}
@@ -255,7 +295,7 @@ function IdentityCard({ profile }: { profile: Profile }) {
               const file = e.target.files?.[0];
               if (!file) return;
               upload.mutate(file, {
-                onSuccess: () => toast.success("Photo mise à jour."),
+                onSuccess: () => toast.success(t("profile.photoSaved")),
                 onError: (err) => toast.error(errorMessage(err)),
               });
               e.target.value = "";
@@ -271,11 +311,9 @@ function IdentityCard({ profile }: { profile: Profile }) {
             {upload.isPending && (
               <Loader2 className="mr-1.5 size-4 animate-spin" />
             )}
-            Changer la photo
+            {t("profile.changePhoto")}
           </Button>
-          <p className="text-xs text-muted-foreground">
-            Visible par les autres participant·es de tes événements.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("profile.photoHint")}</p>
         </div>
       </div>
       <form
@@ -289,14 +327,14 @@ function IdentityCard({ profile }: { profile: Profile }) {
               bio: String(d.get("bio") || ""),
             },
             {
-              onSuccess: () => toast.success("Profil enregistré."),
+              onSuccess: () => toast.success(t("profile.saved")),
               onError: (err) => toast.error(errorMessage(err)),
             },
           );
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="display_name">Nom affiché</Label>
+          <Label htmlFor="display_name">{t("profile.displayName")}</Label>
           <Input
             id="display_name"
             name="display_name"
@@ -304,16 +342,16 @@ function IdentityCard({ profile }: { profile: Profile }) {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="bio">Bio</Label>
+          <Label htmlFor="bio">{t("profile.bio")}</Label>
           <Textarea
             id="bio"
             name="bio"
             defaultValue={profile.bio ?? ""}
-            placeholder="Quelques mots sur toi (visible sur ton profil public)…"
+            placeholder={t("profile.bioPlaceholder")}
           />
         </div>
         <Button type="submit" size="sm" disabled={update.isPending}>
-          Enregistrer
+          {t("action.save")}
         </Button>
       </form>
     </Card>
@@ -323,7 +361,9 @@ function IdentityCard({ profile }: { profile: Profile }) {
 // Static categories (controlled taxonomy) + free-text interest tags — both feed BGE matching
 // (ADR-019). Saved together.
 function InterestsCard({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
   const categories = useCategories();
+  const categoryLabel = useCategoryLabel();
   const update = useUpdateProfile();
   const [selected, setSelected] = useState<string[]>(
     profile.preferred_category_slugs,
@@ -345,40 +385,48 @@ function InterestsCard({ profile }: { profile: Profile }) {
   return (
     <Card className="space-y-4 p-4 shadow-sm">
       <div>
-        <h2 className="font-serif text-2xl">Centres d'intérêt</h2>
+        <h2 className="font-serif text-2xl">{t("profile.interests.title")}</h2>
         <p className="text-sm text-muted-foreground">
-          Tes catégories et tes tags servent à te recommander des événements et
-          à te connecter aux bonnes personnes.
+          {t("profile.interests.detail")}
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <Label>Catégories</Label>
+        <Label>{t("profile.interests.categories")}</Label>
         <div className="flex flex-wrap gap-2 text-sm">
-          {(categories.data ?? []).map((c) => (
-            <Label
-              key={c.slug}
-              htmlFor={`pref-${c.slug}`}
-              className="flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-normal"
-            >
-              <Checkbox
-                id={`pref-${c.slug}`}
-                checked={selected.includes(c.slug)}
-                onCheckedChange={() => toggle(c.slug)}
-              />
-              {c.label}
-            </Label>
-          ))}
+          {(categories.data ?? []).map((c) => {
+            const on = selected.includes(c.slug);
+            return (
+              <Label
+                key={c.slug}
+                htmlFor={`pref-${c.slug}`}
+                // A selected chip is filled, not just ticked: as plain outlined pills with a
+                // small box, multi-select read as a radio group (client audit 2026-08-17).
+                className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-normal transition ${
+                  on
+                    ? "border-brand bg-brand/15 text-brand-ink"
+                    : "hover:bg-secondary/60"
+                }`}
+              >
+                <Checkbox
+                  id={`pref-${c.slug}`}
+                  checked={on}
+                  onCheckedChange={() => toggle(c.slug)}
+                />
+                {categoryLabel(c.slug)}
+              </Label>
+            );
+          })}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="interest-draft">Tags libres</Label>
+        <Label htmlFor="interest-draft">{t("profile.interests.tags")}</Label>
         <div className="flex gap-2">
           <Input
             id="interest-draft"
             value={draft}
-            placeholder="ex. musique live, vin nature…"
+            placeholder={t("profile.interests.tagPlaceholder")}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -388,7 +436,7 @@ function InterestsCard({ profile }: { profile: Profile }) {
             }}
           />
           <Button type="button" variant="outline" onClick={addInterest}>
-            Ajouter
+            {t("profile.interests.add")}
           </Button>
         </div>
         {interests.length > 0 && (
@@ -398,9 +446,9 @@ function InterestsCard({ profile }: { profile: Profile }) {
                 {tag}
                 <button
                   type="button"
-                  aria-label={`Retirer ${tag}`}
+                  aria-label={t("profile.interests.remove", { tag })}
                   onClick={() =>
-                    setInterests((prev) => prev.filter((t) => t !== tag))
+                    setInterests((prev) => prev.filter((x) => x !== tag))
                   }
                   className="text-muted-foreground hover:text-destructive"
                 >
@@ -419,13 +467,13 @@ function InterestsCard({ profile }: { profile: Profile }) {
           update.mutate(
             { preferred_category_slugs: selected, interests },
             {
-              onSuccess: () => toast.success("Centres d'intérêt enregistrés."),
+              onSuccess: () => toast.success(t("profile.interests.saved")),
               onError: (err) => toast.error(errorMessage(err)),
             },
           )
         }
       >
-        Enregistrer
+        {t("action.save")}
       </Button>
     </Card>
   );

@@ -6,8 +6,10 @@ import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/ui/select-field";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "@/i18n";
 import { OFFER_TYPES } from "@/lib/constants";
 import type { AdminCity } from "@/lib/queries";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Uncontrolled, presentational offer form (create + edit). Owns its fields, parses FormData and
 // calls onSubmit(values, reset); the parent owns the mutation + invalidation. Reused by the partner
@@ -44,9 +46,10 @@ export function OfferForm({
   withFeatured = false,
   withCover = false,
   withStaffTypes = false,
+  moderated = false,
   initialCoverUrl,
   submitting,
-  submitLabel = "Créer",
+  submitLabel,
   initialValues,
   onSubmit,
 }: {
@@ -56,12 +59,20 @@ export function OfferForm({
   // Offer the NewHere-only types (affiliate link) and their fields. Staff surfaces only; the
   // server refuses them for a partner regardless of what the form sends.
   withStaffTypes?: boolean;
+  // This actor's content goes through NewHere review (ADR-072/084). The status dropdown is
+  // replaced by "save draft" / "send for review": offering a partner a "Publié" option the
+  // server will always clamp is a promise the product cannot keep (client feedback 2026-08-17).
+  moderated?: boolean;
   initialCoverUrl?: string | null; // current cover preview (edit)
   submitting: boolean;
   submitLabel?: string;
   initialValues?: Partial<OfferFormValues>;
   onSubmit: (values: OfferFormValues, reset: () => void) => void;
 }) {
+  const { t } = useTranslation();
+  const vocab = useVocabulary();
+  // Which button was pressed: draft keeps it private, review sends it to the queue.
+  const [intent, setIntent] = useState<"draft" | "review">("draft");
   const [error, setError] = useState<string | null>(null);
   // "Pas de date de fin": when on, ends_at is sent as null (open-ended offer, user.md).
   const [noEndDate, setNoEndDate] = useState(
@@ -80,7 +91,7 @@ export function OfferForm({
     const data = new FormData(form);
     const title = String(data.get("title") || "").trim();
     if (!title) {
-      setError("Le titre est requis.");
+      setError(t("offer.form.titleRequired"));
       return;
     }
     setError(null);
@@ -90,7 +101,7 @@ export function OfferForm({
     const priceRaw = String(data.get("price") || "").trim();
     const affiliateRaw = String(data.get("affiliate_url") || "").trim();
     if (isAffiliate && !affiliateRaw) {
-      setError("Renseigne le lien affilié.");
+      setError(t("offer.form.affiliateRequired"));
       return;
     }
     const coverInput = data.get("cover");
@@ -108,7 +119,15 @@ export function OfferForm({
         affiliate_url: isAffiliate ? affiliateRaw : null,
         ends_at: noEndDate || !endsLocal ? null : new Date(endsLocal).toISOString(),
         clear_ends_at: noEndDate,
-        status: data.get("status") === "published" ? "published" : "draft",
+        // On a moderated surface the two buttons carry the intent; the server still clamps a
+        // partner to pending_review (ADR-072).
+        status: moderated
+          ? intent === "review"
+            ? "published"
+            : "draft"
+          : data.get("status") === "published"
+            ? "published"
+            : "draft",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
         coverFile,
@@ -129,11 +148,11 @@ export function OfferForm({
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="of-title">Titre</Label>
+        <Label htmlFor="of-title">{t("field.title")}</Label>
         <Input
           id="of-title"
           name="title"
-          placeholder="Titre du Service & Produit"
+          placeholder={t("offer.form.titlePlaceholder")}
           defaultValue={initialValues?.title ?? ""}
           aria-invalid={Boolean(error)}
         />
@@ -141,18 +160,18 @@ export function OfferForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="of-desc">Description</Label>
+        <Label htmlFor="of-desc">{t("field.description")}</Label>
         <Textarea
           id="of-desc"
           name="description"
-          placeholder="Description"
+          placeholder={t("field.description")}
           defaultValue={initialValues?.description ?? ""}
         />
       </div>
 
       {withCover && (
         <div className="space-y-1.5">
-          <Label htmlFor="of-cover">Image de couverture</Label>
+          <Label htmlFor="of-cover">{t("offer.form.cover")}</Label>
           <div className="flex items-center gap-3">
             {initialCoverUrl && (
               <img
@@ -176,7 +195,7 @@ export function OfferForm({
         <div className="flex flex-col gap-1.5">
           {/* Facial price: what a non-member pays. The public embed shows it struck through
               against the member price, so an outside visitor sees what membership is worth. */}
-          <Label htmlFor="of-price">Prix public (€)</Label>
+          <Label htmlFor="of-price">{t("offer.form.publicPrice")}</Label>
           <Input
             id="of-price"
             type="number"
@@ -193,7 +212,7 @@ export function OfferForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="of-discount">Réduction abonné·es (%)</Label>
+          <Label htmlFor="of-discount">{t("offer.form.memberDiscount")}</Label>
           <Input
             id="of-discount"
             type="number"
@@ -206,11 +225,11 @@ export function OfferForm({
           />
         </div>
         <div className="flex flex-1 flex-col gap-1.5">
-          <Label htmlFor="of-gift">Cadeau offert</Label>
+          <Label htmlFor="of-gift">{t("offer.form.gift")}</Label>
           <Input
             id="of-gift"
             name="gift_text"
-            placeholder="ex. un café offert"
+            placeholder={t("offer.form.giftPlaceholder")}
             defaultValue={initialValues?.gift_text ?? ""}
           />
         </div>
@@ -218,7 +237,7 @@ export function OfferForm({
 
       {isAffiliate && (
         <div className="space-y-1.5">
-          <Label htmlFor="of-affiliate">Lien affilié</Label>
+          <Label htmlFor="of-affiliate">{t("offer.form.affiliateUrl")}</Label>
           <Input
             id="of-affiliate"
             type="url"
@@ -227,7 +246,7 @@ export function OfferForm({
             defaultValue={initialValues?.affiliate_url ?? ""}
           />
           <p className="text-xs text-muted-foreground">
-            Fourni par le partenaire, saisi par NewHere. Cliquable pour les membres.
+            {t("offer.form.affiliateHint")}
           </p>
         </div>
       )}
@@ -235,27 +254,27 @@ export function OfferForm({
       <div className="flex flex-wrap items-end gap-4">
         {cities && (
           <div className="flex flex-col gap-1.5">
-            <Label>Ville</Label>
+            <Label>{t("offer.form.city")}</Label>
             <SelectField
               name="city_id"
-              placeholder="Ville…"
-              ariaLabel="Ville"
+              placeholder={t("offer.form.city")}
+              ariaLabel={t("offer.form.city")}
               options={cities.map((c) => ({ value: c.id, label: c.name }))}
             />
           </div>
         )}
         <div className="flex flex-col gap-1.5">
-          <Label>Type</Label>
+          <Label>{t("offer.form.type")}</Label>
           <SelectField
             name="offer_type"
-            ariaLabel="Type"
+            ariaLabel={t("offer.form.type")}
             defaultValue={initialValues?.offer_type ?? OFFER_TYPES[0]?.value}
-            options={types.map((t) => ({ value: t.value, label: t.label }))}
+            options={vocab.options(types, { includeStaffOnly: withStaffTypes })}
             onValueChange={setOfferType}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="of-ends">Fin</Label>
+          <Label htmlFor="of-ends">{t("offer.form.endsAt")}</Label>
           <Input
             id="of-ends"
             type="datetime-local"
@@ -270,38 +289,63 @@ export function OfferForm({
             <Switch
               checked={noEndDate}
               onCheckedChange={(v) => setNoEndDate(v === true)}
-              aria-label="Pas de date de fin"
+              aria-label={t("offer.form.noEndDate")}
             />
-            Pas de date de fin
+            {t("offer.form.noEndDate")}
           </label>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label>Statut</Label>
-          <SelectField
-            name="status"
-            ariaLabel="Statut"
-            defaultValue={initialValues?.status ?? "draft"}
-            options={[
-              { value: "draft", label: "Brouillon" },
-              { value: "published", label: "Publié" },
-            ]}
-          />
-        </div>
+        {!moderated && (
+          <div className="flex flex-col gap-1.5">
+            <Label>{t("field.status")}</Label>
+            <SelectField
+              name="status"
+              ariaLabel={t("field.status")}
+              defaultValue={initialValues?.status ?? "draft"}
+              options={[
+                { value: "draft", label: t("contentStatus.draft") },
+                { value: "published", label: t("contentStatus.published") },
+              ]}
+            />
+          </div>
+        )}
         {withFeatured && (
           <label className="flex items-center gap-1.5 text-sm">
             <Switch
               name="featured"
               defaultChecked={initialValues?.is_featured ?? false}
-              aria-label="À la une"
+              aria-label={t("offer.form.featured")}
             />
-            À la une
+            {t("offer.form.featured")}
           </label>
         )}
       </div>
 
-      <Button type="submit" disabled={submitting}>
-        {submitLabel}
-      </Button>
+      {moderated ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">{t("form.reviewNotice")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={submitting}
+              onClick={() => setIntent("draft")}
+            >
+              {t("form.saveDraft")}
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting}
+              onClick={() => setIntent("review")}
+            >
+              {t("form.submitForReview")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button type="submit" disabled={submitting}>
+          {submitLabel ?? t("action.create")}
+        </Button>
+      )}
     </form>
   );
 }

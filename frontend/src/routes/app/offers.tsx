@@ -11,11 +11,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageHeader } from "@/components/ui/page-header";
+import { useTranslation } from "@/i18n";
 import { type OfferSummary, useOffers } from "@/lib/queries";
 
 // "Services & Produits": redeemable partner offers (ADR-048). Using one opens a modal
-// (offer.md) that summarizes the benefit + lets the member confirm "J'ai utilisé".
+// (offer.md) that summarizes the benefit + lets the member confirm they used it.
 export default function OffersRoute() {
+  const { t } = useTranslation();
   const offers = useOffers();
   const [active, setActive] = useState<OfferSummary | null>(null);
   const list = offers.data ?? [];
@@ -25,10 +27,10 @@ export default function OffersRoute() {
   return (
     <section className="space-y-4">
       <PageHeader
-        eyebrow="Partenaires locaux"
-        title="Bons"
-        accent="plans"
-        subtitle="Réductions et cadeaux de nos partenaires vérifiés."
+        eyebrow={t("offers.eyebrow")}
+        title={t("offers.title")}
+        accent={t("offers.accent")}
+        subtitle={t("offers.subtitle")}
       />
       {list.length === 0 ? (
         <Empty className="border">
@@ -36,11 +38,8 @@ export default function OffersRoute() {
             <EmptyMedia variant="icon">
               <Tag />
             </EmptyMedia>
-            <EmptyTitle>Aucun Service & Produit pour le moment</EmptyTitle>
-            <EmptyDescription>
-              Les bons plans de nos partenaires locaux apparaîtront ici. Reviens
-              bientôt !
-            </EmptyDescription>
+            <EmptyTitle>{t("offers.empty.title")}</EmptyTitle>
+            <EmptyDescription>{t("offers.empty.detail")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (

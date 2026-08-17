@@ -13,6 +13,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageHeader } from "@/components/ui/page-header";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
@@ -25,6 +26,7 @@ import {
 // Discovery (index): personalized recommendations only. Browsing the full catalog + filters lives
 // under the Événements tab (user.md).
 export default function DiscoverRoute() {
+  const { t } = useTranslation();
   const recos = useRecommendations();
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
@@ -45,13 +47,13 @@ export default function DiscoverRoute() {
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
-      onSuccess: () => toast.success(`Inscription confirmée : ${ev.title}.`),
+      onSuccess: () => toast.success(t("event.toast.registered", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
   function doBuyTicket(ev: EventSummary) {
     buyTicket.mutate(ev.slug, {
-      onSuccess: () => toast.success(`Billet acheté (test) : ${ev.title}.`),
+      onSuccess: () => toast.success(t("event.toast.bought", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
@@ -60,12 +62,12 @@ export default function DiscoverRoute() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Montpellier"
-        title="Rien que"
-        accent="pour toi"
-        subtitle="Une sélection d'événements d'après tes centres d'intérêt."
+        title={t("discover.title")}
+        accent={t("discover.accent")}
+        subtitle={t("discover.subtitle")}
       >
         <Button asChild size="sm" variant="ghost" className="shrink-0">
-          <Link to="/app/registrations">Trouver →</Link>
+          <Link to="/app/registrations">{t("discover.find")}</Link>
         </Button>
       </PageHeader>
 
@@ -75,15 +77,12 @@ export default function DiscoverRoute() {
             <EmptyMedia variant="icon">
               <Sparkles />
             </EmptyMedia>
-            <EmptyTitle>Pas encore de recommandation</EmptyTitle>
-            <EmptyDescription>
-              Renseigne tes centres d'intérêt dans ton profil pour des suggestions
-              sur mesure — ou explore tous les événements.
-            </EmptyDescription>
+            <EmptyTitle>{t("discover.empty.title")}</EmptyTitle>
+            <EmptyDescription>{t("discover.empty.detail")}</EmptyDescription>
           </EmptyHeader>
           <Button asChild variant="outline" size="sm">
             <Link to="/app/registrations">
-              <Compass className="mr-1.5 size-4" /> Explorer les événements
+              <Compass className="mr-1.5 size-4" /> {t("discover.empty.browse")}
             </Link>
           </Button>
         </Empty>

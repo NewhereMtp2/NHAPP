@@ -50,6 +50,10 @@ class Partner(Base, TimestampMixin):
     website_url: Mapped[str | None] = mapped_column(String, nullable=True)
     # Public profile (partner.md): activity address + social links.
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # How a member reaches the organizer with a question about an event (ADR-084). Public on
+    # purpose and separate from the account emails of the team members, which stay private.
+    contact_email: Mapped[str | None] = mapped_column(String, nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String, nullable=True)
     instagram: Mapped[str | None] = mapped_column(String, nullable=True)
     facebook: Mapped[str | None] = mapped_column(String, nullable=True)
     linkedin: Mapped[str | None] = mapped_column(String, nullable=True)

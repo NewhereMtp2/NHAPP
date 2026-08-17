@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 import { homeTarget } from "@/lib/nav";
 import { useAuth } from "@/providers/auth";
 
@@ -9,6 +12,7 @@ import { useAuth } from "@/providers/auth";
 // here, establishing a temporary session (detected from the URL by the client). The user picks a
 // new password; on success we route them into the app by role.
 export default function ResetPassword() {
+  const { t } = useTranslation();
   const { updatePassword, refreshRoles, loading, roles } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -32,35 +36,28 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <img
-        src="/logo-newhere.png"
-        alt="NewHere"
-        className="mx-auto h-11 w-auto"
-      />
-      <h1 className="text-2xl font-semibold">Nouveau mot de passe</h1>
+    <AuthLayout title={t("auth.reset.title")}>
       {loading ? (
-        <p className="text-sm text-muted-foreground">Vérification du lien…</p>
+        <p className="text-sm text-muted-foreground">
+          {t("auth.reset.checkingLink")}
+        </p>
       ) : !authed ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Ce lien de réinitialisation est invalide ou a expiré. Demande-en un
-            nouveau.
+            {t("auth.reset.invalidLink")}
           </p>
           <p className="text-sm">
             <Link
               to="/forgot-password"
               className="text-primary underline-offset-4 hover:underline"
             >
-              Renvoyer un lien
+              {t("auth.reset.resend")}
             </Link>
           </p>
         </>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            Choisis un nouveau mot de passe pour ton compte.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("auth.reset.detail")}</p>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -68,22 +65,22 @@ export default function ResetPassword() {
               void onSubmit(e.currentTarget);
             }}
           >
-            <input
+            <Input
               name="password"
               type="password"
               autoComplete="new-password"
-              placeholder="Nouveau mot de passe (min. 6 caractères)"
+              placeholder={t("auth.reset.placeholder")}
+              aria-label={t("field.password")}
               minLength={6}
               required
-              className="w-full rounded-md border p-2"
             />
             <Button type="submit" disabled={pending} className="w-full">
-              {pending ? "…" : "Mettre à jour"}
+              {pending ? "…" : t("auth.reset.submit")}
             </Button>
           </form>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </>
       )}
-    </main>
+    </AuthLayout>
   );
 }

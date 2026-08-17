@@ -14,6 +14,9 @@ class OfferSummary(BaseModel):
     partner_id: uuid.UUID | None  # None = NewHere first-party (ADR-048)
     city_id: uuid.UUID
     title: str
+    # What the offer actually is, in the member's language. It was detail-only, so the catalogue
+    # showed a title and a price with nothing explaining the service (client feedback 2026-08-17).
+    description: str | None = None
     offer_type: str
     status: str
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)

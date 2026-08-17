@@ -9,7 +9,9 @@ import { AppShell } from "@/components/shell/app-shell";
 import { APP_NAV } from "@/components/shell/nav-config";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useTranslation } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { PLANS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { qk, useEvents, useSubscribe, useUpdateProfile } from "@/lib/queries";
 
@@ -17,23 +19,24 @@ import { qk, useEvents, useSubscribe, useUpdateProfile } from "@/lib/queries";
 // (the SPA left for Stripe, so the mutation's onSuccess toast never ran). Confirm here, refetch so
 // the gate lifts once the webhook has activated the sub, and clear the param so a refresh is quiet.
 function useCheckoutReturnToast() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
   const checkout = params.get("checkout");
   useEffect(() => {
     if (!checkout) return;
     if (checkout === "success") {
-      toast.success("Paiement confirmé.");
+      toast.success(t("checkout.confirmed"));
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.me });
       void qc.invalidateQueries({ queryKey: qk.accountSubscription });
     } else if (checkout === "cancelled") {
-      toast("Paiement annulé.");
+      toast(t("checkout.cancelled"));
     }
     const next = new URLSearchParams(params);
     next.delete("checkout");
     setParams(next, { replace: true });
-  }, [checkout, params, setParams, qc]);
+  }, [checkout, params, setParams, qc, t]);
 }
 
 // End-user surface shell (ADR-062) + subscription gate (ADR-016). The gate lives here, in the
@@ -74,13 +77,15 @@ function AppShellGate() {
 }
 
 function SubscriptionGate() {
+  const { t } = useTranslation();
   const subscribe = useSubscribe();
   return (
     <Card className="space-y-3 bg-gradient-to-br from-brand to-brand-strong p-6 text-center text-brand-foreground shadow">
-      <h2 className="font-serif text-3xl leading-none">Abonnement requis</h2>
+      <h2 className="font-serif text-3xl leading-none">
+        {t("gate.subscription.title")}
+      </h2>
       <p className="text-sm text-brand-foreground/90">
-        L'app est réservée aux abonnés. Active un abonnement de test pour
-        débloquer.
+        {t("gate.subscription.detail")}
       </p>
       {subscribe.error && (
         <p className="rounded-md bg-black/20 p-2 text-sm">
@@ -88,20 +93,16 @@ function SubscriptionGate() {
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          variant="secondary"
-          onClick={() => subscribe.mutate("monthly")}
-          disabled={subscribe.isPending}
-        >
-          Mensuel (test)
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => subscribe.mutate("semiannual")}
-          disabled={subscribe.isPending}
-        >
-          6 mois (test)
-        </Button>
+        {PLANS.map((plan) => (
+          <Button
+            key={plan.value}
+            variant="secondary"
+            onClick={() => subscribe.mutate(plan.value as "monthly" | "semiannual")}
+            disabled={subscribe.isPending}
+          >
+            {t(plan.labelKey)}
+          </Button>
+        ))}
       </div>
     </Card>
   );

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RELATIONSHIP_LABELS } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type OccurrenceMatchStats,
@@ -11,38 +11,42 @@ import {
   useMemberMatches,
   useSendOccurrenceInvites,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 
 // Post-event match-prompt email status for one occurrence, derived from prompted vs. eligible
 // (matchable AND attended). No new DB data — `prompted`/`matchable_attended` come from prompted_at.
 function PromptStatus({ r }: { r: OccurrenceMatchStats }) {
+  const { t } = useTranslation();
   if (r.matchable_attended === 0)
     return <span className="text-muted-foreground">—</span>;
   const count = `${r.prompted}/${r.matchable_attended}`;
   if (r.prompted === 0)
-    return <Badge variant="secondary">Non envoyés {count}</Badge>;
+    return <Badge variant="secondary">{t("admin.matching.notPrompted")} {count}</Badge>;
   if (r.prompted < r.matchable_attended)
-    return <Badge variant="outline">Partiel {count}</Badge>;
+    return <Badge variant="outline">{t("admin.matching.partial")} {count}</Badge>;
   return (
     <Badge className="border-transparent bg-success/15 text-success">
-      Envoyés {count}
+      {t("admin.matching.sent")} {count}
     </Badge>
   );
 }
 
 function OccurrenceFunnel() {
+  const { t } = useTranslation();
   const { data, error, isLoading } = useMatchingOccurrences();
   const send = useSendOccurrenceInvites();
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isLoading) return <p className="text-sm text-muted-foreground">Chargement…</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
 
   function launch(r: OccurrenceMatchStats) {
     send.mutate(r.occurrence_id, {
       onSuccess: ({ sent }) =>
         toast.success(
           sent > 0
-            ? `${sent} email(s) de matching envoyé(s)`
-            : "Aucun envoi (tous déjà notifiés)",
+            ? t("admin.matching.sentToast", { count: sent })
+            : t("admin.matching.nothingToSend"),
         ),
       onError: (err) => toast.error(errorMessage(err)),
     });
@@ -53,13 +57,13 @@ function OccurrenceFunnel() {
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
-            <th className="p-2">Événement</th>
-            <th className="p-2">Participants</th>
-            <th className="p-2">Matchables</th>
-            <th className="p-2">Intents</th>
-            <th className="p-2">Matches</th>
-            <th className="p-2">Conversion</th>
-            <th className="p-2">Emails matching</th>
+            <th className="p-2">{t("admin.matching.col.event")}</th>
+            <th className="p-2">{t("admin.matching.col.participants")}</th>
+            <th className="p-2">{t("admin.matching.col.matchable")}</th>
+            <th className="p-2">{t("admin.matching.col.intents")}</th>
+            <th className="p-2">{t("admin.matching.col.matches")}</th>
+            <th className="p-2">{t("admin.matching.col.conversion")}</th>
+            <th className="p-2">{t("admin.matching.col.emails")}</th>
             <th className="p-2"></th>
           </tr>
         </thead>
@@ -88,10 +92,10 @@ function OccurrenceFunnel() {
                       onClick={() => launch(r)}
                     >
                       {sending
-                        ? "Envoi…"
+                        ? t("admin.matching.sending")
                         : r.prompted > 0
-                          ? "Relancer"
-                          : "Lancer les emails"}
+                          ? t("admin.matching.resend")
+                          : t("admin.matching.sendPrompts")}
                     </Button>
                   )}
                 </td>
@@ -101,7 +105,7 @@ function OccurrenceFunnel() {
           {(data ?? []).length === 0 && (
             <tr>
               <td colSpan={8} className="p-2 text-muted-foreground">
-                Aucun participant.
+                {t("admin.matching.noParticipants")}
               </td>
             </tr>
           )}
@@ -112,20 +116,23 @@ function OccurrenceFunnel() {
 }
 
 function MemberMatchesTable() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const vocab = useVocabulary();
   const { data, error, isLoading } = useMemberMatches();
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isLoading) return <p className="text-sm text-muted-foreground">Chargement…</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
-            <th className="p-2">Membre A</th>
-            <th className="p-2">Membre B</th>
-            <th className="p-2">Type</th>
-            <th className="p-2">Événement</th>
-            <th className="p-2">Date</th>
+            <th className="p-2">{t("admin.matching.col.memberA")}</th>
+            <th className="p-2">{t("admin.matching.col.memberB")}</th>
+            <th className="p-2">{t("admin.matching.col.type")}</th>
+            <th className="p-2">{t("admin.matching.col.event")}</th>
+            <th className="p-2">{t("field.date")}</th>
           </tr>
         </thead>
         <tbody>
@@ -134,13 +141,17 @@ function MemberMatchesTable() {
               <td className="p-2 font-medium">
                 {m.a_name}
                 {!m.a_is_account && (
-                  <span className="ml-1 text-xs text-muted-foreground">(anon)</span>
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    ({t("admin.anonymous")})
+                  </span>
                 )}
               </td>
               <td className="p-2 font-medium">
                 {m.b_name}
                 {!m.b_is_account && (
-                  <span className="ml-1 text-xs text-muted-foreground">(anon)</span>
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    ({t("admin.anonymous")})
+                  </span>
                 )}
               </td>
               <td className="p-2">
@@ -148,14 +159,14 @@ function MemberMatchesTable() {
                     ("Ami" on a mismatch, ADR-024). */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-muted-foreground">
-                    {RELATIONSHIP_LABELS[m.type_a] ?? m.type_a} /{" "}
-                    {RELATIONSHIP_LABELS[m.type_b] ?? m.type_b}
+                    {vocab.label("relationship", m.type_a)} /{" "}
+                    {vocab.label("relationship", m.type_b)}
                   </span>
                   {m.type_a !== m.type_b && (
                     <>
                       <span className="text-muted-foreground">→</span>
                       <Badge variant="secondary" className="font-normal">
-                        {RELATIONSHIP_LABELS[m.display_type] ?? m.display_type}
+                        {vocab.label("relationship", m.display_type)}
                       </Badge>
                     </>
                   )}
@@ -163,14 +174,14 @@ function MemberMatchesTable() {
               </td>
               <td className="p-2">{m.event_title}</td>
               <td className="p-2 whitespace-nowrap text-muted-foreground">
-                {new Date(m.matched_at).toLocaleDateString("fr-FR")}
+                {f.date(m.matched_at)}
               </td>
             </tr>
           ))}
           {(data ?? []).length === 0 && (
             <tr>
               <td colSpan={5} className="p-2 text-muted-foreground">
-                Aucun match.
+                {t("admin.matching.noMatches")}
               </td>
             </tr>
           )}
@@ -181,11 +192,12 @@ function MemberMatchesTable() {
 }
 
 export function AdminMatching() {
+  const { t } = useTranslation();
   return (
     <Tabs defaultValue="funnel" className="space-y-3">
       <TabsList>
-        <TabsTrigger value="funnel">Par événement</TabsTrigger>
-        <TabsTrigger value="matches">Matches membres</TabsTrigger>
+        <TabsTrigger value="funnel">{t("admin.matching.tab.byEvent")}</TabsTrigger>
+        <TabsTrigger value="matches">{t("admin.matching.tab.matches")}</TabsTrigger>
       </TabsList>
       <TabsContent value="funnel" className="space-y-2">
         <p className="text-sm text-muted-foreground">

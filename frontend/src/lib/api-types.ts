@@ -147,6 +147,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/resume-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume My Subscription
+         * @description Undo a scheduled cancellation while the paid period is still running (ADR-081).
+         *
+         *     Without this, changing your mind meant subscribing again — a second Stripe subscription
+         *     on top of the first, and two charges. Idempotent; `no_active_subscription` (409) if there
+         *     is nothing running.
+         */
+        post: operations["resume_my_subscription_account_resume_subscription_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/delete": {
         parameters: {
             query?: never;
@@ -527,6 +551,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/subscriptions/lapse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Lapse Subscriptions
+         * @description Close out subscriptions whose paid period has run out (ADR-081). Pinged daily.
+         *
+         *     In real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,
+         *     so rows accumulated reading "active" with a period end weeks in the past.
+         */
+        post: operations["run_lapse_subscriptions_internal_subscriptions_lapse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sources": {
         parameters: {
             query?: never;
@@ -648,6 +695,33 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Sheet
+         * @description One account, whole: profile, subscriptions, attendance, matches, reports (ADR-080).
+         *     Read-only — the actions live on their own endpoints (suspension, deletion).
+         */
+        get: operations["member_sheet_admin_users__member_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Member
+         * @description Delete a member on their behalf — same immediate anonymization as a self-service RGPD
+         *     erasure (ADR-015): a scrubbed tombstone, accounting records retained under an anonymized
+         *     link. Irreversible, and audited. To merely cut access, suspend instead (ADR-079).
+         */
+        delete: operations["delete_member_admin_users__member_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -906,6 +980,47 @@ export interface paths {
         get: operations["admin_reports_admin_reports_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{report_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Resolve Report
+         * @description Close a report: `dismiss` files it, `warn` emails the member, `suspend` also locks them
+         *     out. Warn and suspend always notify — a silent sanction is not a sanction (ADR-079).
+         */
+        post: operations["admin_resolve_report_admin_reports__report_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user_id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Set Suspension
+         * @description Suspend or reinstate an account outside any specific report (member sheet).
+         */
+        post: operations["admin_set_suspension_admin_users__user_id__suspension_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1294,7 +1409,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Events */
+        /**
+         * List Events
+         * @description The member catalogue: published events that still have a date ahead, soonest first
+         *     (ADR-078). `include_past=true` opts back into the whole catalogue (the back-office and the
+         *     "past events" tab); `status` is honoured for staff and switches to the editorial view.
+         */
         get: operations["list_events_events_get"];
         put?: never;
         /** Post Event */
@@ -1714,6 +1834,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block From Matches
+         * @description Block someone straight from "Rencontres" (ADR-079). Blocking used to require going back
+         *     to the event where you met — the one place you no longer want to visit.
+         */
+        post: operations["block_from_matches_matches_block_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report From Matches
+         * @description Report someone from "Rencontres" — same admin queue as the participant-list flow.
+         */
+        post: operations["report_from_matches_matches_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/occurrences/{occurrence_id}/participants": {
         parameters: {
             query?: never;
@@ -2018,6 +2179,128 @@ export interface components {
             /** Stripe Payment Intent Id */
             stripe_payment_intent_id: string | null;
         };
+        /**
+         * AdminMemberDetail
+         * @description Read-only member sheet (ADR-080). Everything a moderator or support needs to understand
+         *     one account in one screen: who they are, what they pay, what they attended, who they met,
+         *     and what has been reported about them.
+         */
+        AdminMemberDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Bio */
+            bio: string | null;
+            /** Locale */
+            locale: string;
+            /** Status */
+            status: string;
+            /** City Id */
+            city_id: string | null;
+            /** City Name */
+            city_name: string | null;
+            /** Roles */
+            roles: string[];
+            /** Phone */
+            phone: string | null;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Telegram */
+            telegram: string | null;
+            /** Instagram */
+            instagram: string | null;
+            /** Social Visibility */
+            social_visibility: string | null;
+            /** Interests */
+            interests: string[];
+            /** Spoken Languages */
+            spoken_languages: string[];
+            /** Preferred Categories */
+            preferred_categories: string[];
+            /** Created At */
+            created_at: string | null;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Subscriptions */
+            subscriptions: components["schemas"]["AdminMemberSubscription"][];
+            /** Registrations */
+            registrations: components["schemas"]["AdminMemberRegistration"][];
+            /** Matches */
+            matches: components["schemas"]["AdminMemberMatch"][];
+            /** Reports Filed */
+            reports_filed: number;
+            /** Reports Against */
+            reports_against: number;
+        };
+        /** AdminMemberMatch */
+        AdminMemberMatch: {
+            /**
+             * Match Id
+             * Format: uuid
+             */
+            match_id: string;
+            /** Other Name */
+            other_name: string;
+            /** Event Title */
+            event_title: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Displayed Type */
+            displayed_type: string;
+            /** Real Types */
+            real_types: string;
+        };
+        /** AdminMemberRegistration */
+        AdminMemberRegistration: {
+            /**
+             * Occurrence Id
+             * Format: uuid
+             */
+            occurrence_id: string;
+            /** Event Title */
+            event_title: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Attendance Status */
+            attendance_status: string;
+            /** Is Matchable */
+            is_matchable: boolean;
+        };
+        /** AdminMemberSubscription */
+        AdminMemberSubscription: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Plan */
+            plan: string;
+            /** Status */
+            status: string;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AdminMetrics */
         AdminMetrics: {
             /** Members Total */
@@ -2086,28 +2369,57 @@ export interface components {
              */
             already_sent: boolean;
         };
-        /** AdminReport */
+        /**
+         * AdminReport
+         * @description A row of the moderation queue, carrying what it takes to decide (ADR-079): who is
+         *     involved by id and name, when, whether the account is already suspended, how many other
+         *     reports it has, and — once closed — how it was closed.
+         */
         AdminReport: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Reporter Id
+             * Format: uuid
+             */
+            reporter_id: string;
             /** Reporter Email */
             reporter_email: string;
+            /** Reporter Name */
+            reporter_name: string;
+            /**
+             * Reported User Id
+             * Format: uuid
+             */
+            reported_user_id: string;
             /** Reported Email */
             reported_email: string;
+            /** Reported Name */
+            reported_name: string;
+            /** Reported Account Status */
+            reported_account_status: string;
             /** Reason */
             reason: string;
             /** Details */
             details: string | null;
             /** Status */
             status: string;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Reports Against User */
+            reports_against_user: number;
         };
         /** AdminUserRecommendations */
         AdminUserRecommendations: {
@@ -2150,6 +2462,12 @@ export interface components {
             registrations_count: number;
             /** Roles */
             roles: string[];
+            /** Status */
+            status: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /** AnonymousCheckoutRequest */
         AnonymousCheckoutRequest: {
@@ -2236,6 +2554,14 @@ export interface components {
              * @default application/octet-stream
              */
             content_type: string;
+        };
+        /** BlockUserRequest */
+        BlockUserRequest: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** CategoryResponse */
         CategoryResponse: {
@@ -2535,6 +2861,8 @@ export interface components {
              * @default manual
              */
             source_type: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Embedded
              * @default false
@@ -3326,6 +3654,8 @@ export interface components {
             city_id: string;
             /** Title */
             title: string;
+            /** Description */
+            description?: string | null;
             /** Offer Type */
             offer_type: string;
             /** Status */
@@ -3578,6 +3908,10 @@ export interface components {
              * @default []
              */
             languages: string[];
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
             /** Status */
             status: string;
         };
@@ -3601,6 +3935,10 @@ export interface components {
             linkedin?: string | null;
             /** Languages */
             languages?: string[] | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
         };
         /**
          * PartnerPromoCreate
@@ -3672,6 +4010,10 @@ export interface components {
              * @default []
              */
             languages: string[];
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
             /** Status */
             status: string;
         };
@@ -4029,6 +4371,10 @@ export interface components {
              * @default []
              */
             languages: string[];
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
         };
         /**
          * RawCandidate
@@ -4117,12 +4463,31 @@ export interface components {
             /** Checkin Method */
             checkin_method: string | null;
         };
+        /** ReportFromMatchesRequest */
+        ReportFromMatchesRequest: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Reason */
+            reason: string;
+            /** Details */
+            details?: string | null;
+        };
         /** ReportRequest */
         ReportRequest: {
             /** Reason */
             reason: string;
             /** Details */
             details?: string | null;
+        };
+        /** ResolveReportRequest */
+        ResolveReportRequest: {
+            /** Action */
+            action: string;
+            /** Note */
+            note?: string | null;
         };
         /**
          * ScrapedCandidate
@@ -4276,8 +4641,15 @@ export interface components {
             plan: string;
             /** Status */
             status: string;
+            /** Stored Status */
+            stored_status: string;
             /** Current Period End */
             current_period_end: string | null;
+            /**
+             * Cancel At Period End
+             * @default false
+             */
+            cancel_at_period_end: boolean;
             /** Promo Code */
             promo_code: string | null;
         };
@@ -4298,6 +4670,11 @@ export interface components {
             cancel_at_period_end: boolean;
             /** Canceled At */
             canceled_at?: string | null;
+        };
+        /** SuspendUserRequest */
+        SuspendUserRequest: {
+            /** Suspended */
+            suspended: boolean;
         };
         /** TicketCheckoutRequest */
         TicketCheckoutRequest: {
@@ -4479,6 +4856,26 @@ export interface operations {
         };
     };
     cancel_my_subscription_account_cancel_subscription_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
+                };
+            };
+        };
+    };
+    resume_my_subscription_account_resume_subscription_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5138,6 +5535,39 @@ export interface operations {
             };
         };
     };
+    run_lapse_subscriptions_internal_subscriptions_lapse_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_sources_admin_sources_get: {
         parameters: {
             query?: never;
@@ -5310,6 +5740,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_sheet_admin_users__member_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMemberDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_member_admin_users__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -5787,7 +6281,10 @@ export interface operations {
     };
     admin_reports_admin_reports_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description open | reviewed; omit for both */
+                status?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5801,6 +6298,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminReport"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_resolve_report_admin_reports__report_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_suspension_admin_users__user_id__suspension_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6491,6 +7065,7 @@ export interface operations {
                 is_free?: boolean | null;
                 partner_id?: string | null;
                 first_party?: boolean;
+                include_past?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -7373,6 +7948,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchSummary"][];
+                };
+            };
+        };
+    };
+    block_from_matches_matches_block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_from_matches_matches_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportFromMatchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

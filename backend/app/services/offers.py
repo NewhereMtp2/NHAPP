@@ -500,6 +500,7 @@ def build_summary(
         partner_id=offer.partner_id,
         city_id=offer.city_id,
         title=offer.title,
+        description=offer.description,
         offer_type=offer.offer_type,
         status=offer.status,
         moderation_note=offer.moderation_note,

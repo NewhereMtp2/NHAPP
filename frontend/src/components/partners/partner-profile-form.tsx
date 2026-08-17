@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { LANGUAGES } from "@/lib/constants";
+import { useTranslation } from "@/i18n";
 import type { Schemas } from "@/lib/api-schemas";
+import { LANGUAGES } from "@/lib/constants";
 
 export type PartnerProfileValues = {
   name: string;
@@ -19,6 +20,8 @@ export type PartnerProfileValues = {
   facebook: string;
   linkedin: string;
   languages: string[];
+  contact_email: string;
+  contact_phone: string;
 };
 
 // Uncontrolled, presentational partner profile form. Shared by the partner's own "Profil
@@ -31,7 +34,7 @@ export function PartnerProfileForm({
   uploadingLogo = false,
   onLogoChange,
   onSubmit,
-  submitLabel = "Enregistrer",
+  submitLabel,
 }: {
   profile: Schemas["PartnerProfile"];
   submitting: boolean;
@@ -40,6 +43,7 @@ export function PartnerProfileForm({
   onSubmit: (values: PartnerProfileValues) => void;
   submitLabel?: string;
 }) {
+  const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
   const p = profile;
 
@@ -68,7 +72,7 @@ export function PartnerProfileForm({
               onClick={() => fileRef.current?.click()}
             >
               {uploadingLogo && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-              Changer le logo
+              {t("partner.profile.changeLogo")}
             </Button>
           </div>
         )}
@@ -88,21 +92,23 @@ export function PartnerProfileForm({
             facebook: String(d.get("facebook") || ""),
             linkedin: String(d.get("linkedin") || ""),
             languages: d.getAll("languages").map(String),
+            contact_email: String(d.get("contact_email") || ""),
+            contact_phone: String(d.get("contact_phone") || ""),
           });
         }}
       >
-        <Field label="Nom" htmlFor="pp-name">
+        <Field label={t("field.name")} htmlFor="pp-name">
           <Input id="pp-name" name="name" defaultValue={p.name} />
         </Field>
-        <Field label="Description de l'activité" htmlFor="pp-desc">
+        <Field label={t("partner.profile.activityDescription")} htmlFor="pp-desc">
           <Textarea
             id="pp-desc"
             name="description"
             defaultValue={p.description ?? ""}
-            placeholder="Présentez votre activité…"
+            placeholder={t("partner.profile.descriptionPlaceholder")}
           />
         </Field>
-        <Field label="Adresse" htmlFor="pp-address">
+        <Field label={t("partner.profile.address")} htmlFor="pp-address">
           <Input
             id="pp-address"
             name="address"
@@ -110,7 +116,7 @@ export function PartnerProfileForm({
             placeholder="2 Place de la Comédie, Montpellier"
           />
         </Field>
-        <Field label="Site web" htmlFor="pp-web">
+        <Field label={t("partner.profile.website")} htmlFor="pp-web">
           <Input
             id="pp-web"
             name="website_url"
@@ -144,7 +150,32 @@ export function PartnerProfileForm({
             />
           </Field>
         </div>
-        <Field label="Langues parlées" htmlFor="pp-langs">
+        {/* Public contact — members had no way to reach an organizer with a question about an
+            event (client feedback 2026-08-17, ADR-084). */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("partner.profile.contactEmail")} htmlFor="pp-cmail">
+            <Input
+              id="pp-cmail"
+              name="contact_email"
+              type="email"
+              defaultValue={p.contact_email ?? ""}
+              placeholder="contact@exemple.fr"
+            />
+          </Field>
+          <Field label={t("partner.profile.contactPhone")} htmlFor="pp-cphone">
+            <Input
+              id="pp-cphone"
+              name="contact_phone"
+              type="tel"
+              defaultValue={p.contact_phone ?? ""}
+              placeholder="+33 4 67 00 00 00"
+            />
+          </Field>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("partner.profile.contactHint")}
+        </p>
+        <Field label={t("partner.profile.languages")} htmlFor="pp-langs">
           <div id="pp-langs" className="flex flex-wrap gap-4 pt-1">
             {LANGUAGES.map((l) => (
               <label
@@ -156,13 +187,13 @@ export function PartnerProfileForm({
                   value={l.value}
                   defaultChecked={(p.languages ?? []).includes(l.value)}
                 />
-                {l.label}
+                {t(l.labelKey)}
               </label>
             ))}
           </div>
         </Field>
         <Button type="submit" size="sm" disabled={submitting}>
-          {submitLabel}
+          {submitLabel ?? t("action.save")}
         </Button>
       </form>
     </div>
