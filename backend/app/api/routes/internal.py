@@ -24,6 +24,7 @@ from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.services.occurrences import extend_recurring_horizon
 from app.services.recommendations import send_weekly_recommendations
+from app.services.subscriptions import lapse_expired_subscriptions
 from app.workers.embedding import embed_published_events
 
 router = APIRouter(tags=["internal"], dependencies=[Depends(require_internal)])
@@ -105,3 +106,12 @@ def run_recommendation_digest(
 ) -> dict[str, int]:
     """Weekly recommendation digest (ADR-051). Pinged weekly by a deploy-time cron/systemd."""
     return send_weekly_recommendations(db, index)
+
+
+@router.post("/internal/subscriptions/lapse")
+def run_lapse_subscriptions(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Close out subscriptions whose paid period has run out (ADR-081). Pinged daily.
+
+    In real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,
+    so rows accumulated reading "active" with a period end weeks in the past."""
+    return {"lapsed": lapse_expired_subscriptions(db)}

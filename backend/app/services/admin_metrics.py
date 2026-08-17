@@ -14,7 +14,10 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, _aggregate_roles
+from app.core.authz import assert_same_city
+from app.core.errors import problem
 from app.models.audit import AdminAuditLog
+from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.event import Event, EventOccurrence
 from app.models.match import Match, MatchIntent
@@ -25,8 +28,16 @@ from app.models.participant import EventParticipant
 from app.models.payment import EventOrder
 from app.models.source import ScrapedEvent
 from app.models.subscription import Subscription
-from app.models.user import User
-from app.schemas.admin_backoffice import AdminAuditRow, AdminMetrics, AdminUserRow
+from app.models.user import User, UserProfile
+from app.schemas.admin_backoffice import (
+    AdminAuditRow,
+    AdminMemberDetail,
+    AdminMemberMatch,
+    AdminMemberRegistration,
+    AdminMemberSubscription,
+    AdminMetrics,
+    AdminUserRow,
+)
 from app.services.capacity import is_sold_out
 
 
@@ -56,10 +67,15 @@ def dashboard_metrics(db: Session, user: CurrentUser) -> AdminMetrics:
     members_with_city = _count(db, members.where(User.city_id.isnot(None)))
     members_new_30d = _count(db, members.where(User.created_at >= since))
 
+    # "Active" means still inside its paid period (ADR-081). Counting the raw column inflated
+    # the dashboard with subscriptions that lapsed weeks ago and were never swept.
     subs = _restrict(
         select(Subscription.id)
         .join(User, User.id == Subscription.user_id)
-        .where(Subscription.status == "active"),
+        .where(
+            Subscription.status == "active",
+            (Subscription.current_period_end.is_(None)) | (Subscription.current_period_end > now),
+        ),
         User.city_id,
         cids,
     )
@@ -197,10 +213,15 @@ def list_members(
     db: Session, user: CurrentUser, *, q: str | None = None, limit: int = 50
 ) -> list[AdminUserRow]:
     cids = scoped_city_ids(user)
-    stmt = select(User).where(User.status == "active")
+    # Suspended accounts stay listed: hiding them is exactly how you lose track of a moderation
+    # decision and can never reinstate it (ADR-079/080). Anonymized tombstones stay out.
+    stmt = select(User).where(User.status != "anonymized")
     stmt = _restrict(stmt, User.city_id, cids)
     if q:
-        stmt = stmt.where(User.email.ilike(f"%{q.strip()}%"))
+        # Search by first name, last name or email — a moderator looking someone up after an
+        # event has a name, not an address (client feedback 2026-08-17).
+        term = f"%{q.strip()}%"
+        stmt = stmt.where(User.email.ilike(term) | User.display_name.ilike(term))
     stmt = stmt.order_by(User.created_at.desc()).limit(limit)
     members = list(db.execute(stmt).scalars())
 
@@ -226,9 +247,148 @@ def list_members(
                 subscription_status=sub.status if sub else None,
                 registrations_count=reg_count,
                 roles=sorted(roles),
+                status=m.status,
+                avatar_url=m.avatar_url,
+                created_at=m.created_at,
             )
         )
     return rows
+
+
+def member_detail(db: Session, user: CurrentUser, member_id: uuid.UUID) -> AdminMemberDetail:
+    """One account, whole (ADR-080). During a beta the main job is understanding what each
+    tester actually did; a list of emails cannot answer that."""
+    member = db.get(User, member_id)
+    if member is None:
+        raise problem("user_not_found")
+    assert_same_city(user, member.city_id)
+
+    roles, _, _ = _aggregate_roles(db, member)
+    city_name = (
+        db.scalar(select(City.name).where(City.id == member.city_id)) if member.city_id else None
+    )
+    profile = db.get(UserProfile, member.id)
+    preferred = list(
+        db.execute(
+            select(Category.slug)
+            .join(UserCategoryPreference, UserCategoryPreference.category_id == Category.id)
+            .where(UserCategoryPreference.user_id == member.id)
+            .order_by(Category.slug)
+        ).scalars()
+    )
+
+    subs = [
+        AdminMemberSubscription(
+            id=s.id,
+            plan=s.plan,
+            status=s.status,
+            current_period_end=s.current_period_end,
+            cancel_at_period_end=bool(s.cancel_at_period_end),
+            created_at=s.created_at,
+        )
+        for s in db.execute(
+            select(Subscription)
+            .where(Subscription.user_id == member.id)
+            .order_by(Subscription.created_at.desc())
+        ).scalars()
+    ]
+
+    registrations = [
+        AdminMemberRegistration(
+            occurrence_id=occ_id,
+            event_title=title,
+            start_at=start_at,
+            attendance_status=att,
+            is_matchable=bool(matchable),
+        )
+        for occ_id, title, start_at, att, matchable in db.execute(
+            select(
+                EventParticipant.occurrence_id,
+                Event.title,
+                EventOccurrence.start_at,
+                EventParticipant.attendance_status,
+                EventParticipant.is_matchable,
+            )
+            .join(EventOccurrence, EventOccurrence.id == EventParticipant.occurrence_id)
+            .join(Event, Event.id == EventOccurrence.event_id)
+            .where(EventParticipant.user_id == member.id)
+            .order_by(EventOccurrence.start_at.desc())
+        ).all()
+    ]
+
+    return AdminMemberDetail(
+        id=member.id,
+        email=member.email,
+        display_name=member.display_name,
+        avatar_url=member.avatar_url,
+        bio=member.bio,
+        locale=member.locale,
+        status=member.status,
+        city_id=member.city_id,
+        city_name=city_name,
+        roles=sorted(roles),
+        phone=member.phone,
+        whatsapp=member.whatsapp,
+        telegram=member.telegram,
+        instagram=member.instagram,
+        social_visibility=profile.social_visibility if profile else None,
+        interests=list(profile.interests or []) if profile else [],
+        spoken_languages=list(profile.spoken_languages or []) if profile else [],
+        preferred_categories=preferred,
+        created_at=member.created_at,
+        deleted_at=member.deleted_at,
+        subscriptions=subs,
+        registrations=registrations,
+        matches=_member_matches(db, member.id),
+        reports_filed=_count(db, select(UserReport.id).where(UserReport.reporter_id == member.id)),
+        reports_against=_count(
+            db, select(UserReport.id).where(UserReport.reported_user_id == member.id)
+        ),
+    )
+
+
+def _member_matches(db: Session, member_id: uuid.UUID) -> list[AdminMemberMatch]:
+    """The member's reciprocal matches. Admins see both the displayed type and what each side
+    really asked for — the "ami on mismatch" rule is a member-facing courtesy, not a secret
+    kept from moderation (ADR-024)."""
+    from app.services.matching import displayed_match_type
+
+    my_pids = set(
+        db.execute(
+            select(EventParticipant.id).where(EventParticipant.user_id == member_id)
+        ).scalars()
+    )
+    if not my_pids:
+        return []
+    rows = db.execute(
+        select(Match, EventOccurrence.start_at, Event.title)
+        .join(EventOccurrence, EventOccurrence.id == Match.occurrence_id)
+        .join(Event, Event.id == EventOccurrence.event_id)
+        .where(
+            Match.status == "matched",
+            (Match.participant_a_id.in_(my_pids)) | (Match.participant_b_id.in_(my_pids)),
+        )
+        .order_by(Match.matched_at.desc())
+    ).all()
+
+    out: list[AdminMemberMatch] = []
+    for match, start_at, title in rows:
+        i_am_a = match.participant_a_id in my_pids
+        mine = match.type_a if i_am_a else match.type_b
+        theirs = match.type_b if i_am_a else match.type_a
+        other_pid = match.participant_b_id if i_am_a else match.participant_a_id
+        other = db.get(EventParticipant, other_pid)
+        out.append(
+            AdminMemberMatch(
+                match_id=match.id,
+                other_name=other.display_name if other else "Participant",
+                event_title=title,
+                start_at=start_at,
+                displayed_type=displayed_match_type(mine, theirs),
+                real_types=f"{mine} / {theirs}",
+            )
+        )
+    return out
 
 
 def _audit_summary(action: str, meta: dict) -> str:

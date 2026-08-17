@@ -50,6 +50,67 @@ class AdminUserRow(BaseModel):
     subscription_status: str | None
     registrations_count: int
     roles: list[str]
+    status: str  # active | suspended | anonymized (ADR-079)
+    avatar_url: str | None = None
+    created_at: datetime | None = None
+
+
+class AdminMemberSubscription(BaseModel):
+    id: uuid.UUID
+    plan: str
+    status: str
+    current_period_end: datetime | None
+    cancel_at_period_end: bool
+    created_at: datetime
+
+
+class AdminMemberRegistration(BaseModel):
+    occurrence_id: uuid.UUID
+    event_title: str
+    start_at: datetime
+    attendance_status: str
+    is_matchable: bool
+
+
+class AdminMemberMatch(BaseModel):
+    match_id: uuid.UUID
+    other_name: str
+    event_title: str
+    start_at: datetime
+    displayed_type: str  # what the two members see (ADR-024's "ami on mismatch" rule)
+    real_types: str  # what each side actually asked for, e.g. "friend / romantic"
+
+
+class AdminMemberDetail(BaseModel):
+    """Read-only member sheet (ADR-080). Everything a moderator or support needs to understand
+    one account in one screen: who they are, what they pay, what they attended, who they met,
+    and what has been reported about them."""
+
+    id: uuid.UUID
+    email: str
+    display_name: str
+    avatar_url: str | None
+    bio: str | None
+    locale: str
+    status: str
+    city_id: uuid.UUID | None
+    city_name: str | None
+    roles: list[str]
+    phone: str | None
+    whatsapp: str | None
+    telegram: str | None
+    instagram: str | None
+    social_visibility: str | None
+    interests: list[str]
+    spoken_languages: list[str]
+    preferred_categories: list[str]
+    created_at: datetime | None
+    deleted_at: datetime | None
+    subscriptions: list[AdminMemberSubscription]
+    registrations: list[AdminMemberRegistration]
+    matches: list[AdminMemberMatch]
+    reports_filed: int
+    reports_against: int
 
 
 class AdminAuditRow(BaseModel):
@@ -94,8 +155,13 @@ class SubscriptionRow(BaseModel):
     user_id: uuid.UUID
     email: str
     plan: str
+    # `status` is the *effective* state (ADR-081): incomplete | active | cancelling | expired |
+    # canceled. `stored_status` is the raw column, kept so the back-office can spot rows the
+    # lapse sweep has not caught up with yet.
     status: str
+    stored_status: str
     current_period_end: datetime | None
+    cancel_at_period_end: bool = False
     promo_code: str | None
 
 

@@ -2260,3 +2260,101 @@ taking. Nat separately asked for the company's legal notice on every outgoing em
 Stories in `test_moderation_actions_journey.py`. **Deferred:** the reported conversation/context
 (there are no in-app messages to attach yet); a per-member moderation history on the member sheet;
 "trusted member" exemptions; an appeal flow beyond replying to the email.
+
+## ADR-080: A member sheet in the back-office, searchable by name
+
+**Context.** `/admin/members` listed email, plan, registration count and roles — and nothing was
+clickable. The 2026-08-17 audit: *"Pendant une bêta, votre principal travail sera de comprendre ce
+que fait chaque testeur. Cet écran ne vous le permettra pas."* Search matched the email column
+only, so looking someone up after an event — when you have a name, not an address — failed. Nat
+asked for the same three things: a member sheet, search by first/last name or email, and the
+ability to delete an account.
+
+**Decision.**
+
+- **`GET /admin/users/{id}` returns the whole account in one read-only payload**: identity and
+  contact channels, locale, status, roles, city, interests/languages/preferred categories, the
+  full subscription history, every registration with its attendance status, the reciprocal
+  matches, and the two report counters (filed / against). Read-only on purpose — the actions live
+  on their own endpoints (suspension, deletion), so the sheet stays a safe thing to open.
+- **Matches show both the displayed type and the real ones.** The "everything but a perfect
+  agreement displays as *ami*" rule (ADR-024) is a courtesy between members, not something hidden
+  from moderation, which needs the truth to judge a report.
+- **Search matches `display_name` OR `email`**, case-insensitive.
+- **Suspended accounts stay in the list**, with their status on the row. Filtering them out is
+  exactly how a moderation decision gets lost and can never be undone.
+- **`DELETE /admin/users/{id}` reuses `anonymize_account`** — the same immediate anonymization as
+  a self-service GDPR erasure (ADR-015), audited. There is no hard delete, and the admin cannot
+  delete their own account from here (that lives in their profile). To merely cut access, suspend
+  (ADR-079).
+
+**Consequences.** New `AdminMemberDetail`/`AdminMemberSubscription`/`AdminMemberRegistration`/
+`AdminMemberMatch` schemas; `AdminUserRow` gains `status`/`avatar_url`/`created_at`. Stories in
+`test_admin_member_sheet_journey.py`. **Deferred:** filters and sorting beyond the search box; CSV
+export; an in-sheet moderation history.
+
+## ADR-081: One live subscription per account, and a status that tells the truth
+
+**Context.** Reading `/admin/payments`, the 2026-08-17 audit found members carrying **two `active`
+subscriptions at once** (one even mixing `active` and `incomplete`), and paid periods that had
+ended weeks earlier still labelled `active`. It flagged a double-billing risk. Three separate
+defects were behind it:
+
+1. `create_subscription_checkout` never checked for a running subscription. On stub mode that is
+   just a stray row; on real Stripe it is a second subscription and a second charge, every month.
+2. Nothing ever closed out an expired subscription in stub mode. Real mode gets
+   `customer.subscription.deleted` from Stripe and `mark_subscription_ended` handles it — locally
+   the row simply stayed `active` forever.
+3. The back-office read `Subscription.status` **raw**, while the access gate reads
+   `current_period_end`. So the gate was right and the screen was wrong — including the dashboard's
+   `subs_active` counter, which was inflated by long-dead subscriptions.
+
+**Decision.**
+
+- **A checkout is refused while a subscription is live** → `subscription_already_active` (409).
+- **Changing your mind is a resume, not a new purchase.** `POST /account/resume-subscription`
+  clears `cancel_at_period_end` (and the Stripe flag, via a new `resume_subscription` on the
+  payment port). Without it the only way back was to subscribe again — precisely the double-billing
+  path. Idempotent.
+- **`effective_status(sub)` is what the back-office displays**: the stored `incomplete | active |
+  canceled`, plus **`expired`** (period over, row not swept yet) and **`cancelling`** (scheduled to
+  end). `SubscriptionRow` carries both it and `stored_status`, so a drift between the two is
+  visible rather than silently papered over. The dashboard counts only subscriptions inside their
+  period.
+- **`lapse_expired_subscriptions()` sweeps the rows**, behind `POST /internal/subscriptions/lapse`
+  on a daily timer (ADR-082). Idempotent, and it backdates `canceled_at` to the period end rather
+  than to the sweep, so the data does not encode when the cron happened to run.
+
+**Consequences.** No migration (existing columns). New error code, one endpoint each on the account
+and internal routers, `resume_subscription` on the `PaymentProvider` protocol + both impls. Stories
+in `test_subscription_integrity_journey.py`. **Deferred:** plan changes (upgrade monthly→semiannual
+mid-period); reconciling local rows against Stripe as the source of truth on a schedule.
+
+## ADR-082: Scheduled jobs are data, not hand-copied unit files
+
+**Context.** Seven `/internal/*` endpoints exist to be run on a schedule — pending notifications,
+post-event match prompts, ingestion, embedding backfill, subscription lapse, the weekly digest,
+the occurrence horizon. Exactly **one** shipped with a systemd timer (the scrape). Everything else
+only ever ran when somebody pressed a button in the back-office. Both the client feedback ("envois
+automatiques", "lancement automatique des emails de matching dès la fin de l'évènement") and the
+ADR-070 follow-up pointed at the same hole.
+
+**Decision.**
+
+- **`newhere_jobs` is a list in `deploy.yml`** — `{name, description, endpoint, on_calendar,
+  jitter?, timeout?}` — rendered through **one** pair of templates (`newhere-job.service.j2` /
+  `newhere-job.timer.j2`) in an Ansible loop. Adding a job is a list entry, not a copied unit file.
+  The single-purpose `newhere-scrape.*` templates are removed; the `scrape` entry keeps the same
+  unit name, so no orphan unit is left on the host.
+- **Every job is an idempotent POST**, so a double tick is harmless and `Persistent=true` can
+  safely replay a tick missed while the host was down.
+- **Cadence follows the promise, not convenience.** Notifications drain every 15 min (that is what
+  actually puts an email in an inbox); match prompts run **hourly**, because "as soon as the event
+  ends" is the product promise and a soirée ending at 23h should not wait for the morning;
+  ingestion ticks daily but each source's own weekly cron decides (ADR-036); embeddings, lapse
+  daily; digest and horizon weekly.
+- `enable_scrape_timer=false` still installs none of them, for an environment driven by hand.
+
+**Consequences.** Timers now exist for all seven jobs on any deploy. Emails start flowing without
+a human. **Deferred:** alerting when a timer fails (`OnFailure=` + a notification unit); a
+back-office view of last-run/next-run per job.

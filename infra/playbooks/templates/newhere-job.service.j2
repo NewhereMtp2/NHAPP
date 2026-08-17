@@ -1,0 +1,14 @@
+# Rendered by Ansible (infra/playbooks/deploy.yml) — do not edit on the host.
+# One oneshot unit per scheduled API job (ADR-082). Every job is an idempotent POST to an
+# /internal/* endpoint, so firing it twice is harmless and a missed tick self-heals.
+[Unit]
+Description=NewHere — {{ item.description }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Hits the host-published API port; the internal key gates /internal/* (file is mode 0600).
+ExecStart=/usr/bin/curl -fsS --max-time {{ item.timeout | default(300) }} -X POST \
+  -H "X-Internal-Key: {{ internal_api_key }}" \
+  http://localhost:{{ backend_port }}{{ item.endpoint }}

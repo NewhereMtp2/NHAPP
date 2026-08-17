@@ -74,6 +74,72 @@ def has_active_subscription(
     return get_active_subscription(db, user_id, now=now) is not None
 
 
+def effective_status(sub: Subscription, *, now: datetime | None = None) -> str:
+    """What the subscription *is*, as opposed to what its column last recorded (ADR-081).
+
+    `status='active'` with a `current_period_end` in the past is a row nobody has swept yet —
+    the gate already treats it as over, but the back-office was reading the column raw and
+    showing "active" next to a date three weeks old. Adds `expired` and `cancelling` on top of
+    the stored `incomplete | active | canceled`."""
+    now = now or datetime.now(UTC)
+    if sub.status != "active":
+        return sub.status
+    if sub.current_period_end is not None and sub.current_period_end <= now:
+        return "expired"
+    return "cancelling" if sub.cancel_at_period_end else "active"
+
+
+def lapse_expired_subscriptions(db: Session, *, now: datetime | None = None) -> int:
+    """Close out subscriptions whose paid period has run out. Idempotent; returns the count.
+
+    In real mode Stripe sends `customer.subscription.deleted` and `mark_subscription_ended`
+    handles it — but nothing ever did in stub mode, so staging accumulated rows reading
+    "active" with long-past periods. Run on a timer (ADR-081)."""
+    now = now or datetime.now(UTC)
+    rows = list(
+        db.execute(
+            select(Subscription).where(
+                Subscription.status == "active",
+                Subscription.current_period_end.is_not(None),
+                Subscription.current_period_end <= now,
+            )
+        ).scalars()
+    )
+    for sub in rows:
+        sub.status = "canceled"
+        if sub.canceled_at is None:
+            sub.canceled_at = sub.current_period_end
+    if rows:
+        db.flush()
+        logger.info("subscriptions_lapsed", extra={"extra_fields": {"count": len(rows)}})
+    return len(rows)
+
+
+def resume_subscription(
+    db: Session, user_id: uuid.UUID, *, now: datetime | None = None
+) -> Subscription:
+    """Undo a cancel-at-period-end while the period is still running (ADR-081).
+
+    The alternative — letting someone "resubscribe" during their paid period — would open a
+    second Stripe subscription alongside the first and bill them twice."""
+    now = now or datetime.now(UTC)
+    sub = get_active_subscription(db, user_id, now=now)
+    if sub is None:
+        raise problem("no_active_subscription")
+    if not sub.cancel_at_period_end:
+        return sub  # nothing scheduled to end — idempotent
+    if sub.stripe_subscription_id:
+        get_payment_provider().resume_subscription(sub.stripe_subscription_id)
+    sub.cancel_at_period_end = False
+    sub.canceled_at = None
+    db.flush()
+    logger.info(
+        "subscription_resumed",
+        extra={"extra_fields": {"user_id": str(user_id), "subscription_id": str(sub.id)}},
+    )
+    return sub
+
+
 def get_latest_subscription(db: Session, user_id: uuid.UUID) -> Subscription | None:
     """The user's most recent subscription row, whatever its status (for the account view)."""
     return db.execute(
@@ -150,6 +216,16 @@ def create_subscription_checkout(
 ) -> tuple[Subscription, CheckoutSession]:
     if plan not in PLAN_DURATIONS:
         raise problem("invalid_plan")
+    # One live subscription per account (ADR-081). Nothing used to stop a paying member from
+    # starting a second checkout, which on real Stripe means two subscriptions and two charges.
+    # Someone inside a cancelled-at-period-end window resumes rather than buys again.
+    live = get_active_subscription(db, user_id)
+    if live is not None:
+        raise problem(
+            "subscription_already_active",
+            "This account already has a running subscription."
+            + (" Resume it instead of subscribing again." if live.cancel_at_period_end else ""),
+        )
     promo = validate_promo(db, promo_code, "account_signup") if promo_code else None
 
     sub = Subscription(user_id=user_id, plan=plan, status="incomplete")

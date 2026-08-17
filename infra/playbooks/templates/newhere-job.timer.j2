@@ -1,0 +1,13 @@
+# Rendered by Ansible (infra/playbooks/deploy.yml) — do not edit on the host.
+# Persistent=true catches a tick missed while the host was off (it runs on next boot), and the
+# randomized delay keeps several jobs from starting on the same second (ADR-082).
+[Unit]
+Description=NewHere — schedule: {{ item.description }}
+
+[Timer]
+OnCalendar={{ item.on_calendar }}
+Persistent=true
+RandomizedDelaySec={{ item.jitter | default(300) }}
+
+[Install]
+WantedBy=timers.target

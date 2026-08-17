@@ -307,6 +307,18 @@ Account-to-account moderation (ADR-024). `block` hides both directions from the 
 
 The same two actions, reachable from the connections list instead of an occurrence's participant list (ADR-079) — the screen you use when you want out is "Rencontres", not the event where you met. Body `{ user_id }`, plus `{ reason, details? }` for report. Both `204`. A blocked person also disappears from the blocker's own `GET /matches`.
 
+### GET /admin/users/{id} · DELETE /admin/users/{id}
+
+The member sheet (ADR-080): identity, contact channels, locale, status, roles, city, interests/languages/preferred categories, full subscription history, registrations with attendance, reciprocal matches (**displayed type + both real types**), and report counters. Read-only. `DELETE` runs the same immediate anonymization as a self-service RGPD erasure (ADR-015), audited; there is no hard delete and an admin cannot delete their own account here. `GET /admin/users?q=` matches display name **or** email; suspended accounts stay listed.
+
+### POST /account/resume-subscription
+
+Undo a scheduled cancellation while the paid period is still running (ADR-081). Idempotent, `no_active_subscription` (409) if nothing is running. `POST /billing/create-subscription-checkout` is refused with `subscription_already_active` (409) whenever a subscription is live — resubscribing during a cancelled-at-period-end window used to open a second Stripe subscription and bill twice.
+
+### POST /internal/subscriptions/lapse
+
+Closes out subscriptions whose paid period has ended (ADR-081). Idempotent, returns `{lapsed}`. Daily timer.
+
 ### GET /admin/reports?status=open|reviewed
 
 Admin moderation queue, newest-first (ADR-024/079). Each row carries both parties by **id and display name**, the reported account's `status`, `reports_against_user` (one report is noise, three is a pattern), and — once closed — `resolution`/`resolution_note`/`resolved_at`. Omitting `status` returns both.

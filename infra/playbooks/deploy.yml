@@ -41,9 +41,59 @@
     # staging sets both real via the Vault. ml_mode=real needs the TEI containers (RAM-heavy).
     ml_mode: stub
     geocoding_mode: stub
-    # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and calls the API's
-    # run-due endpoint. Set enable_scrape_timer=false to skip (e.g. an env that runs scrapes by hand).
+    # Scheduled API jobs (ADR-082). Each one is an idempotent POST to an /internal/* endpoint,
+    # driven by its own systemd timer. Set enable_scrape_timer=false to install none of them
+    # (an env where everything is triggered by hand). Override `newhere_jobs` to change cadence.
     enable_scrape_timer: true
+    newhere_jobs:
+      # Drain the notification outbox. The shortest cadence of the lot: this is what actually
+      # puts a match email or a ticket in someone's inbox.
+      - name: notifications
+        description: send pending notifications
+        endpoint: /internal/notifications/send-pending
+        on_calendar: "*:0/15"
+        jitter: 60
+        timeout: 300
+      # Post-event match prompts (ADR-050/070). Hourly, not daily: "dès la fin de l'événement"
+      # is the promise, and a soirée that ends at 23h shouldn't wait until the next morning.
+      - name: match-prompts
+        description: post-event match prompt sweep
+        endpoint: /internal/match-prompts/run
+        on_calendar: hourly
+        jitter: 300
+        timeout: 900
+      # Ingestion: ticks daily, but each source's own weekly cron `schedule` decides (ADR-036).
+      - name: scrape
+        description: run due ingestion sources
+        endpoint: /internal/sources/run-due
+        on_calendar: "*-*-* 07:05:00"
+        timeout: 900
+      # Safety net behind the index-on-publish path (ADR-074): catches anything that failed to
+      # embed at publish time, so Discover never silently loses an event.
+      - name: embeddings
+        description: backfill missing event embeddings
+        endpoint: /internal/embeddings/run
+        on_calendar: "*-*-* 04:30:00"
+        timeout: 900
+      # Close out subscriptions whose paid period has ended (ADR-081).
+      - name: lapse-subscriptions
+        description: lapse expired subscriptions
+        endpoint: /internal/subscriptions/lapse
+        on_calendar: "*-*-* 03:15:00"
+        timeout: 300
+      # Weekly recommendation digest (ADR-051) — Monday morning.
+      - name: recommendations
+        description: weekly recommendation digest
+        endpoint: /internal/recommendations/send
+        on_calendar: "Mon *-*-* 09:00:00"
+        jitter: 600
+        timeout: 900
+      # Roll the recurring-occurrence horizon forward (ADR-031).
+      - name: extend-horizon
+        description: extend the recurring occurrence horizon
+        endpoint: /internal/occurrences/extend-horizon
+        on_calendar: "Mon *-*-* 05:00:00"
+        timeout: 600
     # Staging-only password wall on the browsable UIs (frontend app, Mailpit, Qdrant dashboard).
     # Default off (production). Enable for staging: -e enable_basic_auth=true and supply
     # basic_auth_users (an htpasswd line) via the staging Vault or --extra-vars (single-quote it,
@@ -130,26 +180,36 @@
       until: health.status == 200
       changed_when: false
 
-    # Weekly ingestion scheduler (ADR-036): a systemd timer ticks daily and POSTs the API's
-    # run-due endpoint, which runs only the sources whose cron schedule is due.
-    - name: Install the ingestion scheduler service (run-due; contains the internal key → 0600)
+    # Scheduled API jobs (ADR-082): one oneshot service + timer per entry in `newhere_jobs`.
+    # Until this existed only the scrape ran on a schedule, so matching emails and the weekly
+    # digest only ever went out when someone pressed a button in the back-office.
+    - name: Install the scheduled job services (they carry the internal key → 0600)
       ansible.builtin.template:
-        src: newhere-scrape.service.j2
-        dest: /etc/systemd/system/newhere-scrape.service
+        src: newhere-job.service.j2
+        dest: "/etc/systemd/system/newhere-{{ item.name }}.service"
         mode: "0600"
+      loop: "{{ newhere_jobs }}"
+      loop_control:
+        label: "{{ item.name }}"
       when: enable_scrape_timer | bool
 
-    - name: Install the ingestion scheduler timer
+    - name: Install the scheduled job timers
       ansible.builtin.template:
-        src: newhere-scrape.timer.j2
-        dest: /etc/systemd/system/newhere-scrape.timer
+        src: newhere-job.timer.j2
+        dest: "/etc/systemd/system/newhere-{{ item.name }}.timer"
         mode: "0644"
+      loop: "{{ newhere_jobs }}"
+      loop_control:
+        label: "{{ item.name }}"
       when: enable_scrape_timer | bool
 
-    - name: Enable + start the ingestion scheduler timer
+    - name: Enable + start the scheduled job timers
       ansible.builtin.systemd:
-        name: newhere-scrape.timer
+        name: "newhere-{{ item.name }}.timer"
         enabled: true
         state: started
         daemon_reload: true
+      loop: "{{ newhere_jobs }}"
+      loop_control:
+        label: "{{ item.name }}"
       when: enable_scrape_timer | bool

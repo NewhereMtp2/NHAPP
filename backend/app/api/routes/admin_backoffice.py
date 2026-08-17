@@ -8,16 +8,22 @@ the frontend tab reverts the whole back-office.
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.analytics import track
-from app.core.authz import require_roles
+from app.core.authz import assert_same_city, require_roles
+from app.core.errors import problem
+from app.core.logging import get_logger
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.activity import ActivityItem
 from app.schemas.admin_backoffice import (
     AdminAuditRow,
+    AdminMemberDetail,
     AdminMetrics,
     AdminUserRow,
     EventRevenueRow,
@@ -27,6 +33,10 @@ from app.schemas.admin_backoffice import (
     SubscriptionRow,
 )
 from app.services import activity, admin_matching, admin_metrics, admin_payments
+from app.services.account import anonymize_account
+from app.services.audit import record_audit
+
+logger = get_logger("app.admin")
 
 router = APIRouter(tags=["admin-backoffice"])
 
@@ -50,6 +60,46 @@ def members(
     db: Session = Depends(get_db),
 ) -> list[AdminUserRow]:
     return admin_metrics.list_members(db, current_user, q=q, limit=limit)
+
+
+@router.get("/admin/users/{member_id}", response_model=AdminMemberDetail)
+def member_sheet(
+    member_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> AdminMemberDetail:
+    """One account, whole: profile, subscriptions, attendance, matches, reports (ADR-080).
+    Read-only — the actions live on their own endpoints (suspension, deletion)."""
+    track("admin_backoffice_viewed", {"view": "member"})
+    return admin_metrics.member_detail(db, current_user, member_id)
+
+
+@router.delete("/admin/users/{member_id}")
+def delete_member(
+    member_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Delete a member on their behalf — same immediate anonymization as a self-service RGPD
+    erasure (ADR-015): a scrubbed tombstone, accounting records retained under an anonymized
+    link. Irreversible, and audited. To merely cut access, suspend instead (ADR-079)."""
+    user = db.get(User, member_id)
+    if user is None:
+        raise problem("user_not_found")
+    assert_same_city(current_user, user.city_id)
+    if user.id == current_user.id:
+        raise problem("forbidden", "Delete your own account from your profile.")
+    anonymize_account(db, user)
+    record_audit(
+        db,
+        admin_user_id=current_user.id,
+        action="member_deleted",
+        entity_type="user",
+        entity_id=member_id,
+    )
+    logger.info("member_deleted_by_admin", extra={"extra_fields": {"user_id": str(member_id)}})
+    track("account_deleted", {"by": "admin"})
+    return {"status": "anonymized"}
 
 
 @router.get("/admin/audit-logs", response_model=list[AdminAuditRow])

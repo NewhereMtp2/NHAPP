@@ -23,6 +23,7 @@ from app.schemas.admin_backoffice import (
     SubscriptionRow,
 )
 from app.services.admin_metrics import _restrict, scoped_city_ids
+from app.services.subscriptions import effective_status
 
 
 def _refunded_cents_for(db: Session, occurrence_id=None, cids=None) -> int:
@@ -186,9 +187,13 @@ def list_subscriptions(
             SubscriptionRow(
                 user_id=sub.user_id,
                 email=email,
+                # Effective, not stored: a row still marked `active` with a period end in the
+                # past reads `expired`, and one scheduled to end reads `cancelling` (ADR-081).
+                status=effective_status(sub),
+                stored_status=sub.status,
                 plan=sub.plan,
-                status=sub.status,
                 current_period_end=sub.current_period_end,
+                cancel_at_period_end=bool(sub.cancel_at_period_end),
                 promo_code=promo_code,
             )
         )

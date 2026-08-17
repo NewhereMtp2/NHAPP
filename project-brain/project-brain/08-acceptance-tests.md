@@ -107,6 +107,10 @@
 - Each recommendation carries the full event summary, so Discover renders it without cross-referencing the paginated catalog list (ADR-074).
 - The member catalog (`GET /events`) supports `offset` paging so the finder can reach events beyond the first page (ADR-074).
 
+- An account already carrying a live subscription cannot open a second checkout (`subscription_already_active`, 409); changing your mind after cancelling is `POST /account/resume-subscription`, not a new purchase (ADR-081).
+- The back-office shows the *effective* subscription state — `expired` when the period is over, `cancelling` when scheduled to end — never "active" next to a past date; the dashboard counts only subscriptions inside their period.
+- `POST /internal/subscriptions/lapse` closes out expired subscriptions, idempotently, backdating `canceled_at` to the period end.
+
 ## Notifications
 
 - Notification is created independently of delivery channel.
@@ -203,6 +207,11 @@
 - Daily Qdrant snapshot exists.
 - Daily n8n backup exists.
 - Restore to staging has been tested.
+
+## Scheduled jobs
+
+- Every `/internal/*` job ships with a systemd timer generated from the `newhere_jobs` list — notifications every 15 min, match prompts hourly, ingestion/embeddings/lapse daily, digest and horizon weekly (ADR-082).
+- Each job is idempotent, so a replayed or doubled tick changes nothing.
 
 ## Deployment
 

@@ -23,6 +23,7 @@ from app.services.subscriptions import (
     cancel_subscription,
     get_active_subscription,
     get_latest_subscription,
+    resume_subscription,
 )
 
 router = APIRouter(tags=["account"])
@@ -76,6 +77,22 @@ def cancel_my_subscription(
     sub = cancel_subscription(db, current_user.id)
     logger.info("subscription_canceled", extra={"extra_fields": {"user_id": str(current_user.id)}})
     track("subscription_canceled", {"plan": sub.plan})
+    return _subscription_status(db, current_user.id)
+
+
+@router.post("/account/resume-subscription", response_model=SubscriptionStatusResponse)
+def resume_my_subscription(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SubscriptionStatusResponse:
+    """Undo a scheduled cancellation while the paid period is still running (ADR-081).
+
+    Without this, changing your mind meant subscribing again — a second Stripe subscription
+    on top of the first, and two charges. Idempotent; `no_active_subscription` (409) if there
+    is nothing running."""
+    sub = resume_subscription(db, current_user.id)
+    logger.info("subscription_resumed", extra={"extra_fields": {"user_id": str(current_user.id)}})
+    track("subscription_resumed", {"plan": sub.plan})
     return _subscription_status(db, current_user.id)
 
 

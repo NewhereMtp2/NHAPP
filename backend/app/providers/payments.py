@@ -81,6 +81,10 @@ class PaymentProvider(Protocol):
         """Cancel a Stripe subscription; at_period_end keeps access until the paid period ends."""
         ...
 
+    def resume_subscription(self, stripe_subscription_id: str) -> None:
+        """Undo a pending cancel-at-period-end so the subscription renews again (ADR-081)."""
+        ...
+
 
 class StubPaymentProvider:
     def create_checkout_session(self, intent: CheckoutIntent) -> CheckoutSession:
@@ -107,6 +111,9 @@ class StubPaymentProvider:
     def cancel_subscription(
         self, stripe_subscription_id: str, *, at_period_end: bool = True
     ) -> None:
+        return None
+
+    def resume_subscription(self, stripe_subscription_id: str) -> None:
         return None
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
@@ -201,6 +208,14 @@ class StripePaymentProvider:
         stripe = self._stripe()
         try:
             stripe.Subscription.modify(stripe_subscription_id, cancel_at_period_end=at_period_end)
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+
+    def resume_subscription(self, stripe_subscription_id: str) -> None:
+        # Clearing cancel_at_period_end resumes renewals; only valid while the period runs.
+        stripe = self._stripe()
+        try:
+            stripe.Subscription.modify(stripe_subscription_id, cancel_at_period_end=False)
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
 
