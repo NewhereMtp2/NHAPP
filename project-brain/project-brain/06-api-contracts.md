@@ -247,6 +247,13 @@ POST, plus `clear_price_cents` to drop the facial price (mirrors `clear_ends_at`
 
 Offers across every partner the caller manages (partner self-service surface).
 
+### GET /admin/payments/breakdown
+
+Ticket revenue grouped by `category` | `partner` | `month` (`by`, default `category`), over an
+optional `since`/`until` window (ADR-087). Rows: `key`, `label`, `orders_paid`, `gross_cents`,
+`refunded_cents`, `net_cents`. Grouped on the **primary** category only; a partnerless event lands
+on the `newhere` key. Admin-only, city-scoped.
+
 ### POST /events/{id}/duplicate · POST /offers/{id}/duplicate
 
 Copy a content item into a new **draft** (ADR-086). Optional body `{ "title": "… (copie)" }` — the

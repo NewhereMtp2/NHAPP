@@ -9,6 +9,7 @@ the frontend tab reverts the whole back-office.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -30,6 +31,7 @@ from app.schemas.admin_backoffice import (
     MemberMatchRow,
     OccurrenceMatchStats,
     PaymentSummary,
+    RevenueBreakdownRow,
     SubscriptionRow,
 )
 from app.services import activity, admin_matching, admin_metrics, admin_payments
@@ -140,6 +142,18 @@ def payments_events(
     db: Session = Depends(get_db),
 ) -> list[EventRevenueRow]:
     return admin_payments.event_revenue(db, current_user, limit=limit)
+
+
+@router.get("/admin/payments/breakdown", response_model=list[RevenueBreakdownRow])
+def payments_breakdown(
+    by: str = Query(default="category", pattern="^(category|partner|month)$"),
+    since: datetime | None = Query(default=None),
+    until: datetime | None = Query(default=None),
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[RevenueBreakdownRow]:
+    """Ticket revenue by category / partner / month, over an optional period (ADR-087)."""
+    return admin_payments.revenue_breakdown(db, current_user, by=by, since=since, until=until)
 
 
 @router.get("/admin/payments/subscriptions", response_model=list[SubscriptionRow])

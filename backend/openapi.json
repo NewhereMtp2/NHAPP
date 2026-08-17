@@ -2013,6 +2013,94 @@
         }
       }
     },
+    "/admin/payments/breakdown": {
+      "get": {
+        "tags": [
+          "admin-backoffice"
+        ],
+        "summary": "Payments Breakdown",
+        "description": "Ticket revenue by category / partner / month, over an optional period (ADR-087).",
+        "operationId": "payments_breakdown_admin_payments_breakdown_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(category|partner|month)$",
+              "default": "category",
+              "title": "By"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RevenueBreakdownRow"
+                  },
+                  "title": "Response Payments Breakdown Admin Payments Breakdown Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/payments/subscriptions": {
       "get": {
         "tags": [
@@ -13731,6 +13819,45 @@
           "action"
         ],
         "title": "ResolveReportRequest"
+      },
+      "RevenueBreakdownRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "orders_paid": {
+            "type": "integer",
+            "title": "Orders Paid"
+          },
+          "gross_cents": {
+            "type": "integer",
+            "title": "Gross Cents"
+          },
+          "refunded_cents": {
+            "type": "integer",
+            "title": "Refunded Cents"
+          },
+          "net_cents": {
+            "type": "integer",
+            "title": "Net Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "orders_paid",
+          "gross_cents",
+          "refunded_cents",
+          "net_cents"
+        ],
+        "title": "RevenueBreakdownRow",
+        "description": "One line of the ticket-revenue breakdown (ADR-087). `key` is a stable machine value\n(category slug, partner id, `YYYY-MM`); `label` is what the back-office prints."
       },
       "ScrapedCandidate": {
         "properties": {

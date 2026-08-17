@@ -14,6 +14,7 @@ export type AdminAuditRow = Schemas["AdminAuditRow"];
 export type SubPlanStatusCount = Schemas["SubPlanStatusCount"];
 export type PaymentSummary = Schemas["PaymentSummary"];
 export type EventRevenueRow = Schemas["EventRevenueRow"];
+export type RevenueBreakdownRow = Schemas["RevenueBreakdownRow"];
 export type SubscriptionRow = Schemas["SubscriptionRow"];
 export type OccurrenceMatchStats = Schemas["OccurrenceMatchStats"];
 export type MemberMatchRow = Schemas["MemberMatchRow"];
@@ -105,6 +106,26 @@ export function useEventRevenue() {
   return useQuery({
     queryKey: qk.eventRevenue,
     queryFn: () => apiFetch<EventRevenueRow[]>("/admin/payments/events"),
+  });
+}
+
+// Ticket revenue grouped by category / partner / month over an optional window (ADR-087).
+export function useRevenueBreakdown(
+  by: "category" | "partner" | "month",
+  since: string,
+  until: string,
+) {
+  return useQuery({
+    queryKey: qk.revenueBreakdown(by, since, until),
+    queryFn: () => {
+      const params = new URLSearchParams({ by });
+      if (since) params.set("since", new Date(since).toISOString());
+      // `until` is exclusive server-side, so the picked day is included in full.
+      if (until) params.set("until", new Date(`${until}T23:59:59`).toISOString());
+      return apiFetch<RevenueBreakdownRow[]>(
+        `/admin/payments/breakdown?${params.toString()}`,
+      );
+    },
   });
 }
 

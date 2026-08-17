@@ -798,6 +798,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payments/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payments Breakdown
+         * @description Ticket revenue by category / partner / month, over an optional period (ADR-087).
+         */
+        get: operations["payments_breakdown_admin_payments_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/payments/subscriptions": {
         parameters: {
             query?: never;
@@ -4676,6 +4696,25 @@ export interface components {
             note?: string | null;
         };
         /**
+         * RevenueBreakdownRow
+         * @description One line of the ticket-revenue breakdown (ADR-087). `key` is a stable machine value
+         *     (category slug, partner id, `YYYY-MM`); `label` is what the back-office prints.
+         */
+        RevenueBreakdownRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Orders Paid */
+            orders_paid: number;
+            /** Gross Cents */
+            gross_cents: number;
+            /** Refunded Cents */
+            refunded_cents: number;
+            /** Net Cents */
+            net_cents: number;
+        };
+        /**
          * ScrapedCandidate
          * @description The extracted/normalized fields of a scraped event, for the admin review detail view.
          */
@@ -6112,6 +6151,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventRevenueRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payments_breakdown_admin_payments_breakdown_get: {
+        parameters: {
+            query?: {
+                by?: string;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueBreakdownRow"][];
                 };
             };
             /** @description Validation Error */

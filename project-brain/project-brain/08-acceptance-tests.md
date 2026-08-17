@@ -139,6 +139,7 @@
 - A valid `account_signup` promo applies its Stripe coupon at subscription checkout and records a redemption; an `event_payment` promo applies at event checkout, anonymous included (`user_id = null`) (ADR-025).
 - A subscriber's `event_payment` promo stacks on top of the member discount; an anonymous buyer gets the promo off the facial price (no member discount).
 - A promo past its validity or `max_uses` is refused.
+- An admin can ventilate ticket revenue by category, by partner and by month over a date window; a refund reduces `net_cents` without touching `gross_cents`, an event with no partner is reported under `newhere`, and each event counts once (primary category only) (ADR-087).
 - An event or a Service & Produit can be duplicated: content, categories, dates and images are copied, the copy is a `draft` with a fresh slug and no featured flag / review verdict / check-in code, and the original is untouched (ADR-086).
 - An event with an open early-bird window sells at `presale_price_cents`; once `presale_until` has passed, or if the presale is not actually cheaper, the standard `price_cents` applies. `effective_price_cents` on the summary/detail is what a buyer pays now; `price_cents` stays the standard price so the UI can strike it through (ADR-085).
 - A promo code can be entered at ticket checkout and at subscription checkout from the app — not only through the API (ADR-085).

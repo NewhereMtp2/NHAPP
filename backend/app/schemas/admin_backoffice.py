@@ -151,6 +151,18 @@ class EventRevenueRow(BaseModel):
     currency: str
 
 
+class RevenueBreakdownRow(BaseModel):
+    """One line of the ticket-revenue breakdown (ADR-087). `key` is a stable machine value
+    (category slug, partner id, `YYYY-MM`); `label` is what the back-office prints."""
+
+    key: str
+    label: str
+    orders_paid: int
+    gross_cents: int
+    refunded_cents: int
+    net_cents: int
+
+
 class SubscriptionRow(BaseModel):
     user_id: uuid.UUID
     email: str

@@ -32,6 +32,8 @@ export const qk = {
   adminActivity: (types: string) => ["admin", "activity", types] as const,
   paymentSummary: ["admin", "payments", "summary"] as const,
   eventRevenue: ["admin", "payments", "events"] as const,
+  revenueBreakdown: (by: string, since: string, until: string) =>
+    ["admin", "payments", "breakdown", by, since, until] as const,
   subscriptions: ["admin", "payments", "subscriptions"] as const,
   matchingOccurrences: ["admin", "matching", "occurrences"] as const,
   memberMatches: ["admin", "matching", "matches"] as const,

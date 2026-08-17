@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 import pytest
 
@@ -117,6 +118,77 @@ def test_story_admin_payments_breakdown(
     _subscribed_member(signup, "pay-member@newhere.io")
     subs = client.get("/admin/payments/subscriptions", headers=head).json()
     assert any(s["email"] == "pay-member@newhere.io" for s in subs)
+
+
+def test_story_admin_revenue_by_category_partner_and_month(
+    client, db, make_city, make_user, make_partner, grant_role, auth_headers
+):
+    """Admin : je ventile le revenu billetterie par catégorie, par partenaire et par mois ; un
+    remboursement est neté sans effacer ce qui a été encaissé (ADR-087)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("rev-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    head = auth_headers(admin)
+    owner = make_user("rev-owner@acme.io", city_id=city.id)
+    partner = make_partner(city.id, owner)
+
+    concert = _paid_event(client, head, city.id, title="Concert compté")
+    partner_ev = client.post(
+        "/events",
+        headers=head,
+        json={
+            "title": "Atelier partenaire",
+            "city_id": str(city.id),
+            "partner_id": str(partner.id),
+            "category_slugs": ["tech"],
+            "primary_category_slug": "tech",
+            "recurrence_type": "none",
+            "start_at": (datetime.now(UTC) + timedelta(days=9)).isoformat(),
+            "status": "published",
+            "is_free": False,
+            "price_cents": 3000,
+        },
+    ).json()
+
+    for ev in (concert, partner_ev):
+        occ_id = ev["occurrences"][0]["id"]
+        order_id = client.post(
+            f"/public/occurrences/{occ_id}/checkout",
+            json={"name": "Guest", "email": f"guest-{occ_id[:8]}@example.com"},
+        ).json()["order_id"]
+        client.post("/dev/stripe/complete", json={"kind": "order", "id": order_id})
+
+    def breakdown(dimension: str, extra: str = "") -> list[dict]:
+        url = f"/admin/payments/breakdown?by={dimension}{extra}"
+        return client.get(url, headers=head).json()
+
+    by_cat = {r["key"]: r for r in breakdown("category")}
+    assert by_cat["concert"]["net_cents"] == 2000
+    assert by_cat["tech"]["net_cents"] == 3000
+    # Classement par revenu : l'atelier tech passe devant.
+    ordered = breakdown("category")
+    assert ordered[0]["key"] == "tech"
+
+    by_partner = {r["key"]: r for r in breakdown("partner")}
+    assert by_partner[str(partner.id)]["net_cents"] == 3000
+    assert by_partner["newhere"]["net_cents"] == 2000  # un événement sans partenaire = NewHere
+
+    by_month = breakdown("month")
+    assert len(by_month) == 1 and by_month[0]["net_cents"] == 5000
+    month = by_month[0]["key"]
+    assert len(month) == 7 and month[4] == "-"  # YYYY-MM
+
+    # Un remboursement se déduit du net, sans effacer le brut.
+    client.post(f"/occurrences/{concert['occurrences'][0]['id']}/cancel", headers=head)
+    after = {r["key"]: r for r in breakdown("category")}
+    assert after["concert"]["gross_cents"] == 2000
+    assert after["concert"]["refunded_cents"] == 2000
+    assert after["concert"]["net_cents"] == 0
+
+    # Une fenêtre temporelle qui ne couvre rien renvoie une ventilation vide.
+    future = quote((datetime.now(UTC) + timedelta(days=1)).isoformat())
+    assert breakdown("month", f"&since={future}") == []
 
 
 def test_story_admin_matching_observability(

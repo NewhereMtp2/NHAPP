@@ -2531,3 +2531,32 @@ is exactly the kind of half-translated string ADR-083 exists to prevent.
 **Consequences.** No migration. `DuplicateRequest` is shared by both routes. Authorization reuses
 `authorize_event_edit` / `authorize_offer_edit`, so a partner can only copy their own content and a
 copy lands in the same city as its source.
+
+## ADR-087: Revenue ventilated by category, partner and month
+
+**Context.** The back-office could answer "how much did *this* event make" (per-occurrence list,
+ADR-055) and "how much in total" (the summary card). It could not answer the question Nat actually
+asks before deciding what to programme next: **which kind of event, which partner, and which month
+makes money.** Reading it off the per-occurrence list means adding up 50 rows by hand.
+
+**Decision.** One endpoint, `GET /admin/payments/breakdown?by=category|partner|month`, with an
+optional `since`/`until` window, returning `{key, label, orders_paid, gross_cents, refunded_cents,
+net_cents}`. Three rules that matter more than the shape:
+
+- **Group on the primary category only.** An event carries several categories; summing revenue once
+  per category would make the ventilation total *more* than what was actually charged — a report
+  that does not add up is worse than no report.
+- **Gross counts everything ever charged, refunds are netted, never erased.** An event that sold and
+  then refunded is a different fact from an event that never sold, and only the first tells you the
+  programming worked and the date failed.
+- **A partnerless event is a NewHere line** (`key = "newhere"`), not a null bucket — first-party
+  content is a publisher like any other (ADR-048).
+
+One grouped SQL query, not a per-row loop: a ventilation is only useful if it covers everything, and
+the per-occurrence list already exists for the detail. Months sort chronologically; category and
+partner sort by net revenue, because those two are rankings.
+
+**Consequences.** No migration — `event_orders` already carries what is needed. `RevenueBreakdownRow`
+added; the admin Payments screen gains a "Ventilation" tab with the grouping switch, a date window
+and a period total. Subscription revenue is deliberately **not** in this breakdown: it is not
+attributable to a category or a partner, and mixing the two would produce a number nobody can act on.

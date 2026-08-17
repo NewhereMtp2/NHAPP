@@ -6,12 +6,16 @@ are real cents; refunds reflect occurrence cancellation (tickets flipped to 'ref
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import String, case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
-from app.models.event import Event, EventOccurrence
+from app.core.errors import problem
+from app.models.category import Category
+from app.models.event import Event, EventCategory, EventOccurrence
+from app.models.organization import Partner
 from app.models.payment import EventOrder
 from app.models.promo import PromoCode, PromoCodeRedemption
 from app.models.subscription import Subscription
@@ -19,6 +23,7 @@ from app.models.user import User
 from app.schemas.admin_backoffice import (
     EventRevenueRow,
     PaymentSummary,
+    RevenueBreakdownRow,
     SubPlanStatusCount,
     SubscriptionRow,
 )
@@ -152,6 +157,83 @@ def event_revenue(db: Session, user: CurrentUser, *, limit: int = 50) -> list[Ev
         )
     rows.sort(key=lambda r: r.start_at, reverse=True)
     return rows[:limit]
+
+
+BREAKDOWN_DIMENSIONS = ("category", "partner", "month")
+
+
+def revenue_breakdown(
+    db: Session,
+    user: CurrentUser,
+    *,
+    by: str = "category",
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> list[RevenueBreakdownRow]:
+    """Ticket revenue grouped by category, partner or month (ADR-087).
+
+    One grouped query rather than a per-row loop: the answer "which kind of event actually makes
+    money" is only useful if it covers everything, and the per-occurrence list already exists for
+    the detail. Gross counts anything ever charged; a later refund is netted out, never erased —
+    an event that sold and then refunded is a different fact from an event that never sold.
+    """
+    if by not in BREAKDOWN_DIMENSIONS:
+        raise problem("validation_error", f"by must be one of {', '.join(BREAKDOWN_DIMENSIONS)}.")
+    cids = scoped_city_ids(user)
+
+    refunded = func.coalesce(
+        func.sum(case((EventOrder.status == "refunded", EventOrder.amount_cents), else_=0)), 0
+    )
+    gross = func.coalesce(func.sum(EventOrder.amount_cents), 0)
+    paid_orders = func.count().filter(EventOrder.status == "paid")
+
+    if by == "category":
+        # The primary category only: an event carries several, and counting its revenue once per
+        # category would make the totals add up to more than what was charged.
+        key_col: Any = Category.slug
+        label_col: Any = Category.label
+    elif by == "partner":
+        key_col = func.coalesce(func.cast(Partner.id, String), "newhere")
+        label_col = func.coalesce(Partner.name, "NewHere")
+    else:  # month
+        key_col = func.to_char(func.date_trunc("month", EventOrder.created_at), "YYYY-MM")
+        label_col = key_col
+
+    q = (
+        select(key_col, label_col, paid_orders, gross, refunded)
+        .select_from(EventOrder)
+        .join(EventOccurrence, EventOccurrence.id == EventOrder.occurrence_id)
+        .join(Event, Event.id == EventOccurrence.event_id)
+        .where(EventOrder.status.in_(("paid", "refunded")))
+        .group_by(key_col, label_col)
+    )
+    if by == "category":
+        q = q.join(
+            EventCategory,
+            (EventCategory.event_id == Event.id) & (EventCategory.is_primary.is_(True)),
+        ).join(Category, Category.id == EventCategory.category_id)
+    elif by == "partner":
+        q = q.outerjoin(Partner, Partner.id == Event.partner_id)
+    q = _restrict(q, Event.city_id, cids)
+    if since is not None:
+        q = q.where(EventOrder.created_at >= since)
+    if until is not None:
+        q = q.where(EventOrder.created_at < until)
+
+    rows = [
+        RevenueBreakdownRow(
+            key=str(key),
+            label=str(label),
+            orders_paid=int(orders or 0),
+            gross_cents=int(g or 0),
+            refunded_cents=int(r or 0),
+            net_cents=int(g or 0) - int(r or 0),
+        )
+        for key, label, orders, g, r in db.execute(q).all()
+    ]
+    # Months read chronologically; everything else is a ranking, so biggest first.
+    rows.sort(key=(lambda r: r.key) if by == "month" else (lambda r: -r.net_cents))
+    return rows
 
 
 def list_subscriptions(

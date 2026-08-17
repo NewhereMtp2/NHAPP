@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -14,6 +16,7 @@ import { errorMessage } from "@/lib/errors";
 import {
   useEventRevenue,
   usePaymentSummary,
+  useRevenueBreakdown,
   useSubscriptions,
 } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
@@ -181,22 +184,129 @@ function SubscriptionsTable() {
   );
 }
 
+// "Combien rapporte quoi" — the per-occurrence list answers it one event at a time, which is not
+// the same question (ADR-087). Category / partner / month share one table because the shape of the
+// answer is identical; only the grouping changes.
+function RevenueBreakdownTable() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const [by, setBy] = useState<"category" | "partner" | "month">("category");
+  const [since, setSince] = useState("");
+  const [until, setUntil] = useState("");
+  const { data, error, isLoading } = useRevenueBreakdown(by, since, until);
+  const total = (data ?? []).reduce((n, r) => n + r.net_cents, 0);
+
+  return (
+    <div className="space-y-3">
+      <Card className="flex flex-wrap items-end gap-3 p-3">
+        <div className="space-y-1.5">
+          <Label>{t("admin.payments.groupBy")}</Label>
+          <Tabs value={by} onValueChange={(v) => setBy(v as typeof by)}>
+            <TabsList>
+              <TabsTrigger value="category">{t("field.category")}</TabsTrigger>
+              <TabsTrigger value="partner">{t("admin.payments.byPartner")}</TabsTrigger>
+              <TabsTrigger value="month">{t("admin.payments.byMonth")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="rev-since">{t("finder.from")}</Label>
+          <Input
+            id="rev-since"
+            type="date"
+            value={since}
+            onChange={(e) => setSince(e.target.value)}
+            className="w-auto"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="rev-until">{t("admin.payments.until")}</Label>
+          <Input
+            id="rev-until"
+            type="date"
+            value={until}
+            onChange={(e) => setUntil(e.target.value)}
+            className="w-auto"
+          />
+        </div>
+        <div className="ml-auto text-right">
+          <div className="font-serif text-xl">{f.price(total)}</div>
+          <div className="text-xs text-muted-foreground">
+            {t("admin.payments.netOverPeriod")}
+          </div>
+        </div>
+      </Card>
+      {error ? (
+        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+      ) : isLoading ? (
+        <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+      ) : (
+        <ResponsiveTable
+          rows={data ?? []}
+          getRowKey={(r) => r.key}
+          empty={t("admin.payments.noSales")}
+          columns={[
+            {
+              key: "label",
+              header: t("admin.payments.groupBy"),
+              cell: (r) => <span className="font-medium">{r.label}</span>,
+            },
+            {
+              key: "orders",
+              header: t("admin.payments.orders"),
+              cell: (r) => r.orders_paid,
+            },
+            {
+              key: "gross",
+              header: t("admin.payments.grossTickets"),
+              cell: (r) => f.price(r.gross_cents),
+            },
+            {
+              key: "refunded",
+              header: t("admin.payments.refunded"),
+              cell: (r) => (
+                <span className={r.refunded_cents > 0 ? "text-destructive" : ""}>
+                  {f.price(r.refunded_cents)}
+                </span>
+              ),
+            },
+            {
+              key: "net",
+              header: t("admin.payments.net"),
+              cell: (r) => <span className="font-medium">{f.price(r.net_cents)}</span>,
+            },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
 export function AdminPayments() {
   const { t } = useTranslation();
-  const [view, setView] = useState<"events" | "subs">("events");
+  const [view, setView] = useState<"events" | "breakdown" | "subs">("events");
   return (
     <div className="space-y-3">
       <h1 className="font-serif text-3xl">{t("admin.payments.title")}</h1>
       <SummaryCard />
-      <Tabs value={view} onValueChange={(v) => setView(v as "events" | "subs")}>
+      <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
         <TabsList>
           <TabsTrigger value="events">{t("admin.payments.tab.events")}</TabsTrigger>
+          <TabsTrigger value="breakdown">
+            {t("admin.payments.tab.breakdown")}
+          </TabsTrigger>
           <TabsTrigger value="subs">
             {t("admin.payments.tab.subscriptions")}
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      {view === "events" ? <EventRevenueTable /> : <SubscriptionsTable />}
+      {view === "events" ? (
+        <EventRevenueTable />
+      ) : view === "breakdown" ? (
+        <RevenueBreakdownTable />
+      ) : (
+        <SubscriptionsTable />
+      )}
     </div>
   );
 }

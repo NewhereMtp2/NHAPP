@@ -478,6 +478,21 @@ export const admin = {
   // --- Payments ---
   "admin.payments.title": { fr: "Paiements", en: "Payments", es: "Pagos" },
   "admin.payments.tab.events": { fr: "Billetterie", en: "Ticketing", es: "Entradas" },
+  "admin.payments.tab.breakdown": {
+    fr: "Ventilation",
+    en: "Breakdown",
+    es: "Desglose",
+  },
+  "admin.payments.groupBy": { fr: "Regrouper par", en: "Group by", es: "Agrupar por" },
+  "admin.payments.byPartner": { fr: "Partenaire", en: "Partner", es: "Socio" },
+  "admin.payments.byMonth": { fr: "Mois", en: "Month", es: "Mes" },
+  "admin.payments.until": { fr: "Jusqu'au", en: "Until", es: "Hasta el" },
+  "admin.payments.orders": { fr: "Commandes", en: "Orders", es: "Pedidos" },
+  "admin.payments.netOverPeriod": {
+    fr: "Net sur la période",
+    en: "Net over the period",
+    es: "Neto del periodo",
+  },
   "admin.payments.tab.subscriptions": { fr: "Abonnements", en: "Subscriptions", es: "Suscripciones" },
   "admin.payments.gross": { fr: "Brut", en: "Gross", es: "Bruto" },
   "admin.payments.refunded": { fr: "Remboursé", en: "Refunded", es: "Reembolsado" },
