@@ -67,6 +67,9 @@
 - An occurrence can carry an end time as well as a start; a recurring event reuses the anchor's duration. An end before its start is rejected in the form.
 - The event form offers "Enregistrer" (keeps the selected status) and, on staff surfaces, "Publier" (forces `published`); a partner is still clamped to `pending_review` server-side (ADR-072).
 - A paid event's subscriber discount is visible while browsing, not only on the detail: `EventSummary` carries `member_discount_pct`, and the card shows the struck facial price next to the member price.
+- The member catalog lists only events with a scheduled occurrence still ahead, soonest first; a featured event still hoists, but publisher identity no longer reorders the list (ADR-078). `include_past=true` opts back into the full catalog.
+- A staff account browsing the member surface sees exactly what a member sees: no draft, no expired offer, no offer awaiting review. Editorial views are requested by name (`?status=`), never granted by role (ADR-078).
+- An accented title yields a readable slug (`…-saint-guilhem-le-desert`), and a link shared under the previous slug still resolves — on the member detail and on the public event page (ADR-078).
 
 ## Capacity and check-in
 
@@ -99,7 +102,7 @@
 ## Recommendations
 
 - User can request recommended events.
-- Recommendation results only include published events.
+- Recommendation results only include published events that still have a date ahead — on the embedding path, the cold-start popular path, and after re-checking Qdrant hits against Postgres (ADR-078).
 - Recommendation response includes score and optional explanation.
 - Each recommendation carries the full event summary, so Discover renders it without cross-referencing the paginated catalog list (ADR-074).
 - The member catalog (`GET /events`) supports `offset` paging so the finder can reach events beyond the first page (ADR-074).

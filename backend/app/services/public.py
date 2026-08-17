@@ -48,6 +48,18 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         select(Event).where(Event.slug == slug, Event.status == "published")
     ).scalar_one_or_none()
     if event is None:
+        # Links live on the open web here (the WordPress embed), so an old slug must keep
+        # resolving after a re-slug — a 404 on a shared link is the worst case (ADR-078).
+        event = (
+            db.execute(
+                select(Event)
+                .where(Event.previous_slug == slug, Event.status == "published")
+                .order_by(Event.created_at.desc())
+            )
+            .scalars()
+            .first()
+        )
+    if event is None:
         raise problem("event_not_found")
     occs = db.execute(
         select(EventOccurrence)

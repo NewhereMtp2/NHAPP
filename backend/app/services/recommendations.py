@@ -57,12 +57,33 @@ def _explain(locale: str, slugs: list[str]) -> str:
     return template.format(cats=", ".join(slugs) if slugs else "")
 
 
+def _has_upcoming_occurrence():
+    """Correlated EXISTS: the event still has a scheduled date ahead of now.
+
+    Every recommendation path goes through this. Recommending an event nobody can attend any
+    more is worse than recommending nothing: it fills Discover with dead cards (ADR-078)."""
+    return (
+        select(EventOccurrence.id)
+        .where(
+            EventOccurrence.event_id == Event.id,
+            EventOccurrence.start_at >= datetime.now(UTC),
+            EventOccurrence.status == "scheduled",
+        )
+        .correlate(Event)
+        .exists()
+    )
+
+
 def _popular_events(db: Session, current_user: CurrentUser, limit: int) -> list[dict]:
-    """Cold-start: most-attended (registered) published events in the user's city."""
+    """Cold-start: most-attended (registered) published, still-upcoming events in the city."""
     reg_count = func.count(EventParticipant.id)
     stmt = (
         select(Event.id, reg_count)
-        .where(Event.status == "published", Event.city_id == current_user.city_id)
+        .where(
+            Event.status == "published",
+            Event.city_id == current_user.city_id,
+            _has_upcoming_occurrence(),
+        )
         .join(EventOccurrence, EventOccurrence.event_id == Event.id)
         .join(
             EventParticipant,
@@ -88,11 +109,26 @@ def recommend(
     vector = get_embedding_provider().embed(query_text)
     hits = index.search(EVENTS_COLLECTION, vector, city_id=current_user.city_id, limit=limit * 2)
 
+    # Qdrant is a derived index and lags reality (ADR-006): an indexed event may since have been
+    # unpublished, or simply run out of dates. Both are re-checked against Postgres here.
+    hit_ids = [uuid.UUID(h.payload["event_id"]) for h in hits]
+    eligible = set(
+        db.execute(
+            select(Event.id).where(
+                Event.id.in_(hit_ids),
+                Event.status == "published",
+                _has_upcoming_occurrence(),
+            )
+        ).scalars()
+    )
+
     candidates: list[tuple] = []
-    for hit in hits:
-        event = db.get(Event, uuid.UUID(hit.payload["event_id"]))
-        if event is None or event.status != "published":
-            continue  # never recommend unpublished (ADR / acceptance)
+    for hit, event_id in zip(hits, hit_ids, strict=True):
+        if event_id not in eligible:
+            continue  # never recommend unpublished or finished events (ADR-078)
+        event = db.get(Event, event_id)
+        if event is None:
+            continue
         candidates.append((hit, event))
     if not candidates:
         return _popular_events(db, current_user, limit)

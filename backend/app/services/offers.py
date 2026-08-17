@@ -394,8 +394,10 @@ def list_offers(
     first_party: bool = False,
     limit: int = 20,
 ) -> list[Offer]:
-    """City-scoped offer listing. Members see only `published` offers within their active
-    window (starts_at ≤ now ≤ ends_at, nulls = open-ended). Staff/partner may filter by status.
+    """City-scoped offer listing. The member catalogue shows only `published` offers within
+    their active window (starts_at ≤ now ≤ ends_at, nulls = open-ended) — for everyone, staff
+    included, so the surface can be tested from any account (ADR-078). Passing `status`
+    explicitly switches to the editorial view, and is staff-only.
     `partner_id`/`first_party` scope to a publisher's profile page."""
     from app.core.authz import filter_by_city
 
@@ -404,7 +406,7 @@ def list_offers(
     if is_staff and status:
         _validate_status(status)
         stmt = stmt.where(Offer.status == status)
-    elif not is_staff:
+    else:
         now = datetime.now(UTC)
         stmt = stmt.where(
             Offer.status == "published",

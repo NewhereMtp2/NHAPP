@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, nulls_first, select
+from sqlalchemy import func, nulls_last, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -61,9 +61,28 @@ def list_events(
     is_free: bool | None = Query(default=None),
     partner_id: uuid.UUID | None = Query(default=None),
     first_party: bool = Query(default=False),
+    include_past: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> list[EventSummary]:
+    """The member catalogue: published events that still have a date ahead, soonest first
+    (ADR-078). `include_past=true` opts back into the whole catalogue (the back-office and the
+    "past events" tab); `status` is honoured for staff and switches to the editorial view."""
+    now = datetime.now(UTC)
+    # The next still-scheduled occurrence after now — the date the catalogue is keyed on. Same
+    # predicate as build_summary's `next_occurrence_start`, so a listed event always renders a
+    # date (a cancelled-only future occurrence would otherwise show "no date left").
+    next_start = (
+        select(func.min(EventOccurrence.start_at))
+        .where(
+            EventOccurrence.event_id == Event.id,
+            EventOccurrence.start_at >= now,
+            EventOccurrence.status == "scheduled",
+        )
+        .correlate(Event)
+        .scalar_subquery()
+    )
+
     stmt = filter_by_city(select(Event), Event, current_user)
     if is_free is not None:
         stmt = stmt.where(Event.is_free.is_(is_free))
@@ -75,8 +94,11 @@ def list_events(
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if is_staff and status:
         stmt = stmt.where(Event.status == status)
-    elif not is_staff:
-        stmt = stmt.where(Event.status == "published")  # users only see published
+    else:
+        # The member catalogue is the member catalogue whoever is signed in: a staff account
+        # browsing /app must see exactly what a member sees, or the surface can't be tested.
+        # Editorial views ask for what they want by name (`status=`), they don't get it by role.
+        stmt = stmt.where(Event.status == "published")
 
     if category:
         stmt = (
@@ -85,18 +107,21 @@ def list_events(
             .where(Category.slug == category)
         )
     if start_after:
-        stmt = stmt.join(EventOccurrence, EventOccurrence.event_id == Event.id).where(
-            EventOccurrence.start_at >= start_after
-        )
+        stmt = stmt.where(next_start >= start_after)
+    if not include_past:
+        # No date left = the event is over. It stays reachable by slug and in the back-office,
+        # but it never lands in Discover again (ADR-078).
+        stmt = stmt.where(next_start.is_not(None))
 
-    # Featured first (ADR-048 — lets NewHere hoist a chosen partner event to the top), then
-    # NewHere's own events (partner_id NULL) ahead of partner events, then most recent.
-    # nulls_first on the real column (not a computed IS NULL) keeps this valid under DISTINCT.
+    # Soonest first — a catalogue of dated things reads chronologically. Featured still hoists
+    # (ADR-048, an explicit editorial lever); `created_at` only breaks ties between events
+    # sharing a date, and carries the dateless tail when `include_past` is on.
     stmt = (
-        stmt.distinct()
+        stmt.add_columns(next_start.label("next_start"))  # DISTINCT needs the sort key selected
+        .distinct()
         .order_by(
             Event.is_featured.desc(),
-            nulls_first(Event.partner_id),
+            nulls_last(next_start.asc()),
             Event.created_at.desc(),
         )
         .limit(limit)
@@ -164,6 +189,15 @@ def get_event(
     db: Session = Depends(get_db),
 ) -> EventDetail:
     event = db.execute(select(Event).where(Event.slug == slug)).scalar_one_or_none()
+    if event is None:
+        # A link shared before the event was re-slugged still resolves (ADR-078).
+        event = (
+            db.execute(
+                select(Event).where(Event.previous_slug == slug).order_by(Event.created_at.desc())
+            )
+            .scalars()
+            .first()
+        )
     visible_city = event is not None and (
         current_user.can_access_all_cities or event.city_id in current_user.allowed_city_ids
     )

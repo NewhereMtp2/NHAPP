@@ -5,6 +5,7 @@ update, list and detail. City-scoped and partner-ownership aware (ADR-013/014/03
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from datetime import UTC, datetime
 
@@ -52,7 +53,12 @@ logger = get_logger("app.events")
 
 
 def _slugify(title: str) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    """URL slug for an event title. Accents are transliterated, never dropped: stripping them
+    turned "Saint-Guilhem-le-Désert" into `saint-guilhem-le-d-sert`, which reads as a broken
+    link when a member shares it and loses the keyword for search engines (ADR-078)."""
+    decomposed = unicodedata.normalize("NFKD", title.lower())
+    ascii_only = decomposed.encode("ascii", "ignore").decode("ascii")
+    base = re.sub(r"[^a-z0-9]+", "-", ascii_only).strip("-")
     return base or "event"
 
 

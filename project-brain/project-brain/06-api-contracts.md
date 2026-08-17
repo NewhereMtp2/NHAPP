@@ -95,16 +95,19 @@ first-party (`partner_id NULL`, ADR-048). The UI renders both identically (name 
 
 Query params:
 
-- status
+- status          # staff only; asking for it switches to the editorial view (ADR-078)
 - category        # category slug; events having that category (primary or not) match
 - city
 - start_after
+- include_past    # default false: an event with no scheduled occurrence left is out of the catalog (ADR-078)
 - limit
 - offset          # offset paging (ADR-074); the member finder loads more by advancing it
 
+Ordered soonest-first on the next scheduled occurrence; featured hoists (ADR-048/078). The member rules apply to every caller, staff included.
+
 ### GET /events/{slug}
 
-Returns published event detail, its images, its categories (primary flagged) and its upcoming occurrences. Capacity-aware fields (`capacity`, `seats_remaining`, `is_sold_out`) are per occurrence (ADR-031). Registration, checkout, check-in, participants, matching and rating all target an occurrence id below.
+Returns published event detail, its images, its categories (primary flagged) and its upcoming occurrences. `{slug}` also accepts the event's `previous_slug`, so links shared before a re-slug keep resolving (ADR-078). Capacity-aware fields (`capacity`, `seats_remaining`, `is_sold_out`) are per occurrence (ADR-031). Registration, checkout, check-in, participants, matching and rating all target an occurrence id below.
 
 ### POST /events
 

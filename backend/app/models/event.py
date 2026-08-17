@@ -40,6 +40,10 @@ class Event(Base, TimestampMixin):
     )
     title: Mapped[str] = mapped_column(String)
     slug: Mapped[str] = mapped_column(String, unique=True, index=True)
+    # The slug this event used to answer to, kept so links already shared out (WhatsApp, the
+    # WordPress embed) keep resolving after a re-slug (ADR-078). Non-unique on purpose: only
+    # `slug` is authoritative, this is a fallback lookup.
+    previous_slug: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)

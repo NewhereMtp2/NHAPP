@@ -172,7 +172,8 @@ Definition / shared data. Venue and pricing default here; date and capacity live
 - city_id uuid fk cities             # tenant
 - partner_id uuid nullable fk
 - title text
-- slug text unique
+- slug text unique                   # accents transliterated, never dropped (ADR-078)
+- previous_slug text nullable idx    # the slug this event used to answer to; keeps already-shared links resolving after a re-slug (ADR-078)
 - description text
 - source_locale text                 # language the title/description are authored in; other locales live in content_translations (ADR-022)
 - languages text[]                   # languages spoken by organizers / at the event; recommendation signal (ADR-030)

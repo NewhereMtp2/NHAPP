@@ -2163,3 +2163,51 @@ a draft, filters by category/price/keyword, browses the offer catalogue with its
 an oversized `limit` is refused. **Deferred:** rate limiting on `/public/*` (still open from ADR-017);
 a drop-in `<script>` embed snippet instead of a hand-written `<iframe>`; SEO-friendly native
 WordPress rendering (explicitly out of scope, ADR-017).
+
+## ADR-078: The catalogue is chronological and only shows what is still attendable; the member surface ignores staff roles
+
+**Context.** A client-commissioned audit of staging (2026-08-17, beta targeted 24/08) reported that
+the member home was "a wall of dead cards": 9 of 11 recommendations showed *no date left* and a
+greyed-out button. It also reported expired and unvalidated offers being served to members, and
+accented titles producing broken URLs (`…-saint-guilhem-le-d-sert`). Nat's own feedback, from a
+different angle, asked for the catalogue to be ordered by date instead of by recency of creation.
+
+Three distinct causes, one of them not what the audit thought:
+
+1. **Nothing filtered on "still has a date ahead."** `GET /events` ordered by `created_at DESC` and
+   never excluded events whose occurrences had all passed; `recommend()` only checked
+   `status == 'published'`, and the cold-start `_popular_events()` joined occurrences without a
+   date predicate. A new member with no signals therefore got the *oldest* events in the city.
+2. **The member surface applied staff privileges.** `list_events`/`list_offers` branched on
+   `is_staff` and, absent an explicit `status`, skipped the published-only *and* active-window
+   filters entirely. The auditor worked from an admin session, so what they saw on `/app/offers`
+   was the editorial view. The moderation and expiry rules were in fact never broken for members —
+   but the surface was untestable from a staff account, which is a real defect of its own.
+3. **`_slugify` deleted accented letters** instead of transliterating them.
+
+**Decision.**
+
+- **A listed event has a scheduled occurrence ahead of now.** One correlated subquery
+  (`min(start_at)` over `status='scheduled' AND start_at >= now`) both filters and orders
+  `GET /events`. It reuses `build_summary`'s exact predicate, so a listed event always renders a
+  date. `include_past=true` opts back into the whole catalogue for the back-office and a future
+  "past events" tab. Every recommendation path goes through the same `_has_upcoming_occurrence()`
+  EXISTS — including a re-check of Qdrant hits against Postgres, since the index is derived and
+  lags (ADR-006).
+- **Ordering is chronological: soonest first.** `is_featured` still hoists (ADR-048 — an explicit
+  editorial lever), but the "NewHere before partner" tiebreak is **dropped**: a catalogue of dated
+  things reads by date, and publisher priority silently scrambled it. `created_at` only breaks ties.
+- **Role never widens a surface.** The member endpoints apply the member rules to everyone; an
+  editorial view is obtained by *asking* for it (`?status=`), which stays staff-only. A staff
+  account browsing `/app` now sees precisely what a member sees.
+- **Slugs transliterate (NFKD → ASCII).** Because slugs are minted once at creation and links get
+  shared, a new nullable `events.previous_slug` keeps the old URL resolving, and the data migration
+  that re-slugs existing rows fills it. Both the member detail route and the public event page fall
+  back to it.
+
+**Consequences.** Migration `a1b2c3d4e5f9` (column + backfill). `GET /events` gains `include_past`.
+The `is_featured` story is rewritten to assert hoisting against a *later* date (it previously passed
+on a microsecond accident), and the "NewHere leads partner" story is replaced by a date-ordering one.
+Stories in `test_discovery_freshness_journey.py`. **Deferred:** a member-facing "past events" tab
+(the endpoint supports it, the screen doesn't yet); redirecting `previous_slug` hits to the canonical
+URL rather than serving them in place.
