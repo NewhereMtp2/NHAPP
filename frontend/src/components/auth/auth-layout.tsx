@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { SiteFooter } from "@/components/shell/site-footer";
 
 /**
  * The shell the four auth screens share: brand mark, title, and a language switcher.
@@ -32,6 +33,9 @@ export function AuthLayout({
       </div>
       <h1 className="font-serif text-3xl leading-tight">{title}</h1>
       {children}
+      <div className="-mx-6 mt-6">
+        <SiteFooter />
+      </div>
     </main>
   );
 }

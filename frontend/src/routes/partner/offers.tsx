@@ -8,7 +8,7 @@ import { OfferForm } from "@/components/offers/offer-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/i18n";
-import { saveThenUploadCover } from "@/lib/cover-upload";
+import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateOffer,
@@ -32,7 +32,7 @@ export default function PartnerOffersRoute() {
   const uploadCover = useUploadImage();
   const busy =
     createOffer.isPending || setStatus.isPending || uploadCover.isPending;
-  // Create failures are toasted by `saveThenUploadCover`; this banner covers the rest.
+  // Create failures are toasted by `saveThenUploadImages`; this banner covers the rest.
   const error = setStatus.error ?? (offers.error as unknown) ?? null;
   const shownOffers = (offers.data ?? []).filter((o) =>
     statusTab === "archived"
@@ -55,21 +55,21 @@ export default function PartnerOffersRoute() {
           moderated
           submitting={busy}
           onSubmit={(values, reset) => {
-            // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
-            const { coverFile, ...body } = values;
-            return saveThenUploadCover({
+            // `imageFiles` are Files: they must not reach the JSON body (they serialize to {}).
+            const { imageFiles, ...body } = values;
+            return saveThenUploadImages({
               save: () =>
                 createOffer.mutateAsync({
                   partner_id: partner.id,
                   ...body,
                 }) as Promise<{ id: string }>,
-              coverFile,
-              upload: (entityId, file) =>
+              imageFiles,
+              upload: (entityId, file, isCover) =>
                 uploadCover.mutateAsync({
                   entityType: "offer",
                   entityId,
                   file,
-                  isCover: true,
+                  isCover,
                 }),
               onSaved: reset,
               savedMessage: t("offer.form.created"),

@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { EventTranslationsEditor } from "@/components/events/event-translations-editor";
+import { EventImageManager } from "@/components/images/event-image-manager";
 import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { LOCALES, useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import { useFormat } from "@/lib/use-format";
+import { useVocabulary } from "@/lib/use-vocabulary";
 import {
   type Attendee,
   type EventRevenueRow,
@@ -125,7 +127,9 @@ function AdminEventDetail({
 }) {
   const { t } = useTranslation();
   const f = useFormat();
+  const vocab = useVocabulary();
   const occs = e.occurrences as Occ[];
+  const cover = e.images.find((i) => i.is_cover) ?? e.images[0];
   const revByOcc = new Map(
     revenue.map((r) => [r.occurrence_id as string, r]),
   );
@@ -215,14 +219,24 @@ function AdminEventDetail({
       </div>
 
       <Card className="space-y-3 p-5">
+        {/* The photos: this page showed none at all, which is exactly what a moderator needs to
+            see before approving an event (client feedback 2026-08-17). */}
+        {cover && (
+          <img
+            src={cover.url}
+            alt={e.title}
+            className="h-48 w-full rounded-lg bg-gradient-to-br from-brand to-brand-strong object-cover"
+            loading="lazy"
+          />
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-serif text-3xl leading-none">{e.title}</h1>
           <Badge variant={e.status === "published" ? "secondary" : "outline"}>
-            {e.status}
+            {vocab.label("contentStatus", e.status)}
           </Badge>
           {e.is_featured && (
             <Badge className="border-transparent bg-brand/15 text-brand-ink">
-              À la une
+              {t("admin.featured")}
             </Badge>
           )}
         </div>
@@ -254,6 +268,7 @@ function AdminEventDetail({
             {[e.venue_name, e.address].filter(Boolean).join(" — ")}
           </a>
         )}
+        <EventImageManager entityId={e.id} images={e.images} />
       </Card>
 
       <section className="grid grid-cols-3 gap-3">

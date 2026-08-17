@@ -1,5 +1,6 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,9 +26,7 @@ export default function UserShowRoute() {
         <p className="text-sm text-destructive">
           {user.error ? errorMessage(user.error) : t("error.user_not_found")}
         </p>
-        <Link to="/app" className="text-sm text-brand-ink hover:underline">
-          {t("event.detail.back")}
-        </Link>
+        <BackLink />
       </div>
     );
 
@@ -39,9 +38,7 @@ export default function UserShowRoute() {
 
   return (
     <div className="space-y-4">
-      <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        {t("event.detail.back")}
-      </Link>
+      <BackLink />
       <Card className="space-y-4 p-5 shadow-sm">
         <div className="flex items-center gap-4">
           <UserAvatar name={u.display_name} src={u.avatar_url} className="size-20" />

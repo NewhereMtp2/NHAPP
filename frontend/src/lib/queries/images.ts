@@ -52,17 +52,67 @@ export function useUploadImage() {
         }),
       });
     },
-    onSuccess: (_data, { entityType }) => {
-      if (entityType === "event") {
-        void qc.invalidateQueries({ queryKey: qk.events });
-        void qc.invalidateQueries({ queryKey: qk.partnerEvents });
-        void qc.invalidateQueries({ queryKey: qk.newhereEvents });
-      } else {
-        void qc.invalidateQueries({ queryKey: qk.offers });
-        void qc.invalidateQueries({ queryKey: qk.partnerOffers });
-        void qc.invalidateQueries({ queryKey: qk.newhereOffers });
-      }
-    },
+    onSuccess: (_data, { entityType }) => invalidateGalleries(qc, entityType),
+  });
+}
+
+/** Invalidate every list/detail that renders a gallery or a cover for this entity type. */
+function invalidateGalleries(
+  qc: ReturnType<typeof useQueryClient>,
+  entityType: "event" | "offer",
+) {
+  if (entityType === "event") {
+    void qc.invalidateQueries({ queryKey: qk.events });
+    void qc.invalidateQueries({ queryKey: qk.partnerEvents });
+    void qc.invalidateQueries({ queryKey: qk.newhereEvents });
+  } else {
+    void qc.invalidateQueries({ queryKey: qk.offers });
+    void qc.invalidateQueries({ queryKey: qk.partnerOffers });
+    void qc.invalidateQueries({ queryKey: qk.newhereOffers });
+  }
+}
+
+/**
+ * Promote one image to cover (ADR-085).
+ *
+ * Upload order used to decide the cover with no way to change it afterwards, so a partner who
+ * picked the wrong first photo had to delete and re-upload (client feedback 2026-08-17).
+ */
+export function useSetImageCover() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      imageId,
+    }: {
+      imageId: string;
+      entityType: "event" | "offer";
+    }) => apiFetch(`/images/${imageId}/cover`, { method: "POST" }),
+    onSuccess: (_data, { entityType }) => invalidateGalleries(qc, entityType),
+  });
+}
+
+/** Persist a gallery order (ADR-085). */
+export function useReorderImages() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      entityType,
+      entityId,
+      imageIds,
+    }: {
+      entityType: "event" | "offer";
+      entityId: string;
+      imageIds: string[];
+    }) =>
+      apiFetch("/images/reorder", {
+        method: "POST",
+        body: JSON.stringify({
+          entity_type: entityType,
+          entity_id: entityId,
+          image_ids: imageIds,
+        }),
+      }),
+    onSuccess: (_data, { entityType }) => invalidateGalleries(qc, entityType),
   });
 }
 
@@ -70,12 +120,8 @@ export function useUploadImage() {
 export function useDeleteImage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (imageId: string) =>
+    mutationFn: ({ imageId }: { imageId: string; entityType: "event" | "offer" }) =>
       apiFetch(`/images/${imageId}`, { method: "DELETE" }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.events });
-      void qc.invalidateQueries({ queryKey: qk.partnerEvents });
-      void qc.invalidateQueries({ queryKey: qk.newhereEvents });
-    },
+    onSuccess: (_data, { entityType }) => invalidateGalleries(qc, entityType),
   });
 }

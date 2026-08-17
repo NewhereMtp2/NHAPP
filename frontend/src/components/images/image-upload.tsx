@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { useUploadImage } from "@/lib/queries";
 
@@ -12,6 +13,7 @@ export function ImageUpload({
   entityType: "event" | "offer";
   entityId: string;
 }) {
+  const { t } = useTranslation();
   const upload = useUploadImage();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -35,7 +37,11 @@ export function ImageUpload({
         disabled={upload.isPending}
         onClick={() => inputRef.current?.click()}
       >
-        {upload.isPending ? "Envoi…" : upload.isSuccess ? "Image ✓" : "Image"}
+        {upload.isPending
+          ? t("upload.uploading")
+          : upload.isSuccess
+            ? `${t("field.image")} ✓`
+            : t("field.image")}
       </Button>
       {upload.error && (
         <span className="text-xs text-destructive">

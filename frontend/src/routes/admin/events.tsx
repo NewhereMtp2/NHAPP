@@ -24,7 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTranslation, type TranslationKey } from "@/i18n";
-import { saveThenUploadCover } from "@/lib/cover-upload";
+import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
@@ -111,17 +111,17 @@ export default function AdminEventsRoute() {
               submitting={createEvent.isPending || uploadCover.isPending}
               submitLabel={t("action.save")}
               onSubmit={(values, reset) => {
-                const { coverFile, ...body } = values;
-                return saveThenUploadCover({
+                const { imageFiles, ...body } = values;
+                return saveThenUploadImages({
                   save: () =>
                     createEvent.mutateAsync(body) as Promise<{ id: string }>,
-                  coverFile,
-                  upload: (entityId, file) =>
+                  imageFiles,
+                  upload: (entityId, file, isCover) =>
                     uploadCover.mutateAsync({
                       entityType: "event",
                       entityId,
                       file,
-                      isCover: true,
+                      isCover,
                     }),
                   onSaved: () => {
                     reset();
@@ -367,7 +367,7 @@ function EditEventDialog({
               submitting={updateEvent.isPending || uploadCover.isPending}
               submitLabel={t("action.save")}
               onSubmit={(values, reset) =>
-                saveThenUploadCover({
+                saveThenUploadImages({
                   save: async () => {
                     await updateEvent.mutateAsync({
                       id: event.id,
@@ -389,13 +389,13 @@ function EditEventDialog({
                     });
                     return { id: event.id };
                   },
-                  coverFile: values.coverFile,
-                  upload: (entityId, file) =>
+                  imageFiles: values.imageFiles,
+                  upload: (entityId, file, isCover) =>
                     uploadCover.mutateAsync({
                       entityType: "event",
                       entityId,
                       file,
-                      isCover: true,
+                      isCover,
                     }),
                   onSaved: () => {
                     reset();

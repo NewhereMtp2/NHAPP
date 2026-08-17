@@ -41,13 +41,31 @@ _MATCH_TITLE = {
 }
 _MATCH_BODY = {
     "fr": "Félicitations, c'est réciproque ! Vous avez une nouvelle connexion suite à un "
-    "événement : {name}. Ses coordonnées sont indiquées ci-dessous — à vous de faire le premier "
-    "pas et de convenir d'un prochain moment ensemble.",
-    "en": "Congratulations, it's mutual! You have a new match from an event: {name}. Their contact "
-    "details are below — go ahead, make the first move and plan your next moment together.",
-    "es": "¡Enhorabuena, es mutuo! Tienes una nueva conexión de un evento: {name}. Sus datos de "
-    "contacto están más abajo; da el primer paso y quedad para un próximo momento juntos.",
+    "événement : {name}. Vous vous êtes proposé une relation {type}. Ses coordonnées sont "
+    "indiquées ci-dessous — à vous de faire le premier pas et de convenir d'un prochain moment "
+    "ensemble.",
+    "en": "Congratulations, it's mutual! You have a new match from an event: {name}. You offered "
+    "each other a {type} connection. Their contact details are below — go ahead, make the first "
+    "move and plan your next moment together.",
+    "es": "¡Enhorabuena, es mutuo! Tienes una nueva conexión de un evento: {name}. Os habéis "
+    "propuesto una relación {type}. Sus datos de contacto están más abajo; da el primer paso y "
+    "quedad para un próximo momento juntos.",
 }
+
+# The relationship type, spelled out in the email. A non-member reads this mail with no app to
+# open, so "ami / pro / romantique" has to be in the text itself (client feedback 2026-08-17).
+# It is always the *displayed* type (ADR-024): a mismatch reads "ami", and neither side ever
+# learns what the other actually asked for.
+_MATCH_TYPE_LABEL = {
+    "friend": {"fr": "amicale", "en": "friendly", "es": "de amistad"},
+    "pro": {"fr": "professionnelle", "en": "professional", "es": "profesional"},
+    "romantic": {"fr": "romantique", "en": "romantic", "es": "romántica"},
+}
+
+
+def _match_type_label(match_type: str, locale: str) -> str:
+    entry = _MATCH_TYPE_LABEL.get(match_type)
+    return entry.get(locale, entry["fr"]) if entry else match_type
 
 
 def set_matchable(
@@ -491,13 +509,18 @@ def list_user_matches(db: Session, current_user: CurrentUser) -> list[dict]:
     return out
 
 
-def _notify_match(db: Session, participant: EventParticipant, other: EventParticipant) -> None:
+def _notify_match(
+    db: Session,
+    participant: EventParticipant,
+    other: EventParticipant,
+    match_type: str = "friend",
+) -> None:
     """Notify a participant of a new match and reveal the other's contact (ADR-024). Accounts go
     through the notification layer; anonymous holders get a direct FR email (ADR-050)."""
     other_name = other.display_name
     contact_lines = _contact_lines(contact_of(db, other))
     if participant.user_id is None:
-        _notify_match_anonymous(db, participant, other_name, contact_lines)
+        _notify_match_anonymous(db, participant, other_name, contact_lines, match_type)
         return
     user = db.get(User, participant.user_id)
     if user is None:
@@ -505,7 +528,7 @@ def _notify_match(db: Session, participant: EventParticipant, other: EventPartic
     from app.services.notifications import create_notification, dispatch
 
     locale = user.locale if user.locale in _MATCH_TITLE else "fr"
-    body = _MATCH_BODY[locale].format(name=other_name)
+    body = _MATCH_BODY[locale].format(name=other_name, type=_match_type_label(match_type, locale))
     if contact_lines:
         body += "\n\nCoordonnées : " + " · ".join(contact_lines)
     notif = create_notification(
@@ -521,7 +544,11 @@ def _notify_match(db: Session, participant: EventParticipant, other: EventPartic
 
 
 def _notify_match_anonymous(
-    db: Session, participant: EventParticipant, other_name: str, contact_lines: list[str]
+    db: Session,
+    participant: EventParticipant,
+    other_name: str,
+    contact_lines: list[str],
+    match_type: str = "friend",
 ) -> None:
     """Email an anonymous matched participant (email-only, FR at MVP — ADR-050). Reveals the other's
     contact + includes their active match-link. No `notifications` row (it's user-keyed)."""
@@ -531,7 +558,7 @@ def _notify_match_anonymous(
     email = _participant_email(db, participant)
     if not email:
         return
-    body = _MATCH_BODY["fr"].format(name=other_name)
+    body = _MATCH_BODY["fr"].format(name=other_name, type=_match_type_label(match_type, "fr"))
     context: dict = {"title": _MATCH_TITLE["fr"], "body": body, "contact_lines": contact_lines}
     token = db.execute(
         select(MatchAccessToken.token)
@@ -663,8 +690,9 @@ def create_intent_for_participant(
     )
     db.add(match)
     db.flush()
-    _notify_match(db, a, b)
-    _notify_match(db, b, a)
+    shown = displayed_match_type(type_a, type_b)
+    _notify_match(db, a, b, shown)
+    _notify_match(db, b, a, shown)
     logger.info(
         "match_created",
         extra={

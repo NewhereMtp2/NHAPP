@@ -33,6 +33,15 @@ class ImageResponse(BaseModel):
     is_external: bool = False  # True = remote URL referenced from another site (ADR-036)
 
 
+class ImageReorderRequest(BaseModel):
+    """The gallery order the client wants (ADR-085). Omitted ids keep their place at the end,
+    so a stale client can never silently drop an image."""
+
+    entity_type: str  # 'event' | 'offer'
+    entity_id: uuid.UUID
+    image_ids: list[uuid.UUID]
+
+
 class ImageAttachRequest(BaseModel):
     entity_type: str  # 'event' | 'offer'
     entity_id: uuid.UUID

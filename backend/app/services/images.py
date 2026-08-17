@@ -99,6 +99,54 @@ def delete_image(db: Session, current_user: CurrentUser, image_id: uuid.UUID) ->
     logger.info("image_deleted", extra={"extra_fields": {"image_id": str(image_id)}})
 
 
+def set_cover(db: Session, current_user: CurrentUser, image_id: uuid.UUID) -> Image:
+    """Promote one image to cover (ADR-085). At most one cover per entity, so the previous one
+    is demoted in the same statement."""
+    image = db.get(Image, image_id)
+    if image is None:
+        raise problem("image_not_found")
+    _authorize_entity(db, current_user, image.entity_type, image.entity_id)
+    db.query(Image).filter(
+        Image.entity_type == image.entity_type,
+        Image.entity_id == image.entity_id,
+        Image.is_cover.is_(True),
+    ).update({Image.is_cover: False}, synchronize_session=False)
+    image.is_cover = True
+    db.flush()
+    logger.info("image_cover_set", extra={"extra_fields": {"image_id": str(image_id)}})
+    return image
+
+
+def reorder_images(
+    db: Session,
+    current_user: CurrentUser,
+    entity_type: str,
+    entity_id: uuid.UUID,
+    ordered_ids: list[uuid.UUID],
+) -> list[Image]:
+    """Persist a gallery order (ADR-085). The caller sends the ids in the order it wants; anything
+    it omits keeps its place at the end, so a stale client can't silently drop an image."""
+    if entity_type not in _ENTITY_TYPES:
+        raise problem("invalid_entity_type")
+    _authorize_entity(db, current_user, entity_type, entity_id)
+    images = {i.id: i for i in list_images(db, entity_type, entity_id)}
+    unknown = [i for i in ordered_ids if i not in images]
+    if unknown:
+        raise problem("image_not_found")
+    for position, image_id in enumerate(ordered_ids):
+        images[image_id].sort_order = position
+    for offset, image in enumerate(
+        (i for i in images.values() if i.id not in set(ordered_ids)), start=len(ordered_ids)
+    ):
+        image.sort_order = offset
+    db.flush()
+    logger.info(
+        "images_reordered",
+        extra={"extra_fields": {"entity_id": str(entity_id), "count": len(ordered_ids)}},
+    )
+    return list_images(db, entity_type, entity_id)
+
+
 def list_images(db: Session, entity_type: str, entity_id: uuid.UUID) -> list[Image]:
     return list(
         db.execute(

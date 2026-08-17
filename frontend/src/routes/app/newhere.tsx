@@ -1,7 +1,7 @@
-import { Link } from "react-router";
 
 import { PublisherContent } from "@/components/publisher/publisher-content";
 import { PublisherHeader } from "@/components/publisher/publisher-header";
+import { BackLink } from "@/components/ui/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/i18n";
 import { useBrand, useFilteredEvents, usePublisherOffers } from "@/lib/queries";
@@ -15,9 +15,7 @@ export default function NewhereShowRoute() {
 
   return (
     <div className="space-y-6">
-      <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        {t("event.detail.back")}
-      </Link>
+      <BackLink />
       {brand.data ? (
         <PublisherHeader
           eyebrow={t("brand.official")}

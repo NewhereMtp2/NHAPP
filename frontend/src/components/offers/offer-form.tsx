@@ -29,7 +29,10 @@ export interface OfferFormValues {
   status: "draft" | "published";
   city_id?: string; // set only when a city selector is shown
   is_featured?: boolean; // set only when the featured toggle is shown (staff)
-  coverFile?: File | null; // selected cover image (uploaded by the parent after create/update)
+  // Every picked image, in order; the first becomes the cover. Uploaded by the parent once
+  // the entity exists — a partner used to have to save, reopen and edit to add a second one
+  // (client feedback 2026-08-17, ADR-085).
+  imageFiles?: File[];
 }
 
 // ISO → value for a <input type="datetime-local"> (local time, minute precision).
@@ -104,9 +107,9 @@ export function OfferForm({
       setError(t("offer.form.affiliateRequired"));
       return;
     }
-    const coverInput = data.get("cover");
-    const coverFile =
-      coverInput instanceof File && coverInput.size > 0 ? coverInput : null;
+    const imageFiles = data
+      .getAll("cover")
+      .filter((f): f is File => f instanceof File && f.size > 0);
     onSubmit(
       {
         title,
@@ -130,7 +133,7 @@ export function OfferForm({
             : "draft",
         city_id: cities ? String(data.get("city_id")) : undefined,
         is_featured: withFeatured ? data.get("featured") === "on" : undefined,
-        coverFile,
+        imageFiles,
       },
       () => {
         form.reset();
@@ -185,6 +188,7 @@ export function OfferForm({
               type="file"
               name="cover"
               accept="image/*"
+              multiple
               className="w-auto"
             />
           </div>

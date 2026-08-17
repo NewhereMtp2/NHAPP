@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { AccountMenu } from "@/components/shell/account-menu";
 import type { NavItem, Surface } from "@/components/shell/nav-config";
+import { SiteFooter } from "@/components/shell/site-footer";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -155,6 +156,11 @@ export function AppShell({
           </nav>
         </>
       )}
+      {/* Terms and contact were reachable from nowhere in the app (client feedback
+          2026-08-17). Sits above the mobile tab bar, hence the bottom padding. */}
+      <div className="pb-16 md:pb-0">
+        <SiteFooter />
+      </div>
     </div>
   );
 }

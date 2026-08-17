@@ -1,10 +1,11 @@
 import { ExternalLink, Users } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { toast } from "sonner";
 
 import { PhotoViewer } from "@/components/events/photo-viewer";
 import { PublisherBadge } from "@/components/publisher-badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,9 +62,7 @@ export default function EventDetailRoute() {
         <p className="text-sm text-destructive">
           {event.error ? errorMessage(event.error) : t("event.detail.notFound")}
         </p>
-        <Link to="/app" className="text-sm text-brand-ink hover:underline">
-          {t("event.detail.back")}
-        </Link>
+        <BackLink />
       </div>
     );
 
@@ -108,9 +107,7 @@ export default function EventDetailRoute() {
 
   return (
     <div className="space-y-6" data-testid="event-detail">
-      <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        {t("event.detail.back")}
-      </Link>
+      <BackLink />
 
       <Card className="overflow-hidden">
         {cover ? (

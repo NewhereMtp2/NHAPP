@@ -89,10 +89,23 @@ export const common = {
   "upload.choose": { fr: "Choisir une image", en: "Choose an image", es: "Elegir una imagen" },
   "upload.uploading": { fr: "Envoi…", en: "Uploading…", es: "Subiendo…" },
   "images.hint": {
-    fr: "Plusieurs images possibles ; la première devient la couverture.",
-    en: "Several images allowed; the first becomes the cover.",
-    es: "Puedes subir varias imágenes; la primera será la portada.",
+    fr: "Plusieurs images possibles. L'étoile choisit la couverture, les flèches réordonnent.",
+    en: "Several images allowed. The star picks the cover, the arrows reorder them.",
+    es: "Puedes subir varias imágenes. La estrella elige la portada y las flechas las reordenan.",
   },
+  "upload.partialFailure": {
+    fr: "En revanche, les images n'ont pas toutes pu être envoyées : {error}",
+    en: "That said, not every image could be uploaded: {error}",
+    es: "Sin embargo, no se han podido subir todas las imágenes: {error}",
+  },
+  "images.cover": { fr: "couverture", en: "cover", es: "portada" },
+  "images.setCover": {
+    fr: "Choisir comme couverture",
+    en: "Set as cover",
+    es: "Elegir como portada",
+  },
+  "images.moveLeft": { fr: "Déplacer à gauche", en: "Move left", es: "Mover a la izquierda" },
+  "images.moveRight": { fr: "Déplacer à droite", en: "Move right", es: "Mover a la derecha" },
 
   // --- Moderated content (ADR-072/084) ---
   "form.saveDraft": {

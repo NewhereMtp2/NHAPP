@@ -108,6 +108,23 @@ export const nav = {
     en: "Contact the organizer",
     es: "Contactar con el organizador",
   },
+  "footer.terms": { fr: "CGV", en: "Terms", es: "Condiciones" },
+  "footer.privacy": {
+    fr: "Confidentialité",
+    en: "Privacy",
+    es: "Privacidad",
+  },
+  "footer.legal": {
+    fr: "Mentions légales",
+    en: "Legal notice",
+    es: "Aviso legal",
+  },
+  "footer.contact": { fr: "Contact", en: "Contact", es: "Contacto" },
+  "footer.entity": {
+    fr: "NEW HERE SAS — Montpellier",
+    en: "NEW HERE SAS — Montpellier",
+    es: "NEW HERE SAS — Montpellier",
+  },
   "notFound.title": { fr: "Page introuvable", en: "Page not found", es: "Página no encontrada" },
   "notFound.detail": {
     fr: "Cette page n'existe pas, ou elle a été déplacée.",

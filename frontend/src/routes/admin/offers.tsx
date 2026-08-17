@@ -19,7 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTranslation } from "@/i18n";
-import { saveThenUploadCover } from "@/lib/cover-upload";
+import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateNewhereOffer,
@@ -96,17 +96,17 @@ export default function AdminOffersRoute() {
               withStaffTypes
               submitting={createOffer.isPending || uploadCover.isPending}
               onSubmit={(values, reset) => {
-                const { coverFile, ...body } = values;
-                return saveThenUploadCover({
+                const { imageFiles, ...body } = values;
+                return saveThenUploadImages({
                   save: () =>
                     createOffer.mutateAsync(body) as Promise<{ id: string }>,
-                  coverFile,
-                  upload: (entityId, file) =>
+                  imageFiles,
+                  upload: (entityId, file, isCover) =>
                     uploadCover.mutateAsync({
                       entityType: "offer",
                       entityId,
                       file,
-                      isCover: true,
+                      isCover,
                     }),
                   onSaved: () => {
                     reset();
@@ -312,7 +312,7 @@ function EditOfferDialog({
             submitting={updateOffer.isPending || uploadCover.isPending}
             submitLabel={t("action.save")}
             onSubmit={(values, reset) =>
-              saveThenUploadCover({
+              saveThenUploadImages({
                 save: async () => {
                   await updateOffer.mutateAsync({
                     id: offer.id,
@@ -334,13 +334,13 @@ function EditOfferDialog({
                   });
                   return { id: offer.id };
                 },
-                coverFile: values.coverFile,
-                upload: (entityId, file) =>
+                imageFiles: values.imageFiles,
+                upload: (entityId, file, isCover) =>
                   uploadCover.mutateAsync({
                     entityType: "offer",
                     entityId,
                     file,
-                    isCover: true,
+                    isCover,
                   }),
                 onSaved: () => {
                   reset();

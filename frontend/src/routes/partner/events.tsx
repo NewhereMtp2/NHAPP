@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EventDangerActions } from "@/components/events/event-danger-actions";
 import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
-import { saveThenUploadCover } from "@/lib/cover-upload";
+import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
@@ -51,7 +51,7 @@ export default function PartnerEventsRoute() {
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const busy = createEvent.isPending || setEventStatus.isPending;
 
-  // Create outcomes are toasted by `saveThenUploadCover`; this banner covers the rest.
+  // Create outcomes are toasted by `saveThenUploadImages`; this banner covers the rest.
   const error = setEventStatus.error ?? (events.error as unknown) ?? null;
 
   async function openManage(slug: string) {
@@ -80,22 +80,22 @@ export default function PartnerEventsRoute() {
           moderated
           submitting={createEvent.isPending || uploadCover.isPending}
           onSubmit={(values, reset) => {
-            // `coverFile` is a File: it must not reach the JSON body (it serializes to {}).
-            const { coverFile, ...body } = values;
-            return saveThenUploadCover({
+            // `imageFiles` are Files: they must not reach the JSON body (they serialize to {}).
+            const { imageFiles, ...body } = values;
+            return saveThenUploadImages({
               save: () =>
                 createEvent.mutateAsync({
                   ...body,
                   city_id: partner.city_id,
                   partner_id: partner.id,
                 }) as Promise<{ id: string }>,
-              coverFile,
-              upload: (entityId, file) =>
+              imageFiles,
+              upload: (entityId, file, isCover) =>
                 uploadCover.mutateAsync({
                   entityType: "event",
                   entityId,
                   file,
-                  isCover: true,
+                  isCover,
                 }),
               onSaved: reset,
               savedMessage: t("event.form.created"),
@@ -290,12 +290,14 @@ function EditEventDialog({
                       occurrences: values.occurrences,
                     },
                   });
-                  if (values.coverFile) {
+                  // Existing events already have a gallery, so a newly picked image is added
+                  // rather than forced as the cover — the cover is chosen in the manager above.
+                  for (const file of values.imageFiles ?? []) {
                     await uploadCover.mutateAsync({
                       entityType: "event",
                       entityId: event.id,
-                      file: values.coverFile,
-                      isCover: true,
+                      file,
+                      isCover: false,
                     });
                   }
                   reset();
