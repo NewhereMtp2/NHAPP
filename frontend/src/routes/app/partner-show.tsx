@@ -1,8 +1,10 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { PublisherContent } from "@/components/publisher/publisher-content";
+import { BackLink } from "@/components/ui/back-link";
 import { PublisherHeader } from "@/components/publisher/publisher-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   useFilteredEvents,
@@ -12,6 +14,7 @@ import {
 
 // Public partner profile page (ADR-048): the partner's identity + their published content.
 export default function PartnerShowRoute() {
+  const { t } = useTranslation();
   const { id = "" } = useParams();
   const partner = usePublicPartner(id);
   const events = useFilteredEvents({ partnerId: id });
@@ -30,22 +33,18 @@ export default function PartnerShowRoute() {
         <p className="text-sm text-destructive">
           {partner.error
             ? errorMessage(partner.error)
-            : "Partenaire introuvable."}
+            : t("error.partner_not_found")}
         </p>
-        <Link to="/app" className="text-sm text-brand-ink hover:underline">
-          ← Découvrir
-        </Link>
+        <BackLink />
       </div>
     );
 
   const p = partner.data;
   return (
     <div className="space-y-6">
-      <Link to="/app" className="text-sm text-brand-ink hover:underline">
-        ← Découvrir
-      </Link>
+      <BackLink />
       <PublisherHeader
-        eyebrow="Partenaire"
+        eyebrow={t("nav.admin.partners")}
         name={p.name}
         logoUrl={p.logo_url}
         description={p.description}
@@ -55,6 +54,10 @@ export default function PartnerShowRoute() {
         facebook={p.facebook}
         linkedin={p.linkedin}
         languages={p.languages}
+        keywords={p.keywords}
+        terms={p.terms}
+        contactEmail={p.contact_email}
+        contactPhone={p.contact_phone}
       />
       <PublisherContent events={events.data ?? []} offers={offers.data ?? []} />
     </div>

@@ -18,6 +18,8 @@ interface PublisherHeaderProps {
   facebook?: string | null;
   linkedin?: string | null;
   languages?: string[];
+  keywords?: string[];
+  terms?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
   isBrand?: boolean;
@@ -75,6 +77,16 @@ export function PublisherHeader(p: PublisherHeaderProps) {
         </p>
       )}
 
+      {p.keywords && p.keywords.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {p.keywords.map((kw) => (
+            <Badge key={kw} variant="secondary" className="font-normal">
+              {kw}
+            </Badge>
+          ))}
+        </div>
+      )}
+
       {p.languages && p.languages.length > 0 && (
         <p className="text-sm text-muted-foreground">
           {t("publisher.speaks", {
@@ -121,6 +133,17 @@ export function PublisherHeader(p: PublisherHeaderProps) {
             </a>
           )}
         </div>
+      )}
+
+      {p.terms && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-brand-ink underline underline-offset-4">
+            {t("publisher.termsRead")}
+          </summary>
+          <p className="mt-2 whitespace-pre-line rounded-md bg-secondary/50 p-3 text-xs text-muted-foreground">
+            {p.terms}
+          </p>
+        </details>
       )}
 
       {socials.length > 0 && (

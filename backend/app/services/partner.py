@@ -93,8 +93,10 @@ def update_partner_profile(
             continue
         if key == "name":
             partner.name = value or partner.name  # name stays required
-        elif key == "languages":
-            partner.languages = value  # a list (possibly empty to clear), never None here
+        elif key in ("languages", "keywords"):
+            # Lists, possibly empty to clear — never None here, so `or None` must not run.
+            partner.keywords = value if key == "keywords" else partner.keywords
+            partner.languages = value if key == "languages" else partner.languages
         else:
             setattr(partner, key, value or None)
     db.flush()

@@ -9,6 +9,11 @@ import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -252,6 +257,21 @@ export default function EventDetailRoute() {
               <span aria-hidden>📍</span>
               {[e.venue_name, e.address].filter(Boolean).join(" — ")}
             </a>
+          )}
+          {/* The organizer's own terms, before the member pays: the contract for an event is
+              theirs, not NewHere's (client feedback 2026-08-17, ADR-085). */}
+          {e.publisher.terms && (
+            <Collapsible>
+              <CollapsibleTrigger className="text-sm text-brand-ink underline underline-offset-4">
+                {t("publisher.termsRead")} —{" "}
+                {t("publisher.terms", { name: e.publisher.name })}
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <p className="mt-2 whitespace-pre-line rounded-md bg-secondary/50 p-3 text-xs text-muted-foreground">
+                  {e.publisher.terms}
+                </p>
+              </CollapsibleContent>
+            </Collapsible>
           )}
           {/* Ingested events are only summarized here; the origin page stays authoritative. */}
           {e.source_url && (

@@ -1,6 +1,7 @@
-import { Loader2 } from "lucide-react";
-import { useRef } from "react";
+import { Loader2, X } from "lucide-react";
+import { useRef, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,11 @@ export type PartnerProfileValues = {
   instagram: string;
   facebook: string;
   linkedin: string;
+  tiktok: string;
+  youtube: string;
+  whatsapp: string;
+  keywords: string[];
+  terms: string;
   languages: string[];
   contact_email: string;
   contact_phone: string;
@@ -46,6 +52,15 @@ export function PartnerProfileForm({
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
   const p = profile;
+  // Keywords are a chip list, so they can't ride on FormData like the rest of the form.
+  const [keywords, setKeywords] = useState<string[]>(p.keywords ?? []);
+  const [keywordDraft, setKeywordDraft] = useState("");
+
+  function addKeyword() {
+    const value = keywordDraft.trim();
+    if (value && !keywords.includes(value)) setKeywords((prev) => [...prev, value]);
+    setKeywordDraft("");
+  }
 
   return (
     <div className="space-y-4">
@@ -91,6 +106,11 @@ export function PartnerProfileForm({
             instagram: String(d.get("instagram") || ""),
             facebook: String(d.get("facebook") || ""),
             linkedin: String(d.get("linkedin") || ""),
+            tiktok: String(d.get("tiktok") || ""),
+            youtube: String(d.get("youtube") || ""),
+            whatsapp: String(d.get("whatsapp") || ""),
+            keywords,
+            terms: String(d.get("terms") || ""),
             languages: d.getAll("languages").map(String),
             contact_email: String(d.get("contact_email") || ""),
             contact_phone: String(d.get("contact_phone") || ""),
@@ -149,7 +169,89 @@ export function PartnerProfileForm({
               placeholder="linkedin.com/…"
             />
           </Field>
+          <Field label="TikTok" htmlFor="pp-tt">
+            <Input
+              id="pp-tt"
+              name="tiktok"
+              defaultValue={p.tiktok ?? ""}
+              placeholder="@pseudo"
+            />
+          </Field>
+          <Field label="YouTube" htmlFor="pp-yt">
+            <Input
+              id="pp-yt"
+              name="youtube"
+              defaultValue={p.youtube ?? ""}
+              placeholder="youtube.com/@…"
+            />
+          </Field>
+          <Field label="WhatsApp" htmlFor="pp-wa">
+            <Input
+              id="pp-wa"
+              name="whatsapp"
+              defaultValue={p.whatsapp ?? ""}
+              placeholder="+33 6 12 34 56 78"
+            />
+          </Field>
         </div>
+
+        {/* Keywords: a discovery signal the partner writes themselves, deliberately separate
+            from the controlled category taxonomy (ADR-019/085). */}
+        <Field label={t("partner.profile.keywords")} htmlFor="pp-kw">
+          <div className="flex gap-2">
+            <Input
+              id="pp-kw"
+              value={keywordDraft}
+              placeholder={t("partner.profile.keywordPlaceholder")}
+              onChange={(e) => setKeywordDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addKeyword();
+                }
+              }}
+            />
+            <Button type="button" variant="outline" onClick={addKeyword}>
+              {t("profile.interests.add")}
+            </Button>
+          </div>
+          {keywords.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1.5">
+              {keywords.map((kw) => (
+                <Badge key={kw} variant="secondary" className="gap-1 font-normal">
+                  {kw}
+                  <button
+                    type="button"
+                    aria-label={t("profile.interests.remove", { tag: kw })}
+                    onClick={() =>
+                      setKeywords((prev) => prev.filter((k) => k !== kw))
+                    }
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          )}
+          <p className="pt-1 text-xs text-muted-foreground">
+            {t("partner.profile.keywordsHint")}
+          </p>
+        </Field>
+
+        {/* The partner's own T&Cs, shown to a member before they pay (ADR-085). */}
+        <Field label={t("partner.profile.terms")} htmlFor="pp-terms">
+          <Textarea
+            id="pp-terms"
+            name="terms"
+            rows={4}
+            defaultValue={p.terms ?? ""}
+            placeholder={t("partner.profile.termsPlaceholder")}
+          />
+          <p className="pt-1 text-xs text-muted-foreground">
+            {t("partner.profile.termsHint")}
+          </p>
+        </Field>
         {/* Public contact — members had no way to reach an organizer with a question about an
             event (client feedback 2026-08-17, ADR-084). */}
         <div className="grid gap-3 sm:grid-cols-2">

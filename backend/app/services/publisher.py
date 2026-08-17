@@ -28,6 +28,8 @@ def resolve_publisher(db: Session, partner_id: uuid.UUID | None) -> PublisherInf
                 languages=list(partner.languages or []),
                 contact_email=partner.contact_email,
                 contact_phone=partner.contact_phone,
+                terms=partner.terms,
+                keywords=list(partner.keywords or []),
             )
     # NULL owner (or a vanished partner) → the NewHere brand.
     s = get_settings()

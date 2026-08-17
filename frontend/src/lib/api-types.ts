@@ -3960,6 +3960,19 @@ export interface components {
             facebook: string | null;
             /** Linkedin */
             linkedin: string | null;
+            /** Tiktok */
+            tiktok?: string | null;
+            /** Youtube */
+            youtube?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /**
+             * Keywords
+             * @default []
+             */
+            keywords: string[];
+            /** Terms */
+            terms?: string | null;
             /**
              * Languages
              * @default []
@@ -3990,6 +4003,16 @@ export interface components {
             facebook?: string | null;
             /** Linkedin */
             linkedin?: string | null;
+            /** Tiktok */
+            tiktok?: string | null;
+            /** Youtube */
+            youtube?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Terms */
+            terms?: string | null;
             /** Languages */
             languages?: string[] | null;
             /** Contact Email */
@@ -4062,6 +4085,19 @@ export interface components {
             facebook?: string | null;
             /** Linkedin */
             linkedin?: string | null;
+            /** Tiktok */
+            tiktok?: string | null;
+            /** Youtube */
+            youtube?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /**
+             * Keywords
+             * @default []
+             */
+            keywords: string[];
+            /** Terms */
+            terms?: string | null;
             /**
              * Languages
              * @default []
@@ -4434,6 +4470,13 @@ export interface components {
             contact_email?: string | null;
             /** Contact Phone */
             contact_phone?: string | null;
+            /** Terms */
+            terms?: string | null;
+            /**
+             * Keywords
+             * @default []
+             */
+            keywords: string[];
         };
         /**
          * RawCandidate

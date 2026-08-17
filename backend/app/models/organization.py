@@ -57,6 +57,17 @@ class Partner(Base, TimestampMixin):
     instagram: Mapped[str | None] = mapped_column(String, nullable=True)
     facebook: Mapped[str | None] = mapped_column(String, nullable=True)
     linkedin: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The channels partners actually asked for beyond the first three (ADR-085).
+    tiktok: Mapped[str | None] = mapped_column(String, nullable=True)
+    youtube: Mapped[str | None] = mapped_column(String, nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Free-text keywords the partner describes themselves with. A *search and discovery* signal,
+    # deliberately separate from the controlled category taxonomy (ADR-019) — same split as a
+    # member's free `interests` vs their preferred categories.
+    keywords: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # The partner's own terms, shown on their events and offers (ADR-085). Their contract with
+    # the attendee is theirs, not NewHere's.
+    terms: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Languages spoken by the partner (locale slugs fr/en/es), shown to members on the partner's
     # events so they know whether they'll be understood (client request; distinct from ADR-030's
     # per-event `languages` recommendation signal).

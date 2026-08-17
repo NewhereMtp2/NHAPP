@@ -103,6 +103,16 @@ export const nav = {
     en: "This publisher's services and products will show up here.",
     es: "Aquí aparecerán los servicios y productos de este editor.",
   },
+  "publisher.terms": {
+    fr: "Conditions de {name}",
+    en: "{name}'s terms",
+    es: "Condiciones de {name}",
+  },
+  "publisher.termsRead": {
+    fr: "Lire les conditions",
+    en: "Read the terms",
+    es: "Leer las condiciones",
+  },
   "publisher.contact": {
     fr: "Contacter l'organisateur",
     en: "Contact the organizer",

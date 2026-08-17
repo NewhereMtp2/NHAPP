@@ -28,6 +28,11 @@ class PartnerResponse(BaseModel):
     instagram: str | None = None
     facebook: str | None = None
     linkedin: str | None = None
+    tiktok: str | None = None
+    youtube: str | None = None
+    whatsapp: str | None = None
+    keywords: list[str] = []
+    terms: str | None = None
     languages: list[str] = []
     contact_email: str | None = None
     contact_phone: str | None = None
@@ -49,6 +54,11 @@ class PartnerProfile(BaseModel):
     instagram: str | None
     facebook: str | None
     linkedin: str | None
+    tiktok: str | None = None
+    youtube: str | None = None
+    whatsapp: str | None = None
+    keywords: list[str] = []
+    terms: str | None = None
     languages: list[str] = []
     # Public contact for member questions about an event (ADR-084).
     contact_email: str | None = None
@@ -65,6 +75,11 @@ class PartnerProfileUpdate(BaseModel):
     instagram: str | None = None
     facebook: str | None = None
     linkedin: str | None = None
+    tiktok: str | None = None
+    youtube: str | None = None
+    whatsapp: str | None = None
+    keywords: list[str] | None = None
+    terms: str | None = None
     languages: list[str] | None = None
     contact_email: str | None = None
     contact_phone: str | None = None

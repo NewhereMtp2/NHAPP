@@ -89,6 +89,16 @@ export function OfferRedeemDialog({
             <p className="text-sm text-muted-foreground">{t("offer.redeem.plain")}</p>
           )}
 
+          {offer.publisher.terms && (
+            <p className="whitespace-pre-line rounded-md bg-secondary/50 p-2 text-xs text-muted-foreground">
+              <span className="font-medium">
+                {t("publisher.terms", { name: offer.publisher.name })}
+              </span>
+              <br />
+              {offer.publisher.terms}
+            </p>
+          )}
+
           <Separator />
 
           <div className="flex items-center justify-between text-sm">

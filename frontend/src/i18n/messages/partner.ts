@@ -257,6 +257,41 @@ export const partner = {
     en: "Logo updated.",
     es: "Logotipo actualizado.",
   },
+  "partner.profile.keywords": {
+    fr: "Mots-clés",
+    en: "Keywords",
+    es: "Palabras clave",
+  },
+  "partner.profile.keywordsHint": {
+    fr: "Quelques mots qui décrivent votre activité — ils aident les membres à vous trouver. Entrée pour valider.",
+    en: "A few words describing what you do — they help members find you. Press Enter to add.",
+    es: "Unas palabras que describan tu actividad: ayudan a que los miembros te encuentren. Pulsa Intro para añadir.",
+  },
+  "partner.profile.keywordPlaceholder": {
+    fr: "ex. café de spécialité, brunch, terrasse…",
+    en: "e.g. specialty coffee, brunch, terrace…",
+    es: "p. ej. café de especialidad, brunch, terraza…",
+  },
+  "partner.profile.terms": {
+    fr: "Vos conditions générales",
+    en: "Your terms and conditions",
+    es: "Tus condiciones generales",
+  },
+  "partner.profile.termsHint": {
+    fr: "Affichées sur vos événements et vos Services & Produits, avant l'achat. Annulation, remboursement, retard, ce que le tarif comprend…",
+    en: "Shown on your events and services before purchase. Cancellation, refunds, lateness, what the price includes…",
+    es: "Se muestran en tus eventos y servicios antes de la compra. Cancelación, reembolsos, retrasos, qué incluye el precio…",
+  },
+  "partner.profile.termsPlaceholder": {
+    fr: "Vos conditions d'annulation, de remboursement, ce que le tarif comprend…",
+    en: "Your cancellation and refund terms, what the price includes…",
+    es: "Tus condiciones de cancelación y reembolso, qué incluye el precio…",
+  },
+  "partner.profile.socials": {
+    fr: "Réseaux sociaux",
+    en: "Social networks",
+    es: "Redes sociales",
+  },
   "partner.profile.saved": {
     fr: "Page publique enregistrée.",
     en: "Public page saved.",

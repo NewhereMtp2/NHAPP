@@ -23,3 +23,7 @@ class PublisherInfo(BaseModel):
     # to give one. Never a team member's account email.
     contact_email: str | None = None
     contact_phone: str | None = None
+    # The partner's own terms, surfaced on their events and offers (ADR-085): the contract with
+    # the attendee is theirs, and a member should be able to read it before paying.
+    terms: str | None = None
+    keywords: list[str] = []
