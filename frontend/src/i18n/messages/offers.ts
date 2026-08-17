@@ -75,13 +75,7 @@ export const offers = {
   },
 
   // --- Form (partner + admin) ---
-  "offer.form.title": { fr: "Titre", en: "Title", es: "Título" },
   "offer.form.type": { fr: "Type", en: "Type", es: "Tipo" },
-  "offer.form.discount": {
-    fr: "Réduction (%)",
-    en: "Discount (%)",
-    es: "Descuento (%)",
-  },
   "offer.form.gift": {
     fr: "Cadeau offert",
     en: "Free gift",
@@ -92,17 +86,11 @@ export const offers = {
     en: "e.g. a free coffee",
     es: "p. ej. un café gratis",
   },
-  "offer.form.price": {
-    fr: "Prix affiché (€)",
-    en: "Displayed price (€)",
-    es: "Precio mostrado (€)",
-  },
   "offer.form.affiliateUrl": {
     fr: "Lien affilié",
     en: "Affiliate link",
     es: "Enlace de afiliado",
   },
-  "offer.form.startsAt": { fr: "Début", en: "Starts", es: "Inicio" },
   "offer.form.endsAt": { fr: "Fin", en: "Ends", es: "Fin" },
   "offer.form.created": {
     fr: "Service & Produit créé.",
@@ -113,11 +101,6 @@ export const offers = {
     fr: "Service & Produit mis à jour.",
     en: "Service or product updated.",
     es: "Servicio o producto actualizado.",
-  },
-  "offer.form.submitted": {
-    fr: "Envoyé à NewHere pour validation.",
-    en: "Sent to NewHere for review.",
-    es: "Enviado a NewHere para su revisión.",
   },
 
   "offer.form.titlePlaceholder": {

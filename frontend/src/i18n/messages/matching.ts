@@ -22,11 +22,6 @@ export const matching = {
   },
 
   // --- Match panel (per occurrence) ---
-  "match.panel.title": {
-    fr: "Les personnes présentes",
-    en: "People who were there",
-    es: "Personas que asistieron",
-  },
   "match.panel.hint": {
     fr: "Choisis le type de lien que tu proposes. L'autre personne ne le voit que si c'est réciproque.",
     en: "Pick the kind of connection you're offering. The other person only sees it if it's mutual.",
@@ -43,16 +38,6 @@ export const matching = {
     en: "Already connected elsewhere",
     es: "Ya conectados en otro sitio",
   },
-  "match.toast.sent": {
-    fr: "Proposition envoyée.",
-    en: "Interest sent.",
-    es: "Propuesta enviada.",
-  },
-  "match.toast.matched": {
-    fr: "C'est un match ! Vous avez maintenant accès à vos coordonnées.",
-    en: "It's a match! You can now see each other's contact details.",
-    es: "¡Es un match! Ahora podéis ver vuestros datos de contacto.",
-  },
 
   "match.seeConnections": {
     fr: "Voir mes rencontres",
@@ -61,18 +46,6 @@ export const matching = {
   },
 
   // --- Rating ---
-  "rating.title": { fr: "Ton avis", en: "Your rating", es: "Tu valoración" },
-  "rating.hint": {
-    fr: "Comment était cet événement ?",
-    en: "How was this event?",
-    es: "¿Qué tal estuvo el evento?",
-  },
-  "rating.saved": { fr: "Merci pour ton avis.", en: "Thanks for your rating.", es: "Gracias por tu valoración." },
-  "rating.commentPlaceholder": {
-    fr: "Un mot sur l'événement (facultatif)…",
-    en: "A word about the event (optional)…",
-    es: "Unas palabras sobre el evento (opcional)…",
-  },
 
   // --- Contact channels ---
   "contact.copy": { fr: "Copier {channel}", en: "Copy {channel}", es: "Copiar {channel}" },

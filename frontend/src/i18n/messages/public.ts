@@ -43,7 +43,6 @@ export const publicPages = {
   },
   "public.previous": { fr: "Précédent", en: "Previous", es: "Anterior" },
   "public.next": { fr: "Suivant", en: "Next", es: "Siguiente" },
-  "public.page": { fr: "Page {page}", en: "Page {page}", es: "Página {page}" },
   "public.memberPerk": {
     fr: "Prix abonné·es NewHere",
     en: "NewHere member price",

@@ -64,16 +64,6 @@ export const common = {
     en: "{count} seat left|{count} seats left",
     es: "Queda {count} plaza|Quedan {count} plazas",
   },
-  "count.attendees": {
-    fr: "{count} inscrit·e|{count} inscrit·es",
-    en: "{count} registered|{count} registered",
-    es: "{count} inscrito|{count} inscritos",
-  },
-  "count.results": {
-    fr: "{count} résultat|{count} résultats",
-    en: "{count} result|{count} results",
-    es: "{count} resultado|{count} resultados",
-  },
 
   // --- Generic field labels reused across forms ---
   "field.title": { fr: "Titre", en: "Title", es: "Título" },

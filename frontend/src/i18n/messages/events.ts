@@ -127,11 +127,6 @@ export const events = {
     en: "Event title",
     es: "Título del evento",
   },
-  "event.form.descriptionHint": {
-    fr: "À quoi s'attendre, pour qui, la langue parlée, comment reconnaître le groupe sur place. C'est ce texte qui donne envie de venir.",
-    en: "What to expect, who it's for, the language spoken, how to spot the group on arrival. This is the text that makes people come.",
-    es: "Qué esperar, para quién es, el idioma, cómo reconocer al grupo al llegar. Este texto es el que hace que la gente venga.",
-  },
   "event.form.venue": {
     fr: "Nom du lieu (ex. Café Riche)",
     en: "Venue name (e.g. Café Riche)",
@@ -180,11 +175,6 @@ export const events = {
     fr: "Le titre est requis.",
     en: "A title is required.",
     es: "El título es obligatorio.",
-  },
-  "event.form.err.description": {
-    fr: "Une description est requise pour publier : sans elle, personne ne sait à quoi s'attendre.",
-    en: "A description is required to publish: without it, nobody knows what to expect.",
-    es: "Se necesita una descripción para publicar: sin ella, nadie sabe qué esperar.",
   },
   "event.form.err.categories": {
     fr: "Sélectionne au moins une catégorie.",
@@ -382,15 +372,12 @@ export const events = {
 
   // --- Detail ---
   "event.detail.back": { fr: "← Découvrir", en: "← Discover", es: "← Descubrir" },
-  "event.detail.about": { fr: "À propos", en: "About", es: "Acerca de" },
   "event.detail.noDescription": {
     fr: "L'organisateur n'a pas encore décrit cet événement.",
     en: "The organizer hasn't described this event yet.",
     es: "El organizador aún no ha descrito este evento.",
   },
   "event.detail.dates": { fr: "Dates", en: "Dates", es: "Fechas" },
-  "event.detail.venue": { fr: "Lieu", en: "Venue", es: "Lugar" },
-  "event.detail.map": { fr: "Voir sur la carte", en: "See on the map", es: "Ver en el mapa" },
   "event.detail.connections": {
     fr: "{count} inscrit·e · les rencontres s'ouvrent après l'événement|{count} inscrit·es · les rencontres s'ouvrent après l'événement",
     en: "{count} person registered · connections open after the event|{count} people registered · connections open after the event",

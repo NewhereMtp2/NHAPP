@@ -6,29 +6,12 @@ export const admin = {
   "admin.dashboard.title": { fr: "Tableau de bord", en: "Dashboard", es: "Panel" },
   "admin.kpi.members": { fr: "Membres", en: "Members", es: "Miembros" },
   "admin.kpi.subscribers": { fr: "Abonnés actifs", en: "Active subscribers", es: "Suscriptores activos" },
-  "admin.kpi.events": { fr: "Événements publiés", en: "Published events", es: "Eventos publicados" },
   "admin.kpi.offers": {
     fr: "Services & Produits publiés",
     en: "Published services & products",
     es: "Servicios y productos publicados",
   },
-  "admin.kpi.offersHint": {
-    fr: "NewHere et partenaires confondus.",
-    en: "NewHere's and partners' combined.",
-    es: "De NewHere y de los socios en conjunto.",
-  },
-  "admin.kpi.revenue30d": {
-    fr: "Recettes billetterie (30 j, brut)",
-    en: "Ticket revenue (30d, gross)",
-    es: "Ingresos por entradas (30 d, bruto)",
-  },
   "admin.kpi.matches": { fr: "Rencontres", en: "Matches", es: "Encuentros" },
-  "admin.kpi.reportsOpen": {
-    fr: "Signalements ouverts",
-    en: "Open reports",
-    es: "Denuncias abiertas",
-  },
-  "admin.kpi.toReview": { fr: "À valider", en: "To review", es: "Por revisar" },
 
   "admin.group.members": {
     fr: "Membres & abonnements",
@@ -96,11 +79,6 @@ export const admin = {
   "admin.events.tab.imported": { fr: "Importés", en: "Imported", es: "Importados" },
   "admin.events.tab.review": { fr: "À valider", en: "To review", es: "Por revisar" },
   "admin.events.tab.archived": { fr: "Archivés", en: "Archived", es: "Archivados" },
-  "admin.events.searchPlaceholder": {
-    fr: "Rechercher un événement…",
-    en: "Search an event…",
-    es: "Buscar un evento…",
-  },
   "admin.offers.title": {
     fr: "Services & Produits",
     en: "Services & products",
@@ -190,11 +168,7 @@ export const admin = {
     es: "{from}–{to} de {total}",
   },
   "admin.featured": { fr: "À la une", en: "Featured", es: "Destacado" },
-  "admin.column.date": { fr: "Date", en: "Date", es: "Fecha" },
-  "admin.column.publisher": { fr: "Éditeur", en: "Publisher", es: "Editor" },
-  "admin.column.registrations": { fr: "Inscrits", en: "Registered", es: "Inscritos" },
   "admin.column.indexed": { fr: "Indexé", en: "Indexed", es: "Indexado" },
-  "admin.column.actions": { fr: "Actions", en: "Actions", es: "Acciones" },
   "admin.noDate": { fr: "Sans date", en: "No date", es: "Sin fecha" },
 
   // --- Moderation queue (ADR-072) ---
@@ -205,7 +179,6 @@ export const admin = {
     es: "Nada que revisar por ahora.",
   },
   "admin.review.approve": { fr: "Valider et publier", en: "Approve and publish", es: "Aprobar y publicar" },
-  "admin.review.reject": { fr: "Refuser", en: "Reject", es: "Rechazar" },
   "admin.review.rejectReason": {
     fr: "Motif du refus (envoyé au partenaire)",
     en: "Rejection reason (sent to the partner)",
@@ -260,8 +233,6 @@ export const admin = {
     en: "No contact details on file.",
     es: "No hay datos de contacto.",
   },
-  "admin.member.displayedType": { fr: "Affiché", en: "Displayed", es: "Mostrado" },
-  "admin.member.realTypes": { fr: "Choix réels", en: "Actual choices", es: "Elecciones reales" },
   "admin.member.suspend": { fr: "Suspendre le compte", en: "Suspend account", es: "Suspender la cuenta" },
   "admin.member.reinstate": { fr: "Réactiver le compte", en: "Reinstate account", es: "Reactivar la cuenta" },
   "admin.member.suspend.title": {
@@ -725,27 +696,6 @@ export const admin = {
     en: "Show past dates",
     es: "Mostrar fechas pasadas",
   },
-  "admin.ingest.editBeforePublish": {
-    fr: "Corriger puis publier",
-    en: "Edit then publish",
-    es: "Corregir y publicar",
-  },
-  "admin.ingest.selectAll": { fr: "Tout sélectionner", en: "Select all", es: "Seleccionar todo" },
-  "admin.ingest.approveSelected": {
-    fr: "Valider la sélection ({count})",
-    en: "Approve selection ({count})",
-    es: "Aprobar la selección ({count})",
-  },
-  "admin.ingest.rejectSelected": {
-    fr: "Refuser la sélection ({count})",
-    en: "Reject selection ({count})",
-    es: "Rechazar la selección ({count})",
-  },
-  "admin.ingest.bulkDone": {
-    fr: "{count} candidat traité|{count} candidats traités",
-    en: "{count} candidate handled|{count} candidates handled",
-    es: "{count} candidato gestionado|{count} candidatos gestionados",
-  },
 
   // --- Recommendations (ADR-069) ---
   "admin.reco.title": { fr: "Recommandations", en: "Recommendations", es: "Recomendaciones" },
@@ -817,11 +767,6 @@ export const admin = {
   // --- Matching funnel (ADR-070) ---
   "admin.matching.title": { fr: "Rencontres", en: "Matching", es: "Encuentros" },
   "admin.matching.sendPrompts": { fr: "Lancer les emails", en: "Send the emails", es: "Enviar los correos" },
-  "admin.matching.prompted": {
-    fr: "Envoyés {sent}/{total}",
-    en: "Sent {sent}/{total}",
-    es: "Enviados {sent}/{total}",
-  },
   "admin.matching.notPrompted": { fr: "Non envoyés", en: "Not sent", es: "Sin enviar" },
   "admin.matching.sent": { fr: "Envoyés", en: "Sent", es: "Enviados" },
   "admin.matching.sending": { fr: "Envoi…", en: "Sending…", es: "Enviando…" },

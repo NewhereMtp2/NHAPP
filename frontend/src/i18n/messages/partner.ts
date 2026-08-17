@@ -21,33 +21,9 @@ export const partner = {
   "partner.backToApp": { fr: "Retour à l'app", en: "Back to the app", es: "Volver a la app" },
 
   // --- Dashboard ---
-  "partner.dashboard.title": {
-    fr: "Tableau de bord",
-    en: "Dashboard",
-    es: "Panel",
-  },
-  "partner.dashboard.events": { fr: "Événements publiés", en: "Published events", es: "Eventos publicados" },
-  "partner.dashboard.offers": {
-    fr: "Services & Produits publiés",
-    en: "Published services & products",
-    es: "Servicios y productos publicados",
-  },
-  "partner.dashboard.registrations": { fr: "Inscriptions", en: "Registrations", es: "Inscripciones" },
-  "partner.dashboard.redemptions": { fr: "Utilisations", en: "Redemptions", es: "Usos" },
 
   // --- Events ---
   "partner.events.title": { fr: "Mes événements", en: "My events", es: "Mis eventos" },
-  "partner.events.new": { fr: "Nouvel événement", en: "New event", es: "Nuevo evento" },
-  "partner.events.empty": {
-    fr: "Vous n'avez pas encore créé d'événement.",
-    en: "You haven't created an event yet.",
-    es: "Aún no has creado ningún evento.",
-  },
-  "partner.events.reviewNotice": {
-    fr: "Vos contenus sont relus par NewHere avant publication. Vous êtes prévenu·e par email dès qu'une décision est prise.",
-    en: "NewHere reviews your content before it goes live. You'll get an email as soon as a decision is made.",
-    es: "NewHere revisa tus contenidos antes de publicarlos. Recibirás un correo en cuanto haya una decisión.",
-  },
   "partner.events.rejected": {
     fr: "Refusé : {reason}",
     en: "Rejected: {reason}",
@@ -64,16 +40,6 @@ export const partner = {
     fr: "Mes Services & Produits",
     en: "My services & products",
     es: "Mis servicios y productos",
-  },
-  "partner.offers.new": {
-    fr: "Nouveau Service & Produit",
-    en: "New service or product",
-    es: "Nuevo servicio o producto",
-  },
-  "partner.offers.empty": {
-    fr: "Vous n'avez pas encore créé de Service & Produit.",
-    en: "You haven't created a service or product yet.",
-    es: "Aún no has creado ningún servicio o producto.",
   },
 
   "partner.tab.active": { fr: "En cours", en: "Active", es: "Activos" },
@@ -125,11 +91,6 @@ export const partner = {
     en: "Create an event",
     es: "Crear un evento",
   },
-  "partner.events.emptyArchived": {
-    fr: "Aucun événement archivé",
-    en: "No archived event",
-    es: "Ningún evento archivado",
-  },
   "partner.events.emptyHint": {
     fr: "Créez votre premier événement ci-dessus pour le proposer aux membres.",
     en: "Create your first event above to offer it to members.",
@@ -150,7 +111,6 @@ export const partner = {
   "partner.coupons.code": { fr: "Code", en: "Code", es: "Código" },
   "partner.coupons.discount": { fr: "Réduction (%)", en: "Discount (%)", es: "Descuento (%)" },
   "partner.coupons.create": { fr: "Créer le coupon", en: "Create coupon", es: "Crear cupón" },
-  "partner.coupons.created": { fr: "Coupon créé.", en: "Coupon created.", es: "Cupón creado." },
 
   "partner.coupons.mine": { fr: "Mes coupons", en: "My coupons", es: "Mis cupones" },
   "partner.coupons.empty": { fr: "Aucun coupon", en: "No coupons", es: "Sin cupones" },
@@ -255,7 +215,6 @@ export const partner = {
     en: "What members see of your business: logo, description, links and languages spoken.",
     es: "Lo que los miembros ven de tu negocio: logotipo, descripción, enlaces e idiomas.",
   },
-  "partner.profile.logo": { fr: "Logo", en: "Logo", es: "Logotipo" },
   "partner.profile.website": { fr: "Site web", en: "Website", es: "Sitio web" },
   "partner.profile.languages": {
     fr: "Langues parlées",
@@ -305,11 +264,4 @@ export const partner = {
   },
 
   // --- Team ---
-  "partner.team.title": { fr: "Mon équipe", en: "My team", es: "Mi equipo" },
-  "partner.team.invite": { fr: "Inviter", en: "Invite", es: "Invitar" },
-  "partner.team.pending": {
-    fr: "{count} invitation en attente|{count} invitations en attente",
-    en: "{count} pending invitation|{count} pending invitations",
-    es: "{count} invitación pendiente|{count} invitaciones pendientes",
-  },
 } satisfies Messages;

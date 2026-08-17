@@ -51,7 +51,6 @@ export const nav = {
   },
   "nav.admin.members": { fr: "Membres", en: "Members", es: "Miembros" },
   "nav.admin.audit": { fr: "Activité", en: "Activity", es: "Actividad" },
-  "nav.admin.content": { fr: "Contenu", en: "Content", es: "Contenido" },
   "nav.admin.events": { fr: "Événements", en: "Events", es: "Eventos" },
   "nav.admin.offers": {
     fr: "Services & Produits",
@@ -71,10 +70,10 @@ export const nav = {
     en: "The events, services and products offered directly by NewHere.",
     es: "Los eventos, servicios y productos que ofrece directamente NewHere.",
   },
-  "publisher.curated": {
-    fr: "Sélectionné par NewHere",
-    en: "Curated by NewHere",
-    es: "Seleccionado por NewHere",
+  "publisher.curatedBy": {
+    fr: "Sélectionné par {name}",
+    en: "Curated by {name}",
+    es: "Seleccionado por {name}",
   },
   "publisher.events": { fr: "Ses événements", en: "Their events", es: "Sus eventos" },
   "publisher.offers": {

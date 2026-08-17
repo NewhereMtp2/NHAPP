@@ -29,7 +29,6 @@ export const auth = {
     es: "¿Ya tienes cuenta?",
   },
   "auth.register.signIn": { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión" },
-  "auth.register.displayName": { fr: "Prénom et nom", en: "First and last name", es: "Nombre y apellidos" },
 
   "auth.register.passwordPlaceholder": {
     fr: "Mot de passe (6 caractères minimum)",
@@ -91,11 +90,6 @@ export const auth = {
     fr: "Enregistrer le mot de passe",
     en: "Save password",
     es: "Guardar contraseña",
-  },
-  "auth.reset.done": {
-    fr: "Mot de passe mis à jour. Tu peux te connecter.",
-    en: "Password updated. You can sign in now.",
-    es: "Contraseña actualizada. Ya puedes iniciar sesión.",
   },
   "auth.reset.invalidLink": {
     fr: "Ce lien est invalide ou a expiré. Redemande un email de réinitialisation.",

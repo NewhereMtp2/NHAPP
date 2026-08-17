@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { useTranslation } from "@/i18n";
 import type { Publisher } from "@/lib/queries";
 
 // Renders who published an event/offer (ADR-048): partner or NewHere, identically — logo (when
@@ -15,6 +16,7 @@ export function PublisherBadge({
   linkable?: boolean;
   curated?: boolean;
 }) {
+  const { t } = useTranslation();
   const to = publisher.partner_id
     ? `/app/partners/${publisher.partner_id}`
     : "/app/newhere";
@@ -39,7 +41,11 @@ export function PublisherBadge({
           loading="lazy"
         />
       ) : null}
-      {curated ? <span>Sélectionné par {name}</span> : name}
+      {curated ? (
+        <span>{t("publisher.curatedBy", { name: publisher.name })}</span>
+      ) : (
+        name
+      )}
     </>
   );
 
