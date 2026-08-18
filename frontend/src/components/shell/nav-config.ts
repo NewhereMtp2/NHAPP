@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Calendar,
   CalendarCheck,
   Compass,
@@ -54,6 +55,7 @@ export const PARTNER_NAV: NavItem[] = [
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
+  { to: "partnership", labelKey: "nav.partner.partnership", icon: BookOpen },
   { to: "profile", labelKey: "nav.partner.profile", icon: User },
 ];
 

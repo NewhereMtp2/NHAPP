@@ -38,6 +38,11 @@ export const nav = {
     en: "Services & Products",
     es: "Servicios y Productos",
   },
+  "nav.partner.partnership": {
+    fr: "Notre partenariat",
+    en: "Our partnership",
+    es: "Nuestra colaboración",
+  },
   "nav.partner.coupons": { fr: "Coupons", en: "Coupons", es: "Cupones" },
   "nav.partner.team": { fr: "Équipe", en: "Team", es: "Equipo" },
   "nav.partner.profile": { fr: "Profil", en: "Profile", es: "Perfil" },

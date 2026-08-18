@@ -2494,9 +2494,9 @@ were real partners.
 presale fields; `PromoCode.offer_id` and `PromoCodeRedemption.offer_redemption_id` extend the promo
 domain to a non-Stripe path, which is the first time a promo exists without a mirrored coupon —
 `validate_promo` is now the only place that knows the scoping rules for all three kinds.
-**Still deferred:** duplicating a content item, self-service unsubscribe-with-refund, a partnership
-FAQ tab (waiting on content), revenue-by-category reporting, and the Pennylane invoicing
-integration — all four need product decisions or credentials we do not have.
+**Still deferred at the time:** duplicating a content item (done, ADR-086), a partnership FAQ tab
+(done, ADR-089), revenue-by-category reporting (done, ADR-087), Pennylane (dropped, ADR-089) and
+unsubscribe-with-refund (ruled out — no refund, ADR-059/089).
 
 ## ADR-086: Duplicating a content item, and what a copy must never inherit
 
@@ -2592,7 +2592,43 @@ holding a seat would keep someone else out of a sold-out date.
 both surfaced on `AdminEventOrder` so the refund list shows the provider's reference instead of the
 PaymentIntent once done. The occurrence-cancel / archive path now really refunds, which changes what
 `refunds` in its response means: it is an outcome list, not a to-do list. New error `refund_failed`
-(502). **Not covered:** subscription refunds — ADR-059 is explicit that cancelling a subscription
-gives access until the period end with no refund, and Nat's "désabonnement avec remboursement
-automatique" is a commercial decision (pro-rata? full month?) that needs an answer before it can be
-built.
+(502). **Not covered, and now settled:** subscription refunds. ADR-059 is explicit that cancelling
+a subscription gives access until the period end with no refund, and the client confirmed that rule
+(2026-08-18) — "désabonnement avec remboursement automatique" is closed as won't-do, not deferred.
+
+## ADR-089: Editorial pages are Markdown files in the repo, rendered by a 150-line renderer
+
+**Context.** Nat asked for a **"Notre partenariat"** tab on the partner surface — the page a
+partner reads to understand the deal. The content does not exist yet, which is exactly why the tab
+kept being deferred: shipping the screen and shipping the text were tangled together. Two smaller
+rulings landed in the same conversation and belong here so the brain stops carrying them as open:
+**Pennylane is dropped** (no invoicing integration), and **unsubscribing gives no refund** — which
+confirms ADR-059 rather than changing it, and closes the "remboursement automatique" ask.
+
+**Decision.**
+
+- **The page's content is three Markdown files in the repo** — `src/content/partnership.{fr,en,es}.md`
+  — imported with Vite's `?raw` and rendered at build time. Dropping in the final FAQ is editing a
+  `.md` file; no code change, no deploy of a feature, no CMS to build for one page. The files ship
+  with a placeholder that says it is one, and an authoring header (in an HTML comment, stripped
+  before rendering) documenting the supported syntax.
+- **Long-form content is not the message catalogue.** ADR-083's dictionary is right for UI strings —
+  one key, three languages, a missing one is a compile error — and wrong for two pages of prose:
+  nobody writes a FAQ inside a TypeScript object literal. Prose gets one file per locale; a frontend
+  test asserts all three actually render headings, so a locale cannot silently rot into an empty
+  page.
+- **A ~150-line renderer instead of a dependency.** The only Markdown this app renders is Markdown
+  we ship, so the two things a parser library buys — exhaustive CommonMark coverage and
+  hostile-input hardening — buy nothing, while costing a dependency on the partner bundle. The
+  subset is headings, paragraphs, lists, blockquote, rule, bold/italic/code and links; anything else
+  renders as literal text, so an author sees a visible oddity instead of silently swallowed content.
+  It emits **React elements, never `dangerouslySetInnerHTML`**, and only `http(s):`/`mailto:` links
+  survive — a `javascript:` href stays plain text. If a page ever needs tables or embedded HTML,
+  that is the moment to reach for a real parser, and this ADR is what to revisit.
+
+**Consequences.** No API, no migration, no backend change — so **no `@pytest.mark.story` test**:
+the hard rule in `CLAUDE.md` covers features that reach the API, and there is nothing here to drive
+through it. Coverage is `src/lib/markdown.test.tsx`, which also asserts the XSS-shaped cases and
+that all three locale files render. `PARTNER_NAV` gains the tab; `routes.ts` gains
+`partner/partnership`. Pennylane is closed as **won't do** — accounting stays outside the product,
+Stripe remains the record of what was charged and refunded (ADR-088).
