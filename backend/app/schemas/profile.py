@@ -19,6 +19,8 @@ class ProfileResponse(BaseModel):
     preferred_category_slugs: list[str]
     allow_contact_requests: bool
     social_visibility: str
+    arrival_situation: str | None = None  # 'considering' | 'planning' | 'arrived' (ADR-090)
+    shared_contact_channels: list[str] = []  # channels revealed to connections (ADR-090)
     # Contact channels revealed to a match (ADR-024).
     phone: str | None
     whatsapp: str | None
@@ -48,6 +50,8 @@ class ProfileUpdate(BaseModel):
     preferred_category_slugs: list[str] | None = None
     allow_contact_requests: bool | None = None
     social_visibility: str | None = None
+    arrival_situation: str | None = None  # "" clears it
+    shared_contact_channels: list[str] | None = None
     city_slug: str | None = None
     phone: str | None = None
     whatsapp: str | None = None

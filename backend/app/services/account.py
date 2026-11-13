@@ -23,7 +23,7 @@ from app.models.organization import OrganizationMember
 from app.models.participant import EventParticipant
 from app.models.payment import EventOrder
 from app.models.subscription import Subscription
-from app.models.user import User, UserProfile, UserRole
+from app.models.user import BetaSurveyResponse, User, UserProfile, UserRole
 
 _SCRUBBED_NAME = "Utilisateur supprimé"
 _SCRUBBED_HOLDER = "Participant supprimé"
@@ -150,6 +150,13 @@ def export_account(db: Session, user: User) -> dict[str, Any]:
         "orders": orders,
         "offer_redemptions": redemptions,
         "notifications": notifications,
+        "beta_survey": next(
+            (
+                r.answers
+                for r in db.query(BetaSurveyResponse).filter(BetaSurveyResponse.user_id == user.id)
+            ),
+            None,
+        ),
     }
 
 
@@ -181,6 +188,11 @@ def anonymize_account(db: Session, user: User) -> None:
     if profile is not None:
         profile.interests = []
         profile.spoken_languages = []
+        profile.arrival_situation = None
+    # Beta questionnaire = personal, non-accounting data (ADR-090): erased outright.
+    db.query(BetaSurveyResponse).filter(BetaSurveyResponse.user_id == uid).delete(
+        synchronize_session=False
+    )
 
     # 3) Delete personal, non-accounting data.
     notif_ids = list(

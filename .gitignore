@@ -36,3 +36,5 @@ playwright/.cache/
 .DS_Store
 *.log
 .vscode/branch-timer.json
+# Machine-transfer bundles (plaintext secrets) — never commit
+newhere-transfer-*/

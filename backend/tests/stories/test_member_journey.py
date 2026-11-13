@@ -15,7 +15,8 @@ from app.db.seed import seed_categories
 from app.models.notification import Notification
 from app.models.subscription import Subscription
 
-pytestmark = pytest.mark.story
+# These tests exercise the ADR-016 paywall itself, which the beta free tier lifts (ADR-090).
+pytestmark = [pytest.mark.story, pytest.mark.usefixtures("paywall")]
 
 
 def test_story_member_signs_up_pays_registers_and_checks_in(signup, published_occurrence):

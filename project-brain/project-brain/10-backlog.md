@@ -200,6 +200,19 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - Deploy production
 - Document deployment procedure
 
+## Beta (ADR-090)
+
+- [x] Free tier behind `free_tier_enabled`; Premium = paid subscription; Coaching announced
+- [x] Premium-only member prices with visible teasers; discount-only offers Premium
+- [x] Beta questionnaire before sign-up (+ admin read API, GDPR export/erase)
+- [x] Language chosen at sign-up, changed only from the profile
+- [x] Profile: arrival situation + shared contact channels
+- [x] Discover: Services & produits matched to the member
+- [x] newhere.fr look (blue, Plus Jakarta Sans) + beta landing with logo
+- [x] Staging app open to testers (wall kept on Mailpit/Qdrant)
+- [ ] Admin screen to read beta questionnaires (API exists: `GET /admin/beta-surveys`)
+- [ ] Open Premium checkout from the Formules card when pricing is decided
+
 ## Later
 
 - SSR for event/partner/offer pages if SEO becomes important

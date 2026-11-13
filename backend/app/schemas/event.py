@@ -67,6 +67,8 @@ class EventSummary(BaseModel):
     # Subscriber discount on a paid event — surfaced on the card, not only the detail, so the
     # member benefit is visible while browsing (client feedback 2026-07-25).
     member_discount_pct: int | None = None
+    # Premium price right now (ADR-090); None when the event carries no member benefit.
+    member_price_cents: int | None = None
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
     publisher: PublisherInfo
@@ -109,6 +111,7 @@ class EventDetail(BaseModel):
     presale_price_cents: int | None = None
     presale_until: datetime | None = None
     member_discount_pct: int | None
+    member_price_cents: int | None = None  # Premium price right now (ADR-090)
     currency: str | None
     recurrence_type: str
     status: str

@@ -16,7 +16,8 @@ import pytest
 from app.core.config import get_settings
 from app.models.subscription import Subscription
 
-pytestmark = pytest.mark.story
+# These tests exercise the ADR-016 paywall itself, which the beta free tier lifts (ADR-090).
+pytestmark = [pytest.mark.story, pytest.mark.usefixtures("paywall")]
 
 
 def _subscribe(member, plan: str = "monthly"):

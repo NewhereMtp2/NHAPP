@@ -7,6 +7,11 @@ export const nav = {
     en: "Discover events near you, meet people around them, and enjoy partner services and products.",
     es: "Descubre eventos cerca de ti, conoce gente y aprovecha los servicios y productos de nuestros socios.",
   },
+  "home.welcome": {
+    fr: "Bienvenue sur NewHere",
+    en: "Welcome to NewHere",
+    es: "Bienvenido a NewHere",
+  },
   "home.enter": { fr: "Entrer dans l'app", en: "Enter the app", es: "Entrar en la app" },
   "home.partner": { fr: "Espace partenaire", en: "Partner area", es: "Área de socios" },
   "home.admin": { fr: "Admin", en: "Admin", es: "Admin" },

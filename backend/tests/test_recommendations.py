@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.db.seed import seed_categories
 
 INTERNAL = {"X-Internal-Key": "dev-internal-key"}
@@ -71,6 +73,7 @@ def test_recommendation_cold_start_returns_popular(
     assert resp.json()["items"][0]["reason"]  # localized cold-start reason
 
 
+@pytest.mark.usefixtures("paywall")
 def test_recommendation_requires_subscription(client, db, make_city, make_user, auth_headers):
     seed_categories(db)
     city = make_city()

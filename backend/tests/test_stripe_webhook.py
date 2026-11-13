@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 import stripe
 from sqlalchemy import select
 
 from app.db.seed import seed_categories
 from app.models.payment import EventOrder, PaymentEvent
 from app.models.subscription import Subscription, SubscriptionEvent
+
+# These tests exercise the ADR-016 paywall itself, which the beta free tier lifts (ADR-090).
+pytestmark = pytest.mark.usefixtures("paywall")
 
 
 def _event(reference: str, *, mode: str, event_id: str = "evt_1"):

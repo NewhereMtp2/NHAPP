@@ -144,6 +144,13 @@ export function useSubscription() {
   });
 }
 
+/** Whether the member is on Premium (ADR-090): only Premium unlocks member prices/discounts.
+ * Staff/partners never are; while loading we assume free, so no one is shown a price they won't
+ * be charged. */
+export function useIsPremium(): boolean {
+  return useSubscription().data?.tier === "premium";
+}
+
 /** Cancel at period end (ADR-059): keep access until the paid period ends, then no renewal. */
 export function useCancelSubscription() {
   const qc = useQueryClient();

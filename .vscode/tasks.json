@@ -68,7 +68,7 @@
       // aux conteneurs Docker (gérés idempotemment par up-full/up-ml). Termine et se ferme.
       "label": "🧹 Reset serveurs (kill :8000 + :5273)",
       "type": "shell",
-      "command": "for p in 8000 5273; do fuser -k $p/tcp 2>/dev/null || true; done; sleep 1; echo 'Ports 8000/5273 libérés ✅'",
+      "command": "for p in 8000 5273; do lsof -ti tcp:$p | xargs kill 2>/dev/null || fuser -k $p/tcp 2>/dev/null || true; done; sleep 1; echo 'Ports 8000/5273 libérés ✅'",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "panel": "dedicated", "close": true }

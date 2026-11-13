@@ -57,3 +57,47 @@ export const LANGUAGES: VocabItem[] = [
   { value: "en", labelKey: "lang.en" },
   { value: "es", labelKey: "lang.es" },
 ];
+
+// Where a member stands in their move (ADR-090). Wire values = backend ARRIVAL_SITUATIONS.
+export const ARRIVAL_SITUATIONS: VocabItem[] = [
+  { value: "considering", labelKey: "beta.situation.considering" },
+  { value: "planning", labelKey: "beta.situation.planning" },
+  { value: "arrived", labelKey: "beta.situation.arrived" },
+];
+
+// Contact channels a member may share with their connections (ADR-090). Wire values = backend
+// CONTACT_CHANNELS.
+export const CONTACT_CHANNELS: VocabItem[] = [
+  { value: "email", labelKey: "beta.contact.email" },
+  { value: "phone", labelKey: "beta.contact.phone" },
+  { value: "whatsapp", labelKey: "beta.contact.whatsapp" },
+  { value: "telegram", labelKey: "beta.contact.telegram" },
+  { value: "instagram", labelKey: "beta.contact.instagram" },
+];
+
+// Beta plans (ADR-090): Gratuite is the live one; Premium/Coaching are announced, not sold yet.
+export const BETA_PLANS = [
+  {
+    value: "free",
+    labelKey: "beta.plans.free",
+    features: ["beta.plans.free.f1", "beta.plans.free.f2", "beta.plans.free.f3"],
+    available: true,
+  },
+  {
+    value: "premium",
+    labelKey: "beta.plans.premium",
+    features: ["beta.plans.premium.f1", "beta.plans.premium.f2", "beta.plans.premium.f3"],
+    available: false,
+  },
+  {
+    value: "coaching",
+    labelKey: "beta.plans.coaching",
+    features: ["beta.plans.coaching.f1", "beta.plans.coaching.f2", "beta.plans.coaching.f3"],
+    available: false,
+  },
+] as const satisfies readonly {
+  value: string;
+  labelKey: TranslationKey;
+  features: readonly TranslationKey[];
+  available: boolean;
+}[];

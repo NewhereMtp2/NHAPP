@@ -7,7 +7,7 @@ import {
 } from "@/components/events/ticket-checkout-dialog";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
-import { type EventSummary, useBuyTicket } from "@/lib/queries";
+import { type EventSummary, useBuyTicket, useIsPremium } from "@/lib/queries";
 
 /**
  * Buying a ticket from a card, with the promo-code step (ADR-085).
@@ -19,6 +19,7 @@ import { type EventSummary, useBuyTicket } from "@/lib/queries";
 export function useTicketPurchase() {
   const { t } = useTranslation();
   const buyTicket = useBuyTicket();
+  const isPremium = useIsPremium();
   const [target, setTarget] = useState<(TicketTarget & { slug: string }) | null>(
     null,
   );
@@ -28,7 +29,8 @@ export function useTicketPurchase() {
       slug: event.slug,
       title: event.title,
       priceCents: event.price_cents,
-      memberDiscountPct: event.member_discount_pct,
+      // The member discount is only charged to Premium members (ADR-090).
+      memberDiscountPct: isPremium ? event.member_discount_pct : null,
       currency: "eur",
     });
   }

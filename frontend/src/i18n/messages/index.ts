@@ -2,6 +2,7 @@ import type { Messages } from "../types";
 import { account } from "./account";
 import { admin } from "./admin";
 import { auth } from "./auth";
+import { beta } from "./beta";
 import { categories } from "./categories";
 import { common } from "./common";
 import { errors } from "./errors";
@@ -33,6 +34,7 @@ export const messages = {
   ...admin,
   ...publicPages,
   ...errors,
+  ...beta,
 } satisfies Messages;
 
 export type TranslationKey = keyof typeof messages;

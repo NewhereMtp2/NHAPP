@@ -108,7 +108,7 @@ Détail des états : [`../DEMO.md`](../DEMO.md). Sauter les embeddings : `-e run
 
 ## 7. Smoke test
 
-- `https://app.staging.newhere.fr` → mur basic-auth → login `admin@admin.com` / `coucou`.
+- `https://app.staging.newhere.fr` → ouvert aux bêta-testeurs (plus de mur depuis ADR-090) → login `admin@admin.com` / `coucou`. Mailpit/Qdrant restent derrière le mur ; `-e basic_auth_app=true` le remet sur l'app.
 - Achat de billet test : carte `4242 4242 4242 4242`, date future, CVC quelconque → l'achat doit
   remonter via le webhook ; le mail de confirmation arrive sur `mail.staging.newhere.fr`.
 - La page reco affiche des events (embeddings peuplés à l'étape 6).

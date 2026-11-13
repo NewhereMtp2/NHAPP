@@ -27,6 +27,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_webhook_signature": (400, "Bad Request", "Invalid webhook signature."),
     # 402 — subscription gate (ADR-016)
     "subscription_required": (402, "Payment Required", "An active subscription is required."),
+    "premium_required": (402, "Payment Required", "This member benefit is Premium-only."),
     # 403 — authorization
     "forbidden": (403, "Forbidden", "You do not have access to this resource."),
     "invite_email_mismatch": (403, "Forbidden", "This invitation is for another email."),
@@ -103,6 +104,8 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "broadcast_body_required": (422, "Unprocessable Entity", "An email body is required."),
     "broadcast_template_required": (422, "Unprocessable Entity", "A template is required."),
     "invalid_locale": (422, "Unprocessable Entity", "Unsupported locale."),
+    "invalid_arrival_situation": (422, "Unprocessable Entity", "Unknown arrival situation."),
+    "invalid_contact_channel": (422, "Unprocessable Entity", "Unknown contact channel."),
     "partner_required": (422, "Unprocessable Entity", "partner_id is required."),
     "city_mismatch": (422, "Unprocessable Entity", "Event city must match the partner's city."),
     "missing_start": (422, "Unprocessable Entity", "Candidate has no start date."),

@@ -146,6 +146,23 @@ Internal (`X-Internal-Key`) **weekly recommendation digest** (ADR-051): for each
 their top recommended event (same engine) and emails it via `notify_recommendation` (localized).
 Pinged weekly by a deploy-time cron/systemd timer. Returns `{ users, sent }`.
 
+### GET /recommendations/offers
+
+Services & produits matched to the current user, for Discover (ADR-090). `?limit` (1-30, default 6).
+Response: `{ "items": [{ "offer_id", "score", "reason", "summary": OfferSummary }] }`. Same signals
+as events; cold start = featured first, then newest. Offer summaries carry `requires_premium`.
+
+### PUT /account/beta-survey · GET /account/beta-survey
+
+Beta intake questionnaire (ADR-090). Body `{ "answers": {…} }` (free-form, ≤20 KB). Upserts one row
+per user; seeds `arrival_situation` on the profile. GET returns `{ answers, updated_at }` or null.
+Gate-exempt. Admin read: `GET /admin/beta-surveys` → `[{ user_id, display_name, email, locale,
+answers, created_at }]`.
+
+> ADR-090 also adds `tier` (`free|premium`) to `GET /account/subscription`, `member_price_cents` to
+> event summary/detail, `arrival_situation` + `shared_contact_channels` to `GET/PATCH /profile`, and
+> `402 premium_required` on `POST /offers/{id}/redeem` for a discount-only offer without Premium.
+
 ### GET /recommendations/events
 
 Returns recommended events for current user.

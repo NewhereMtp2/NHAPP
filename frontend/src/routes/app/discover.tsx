@@ -1,10 +1,12 @@
 import { Compass, Sparkles } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { EventCard } from "@/components/events/event-card";
 import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
+import { OfferCard } from "@/components/offers/offer-card";
+import { OfferRedeemDialog } from "@/components/offers/offer-redeem-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -18,16 +20,24 @@ import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   type EventSummary,
+  type OfferSummary,
   useMyRegistrations,
+  useOfferRecommendations,
   useRecommendations,
   useRegisterToEvent,
 } from "@/lib/queries";
 
-// Discovery (index): personalized recommendations only. Browsing the full catalog + filters lives
+// Discovery (index): personalized recommendations only — events AND Services & produits, both
+// matched to the member's interests (ADR-090). Browsing the full catalog + filters lives
 // under the Événements tab (user.md).
 export default function DiscoverRoute() {
   const { t } = useTranslation();
   const recos = useRecommendations();
+  const offerRecos = useOfferRecommendations();
+  const offers = (offerRecos.data ?? []).map((r) => r.summary);
+  const [activeOffer, setActiveOffer] = useState<OfferSummary | null>(null);
+  const currentOffer =
+    activeOffer && (offers.find((o) => o.id === activeOffer.id) ?? activeOffer);
   const registrations = useMyRegistrations();
   const register = useRegisterToEvent();
   const purchase = useTicketPurchase();
@@ -64,6 +74,7 @@ export default function DiscoverRoute() {
         </Button>
       </PageHeader>
 
+      <h2 className="font-serif text-2xl">{t("beta.discover.events")}</h2>
       {recommended.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -100,6 +111,30 @@ export default function DiscoverRoute() {
           ))}
         </div>
       )}
+      {offers.length > 0 && (
+        <section className="space-y-3 pt-2">
+          <div className="flex items-end justify-between gap-2">
+            <h2 className="font-serif text-2xl">{t("beta.discover.offers")}</h2>
+            <Button asChild size="sm" variant="ghost" className="shrink-0">
+              <Link to="/app/offers">{t("beta.discover.allOffers")}</Link>
+            </Button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(offerRecos.data ?? []).map(({ summary, reason }) => (
+              <div key={summary.id} className="space-y-1">
+                <OfferCard offer={summary} onUse={setActiveOffer} />
+                {reason && (
+                  <p className="px-1 text-xs text-muted-foreground">
+                    <Sparkles className="mr-1 inline size-3 text-brand-ink" />
+                    {reason}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <OfferRedeemDialog offer={currentOffer} onClose={() => setActiveOffer(null)} />
       {purchase.dialog}
     </div>
   );

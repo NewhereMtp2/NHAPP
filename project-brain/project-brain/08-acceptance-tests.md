@@ -158,6 +158,15 @@
 - An oversized page (`limit > 50`) is refused rather than served — the embed browses, it does not export.
 - On staging, `/public` and `/assets` bypass the basicAuth wall, otherwise the iframe cannot prompt and renders empty (ADR-077).
 
+## Beta (ADR-090)
+
+- With the free tier on, a signed-in member with no subscription reaches every app endpoint (no 402) and `GET /account/subscription` reports `tier: free`.
+- A free member sees an event's `member_price_cents` but is charged the facial price; a Premium member is charged the member price.
+- A free member can redeem a welcome-gift offer; redeeming a discount-only offer returns 402 `premium_required`; a Premium member can redeem it.
+- The beta questionnaire is stored after sign-up, seeds the profile's arrival situation, is listed to admins, exported with the account and erased on deletion.
+- A member sets `arrival_situation` and `shared_contact_channels`; unknown values are 422; a match only reveals shared, filled channels.
+- `GET /recommendations/offers` ranks offers by the member's interests; with no signal, featured offers come first.
+
 ## Offers
 
 - Partner can create offer.

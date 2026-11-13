@@ -218,6 +218,9 @@ class Actor:
     def patch(self, path: str, json: dict | None = None):
         return self._client.patch(path, json=json, headers=self._headers)
 
+    def put(self, path: str, json: dict | None = None):
+        return self._client.put(path, json=json, headers=self._headers)
+
     def delete(self, path: str):
         return self._client.delete(path, headers=self._headers)
 
@@ -277,3 +280,13 @@ def published_occurrence(client, db, make_city, make_user, grant_role, auth_head
     return SimpleNamespace(
         id=occ_id, checkin_code=code, slug=detail["slug"], city=city, event=detail
     )
+
+
+@pytest.fixture
+def paywall(monkeypatch):
+    """Restore the ADR-016 paywall (the beta free tier is on by default, ADR-090), for tests that
+    exercise the subscription gate itself. Env-based so it survives a settings cache_clear()."""
+    monkeypatch.setenv("FREE_TIER_ENABLED", "false")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()

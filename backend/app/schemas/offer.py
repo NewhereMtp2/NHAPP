@@ -22,6 +22,8 @@ class OfferSummary(BaseModel):
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None  # member discount % (local_promotion)
+    # Beta tiers (ADR-090): a discount-only benefit is Premium; a welcome gift stays free.
+    requires_premium: bool = False
     gift_text: str | None = None  # free gift, if any
     affiliate_url: str | None = None  # destination of an affiliate_link offer
     starts_at: datetime | None
@@ -57,6 +59,7 @@ class OfferDetail(BaseModel):
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None
+    requires_premium: bool = False  # ADR-090
     gift_text: str | None = None
     affiliate_url: str | None = None  # destination of an affiliate_link offer
     starts_at: datetime | None

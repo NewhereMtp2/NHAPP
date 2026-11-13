@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DataPrivacySection } from "@/components/account/data-privacy";
+import { PlansCard } from "@/components/account/plans-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,6 +23,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LOCALES, type Locale, useTranslation } from "@/i18n";
+import { ARRIVAL_SITUATIONS, CONTACT_CHANNELS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import {
   useCancelSubscription,
@@ -51,12 +53,56 @@ export default function ProfileRoute() {
         subtitle={t("profile.subtitle")}
       />
       {profile.data && <IdentityCard profile={profile.data} />}
+      {profile.data && <SituationCard profile={profile.data} />}
       <LanguageCard />
       {profile.data && <InterestsCard profile={profile.data} />}
       {profile.data && <ContactCard profile={profile.data} />}
+      <PlansCard />
       <SubscriptionCard />
       <DataPrivacySection />
     </div>
+  );
+}
+
+// Where the member stands in their move (ADR-090) — pre-filled by the beta questionnaire.
+function SituationCard({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
+  const update = useUpdateProfile();
+  return (
+    <Card className="space-y-3 p-4 shadow-sm">
+      <h2 className="font-serif text-2xl">{t("beta.profile.situation")}</h2>
+      <div role="radiogroup" aria-label={t("beta.profile.situation")} className="grid gap-2">
+        {ARRIVAL_SITUATIONS.map((s) => {
+          const active = profile.arrival_situation === s.value;
+          return (
+            <button
+              key={s.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              disabled={update.isPending}
+              onClick={() =>
+                update.mutate(
+                  { arrival_situation: s.value },
+                  {
+                    onSuccess: () => toast.success(t("profile.contact.saved")),
+                    onError: (err) => toast.error(errorMessage(err)),
+                  },
+                )
+              }
+              className={
+                "rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors " +
+                (active
+                  ? "border-primary bg-accent text-accent-foreground"
+                  : "bg-card hover:bg-secondary")
+              }
+            >
+              {t(s.labelKey)}
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -206,6 +252,7 @@ function ContactCard({ profile }: { profile: Profile }) {
               telegram: String(d.get("telegram") || ""),
               instagram: String(d.get("instagram") || ""),
               social_visibility: String(d.get("social_visibility")),
+              shared_contact_channels: d.getAll("shared_contact_channels").map(String),
             },
             {
               onSuccess: () => toast.success(t("profile.contact.saved")),
@@ -243,6 +290,27 @@ function ContactCard({ profile }: { profile: Profile }) {
           defaultValue={profile.instagram ?? ""}
           placeholder={t("profile.contact.instagramPlaceholder")}
         />
+        <fieldset className="space-y-2 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-semibold">{t("beta.profile.shared")}</legend>
+          <p className="text-xs text-muted-foreground">{t("beta.profile.sharedHint")}</p>
+          <div className="flex flex-wrap gap-2">
+            {CONTACT_CHANNELS.map((c) => (
+              <label
+                key={c.value}
+                className="flex cursor-pointer items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent"
+              >
+                <input
+                  type="checkbox"
+                  name="shared_contact_channels"
+                  value={c.value}
+                  defaultChecked={profile.shared_contact_channels.includes(c.value)}
+                  className="accent-primary"
+                />
+                {t(c.labelKey)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Label>{t("profile.contact.visibility")}</Label>
           <SelectField

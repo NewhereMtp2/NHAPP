@@ -57,6 +57,11 @@ class UserRole(Base):
     )
 
 
+ARRIVAL_SITUATIONS = ("considering", "planning", "arrived")
+CONTACT_CHANNELS = ("email", "phone", "whatsapp", "telegram", "instagram")
+DEFAULT_SHARED_CHANNELS = ("phone", "whatsapp", "telegram", "instagram")
+
+
 class UserProfile(Base, TimestampMixin):
     __tablename__ = "user_profiles"
 
@@ -65,3 +70,27 @@ class UserProfile(Base, TimestampMixin):
     spoken_languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     social_visibility: Mapped[str] = mapped_column(String, default="matches_only")
     allow_contact_requests: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Where the member stands in their move (ADR-090): 'considering' | 'planning' | 'arrived'.
+    arrival_situation: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Contact channels the member agrees to reveal to their connections (ADR-090), a subset of
+    # CONTACT_CHANNELS. Default = the pre-090 behaviour (handles yes, email no); [] = nothing.
+    shared_contact_channels: Mapped[list[str]] = mapped_column(
+        ARRAY(String),
+        default=lambda: list(DEFAULT_SHARED_CHANNELS),
+        server_default="{phone,whatsapp,telegram,instagram}",
+    )
+
+
+class BetaSurveyResponse(Base, TimestampMixin):
+    """Beta-only intake questionnaire filled before sign-up (ADR-090), so beta feedback can be
+    tied to who the tester is. One row per user; free-form `answers` (the form evolves fast).
+    Carries `city_id` + owner `user_id` (RLS-ready, ADR-021); anonymized with the account."""
+
+    __tablename__ = "beta_survey_responses"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    city_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cities.id"), nullable=True, index=True
+    )
+    answers: Mapped[dict] = mapped_column(JSONB, default=dict)

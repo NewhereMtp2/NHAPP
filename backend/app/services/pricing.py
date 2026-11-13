@@ -47,6 +47,14 @@ def apply_member_discount(facial_cents: int, member_discount_pct: int | None) ->
     return round(facial_cents * (100 - member_discount_pct) / 100)
 
 
+def member_price_cents(event: Event) -> int | None:
+    """What a Premium member would pay right now (ADR-090), or None when there is no member
+    benefit. Shown to every member — free-tier ones see it as the Premium saving they miss."""
+    if event.is_free or not event.member_discount_pct:
+        return None
+    return apply_member_discount(facial_price_cents(event), event.member_discount_pct)
+
+
 def apply_promo(amount_cents: int, promo: PromoCode | None) -> int:
     if promo is None:
         return amount_cents

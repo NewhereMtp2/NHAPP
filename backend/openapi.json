@@ -267,6 +267,85 @@
         ]
       }
     },
+    "/account/beta-survey": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Beta Survey",
+        "operationId": "get_beta_survey_account_beta_survey_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BetaSurveyOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Beta Survey Account Beta Survey Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Put Beta Survey",
+        "description": "Store the questionnaire the tester filled before creating their account (ADR-090).",
+        "operationId": "put_beta_survey_account_beta_survey_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetaSurveyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetaSurveyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/billing/create-subscription-checkout": {
       "post": {
         "tags": [
@@ -2309,6 +2388,37 @@
             }
           }
         }
+      }
+    },
+    "/admin/beta-surveys": {
+      "get": {
+        "tags": [
+          "admin-backoffice"
+        ],
+        "summary": "Admin Beta Surveys",
+        "description": "Beta intake answers, newest first, to read feedback against each tester's profile.",
+        "operationId": "admin_beta_surveys_admin_beta_surveys_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminBetaSurveyRow"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Beta Surveys Admin Beta Surveys Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/admin/cities": {
@@ -6382,6 +6492,57 @@
         }
       }
     },
+    "/recommendations/offers": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Recommended Offers",
+        "description": "Services & produits matched to the member, shown in Discover next to events (ADR-090).",
+        "operationId": "recommended_offers_recommendations_offers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 1,
+              "default": 6,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferRecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "tags": [
@@ -6691,6 +6852,47 @@
           "created_at"
         ],
         "title": "AdminAuditRow"
+      },
+      "AdminBetaSurveyRow": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          },
+          "answers": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Answers"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "locale",
+          "answers",
+          "created_at"
+        ],
+        "title": "AdminBetaSurveyRow"
       },
       "AdminEventOrder": {
         "properties": {
@@ -7820,6 +8022,37 @@
         ],
         "title": "AvatarPresignRequest"
       },
+      "BetaSurveyIn": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "title": "BetaSurveyIn"
+      },
+      "BetaSurveyOut": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Answers"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers",
+          "updated_at"
+        ],
+        "title": "BetaSurveyOut"
+      },
       "BlockUserRequest": {
         "properties": {
           "user_id": {
@@ -8449,6 +8682,17 @@
             ],
             "title": "Member Discount Pct"
           },
+          "member_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Price Cents"
+          },
           "currency": {
             "anyOf": [
               {
@@ -8776,6 +9020,17 @@
               }
             ],
             "title": "Member Discount Pct"
+          },
+          "member_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Price Cents"
           },
           "primary_category_slug": {
             "anyOf": [
@@ -10793,6 +11048,11 @@
             ],
             "title": "Discount Pct"
           },
+          "requires_premium": {
+            "type": "boolean",
+            "title": "Requires Premium",
+            "default": false
+          },
           "gift_text": {
             "anyOf": [
               {
@@ -10916,6 +11176,51 @@
         ],
         "title": "OfferPage",
         "description": "Offset-paginated page of offer summaries (admin lists, ADR-064)."
+      },
+      "OfferRecommendationItem": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/OfferSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "score",
+          "reason",
+          "summary"
+        ],
+        "title": "OfferRecommendationItem",
+        "description": "A Service & Produit matched to the member, for Discover (ADR-090)."
+      },
+      "OfferRecommendationsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OfferRecommendationItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "OfferRecommendationsResponse"
       },
       "OfferRedeemRequest": {
         "properties": {
@@ -11109,6 +11414,11 @@
               }
             ],
             "title": "Discount Pct"
+          },
+          "requires_premium": {
+            "type": "boolean",
+            "title": "Requires Premium",
+            "default": false
           },
           "gift_text": {
             "anyOf": [
@@ -12505,6 +12815,25 @@
             "type": "string",
             "title": "Social Visibility"
           },
+          "arrival_situation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Situation"
+          },
+          "shared_contact_channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Contact Channels",
+            "default": []
+          },
           "phone": {
             "anyOf": [
               {
@@ -12679,6 +13008,31 @@
               }
             ],
             "title": "Social Visibility"
+          },
+          "arrival_situation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Situation"
+          },
+          "shared_contact_channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Contact Channels"
           },
           "city_slug": {
             "anyOf": [
@@ -14471,6 +14825,11 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier",
+            "default": "free"
           },
           "plan": {
             "anyOf": [

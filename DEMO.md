@@ -10,7 +10,29 @@ anonymized (RGPD-deleted) tombstone.
 
 **Every account's password is `coucou`.**
 
-## Run it
+## Accès — staging (`staging.newhere.fr`)
+
+La plateforme de démo est en ligne, en HTTPS, **tout en réel** (Stripe *test*, Mistral, embeddings,
+géocodage). L'app est **ouverte aux bêta-testeurs** (ADR-090) ; Mailpit reste derrière un **mur basic-auth** :
+
+> **Mur d'accès** — utilisateur : `admin` · mot de passe : `95731f8fb3db3c77efff7841`
+
+| Service | URL | Notes |
+|---|---|---|
+| **App** (démo) | https://app.staging.newhere.fr | Le point d'entrée, sans mur. Login avec les comptes ci-dessous (`coucou`). |
+| **API** | https://api.staging.newhere.fr | Backend FastAPI (`/health` public). |
+| **Mails** (Mailpit) | https://mail.staging.newhere.fr | **Tous les emails de la démo arrivent ici** (bienvenue, confirmation d'achat, matching…) — pas d'envoi réel. |
+| Auth (GoTrue) | https://auth.staging.newhere.fr | Service d'authentification (usage interne). |
+| Stockage (MinIO) | https://s3.staging.newhere.fr | Images / fichiers (usage interne). |
+
+**Parcours de démo conseillé :** ouvrir l'app → se connecter (voir comptes) → pour un test de paiement,
+utiliser la carte Stripe test `4242 4242 4242 4242` (date future, CVC quelconque) → la confirmation
+et l'email arrivent dans Mailpit.
+
+> Paiements : Stripe est en **mode test** — aucune vraie transaction. Notifications : capturées dans
+> **Mailpit** (Brevo/Twilio réels non branchés).
+
+## Run it (local dev)
 
 ```bash
 # Pristine demo — `make reset` wipes the DB + GoTrue, starts the stack, runs the base seed

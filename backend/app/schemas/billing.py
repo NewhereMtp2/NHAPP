@@ -32,6 +32,8 @@ class DevStripeCompleteRequest(BaseModel):
 class SubscriptionStatusResponse(BaseModel):
     status: str  # 'none' | 'incomplete' | 'active' | 'canceled'
     is_active: bool  # access currently granted (within the paid period)
+    # Plan tier (ADR-090): 'premium' while a paid subscription is active, else 'free'.
+    tier: str = "free"
     plan: str | None = None
     current_period_end: datetime | None = None
     # scheduled to end at current_period_end, no renewal (ADR-059)

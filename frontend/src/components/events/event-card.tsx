@@ -8,7 +8,7 @@ import { useTranslation } from "@/i18n";
 import { useCategoryLabel } from "@/lib/use-category-label";
 import { useFormat } from "@/lib/use-format";
 import { memberPriceCents } from "@/lib/pricing";
-import type { EventSummary } from "@/lib/queries";
+import { type EventSummary, useIsPremium } from "@/lib/queries";
 
 // Member-facing event card (browse + register + view). Photo-forward, editorial (Boulevard,
 // ADR-063): a big cover with floating price/featured pills, a mono date·category kicker and a
@@ -37,10 +37,14 @@ export function EventCard({
     facialCents != null &&
     event.price_cents != null &&
     facialCents < event.price_cents;
+  const isPremium = useIsPremium();
+  // Member price = Premium only (ADR-090). A free-tier member pays the facial price and sees the
+  // Premium price as a teaser pill instead, so the saving reads while browsing.
   const memberCents = event.is_free
     ? null
-    : memberPriceCents(facialCents, event.member_discount_pct);
-  const payCents = memberCents ?? facialCents;
+    : (event.member_price_cents ??
+      memberPriceCents(facialCents, event.member_discount_pct));
+  const payCents = (isPremium ? memberCents : null) ?? facialCents;
   const priceLabel = event.is_free
     ? t("price.free")
     : f.price(event.price_cents, "eur");
@@ -103,11 +107,20 @@ export function EventCard({
         {/* A discount on something nobody can book any more is noise, so the pill follows the
             bookability of the card, not just the presence of a percentage. */}
         {event.member_discount_pct && !noDate ? (
-          <span className="absolute right-3 top-10 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-foreground">
-            {memberCents === 0
-              ? t("price.memberFree")
-              : t("price.memberDiscount", { pct: event.member_discount_pct })}
-          </span>
+          isPremium ? (
+            <span className="absolute right-3 top-10 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-brand-foreground">
+              {memberCents === 0
+                ? t("price.memberFree")
+                : t("price.memberDiscount", { pct: event.member_discount_pct })}
+            </span>
+          ) : (
+            <span className="absolute right-3 top-10 rounded-full bg-premium px-2.5 py-1 text-[11px] font-bold text-premium-foreground">
+              {t("beta.premium.price", {
+                price:
+                  memberCents === 0 ? t("price.memberFree") : f.price(memberCents, "eur"),
+              })}
+            </span>
+          )
         ) : null}
         {/* Early-bird: the deadline is the whole point of the price, so it rides with it. */}
         {presale && !noDate && event.presale_until ? (

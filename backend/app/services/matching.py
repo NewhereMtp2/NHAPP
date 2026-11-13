@@ -22,7 +22,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.match import RELATIONSHIP_TYPES, Match, MatchAccessToken, MatchIntent
 from app.models.participant import EventParticipant
-from app.models.user import User, UserProfile
+from app.models.user import DEFAULT_SHARED_CHANNELS, User, UserProfile
 
 logger = get_logger("app.matching")
 
@@ -264,12 +264,17 @@ def contact_of(db: Session, participant: EventParticipant) -> dict:
     if profile is not None and profile.social_visibility == "never":
         return {}
     channels = {
+        "email": user.email,
         "phone": user.phone,
         "whatsapp": user.whatsapp,
         "telegram": user.telegram,
         "instagram": user.instagram,
     }
-    return {k: v for k, v in channels.items() if v}
+    # The member picks which channels their connections see (ADR-090).
+    shared = set(
+        profile.shared_contact_channels if profile is not None else DEFAULT_SHARED_CHANNELS
+    )
+    return {k: v for k, v in channels.items() if v and k in shared}
 
 
 def _contact_lines(contact: dict) -> list[str]:

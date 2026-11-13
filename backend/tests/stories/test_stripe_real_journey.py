@@ -13,7 +13,8 @@ import stripe
 
 import app.core.config as config
 
-pytestmark = pytest.mark.story
+# These tests exercise the ADR-016 paywall itself, which the beta free tier lifts (ADR-090).
+pytestmark = [pytest.mark.story, pytest.mark.usefixtures("paywall")]
 
 
 @pytest.fixture

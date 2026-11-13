@@ -214,3 +214,58 @@ def send_weekly_recommendations(db: Session, index: VectorIndex) -> dict:
         extra={"extra_fields": {"users": len(users), "sent": sent}},
     )
     return {"users": len(users), "sent": sent}
+
+
+# ---- Services & produits (offers) in Discover (ADR-090) --------------------------------------
+
+_OFFER_PREF_REASON = {
+    "fr": "Correspond à vos centres d'intérêt.",
+    "en": "Matches your interests.",
+    "es": "Coincide con tus intereses.",
+}
+_OFFER_COLD_REASON = {
+    "fr": "Sélectionné pour les nouveaux arrivants.",
+    "en": "Picked for newcomers.",
+    "es": "Seleccionado para recién llegados.",
+}
+# Offers are few (tens, one city) and change rarely: they are scored in-process against the
+# member's signals instead of through a Qdrant collection. If the catalogue grows past this cap,
+# index offers in Qdrant like events (ADR-006) — this is the place to change.
+_OFFER_CANDIDATE_CAP = 100
+
+
+def _offer_text(offer) -> str:
+    return " ".join(filter(None, [offer.title, offer.description or "", offer.gift_text or ""]))
+
+
+def recommend_offers(db: Session, current_user: CurrentUser, limit: int = 6) -> list[dict]:
+    """Services & produits matched to the member (ADR-090). Same signals and same rule as events
+    (ADR-028): embeddings + reranker rank, nothing is LLM-picked. Candidates are the member's
+    catalogue (published, in-window, own city — `list_offers`), so nothing hidden can leak.
+    Cold start (no signals): featured first, then newest."""
+    from app.services.offers import list_offers
+
+    offers = list_offers(db, current_user, limit=_OFFER_CANDIDATE_CAP)
+    slugs, interests = _user_signals(db, current_user.id)
+    if not offers:
+        return []
+    if not slugs and not interests:
+        reason = _OFFER_COLD_REASON.get(current_user.locale, _OFFER_COLD_REASON["fr"])
+        ranked = sorted(offers, key=lambda o: (not o.is_featured, -o.created_at.timestamp()))
+        return [{"offer": o, "score": 0.0, "reason": reason} for o in ranked[:limit]]
+
+    query_text = " ".join(slugs + interests)
+    provider = get_embedding_provider()
+    qv = provider.embed(query_text)
+    scored = []
+    for offer in offers:
+        ov = provider.embed(_offer_text(offer))
+        scored.append((sum(a * b for a, b in zip(qv, ov, strict=False)), offer))
+    scored.sort(key=lambda t: (-t[0], not t[1].is_featured))
+    head = scored[: limit * 2]
+    order = get_reranker_provider().rerank(query_text, [_offer_text(o) for _, o in head])
+    reason = _OFFER_PREF_REASON.get(current_user.locale, _OFFER_PREF_REASON["fr"])
+    return [
+        {"offer": head[i][1], "score": round(float(head[i][0]), 4), "reason": reason}
+        for i in order[:limit]
+    ]

@@ -21,6 +21,11 @@ from app.db.session import get_db
 _GATE_BYPASS_ROLES = ("admin", "super_admin", "partner_admin", "partner_member")
 
 
+def is_staff_or_partner(current_user: CurrentUser) -> bool:
+    """Staff/partner accounts are not subscribers; tier rules (ADR-016/090) don't apply."""
+    return current_user.has_role(*_GATE_BYPASS_ROLES)
+
+
 def require_roles(*allowed: str) -> Callable[..., CurrentUser]:
     """Dependency that allows only users holding at least one of `allowed` roles."""
 
@@ -41,8 +46,12 @@ def require_subscription(
     Attached to all gated routers; exempt surfaces (auth, billing, account, health,
     /public/*) simply don't depend on it. Staff/partner roles bypass the gate.
     """
+    from app.core.config import get_settings
     from app.services.subscriptions import has_active_subscription
 
+    # Beta free tier (ADR-090): the "Gratuite" plan is implicit — any signed-in member passes.
+    if get_settings().free_tier_enabled:
+        return current_user
     if current_user.has_role(*_GATE_BYPASS_ROLES):
         return current_user
     if not has_active_subscription(db, current_user.id):

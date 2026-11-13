@@ -2,73 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens as CSS variables (ADR-032). The "Boulevard" design language maps onto these
-   (ADR-063): cream paper + warm ink, rose brand, navy accent, editorial serif. This is the ONE
-   place the design system is wired — no color literals in JSX. HSL triplets feed hsl(var(--x)). */
+/* Design tokens as CSS variables (ADR-032). The visual language follows the public site
+   newhere.fr (ADR-090, superseding ADR-063 "Boulevard"): white paper + navy ink, New Here blue
+   as brand and primary, cool grey-blue section surfaces, Plus Jakarta Sans throughout. This is
+   the ONE place the design system is wired — no color literals in JSX. HSL triplets feed
+   hsl(var(--x)). Token NAMES are unchanged, so every component re-themes with no code change. */
 @layer base {
   :root {
-    --background: 38 50% 96%; /* paper cream #FAF6EF */
-    --foreground: 40 18% 10%; /* ink #1D1A14 */
+    --background: 0 0% 100%; /* white */
+    --foreground: 218 31% 15%; /* navy ink #1B2433 */
     --card: 0 0% 100%;
-    --card-foreground: 40 18% 10%;
+    --card-foreground: 218 31% 15%;
     --popover: 0 0% 100%;
-    --popover-foreground: 40 18% 10%;
-    --primary: 40 18% 10%; /* primary buttons = ink */
-    --primary-foreground: 38 50% 96%;
-    --secondary: 40 45% 91%; /* chip cream #F3ECDE */
-    --secondary-foreground: 40 18% 10%;
-    --muted: 40 45% 91%;
-    --muted-foreground: 41 11% 38%; /* dim #6B6455 */
-    --accent: 40 45% 91%;
-    --accent-foreground: 40 18% 10%;
-    --destructive: 1 48% 48%; /* rose-ink red #B4403F */
-    --destructive-foreground: 38 50% 96%;
-    --border: 39 29% 86%; /* line #E6DFD2 */
-    --input: 39 29% 86%;
-    --ring: 1 89% 77%; /* rose */
-    --radius: 0.875rem;
+    --popover-foreground: 218 31% 15%;
+    --primary: 214 63% 45%; /* New Here blue #2A67B9 — primary buttons, like the site's CTAs */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 40% 96%; /* section grey-blue #F2F5FA */
+    --secondary-foreground: 218 31% 15%;
+    --muted: 216 40% 96%;
+    --muted-foreground: 215 14% 42%; /* #5C6779 */
+    --accent: 214 60% 94%; /* blue tint #E6EEF8 */
+    --accent-foreground: 214 69% 33%;
+    --destructive: 0 65% 48%; /* #C92A2A */
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 25% 89%; /* #DCE3EC */
+    --input: 214 25% 85%;
+    --ring: 214 63% 45%;
+    --radius: 0.75rem;
 
-    /* Brand tokens beyond the shadcn set (ADR-063) */
-    --brand: 1 89% 77%; /* rose #FC8F8E */
+    /* Brand tokens beyond the shadcn set */
+    --brand: 214 63% 45%; /* New Here blue #2A67B9 */
     --brand-foreground: 0 0% 100%;
-    --brand-strong: 0 96% 73%; /* salmon #FD7877 — gradients */
-    --brand-ink: 1 48% 48%; /* rose-ink #B4403F — links/accents on cream */
-    --accent-blue: 214 63% 45%; /* navy #2A67B9 */
-    --accent-blue-ink: 214 69% 33%; /* #1A4A8C */
-    --success: 141 51% 43%; /* #35A55D */
-    --rating: 47 100% 44%; /* gold #E2B100 */
+    --brand-strong: 214 69% 33%; /* deep blue #1A4A8C — gradients, section-blue band */
+    --brand-ink: 214 69% 38%; /* links/accents on white */
+    --accent-blue: 214 63% 45%;
+    --accent-blue-ink: 214 69% 33%;
+    --premium: 38 92% 50%; /* Premium highlight (amber #F59F0A), ADR-090 */
+    --premium-foreground: 30 60% 12%;
+    --success: 141 51% 38%; /* #2F9152 */
+    --rating: 45 100% 44%; /* gold */
   }
 
   .dark {
-    /* Warm-charcoal derivation; light cream stays the canonical brand surface (ADR-063). */
-    --background: 40 14% 8%;
-    --foreground: 38 40% 92%;
-    --card: 40 12% 11%;
-    --card-foreground: 38 40% 92%;
-    --popover: 40 12% 11%;
-    --popover-foreground: 38 40% 92%;
-    --primary: 38 40% 92%;
-    --primary-foreground: 40 18% 10%;
-    --secondary: 40 8% 18%;
-    --secondary-foreground: 38 30% 88%;
-    --muted: 40 8% 18%;
-    --muted-foreground: 40 8% 60%;
-    --accent: 40 8% 18%;
-    --accent-foreground: 38 30% 88%;
-    --destructive: 1 60% 55%;
+    --background: 218 32% 9%;
+    --foreground: 214 30% 94%;
+    --card: 218 28% 12%;
+    --card-foreground: 214 30% 94%;
+    --popover: 218 28% 12%;
+    --popover-foreground: 214 30% 94%;
+    --primary: 214 70% 60%;
+    --primary-foreground: 218 32% 9%;
+    --secondary: 218 22% 18%;
+    --secondary-foreground: 214 30% 90%;
+    --muted: 218 22% 18%;
+    --muted-foreground: 215 14% 64%;
+    --accent: 218 30% 22%;
+    --accent-foreground: 214 30% 92%;
+    --destructive: 0 65% 58%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 8% 20%;
-    --input: 40 8% 20%;
-    --ring: 1 89% 77%;
+    --border: 218 20% 22%;
+    --input: 218 20% 26%;
+    --ring: 214 70% 60%;
 
-    --brand: 1 85% 72%;
+    --brand: 214 70% 60%;
     --brand-foreground: 0 0% 100%;
-    --brand-strong: 0 90% 68%;
-    --brand-ink: 1 80% 72%;
+    --brand-strong: 214 63% 45%;
+    --brand-ink: 214 75% 72%;
     --accent-blue: 214 70% 60%;
-    --accent-blue-ink: 214 60% 70%;
-    --success: 141 45% 55%;
-    --rating: 47 90% 55%;
+    --accent-blue-ink: 214 60% 72%;
+    --premium: 38 92% 58%;
+    --premium-foreground: 30 60% 10%;
+    --success: 141 45% 52%;
+    --rating: 45 90% 55%;
   }
 
   * {
@@ -76,5 +81,11 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+  }
+  /* `font-serif` was the editorial display face; on the site's system it is the heavy display
+     cut of Plus Jakarta Sans, so existing headings keep their role without per-screen edits. */
+  .font-serif {
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 }

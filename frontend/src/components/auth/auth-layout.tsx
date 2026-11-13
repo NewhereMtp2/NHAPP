@@ -12,13 +12,21 @@ import { SiteFooter } from "@/components/shell/site-footer";
  */
 export function AuthLayout({
   title,
+  wide = false,
   children,
 }: {
   title: string;
+  /** Wider column for long forms (the beta questionnaire, ADR-090). */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
+    <main
+      className={
+        "mx-auto flex min-h-screen flex-col justify-center gap-4 px-4 py-6 sm:px-6 " +
+        (wide ? "max-w-2xl" : "max-w-sm")
+      }
+    >
       <div className="flex items-center justify-between">
         <Link to="/" aria-label="NewHere">
           <img
@@ -33,7 +41,7 @@ export function AuthLayout({
       </div>
       <h1 className="font-serif text-3xl leading-tight">{title}</h1>
       {children}
-      <div className="-mx-6 mt-6">
+      <div className="-mx-4 mt-6 sm:-mx-6">
         <SiteFooter />
       </div>
     </main>

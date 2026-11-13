@@ -85,17 +85,26 @@ export function AccountMenu({
           </DropdownMenuItem>
         )}
 
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-          {t("language.label")}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={locale} onValueChange={pickLocale}>
-          {LOCALES.map((l) => (
-            <DropdownMenuRadioItem key={l} value={l}>
-              {l.toUpperCase()}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        {/* Members change language from their profile only (ADR-090); staff keep it here. */}
+        {surface === "app" ? (
+          <DropdownMenuItem asChild>
+            <Link to="/app/profile">{t("nav.app.profile")}</Link>
+          </DropdownMenuItem>
+        ) : (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              {t("language.label")}
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={locale} onValueChange={pickLocale}>
+              {LOCALES.map((l) => (
+                <DropdownMenuRadioItem key={l} value={l}>
+                  {l.toUpperCase()}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
 
         <DropdownMenuSeparator />
         <DropdownMenuItem

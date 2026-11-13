@@ -21,7 +21,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { LOCALES, useTranslation } from "@/i18n";
+import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
 import { memberPriceCents } from "@/lib/pricing";
@@ -30,6 +30,7 @@ import {
   useBuyOccurrenceTicket,
   useCancelRegistration,
   useEventDetail,
+  useIsPremium,
   useMyRegistrations,
   useRegisterToOccurrence,
   useSetMatchable,
@@ -42,11 +43,12 @@ import { useVocabulary } from "@/lib/use-vocabulary";
 // (instead of defaulting to the first upcoming occurrence).
 export default function EventDetailRoute() {
   const { slug = "" } = useParams();
-  const { locale: uiLocale, t } = useTranslation();
+  const { locale, t } = useTranslation();
   const f = useFormat();
   const vocab = useVocabulary();
-  // The page shows in the member's language by default (user.md / ADR-022); they can switch.
-  const [locale, setLocale] = useState(uiLocale);
+  const isPremium = useIsPremium();
+  // The page shows in the member's language (ADR-022). No per-event switch: the language is the
+  // account's, changed from the profile only (ADR-090).
   const event = useEventDetail(slug, locale);
   const registrations = useMyRegistrations();
   const register = useRegisterToOccurrence();
@@ -89,10 +91,13 @@ export default function EventDetailRoute() {
     facialCents != null &&
     e.price_cents != null &&
     facialCents < e.price_cents;
+  // Member price = Premium only (ADR-090); a free-tier member is shown it as the saving to come.
   const memberCents = e.is_free
     ? null
-    : memberPriceCents(facialCents, e.member_discount_pct);
-  const payCents = memberCents ?? facialCents;
+    : (e.member_price_cents ?? memberPriceCents(facialCents, e.member_discount_pct));
+  const payCents = (isPremium ? memberCents : null) ?? facialCents;
+  const premiumSaving =
+    !isPremium && memberCents != null && facialCents != null ? facialCents - memberCents : 0;
   const struck =
     !e.is_free && payCents != null && e.price_cents != null && payCents < e.price_cents;
   // Social proof + the differentiator in one line: an outsider can't tell from this page that
@@ -169,24 +174,6 @@ export default function EventDetailRoute() {
               publisher={e.publisher}
               curated={e.source_type === "scraper" && e.publisher.is_first_party}
             />
-            <div className="inline-flex overflow-hidden rounded-md border">
-              {LOCALES.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setLocale(l)}
-                  aria-pressed={l === locale}
-                  className={
-                    "px-2 py-0.5 text-xs font-medium " +
-                    (l === locale
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background hover:bg-secondary")
-                  }
-                >
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
           </div>
           {e.publisher.languages && e.publisher.languages.length > 0 && (
             <p className="text-sm text-muted-foreground">
@@ -211,7 +198,7 @@ export default function EventDetailRoute() {
                     ? t("price.memberFree")
                     : f.price(payCents, e.currency)}
                 </span>
-                {memberCents != null && memberCents > 0 && (
+                {isPremium && memberCents != null && memberCents > 0 && (
                   <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
                     {t("price.memberDiscount", { pct: e.member_discount_pct ?? 0 })}
                   </span>
@@ -228,6 +215,18 @@ export default function EventDetailRoute() {
               </span>
             )}
           </div>
+          {premiumSaving > 0 && (
+            <p className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-premium/15 px-3 py-2 text-sm font-medium text-foreground">
+              <span className="rounded-full bg-premium px-2 py-0.5 text-[11px] font-bold uppercase text-premium-foreground">
+                {t("beta.premium.badge")}
+              </span>
+              {memberCents === 0
+                ? t("price.memberFree")
+                : t("beta.premium.price", { price: f.price(memberCents, e.currency) })}
+              {" · "}
+              {t("beta.premium.save", { amount: f.price(premiumSaving, e.currency) })}
+            </p>
+          )}
           {/* The deadline, spelled out: a presale price with no visible end date is just a price. */}
           {presale && e.presale_until && (
             <p className="text-xs text-muted-foreground">
@@ -333,7 +332,7 @@ export default function EventDetailRoute() {
             ? {
                 title: e.title,
                 priceCents: facialCents,
-                memberDiscountPct: e.member_discount_pct,
+                memberDiscountPct: isPremium ? e.member_discount_pct : null,
                 currency: e.currency,
               }
             : null

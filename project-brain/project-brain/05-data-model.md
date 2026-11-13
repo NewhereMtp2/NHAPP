@@ -119,6 +119,19 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - spoken_languages text[]            # languages the user practices; recommendation signal, distinct from users.locale (ADR-030)
 - social_visibility text
 - allow_contact_requests boolean
+- arrival_situation text null        # considering | planning | arrived (ADR-090)
+- shared_contact_channels text[]     # subset of email|phone|whatsapp|telegram|instagram revealed to matches; default {phone,whatsapp,telegram,instagram} (ADR-090)
+- created_at timestamp
+- updated_at timestamp
+
+### beta_survey_responses
+
+Beta-only intake questionnaire (ADR-090); dropped with the Beta.
+
+- id uuid pk
+- user_id uuid fk unique             # owner (RLS-ready)
+- city_id uuid fk null               # tenant (RLS-ready)
+- answers jsonb                      # free-form questionnaire answers
 - created_at timestamp
 - updated_at timestamp
 

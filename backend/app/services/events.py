@@ -45,7 +45,7 @@ from app.services.occurrences import (
     generate_occurrence_starts,
     new_checkin_code,
 )
-from app.services.pricing import facial_price_cents
+from app.services.pricing import facial_price_cents, member_price_cents
 from app.services.publisher import resolve_publisher
 from app.services.translations import localized_fields, regenerate_translations
 from app.workers.embedding import index_event_best_effort
@@ -818,6 +818,7 @@ def build_detail(
         presale_price_cents=event.presale_price_cents,
         presale_until=event.presale_until,
         member_discount_pct=event.member_discount_pct,
+        member_price_cents=member_price_cents(event),
         currency=event.currency,
         recurrence_type=event.recurrence_type,
         status=event.status,
@@ -865,6 +866,7 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         presale_price_cents=event.presale_price_cents,
         presale_until=event.presale_until,
         member_discount_pct=event.member_discount_pct,
+        member_price_cents=member_price_cents(event),
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,
         publisher=resolve_publisher(db, event.partner_id),

@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     llm_mode: str = ""  # "" | "stub" | "real" — Mistral LLM ONLY (extract/categorize/translate),
     # independent of embeddings/rerank so dev can use real Mistral with stub embeddings (no TEI).
     payment_mode: str = ""  # "" | "stub" | "real" — Stripe checkout/webhook/coupons (ADR-008)
+    # Beta free tier (ADR-090): every signed-in member gets the app; only the member discount
+    # stays Premium-only (an active paid subscription). False restores the ADR-016 paywall.
+    free_tier_enabled: bool = True
     geocoding_mode: str = ""  # "" | "stub" | "real" — address autocomplete via Photon/OSM (ADR-065)
     # Browser origins allowed to call the API (SPA dev server). Comma-separated.
     cors_origins: str = "http://localhost:5273,http://localhost:5173"

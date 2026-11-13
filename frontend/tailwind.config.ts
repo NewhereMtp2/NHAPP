@@ -58,13 +58,17 @@ export default {
           DEFAULT: "hsl(var(--accent-blue))",
           ink: "hsl(var(--accent-blue-ink))",
         },
+        premium: {
+          DEFAULT: "hsl(var(--premium))",
+          foreground: "hsl(var(--premium-foreground))",
+        },
         success: "hsl(var(--success))",
         rating: "hsl(var(--rating))",
       },
       fontFamily: {
-        // Editorial serif display, DM Sans body, JetBrains Mono kickers/labels (ADR-063).
-        sans: ['"DM Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
-        serif: ['"Instrument Serif"', '"Cormorant Garamond"', "Georgia", "serif"],
+        // Plus Jakarta Sans everywhere, like newhere.fr (ADR-090); `serif` = its display cut.
+        sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       borderRadius: {

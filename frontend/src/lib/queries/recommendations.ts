@@ -14,3 +14,14 @@ export function useRecommendations() {
       (await apiFetch<{ items: Reco[] }>("/recommendations/events")).items,
   });
 }
+
+export type OfferReco = Schemas["OfferRecommendationItem"];
+
+/** Services & produits matched to the member, for Discover (ADR-090). */
+export function useOfferRecommendations() {
+  return useQuery({
+    queryKey: qk.offerRecommendations,
+    queryFn: async () =>
+      (await apiFetch<{ items: OfferReco[] }>("/recommendations/offers")).items,
+  });
+}

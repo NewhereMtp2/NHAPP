@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useTranslation } from "@/i18n";
 import { memberPriceCents } from "@/lib/pricing";
-import type { OfferSummary } from "@/lib/queries";
+import { type OfferSummary, useIsPremium } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
 import { useVocabulary } from "@/lib/use-vocabulary";
 
@@ -22,6 +22,10 @@ export function OfferCard({
   const f = useFormat();
   const vocab = useVocabulary();
   const used = offer.my_times_used > 0;
+  // Discounts are a Premium perk in the Beta (ADR-090): a free-tier member sees them as what
+  // Premium would unlock; an offer whose only benefit is the discount can't be used yet.
+  const isPremium = useIsPremium();
+  const locked = offer.requires_premium && !isPremium;
   const memberCents = memberPriceCents(offer.price_cents, offer.discount_pct);
   // 0 is not a discount: "−0 %" was showing on a free-gift offer (client audit 2026-08-17).
   const hasDiscount = (offer.discount_pct ?? 0) > 0;
@@ -52,7 +56,13 @@ export function OfferCard({
           </div>
         )}
         {hasDiscount && (
-          <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] font-semibold text-background">
+          <span
+            className={
+              "absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold " +
+              (isPremium ? "bg-brand text-brand-foreground" : "bg-premium text-premium-foreground")
+            }
+          >
+            {!isPremium && `${t("beta.premium.badge")} `}
             {offer.discount_pct === 100
               ? t("price.memberFree")
               : `−${offer.discount_pct}%`}
@@ -83,7 +93,17 @@ export function OfferCard({
             and what the public embed shows to a non-member. */}
         {offer.price_cents != null && (
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            {memberCents != null ? (
+            {memberCents != null && !isPremium ? (
+              <>
+                <strong className="font-serif text-lg">{f.price(offer.price_cents)}</strong>
+                <span className="text-xs font-semibold text-foreground">
+                  ·{" "}
+                  {t("beta.premium.price", {
+                    price: memberCents === 0 ? t("price.memberFree") : f.price(memberCents),
+                  })}
+                </span>
+              </>
+            ) : memberCents != null ? (
               <>
                 <s className="text-muted-foreground">{f.price(offer.price_cents)}</s>
                 <strong className="font-serif text-lg">
@@ -103,6 +123,11 @@ export function OfferCard({
             {offer.gift_text}
           </p>
         )}
+        {locked && (
+          <p className="rounded-lg bg-premium/15 px-2 py-1 text-xs font-medium">
+            {t("beta.premium.offerLocked")}
+          </p>
+        )}
         <PublisherBadge publisher={offer.publisher} />
       </div>
 
@@ -113,7 +138,11 @@ export function OfferCard({
             : t("offer.neverUsed")}
         </span>
         {/* An affiliate offer is redeemed on the partner's own site, so the link is the action. */}
-        {offer.affiliate_url ? (
+        {locked ? (
+          <Button size="sm" variant="secondary" disabled>
+            {t("beta.plans.soon")}
+          </Button>
+        ) : offer.affiliate_url ? (
           <Button size="sm" asChild>
             <a
               href={offer.affiliate_url}

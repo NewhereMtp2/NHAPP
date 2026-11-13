@@ -101,6 +101,8 @@
     enable_basic_auth: false
     basic_auth_users: "admin:$apr1$dev0000$placeholderHASHchangeMe."
     basic_auth_realm: "NewHere staging"
+    # Beta (ADR-090): testers reach the app without the wall; Mailpit/Qdrant stay behind it.
+    basic_auth_app: false
   tasks:
     - name: Ensure app dir exists and is owned by the deploy user (recursively)
       # recurse: true so a prior deploy under a different user (e.g. root/ubuntu) doesn't leave a tree

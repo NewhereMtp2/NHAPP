@@ -359,6 +359,12 @@ def _notify_partner_offer_decision(
     )
 
 
+def offer_requires_premium(offer: Offer) -> bool:
+    """Beta tiers (ADR-090): an offer whose only benefit is a % discount is a Premium perk; a
+    welcome gift (or an offer with no discount at all) stays open to free-tier members."""
+    return bool(offer.discount_pct) and not offer.gift_text
+
+
 def redeem_offer(
     db: Session,
     current_user: CurrentUser,
@@ -381,6 +387,7 @@ def redeem_offer(
     )
     if offer is None or not visible or offer.status != "published":
         raise problem("offer_not_found")
+    _assert_premium_if_needed(db, current_user, offer)
 
     promo = (
         validate_promo(
@@ -436,6 +443,16 @@ def redeem_offer(
         },
     )
     return redemption
+
+
+def _assert_premium_if_needed(db: Session, current_user: CurrentUser, offer: Offer) -> None:
+    from app.core.authz import is_staff_or_partner
+    from app.services.subscriptions import has_active_subscription
+
+    if not offer_requires_premium(offer) or is_staff_or_partner(current_user):
+        return
+    if not has_active_subscription(db, current_user.id):
+        raise problem("premium_required")
 
 
 # ---- read models -----------------------------------------------------------
@@ -586,6 +603,7 @@ def build_summary(
         moderation_note=offer.moderation_note,
         price_cents=offer.price_cents,
         discount_pct=offer.discount_pct,
+        requires_premium=offer_requires_premium(offer),
         gift_text=offer.gift_text,
         affiliate_url=offer.affiliate_url,
         starts_at=offer.starts_at,
@@ -616,6 +634,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         moderation_note=offer.moderation_note,
         price_cents=offer.price_cents,
         discount_pct=offer.discount_pct,
+        requires_premium=offer_requires_premium(offer),
         gift_text=offer.gift_text,
         affiliate_url=offer.affiliate_url,
         starts_at=offer.starts_at,

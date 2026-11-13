@@ -11,7 +11,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
-from app.models.user import User, UserProfile
+from app.models.user import ARRIVAL_SITUATIONS, CONTACT_CHANNELS, User, UserProfile
 from app.schemas.profile import SUPPORTED_LOCALES, ProfileResponse, ProfileUpdate
 
 logger = get_logger("app.profile")
@@ -69,6 +69,8 @@ def build_response(db: Session, user: User) -> ProfileResponse:
         preferred_category_slugs=_preferred_slugs(db, user.id),
         allow_contact_requests=profile.allow_contact_requests,
         social_visibility=profile.social_visibility,
+        arrival_situation=profile.arrival_situation,
+        shared_contact_channels=list(profile.shared_contact_channels or []),
         phone=user.phone,
         whatsapp=user.whatsapp,
         telegram=user.telegram,
@@ -123,6 +125,17 @@ def update_profile(db: Session, user: User, body: ProfileUpdate) -> ProfileRespo
         profile.allow_contact_requests = body.allow_contact_requests
     if body.social_visibility is not None:
         profile.social_visibility = body.social_visibility
+    if body.arrival_situation is not None:
+        if body.arrival_situation and body.arrival_situation not in ARRIVAL_SITUATIONS:
+            raise problem("invalid_arrival_situation")
+        profile.arrival_situation = body.arrival_situation or None
+    if body.shared_contact_channels is not None:
+        unknown = set(body.shared_contact_channels) - set(CONTACT_CHANNELS)
+        if unknown:
+            raise problem("invalid_contact_channel", f"Unknown: {', '.join(sorted(unknown))}")
+        profile.shared_contact_channels = [
+            c for c in CONTACT_CHANNELS if c in body.shared_contact_channels
+        ]
     for field in ("phone", "whatsapp", "telegram", "instagram"):
         value = getattr(body, field)
         if value is not None:

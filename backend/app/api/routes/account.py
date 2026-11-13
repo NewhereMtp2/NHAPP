@@ -17,8 +17,10 @@ from app.core.analytics import track
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.beta import BetaSurveyIn, BetaSurveyOut
 from app.schemas.billing import SubscriptionStatusResponse
 from app.services.account import anonymize_account, export_account
+from app.services.beta import get_survey, save_survey
 from app.services.subscriptions import (
     cancel_subscription,
     get_active_subscription,
@@ -34,9 +36,11 @@ def _subscription_status(db: Session, user_id: uuid.UUID) -> SubscriptionStatusR
     sub = get_latest_subscription(db, user_id)
     if sub is None:
         return SubscriptionStatusResponse(status="none", is_active=False)
+    is_active = get_active_subscription(db, user_id) is not None
     return SubscriptionStatusResponse(
         status=sub.status,
-        is_active=get_active_subscription(db, user_id) is not None,
+        is_active=is_active,
+        tier="premium" if is_active else "free",
         plan=sub.plan,
         current_period_end=sub.current_period_end,
         cancel_at_period_end=sub.cancel_at_period_end,
@@ -108,3 +112,29 @@ def delete_my_account(
     logger.info("account_deleted", extra={"extra_fields": {"user_id": str(user.id)}})
     track("account_deleted", {"user_id": str(user.id)})
     return {"status": "anonymized"}
+
+
+# ---- Beta intake questionnaire (ADR-090) -----------------------------------------------------
+
+
+@router.put("/account/beta-survey", response_model=BetaSurveyOut)
+def put_beta_survey(
+    body: BetaSurveyIn,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BetaSurveyOut:
+    """Store the questionnaire the tester filled before creating their account (ADR-090)."""
+    user = db.get(User, current_user.id)
+    assert user is not None
+    row = save_survey(db, user, body.answers)
+    track("beta_survey_submitted", {"user_id": str(user.id)})
+    return BetaSurveyOut(answers=row.answers, updated_at=row.updated_at)
+
+
+@router.get("/account/beta-survey", response_model=BetaSurveyOut | None)
+def get_beta_survey(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BetaSurveyOut | None:
+    row = get_survey(db, current_user.id)
+    return BetaSurveyOut(answers=row.answers, updated_at=row.updated_at) if row else None

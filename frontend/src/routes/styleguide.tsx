@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-// Living style guide for the "Boulevard" design language (ADR-063). Renders the palette,
+// Living style guide for the newhere.fr design language (ADR-090, was "Boulevard" ADR-063). Renders the palette,
 // type scale and a few representative NewHere surfaces using ONLY token classes — so it doubles
 // as a visual check that the design system is wired before the per-screen re-skin (Phase C).
 // Presentational only (no data); safe to keep or delete.
@@ -16,8 +16,7 @@ export default function StyleGuide() {
           <span className="italic text-brand-ink">Amelia</span>.
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Direction « Boulevard » — papier crème, encre chaude, marque rose, titres en
-          serif éditorial.
+          Direction newhere.fr — fond blanc, encre marine, bleu New Here, Plus Jakarta Sans.
         </p>
       </header>
 
@@ -57,12 +56,12 @@ export default function StyleGuide() {
       <section className="space-y-3">
         <SectionKicker>Typographie</SectionKicker>
         <div className="space-y-2 rounded-lg border bg-card p-4">
-          <div className="font-serif text-4xl leading-none">Instrument Serif</div>
+          <div className="font-serif text-4xl leading-none">Plus Jakarta Sans 800</div>
           <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
             JetBrains Mono · kicker
           </div>
           <p className="text-sm leading-relaxed">
-            DM Sans pour le corps de texte — lisible, chaleureux, neutre. Les titres passent
+            Plus Jakarta Sans pour le corps de texte — lisible, chaleureux, neutre. Les titres passent
             en serif éditorial, les libellés en mono espacé.
           </p>
           <a className="text-sm text-brand-ink underline underline-offset-4" href="#">

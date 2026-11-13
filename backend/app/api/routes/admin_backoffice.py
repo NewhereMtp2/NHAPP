@@ -34,6 +34,7 @@ from app.schemas.admin_backoffice import (
     RevenueBreakdownRow,
     SubscriptionRow,
 )
+from app.schemas.beta import AdminBetaSurveyRow
 from app.services import activity, admin_matching, admin_metrics, admin_payments
 from app.services.account import anonymize_account
 from app.services.audit import record_audit
@@ -186,3 +187,24 @@ def matching_matches(
     db: Session = Depends(get_db),
 ) -> list[MemberMatchRow]:
     return admin_matching.member_matches(db, current_user, type_filter=type, limit=limit)
+
+
+@router.get("/admin/beta-surveys", response_model=list[AdminBetaSurveyRow])
+def admin_beta_surveys(
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> list[AdminBetaSurveyRow]:
+    """Beta intake answers, newest first, to read feedback against each tester's profile."""
+    from app.services.beta import list_surveys
+
+    return [
+        AdminBetaSurveyRow(
+            user_id=u.id,
+            display_name=u.display_name,
+            email=u.email,
+            locale=u.locale,
+            answers=r.answers,
+            created_at=r.created_at,
+        )
+        for r, u in list_surveys(db, current_user)
+    ]

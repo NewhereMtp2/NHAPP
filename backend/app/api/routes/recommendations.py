@@ -10,10 +10,15 @@ from app.core.analytics import track
 from app.db.session import get_db
 from app.models.event import Event
 from app.providers.vectors import VectorIndex, get_vector_index
-from app.schemas.recommendation import RecommendationItem, RecommendationsResponse
+from app.schemas.recommendation import (
+    OfferRecommendationItem,
+    OfferRecommendationsResponse,
+    RecommendationItem,
+    RecommendationsResponse,
+)
 from app.services.events import build_summary
 from app.services.images import cover_urls
-from app.services.recommendations import recommend
+from app.services.recommendations import recommend, recommend_offers
 
 router = APIRouter(tags=["recommendations"])
 
@@ -44,3 +49,30 @@ def recommended_events(
         )
     track("recommendations_served", {"count": len(items)})
     return RecommendationsResponse(items=items)
+
+
+@router.get("/recommendations/offers", response_model=OfferRecommendationsResponse)
+def recommended_offers(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    limit: int = Query(default=6, ge=1, le=30),
+) -> OfferRecommendationsResponse:
+    """Services & produits matched to the member, shown in Discover next to events (ADR-090)."""
+    from app.services.offers import build_summary as build_offer_summary
+    from app.services.offers import redeemed_offer_ids
+
+    recos = recommend_offers(db, current_user, limit=limit)
+    ids = [r["offer"].id for r in recos]
+    redeemed = redeemed_offer_ids(db, current_user.id, ids)
+    covers = cover_urls(db, "offer", ids)
+    items = []
+    for r in recos:
+        summary = build_offer_summary(db, r["offer"], redeemed=r["offer"].id in redeemed)
+        summary.cover_url = covers.get(summary.id)
+        items.append(
+            OfferRecommendationItem(
+                offer_id=summary.id, score=r["score"], reason=r["reason"], summary=summary
+            )
+        )
+    track("offer_recommendations_served", {"count": len(items)})
+    return OfferRecommendationsResponse(items=items)

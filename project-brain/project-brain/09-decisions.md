@@ -2632,3 +2632,59 @@ through it. Coverage is `src/lib/markdown.test.tsx`, which also asserts the XSS-
 that all three locale files render. `PARTNER_NAV` gains the tab; `routes.ts` gains
 `partner/partnership`. Pennylane is closed as **won't do** — accounting stays outside the product,
 Stripe remains the record of what was charged and refunded (ADR-088).
+
+## ADR-090: Beta — free tier, Premium-only member prices, intake questionnaire, site look
+
+**Context.** NewHere is opening a **Beta** to test whether the app meets newcomers' needs. The brief:
+testers sign up without a shared password; three plans are shown — **Gratuite** (the live one),
+**Premium** and **Coaching** (both "bientôt disponible"); free testers get every current feature
+*except* member prices, and the app should make the Premium saving visible; a questionnaire comes
+before account creation so feedback can be tied to each tester's journey; the language is chosen
+once at sign-up and changed only from the profile; members state where they are in their move and
+pick which contact details their connections see; Discover matches Services & produits as well as
+events; and the app takes the look of the public site newhere.fr.
+
+**Decision.**
+
+- **Free tier, not a new plan row.** `Settings.free_tier_enabled` (default **true**) makes
+  `require_subscription` let every signed-in member through: "Gratuite" is simply *signed in, no
+  active subscription*. **Premium = the existing paid subscription** (ADR-016/059 machinery
+  unchanged). `false` restores the ADR-016 paywall, so this is a switch, not a rewrite; tests that
+  exercise the paywall opt back in with the `paywall` fixture. `GET /account/subscription` gains
+  `tier: free|premium`. Coaching has no backend yet — it is announced in the UI only.
+- **Member prices are Premium-only, and shown to everyone.** Pricing already charged the member
+  discount only to subscribers (`compute_ticket_amount`), so free testers pay the facial price with
+  no change. Events now expose a server-computed `member_price_cents` (summary + detail) so the UI
+  can show "X € en Premium · économisez Y €" without client-side pricing. On Services & produits, a
+  **discount-only** offer is Premium (`requires_premium`, redeem → 402 `premium_required`); a
+  **welcome gift** stays free — matching what newhere.fr promises the free plan.
+- **Beta questionnaire** = `beta_survey_responses` (one row per user, free-form `answers` JSONB,
+  `city_id` + `user_id` — RLS-ready). The form runs *before* sign-up (answers kept client-side),
+  then `PUT /account/beta-survey` stores them; its passions seed `preferred_category_slugs` and its
+  situation seeds the profile. Admins read them at `GET /admin/beta-surveys`. GDPR: exported with
+  the account, deleted outright on anonymization. It is beta-only: removing it is dropping the
+  module, routes and table.
+- **Profile:** `user_profiles.arrival_situation` (`considering|planning|arrived`) and
+  `user_profiles.shared_contact_channels` (subset of `email|phone|whatsapp|telegram|instagram`).
+  The match reveal (`contact_of`) only returns shared, filled channels. Default = the pre-090
+  behaviour (handles shared, email not), so nobody starts revealing more than before.
+- **Language:** chosen as a sign-up step and written to `users.locale`; the per-event language
+  toggle and the member account-menu switcher are removed — the profile's language card is the
+  only place to change it (staff surfaces keep their switcher). Content translation (ADR-022) is
+  unchanged.
+- **Discover matches offers:** `GET /recommendations/offers`, same signals and rule as events
+  (embeddings + reranker, never LLM-picked, ADR-028), over the member's own catalogue
+  (`list_offers`: published, in-window, own city). Offers are few, so they are scored in-process,
+  not via a Qdrant collection; past ~100 candidates, index them like events (ADR-006).
+- **Look:** tokens in `app.css` re-pointed to newhere.fr — white + navy ink, **New Here blue
+  #2A67B9** as brand *and* primary, grey-blue section surfaces, a `--premium` amber for Premium
+  cues — and **Plus Jakarta Sans** (self-hosted via `@fontsource`, GDPR) for everything; `font-serif`
+  now maps to its 800 display cut. This **supersedes ADR-063 "Boulevard"**; token names are
+  unchanged, so no component changed to re-theme.
+- **Staging wall:** the app router is no longer behind basic-auth (`basic_auth_app`, default
+  false); Mailpit and Qdrant keep it — they hold real testers' data.
+
+**Consequences.** ADR-016's "no free tier" is suspended for the Beta (flag-controlled). One
+migration (`a90b1e7a5c01`). Story: `tests/stories/test_beta_journey.py` (5 stories) anchored on
+08 "Beta (ADR-090)". Premium cannot be bought from the UI during the Beta (the checkout endpoint
+still works for staff tests); opening it is a UI change on `PlansCard`.

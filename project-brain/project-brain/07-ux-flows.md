@@ -15,6 +15,23 @@ Landing page
 
 App access is gated: without an active subscription the user cannot reach recommendations, registration, notifications or social features.
 
+### Beta onboarding (ADR-090 — supersedes the above while `free_tier_enabled`)
+
+```text
+Landing (New Here logo, "Rejoignez nos Beta Testeurs")
+  -> Créer mon compte testeur
+  -> Step 1: beta questionnaire (journey, situation, passions, expectations)
+  -> Step 2: language (fr/en/es) — the only pre-account choice; later only from the profile
+  -> Step 3: name + email + password (GoTrue) -> /auth/sync
+  -> PATCH /profile (locale, name, passions → preferred categories) + PUT /account/beta-survey
+  -> Discover (events + Services & produits matched to the questionnaire's passions)
+```
+
+No paywall: every tester is on **Gratuite**. Member prices and discount-only offers are shown as
+Premium teasers ("X € en Premium · économisez Y €"); Premium and Coaching are "bientôt disponible"
+in the profile's Formules card. Profile: situation (je pense vivre / j'organise mon installation /
+je suis récemment arrivé·e), language, and which contact channels connections may see.
+
 ## Event discovery
 
 ```text

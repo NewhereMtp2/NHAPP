@@ -11,9 +11,14 @@
 # api./auth./s3. stay open (the SPA calls them via cross-subdomain XHR, where basic-auth can't
 # prompt and would break CORS + the public iframe; they're protected by the app's own login/RBAC).
 # Production omits the flag (default false) → no middleware, no qdrant route.
+#
+# Beta (ADR-090): the app itself is OPEN to testers by default (`basic_auth_app: false`) — testers
+# sign up without a shared admin password. The wall stays on Mailpit/Qdrant, which hold real
+# testers' emails and data. `-e basic_auth_app=true` puts the app back behind it.
 {% set tls = enable_tls | default(false) | bool %}
 {% set ep = 'websecure' if tls else 'web' %}
 {% set basic = enable_basic_auth | default(false) | bool %}
+{% set basic_app = basic and (basic_auth_app | default(false) | bool) %}
 http:
 {% if basic %}
   middlewares:
@@ -23,7 +28,7 @@ http:
         realm: "{{ basic_auth_realm | default('NewHere staging') }}"
 {% endif %}
   routers:
-{% if basic %}
+{% if basic_app %}
     # The public embed must stay open even behind the staging password wall (ADR-077): the pages
     # under /public are rendered inside an iframe on the corporate site, where the browser cannot
     # show a basic-auth prompt — the frame would simply come back empty. Higher priority than the
@@ -51,7 +56,7 @@ http:
       tls:
         certResolver: le
 {% endif %}
-{% if basic %}
+{% if basic_app %}
       middlewares: [staging-auth]
 {% endif %}
     api:

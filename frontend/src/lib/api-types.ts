@@ -191,6 +191,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/beta-survey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Beta Survey */
+        get: operations["get_beta_survey_account_beta_survey_get"];
+        /**
+         * Put Beta Survey
+         * @description Store the questionnaire the tester filled before creating their account (ADR-090).
+         */
+        put: operations["put_beta_survey_account_beta_survey_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/create-subscription-checkout": {
         parameters: {
             query?: never;
@@ -861,6 +882,26 @@ export interface paths {
         };
         /** Matching Matches */
         get: operations["matching_matches_admin_matching_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/beta-surveys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Beta Surveys
+         * @description Beta intake answers, newest first, to read feedback against each tester's profile.
+         */
+        get: operations["admin_beta_surveys_admin_beta_surveys_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2141,6 +2182,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recommendations/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommended Offers
+         * @description Services & produits matched to the member, shown in Discover next to events (ADR-090).
+         */
+        get: operations["recommended_offers_recommendations_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -2261,6 +2322,29 @@ export interface components {
             entity_id: string | null;
             /** Summary */
             summary: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminBetaSurveyRow */
+        AdminBetaSurveyRow: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Locale */
+            locale: string;
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
             /**
              * Created At
              * Format: date-time
@@ -2683,6 +2767,25 @@ export interface components {
              */
             content_type: string;
         };
+        /** BetaSurveyIn */
+        BetaSurveyIn: {
+            /** Answers */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** BetaSurveyOut */
+        BetaSurveyOut: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** BlockUserRequest */
         BlockUserRequest: {
             /**
@@ -2883,6 +2986,8 @@ export interface components {
             presale_until?: string | null;
             /** Member Discount Pct */
             member_discount_pct: number | null;
+            /** Member Price Cents */
+            member_price_cents?: number | null;
             /** Currency */
             currency: string | null;
             /** Recurrence Type */
@@ -2997,6 +3102,8 @@ export interface components {
             presale_until?: string | null;
             /** Member Discount Pct */
             member_discount_pct?: number | null;
+            /** Member Price Cents */
+            member_price_cents?: number | null;
             /** Primary Category Slug */
             primary_category_slug: string | null;
             /** Next Occurrence Start */
@@ -3743,6 +3850,11 @@ export interface components {
             price_cents?: number | null;
             /** Discount Pct */
             discount_pct?: number | null;
+            /**
+             * Requires Premium
+             * @default false
+             */
+            requires_premium: boolean;
             /** Gift Text */
             gift_text?: string | null;
             /** Affiliate Url */
@@ -3790,6 +3902,27 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /**
+         * OfferRecommendationItem
+         * @description A Service & Produit matched to the member, for Discover (ADR-090).
+         */
+        OfferRecommendationItem: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Score */
+            score: number;
+            /** Reason */
+            reason: string;
+            summary: components["schemas"]["OfferSummary"];
+        };
+        /** OfferRecommendationsResponse */
+        OfferRecommendationsResponse: {
+            /** Items */
+            items: components["schemas"]["OfferRecommendationItem"][];
         };
         /** OfferRedeemRequest */
         OfferRedeemRequest: {
@@ -3848,6 +3981,11 @@ export interface components {
             price_cents?: number | null;
             /** Discount Pct */
             discount_pct?: number | null;
+            /**
+             * Requires Premium
+             * @default false
+             */
+            requires_premium: boolean;
             /** Gift Text */
             gift_text?: string | null;
             /** Affiliate Url */
@@ -4300,6 +4438,13 @@ export interface components {
             allow_contact_requests: boolean;
             /** Social Visibility */
             social_visibility: string;
+            /** Arrival Situation */
+            arrival_situation?: string | null;
+            /**
+             * Shared Contact Channels
+             * @default []
+             */
+            shared_contact_channels: string[];
             /** Phone */
             phone: string | null;
             /** Whatsapp */
@@ -4329,6 +4474,10 @@ export interface components {
             allow_contact_requests?: boolean | null;
             /** Social Visibility */
             social_visibility?: string | null;
+            /** Arrival Situation */
+            arrival_situation?: string | null;
+            /** Shared Contact Channels */
+            shared_contact_channels?: string[] | null;
             /** City Slug */
             city_slug?: string | null;
             /** Phone */
@@ -4923,6 +5072,11 @@ export interface components {
             status: string;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Tier
+             * @default free
+             */
+            tier: string;
             /** Plan */
             plan?: string | null;
             /** Current Period End */
@@ -5177,6 +5331,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    get_beta_survey_account_beta_survey_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetaSurveyOut"] | null;
+                };
+            };
+        };
+    };
+    put_beta_survey_account_beta_survey_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetaSurveyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetaSurveyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6322,6 +6529,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_beta_surveys_admin_beta_surveys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBetaSurveyRow"][];
                 };
             };
         };
@@ -8733,6 +8960,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommended_offers_recommendations_offers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferRecommendationsResponse"];
                 };
             };
             /** @description Validation Error */

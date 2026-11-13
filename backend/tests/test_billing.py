@@ -2,8 +2,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.db.seed import seed_categories
 from app.models.promo import PromoCode
+
+# These tests exercise the ADR-016 paywall itself, which the beta free tier lifts (ADR-090).
+pytestmark = pytest.mark.usefixtures("paywall")
 
 
 def _future(days: int = 7) -> str:

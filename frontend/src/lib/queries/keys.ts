@@ -19,6 +19,8 @@ export const qk = {
   matches: ["matches"] as const,
   accountSubscription: ["account", "subscription"] as const,
   recommendations: ["recommendations"] as const,
+  // Under the `offers` prefix so a redeem (which invalidates offers) refreshes Discover too.
+  offerRecommendations: ["offers", "recommended"] as const,
   occurrenceManage: (id: string) => ["occurrence", "manage", id] as const,
   participants: (id: string) => ["occurrence", "participants", id] as const,
   invitation: (token: string) => ["invitation", token] as const,
