@@ -80,7 +80,10 @@ export function ResponsiveTable<T>({
             {rows.map((row, i) => (
               <TableRow key={getRowKey(row, i)}>
                 {columns.map((col) => (
-                  <TableCell key={col.key} className={cn("align-top", col.className)}>
+                  <TableCell
+                    key={col.key}
+                    className={cn("align-top", col.className)}
+                  >
                     {col.cell(row)}
                   </TableCell>
                 ))}

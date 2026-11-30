@@ -32,6 +32,19 @@ Premium teasers ("X € en Premium · économisez Y €"); Premium and Coaching 
 in the profile's Formules card. Profile: situation (je pense vivre / j'organise mon installation /
 je suis récemment arrivé·e), language, and which contact channels connections may see.
 
+### Passwordless sign-in (ADR-092)
+
+```text
+Sign-up screen: « J'ai 18 ans ou plus » + CGU/privacy (both required; Google + email buttons stay disabled)
+  -> Continuer avec Google  --(redirect)--> /auth/callback
+  -> Continuer avec mon email -> one email with a magic link AND a 6-digit code (15 min, single use)
+       -> code typed in the app (5 tries, « Renvoyer » after 30 s)  or  link click -> /auth/callback
+  -> /auth/sync creates the account (consent parked in localStorage rides along; missing → ask again)
+  -> guest purchases with the same email are attached -> A1 onboarding
+Login: same email/Google flow; email + password kept (collapsed) for pre-092 accounts.
+« Mes événements » › « Je ne trouve pas mon billet »: purchase email -> code -> purchases attached.
+```
+
 ### A1 onboarding (ADR-091)
 
 ```text

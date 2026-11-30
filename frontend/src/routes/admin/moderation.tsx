@@ -21,7 +21,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
-import { type AdminReport, useAdminReports, useResolveReport } from "@/lib/queries";
+import {
+  type AdminReport,
+  useAdminReports,
+  useResolveReport,
+} from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
 import { useVocabulary } from "@/lib/use-vocabulary";
 
@@ -46,7 +50,9 @@ export default function AdminModerationRoute() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "reviewed")}>
         <TabsList>
           <TabsTrigger value="open">{t("admin.reports.tab.open")}</TabsTrigger>
-          <TabsTrigger value="reviewed">{t("admin.reports.tab.done")}</TabsTrigger>
+          <TabsTrigger value="reviewed">
+            {t("admin.reports.tab.done")}
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -191,9 +197,15 @@ function ResolveDialog({
                 defaultValue="dismiss"
                 className="w-full"
                 options={[
-                  { value: "dismiss", label: t("admin.reports.action.dismiss") },
+                  {
+                    value: "dismiss",
+                    label: t("admin.reports.action.dismiss"),
+                  },
                   { value: "warn", label: t("admin.reports.action.warn") },
-                  { value: "suspend", label: t("admin.reports.action.suspend") },
+                  {
+                    value: "suspend",
+                    label: t("admin.reports.action.suspend"),
+                  },
                 ]}
               />
             </div>

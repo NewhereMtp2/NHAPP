@@ -33,9 +33,7 @@ export default function MatchRoute() {
           </p>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {t("match.panel.hint")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("match.panel.hint")}</p>
       <Card className="p-3">
         <MatchPanel occurrenceId={occurrenceId} defaultOpen />
       </Card>

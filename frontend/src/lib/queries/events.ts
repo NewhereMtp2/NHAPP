@@ -152,7 +152,10 @@ export function useUpdateNewhereEvent() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: object }) =>
-      apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+      apiFetch(`/events/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.newhereEvents });
@@ -191,8 +194,7 @@ export type AdminEventOrder = Schemas["AdminEventOrder"];
 export function useDeleteEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      apiFetch(`/events/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => apiFetch(`/events/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.events });
       void qc.invalidateQueries({ queryKey: qk.newhereEvents });
@@ -252,7 +254,9 @@ export function useRefundOrder(eventId: string) {
         body: JSON.stringify({ reason: reason ?? null }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: [...qk.events, "orders", eventId] });
+      void qc.invalidateQueries({
+        queryKey: [...qk.events, "orders", eventId],
+      });
       void qc.invalidateQueries({ queryKey: qk.paymentSummary });
       void qc.invalidateQueries({ queryKey: qk.eventRevenue });
     },
@@ -310,7 +314,8 @@ export function useRegisterToEvent() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error(
+      if (!occ)
+        throw new Error(
           translate(standaloneLocale(), "event.form.noUpcomingDate"),
         );
       // Default opt-in to matching + visibility on register (user.md).
@@ -343,7 +348,8 @@ export function useBuyTicket() {
         `/events/${slug}`,
       );
       const occ = detail.occurrences[0];
-      if (!occ) throw new Error(
+      if (!occ)
+        throw new Error(
           translate(standaloneLocale(), "event.form.noUpcomingDate"),
         );
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(

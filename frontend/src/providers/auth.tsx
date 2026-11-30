@@ -1,7 +1,12 @@
 import * as React from "react";
 
 import { authClient } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
+import {
+  type SignupConsent,
+  clearConsent,
+  pendingConsent,
+} from "@/lib/signup-consent";
 import { queryClient } from "@/lib/query-client";
 
 // Real auth = self-hosted GoTrue session (ADR-039). After login we call POST /auth/sync,
@@ -31,6 +36,19 @@ export interface AuthState {
     email: string,
     password: string,
   ) => Promise<{ error: string | null }>;
+  /** Passwordless (ADR-092): one email carrying a magic link AND a 6-digit code. */
+  requestEmailCode: (
+    email: string,
+    options?: { locale?: string; displayName?: string },
+  ) => Promise<{ error: string | null }>;
+  verifyEmailCode: (
+    email: string,
+    code: string,
+  ) => Promise<{ error: string | null }>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
+  /** True when a signed-in identity has no account yet and must tick 18+ / CGU first. */
+  consentRequired: boolean;
+  giveConsent: (consent: SignupConsent) => Promise<Role[]>;
   signOut: () => Promise<void>;
   refreshRoles: () => Promise<Role[]>;
   // Password recovery via GoTrue (ADR-039): email a reset link, then set the new password
@@ -45,17 +63,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [roles, setRoles] = React.useState<Role[]>(["anonymous"]);
   const [loading, setLoading] = React.useState(true);
 
-  const sync = React.useCallback(async (): Promise<Role[]> => {
-    try {
-      const me = await apiFetch<SyncResponse>("/auth/sync", { method: "POST" });
-      const next = (me.roles as Role[]) ?? ["user"];
-      setRoles(next);
-      return next;
-    } catch {
-      setRoles(["anonymous"]);
-      return ["anonymous"];
-    }
-  }, []);
+  const [consentRequired, setConsentRequired] = React.useState(false);
+
+  // The consent parked by the sign-up screen rides along the first sync (ADR-092); the server
+  // only reads it when this sync creates the account.
+  const sync = React.useCallback(
+    async (consent?: SignupConsent): Promise<Role[]> => {
+      const body = consent ?? pendingConsent();
+      try {
+        const me = await apiFetch<SyncResponse>("/auth/sync", {
+          method: "POST",
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        clearConsent();
+        setConsentRequired(false);
+        const next = (me.roles as Role[]) ?? ["user"];
+        setRoles(next);
+        return next;
+      } catch (err) {
+        setConsentRequired(
+          err instanceof ApiError &&
+            err.problem.code === "adult_confirmation_required",
+        );
+        setRoles(["anonymous"]);
+        return ["anonymous"];
+      }
+    },
+    [],
+  );
 
   // Single sync source: onAuthStateChange delivers the initial session (INITIAL_SESSION) on
   // subscribe, so we don't also call getSession() — that double-fired POST /auth/sync. Dedup by
@@ -107,7 +142,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // and name stay stale until each query happens to refetch.
         queryClient.clear();
       },
-      refreshRoles: sync,
+      refreshRoles: () => sync(),
+      consentRequired,
+      giveConsent: (consent) => sync(consent),
+      requestEmailCode: async (email, options) => {
+        const { error } = await authClient.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            data: {
+              ...(options?.locale ? { locale: options.locale } : {}),
+              ...(options?.displayName
+                ? { display_name: options.displayName }
+                : {}),
+            },
+          },
+        });
+        return { error: error ? (error.code ?? error.message) : null };
+      },
+      verifyEmailCode: async (email, code) => {
+        const { error } = await authClient.verifyOtp({
+          email,
+          token: code,
+          type: "email",
+        });
+        return { error: error ? (error.code ?? error.message) : null };
+      },
+      signInWithGoogle: async () => {
+        const { error } = await authClient.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: `${window.location.origin}/auth/callback`,
+            scopes: "email profile",
+          },
+        });
+        return { error: error?.message ?? null };
+      },
       requestPasswordReset: async (email) => {
         const { error } = await authClient.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -119,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: error?.message ?? null };
       },
     }),
-    [roles, loading, sync],
+    [roles, loading, sync, consentRequired],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

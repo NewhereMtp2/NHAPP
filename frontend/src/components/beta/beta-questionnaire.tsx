@@ -25,9 +25,23 @@ export type BetaAnswers = {
 };
 
 const MOVES = ["first", "some", "many"] as const;
-const REASONS = ["work", "studies", "family", "lifestyle", "retirement", "other"] as const;
+const REASONS = [
+  "work",
+  "studies",
+  "family",
+  "lifestyle",
+  "retirement",
+  "other",
+] as const;
 const HOUSEHOLDS = ["alone", "couple", "family", "friends"] as const;
-const OCCUPATIONS = ["employee", "freelance", "student", "seeking", "retired", "other"] as const;
+const OCCUPATIONS = [
+  "employee",
+  "freelance",
+  "student",
+  "seeking",
+  "retired",
+  "other",
+] as const;
 const AGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
 const FRENCH = ["none", "basic", "fluent"] as const;
 // Passions reuse the controlled taxonomy slugs (ADR-019), so they can seed the profile's
@@ -43,9 +57,23 @@ export const PASSION_SLUGS = [
   "family",
   "nightlife",
 ] as const;
-const NEEDS = ["friends", "network", "events", "admin", "deals", "housing", "language"] as const;
+const NEEDS = [
+  "friends",
+  "network",
+  "events",
+  "admin",
+  "deals",
+  "housing",
+  "language",
+] as const;
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <fieldset className="space-y-4 rounded-xl border bg-card p-4">
       <legend className="px-1 text-sm font-bold uppercase tracking-wide text-brand-ink">
@@ -113,7 +141,11 @@ function Text({
     <div className="space-y-1.5">
       <Label htmlFor={`bq-${name}`}>
         {label}
-        {optional && <span className="ml-1 font-normal text-muted-foreground">({optional})</span>}
+        {optional && (
+          <span className="ml-1 font-normal text-muted-foreground">
+            ({optional})
+          </span>
+        )}
       </Label>
       <Input id={`bq-${name}`} name={name} defaultValue={defaultValue} />
     </div>
@@ -134,7 +166,10 @@ export function BetaQuestionnaire({
 }) {
   const { t } = useTranslation();
   const opts = (prefix: string, values: readonly string[]) =>
-    values.map((v) => ({ value: v, label: t(`${prefix}.${v}` as TranslationKey) }));
+    values.map((v) => ({
+      value: v,
+      label: t(`${prefix}.${v}` as TranslationKey),
+    }));
   const d = defaultValues ?? {};
   const optional = t("beta.q.optional");
 
@@ -166,7 +201,11 @@ export function BetaQuestionnaire({
       }}
     >
       <Section title={t("beta.q.section.journey")}>
-        <Text name="origin" label={t("beta.q.origin")} defaultValue={d.origin} />
+        <Text
+          name="origin"
+          label={t("beta.q.origin")}
+          defaultValue={d.origin}
+        />
         <Text
           name="nationality"
           label={t("beta.q.nationality")}
@@ -192,11 +231,19 @@ export function BetaQuestionnaire({
         <Choices
           name="arrival_situation"
           legend={t("beta.q.arrival")}
-          options={ARRIVAL_SITUATIONS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
+          options={ARRIVAL_SITUATIONS.map((s) => ({
+            value: s.value,
+            label: t(s.labelKey),
+          }))}
           required
           defaultValue={d.arrival_situation}
         />
-        <Text name="since" label={t("beta.q.since")} optional={optional} defaultValue={d.since} />
+        <Text
+          name="since"
+          label={t("beta.q.since")}
+          optional={optional}
+          defaultValue={d.since}
+        />
         <Choices
           name="household"
           legend={t("beta.q.household")}

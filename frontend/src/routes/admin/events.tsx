@@ -79,7 +79,9 @@ export default function AdminEventsRoute() {
   const moderate = useModerateEvent();
 
   const pendingCount = pending.data?.total ?? 0;
-  const items = isPending ? (pending.data?.items ?? []) : (page.data?.items ?? []);
+  const items = isPending
+    ? (pending.data?.items ?? [])
+    : (page.data?.items ?? []);
   const loading = isPending ? pending.isLoading : page.isLoading;
   const total = page.data?.total ?? 0;
   const from = total === 0 ? 0 : offset + 1;
@@ -172,9 +174,7 @@ export default function AdminEventsRoute() {
         <EmptyState
           icon={CalendarPlus}
           title={
-            isPending
-              ? t("admin.events.emptyPending")
-              : t("finder.empty.title")
+            isPending ? t("admin.events.emptyPending") : t("finder.empty.title")
           }
           description={
             isPending
@@ -206,35 +206,41 @@ export default function AdminEventsRoute() {
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                  <Link
-                    to={`/admin/events/${e.slug}`}
-                    className="font-serif text-lg leading-tight hover:underline"
-                  >
-                    {e.title}
-                  </Link>
-                  <Badge variant="secondary" className="font-sans font-normal">
-                    {vocab.label("contentStatus", e.status)}
-                  </Badge>
-                  {e.is_featured && (
-                    <Badge className="border-transparent bg-brand/15 text-brand-ink">
-                      {t("admin.featured")}
+                    <Link
+                      to={`/admin/events/${e.slug}`}
+                      className="font-serif text-lg leading-tight hover:underline"
+                    >
+                      {e.title}
+                    </Link>
+                    <Badge
+                      variant="secondary"
+                      className="font-sans font-normal"
+                    >
+                      {vocab.label("contentStatus", e.status)}
                     </Badge>
-                  )}
-                  {e.source_type && e.source_type !== "manual" && (
-                    <Badge className="border-transparent bg-accent-blue/15 text-accent-blue-ink">
-                      {t("admin.events.tab.imported")}
-                    </Badge>
-                  )}
-                  {!e.publisher.is_first_party && (
-                    <Badge variant="outline" className="font-sans font-normal">
-                      {e.publisher.name}
-                    </Badge>
-                  )}
-                  {e.embedded && (
-                    <Badge className="border-transparent bg-success/15 text-success">
-                      {t("admin.column.indexed")}
-                    </Badge>
-                  )}
+                    {e.is_featured && (
+                      <Badge className="border-transparent bg-brand/15 text-brand-ink">
+                        {t("admin.featured")}
+                      </Badge>
+                    )}
+                    {e.source_type && e.source_type !== "manual" && (
+                      <Badge className="border-transparent bg-accent-blue/15 text-accent-blue-ink">
+                        {t("admin.events.tab.imported")}
+                      </Badge>
+                    )}
+                    {!e.publisher.is_first_party && (
+                      <Badge
+                        variant="outline"
+                        className="font-sans font-normal"
+                      >
+                        {e.publisher.name}
+                      </Badge>
+                    )}
+                    {e.embedded && (
+                      <Badge className="border-transparent bg-success/15 text-success">
+                        {t("admin.column.indexed")}
+                      </Badge>
+                    )}
                   </div>
                   {/* The list carried no date at all, so a past event was indistinguishable
                       from an upcoming one (client audit 2026-08-17). */}
@@ -255,7 +261,9 @@ export default function AdminEventsRoute() {
                   />
                 )}
                 <Button asChild size="sm" variant="secondary">
-                  <Link to={`/admin/events/${e.slug}`}>{t("action.details")}</Link>
+                  <Link to={`/admin/events/${e.slug}`}>
+                    {t("action.details")}
+                  </Link>
                 </Button>
                 <Button
                   size="sm"

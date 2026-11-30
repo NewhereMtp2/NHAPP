@@ -52,7 +52,9 @@ export function MatchPanel({
           {t("error.not_a_participant")}
         </p>
       ) : (participants.data ?? []).length === 0 ? (
-        <p className="text-xs text-muted-foreground">{t("match.panel.empty")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("match.panel.empty")}
+        </p>
       ) : (
         (participants.data ?? []).map((p) => (
           <div

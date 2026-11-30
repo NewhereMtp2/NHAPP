@@ -14,7 +14,9 @@ describe("contactAction", () => {
   });
 
   it("handles a Telegram username or a phone number", () => {
-    expect(contactAction("telegram", "@marie")?.href).toBe("https://t.me/marie");
+    expect(contactAction("telegram", "@marie")?.href).toBe(
+      "https://t.me/marie",
+    );
     expect(contactAction("telegram", "https://t.me/marie")?.href).toBe(
       "https://t.me/marie",
     );
@@ -28,9 +30,9 @@ describe("contactAction", () => {
     expect(contactAction("instagram", "@marie.d")?.href).toBe(
       "https://instagram.com/marie.d",
     );
-    expect(contactAction("instagram", "https://www.instagram.com/marie.d/")?.href).toBe(
-      "https://instagram.com/marie.d",
-    );
+    expect(
+      contactAction("instagram", "https://www.instagram.com/marie.d/")?.href,
+    ).toBe("https://instagram.com/marie.d");
   });
 
   it("uses the plain schemes for phone and email", () => {

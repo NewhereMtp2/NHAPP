@@ -57,7 +57,9 @@ export default function ResetPassword() {
         </>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{t("auth.reset.detail")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("auth.reset.detail")}
+          </p>
           <form
             className="space-y-3"
             onSubmit={(e) => {

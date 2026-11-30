@@ -12,7 +12,11 @@ export const account = {
   },
 
   // --- Identity ---
-  "profile.identity.title": { fr: "Mon profil", en: "My profile", es: "Mi perfil" },
+  "profile.identity.title": {
+    fr: "Mon profil",
+    en: "My profile",
+    es: "Mi perfil",
+  },
   "profile.changePhoto": {
     fr: "Changer la photo",
     en: "Change photo",
@@ -23,14 +27,22 @@ export const account = {
     en: "Visible to other attendees of your events.",
     es: "Visible para los demás asistentes a tus eventos.",
   },
-  "profile.displayName": { fr: "Nom affiché", en: "Display name", es: "Nombre visible" },
+  "profile.displayName": {
+    fr: "Nom affiché",
+    en: "Display name",
+    es: "Nombre visible",
+  },
   "profile.bio": { fr: "Bio", en: "Bio", es: "Biografía" },
   "profile.bioPlaceholder": {
     fr: "Quelques mots sur toi (visible sur ton profil public)…",
     en: "A few words about you (shown on your public profile)…",
     es: "Unas palabras sobre ti (se muestran en tu perfil público)…",
   },
-  "profile.saved": { fr: "Profil enregistré.", en: "Profile saved.", es: "Perfil guardado." },
+  "profile.saved": {
+    fr: "Profil enregistré.",
+    en: "Profile saved.",
+    es: "Perfil guardado.",
+  },
   "profile.photoSaved": {
     fr: "Photo mise à jour.",
     en: "Photo updated.",
@@ -71,14 +83,22 @@ export const account = {
     en: "Categories (pick as many as you like)",
     es: "Categorías (puedes elegir varias)",
   },
-  "profile.interests.tags": { fr: "Tags libres", en: "Free tags", es: "Etiquetas libres" },
+  "profile.interests.tags": {
+    fr: "Tags libres",
+    en: "Free tags",
+    es: "Etiquetas libres",
+  },
   "profile.interests.tagPlaceholder": {
     fr: "ex. musique live, vin nature…",
     en: "e.g. live music, natural wine…",
     es: "p. ej. música en directo, vino natural…",
   },
   "profile.interests.add": { fr: "Ajouter", en: "Add", es: "Añadir" },
-  "profile.interests.remove": { fr: "Retirer {tag}", en: "Remove {tag}", es: "Quitar {tag}" },
+  "profile.interests.remove": {
+    fr: "Retirer {tag}",
+    en: "Remove {tag}",
+    es: "Quitar {tag}",
+  },
   "profile.interests.saved": {
     fr: "Centres d'intérêt enregistrés.",
     en: "Interests saved.",
@@ -86,7 +106,11 @@ export const account = {
   },
 
   // --- Contact ---
-  "profile.contact.title": { fr: "Mes coordonnées", en: "My contact details", es: "Mis datos de contacto" },
+  "profile.contact.title": {
+    fr: "Mes coordonnées",
+    en: "My contact details",
+    es: "Mis datos de contacto",
+  },
   "profile.contact.detail": {
     fr: "Révélées à tes rencontres selon ta préférence. Laisse un champ vide pour ne pas le partager.",
     en: "Revealed to your connections according to your preference. Leave a field empty to keep it private.",
@@ -117,13 +141,21 @@ export const account = {
     en: "Instagram (@handle)",
     es: "Instagram (@usuario)",
   },
-  "profile.contact.visibility": { fr: "Visibilité", en: "Visibility", es: "Visibilidad" },
+  "profile.contact.visibility": {
+    fr: "Visibilité",
+    en: "Visibility",
+    es: "Visibilidad",
+  },
   "profile.contact.visibility.matches": {
     fr: "Visible par mes rencontres",
     en: "Visible to my connections",
     es: "Visible para mis encuentros",
   },
-  "profile.contact.visibility.never": { fr: "Jamais", en: "Never", es: "Nunca" },
+  "profile.contact.visibility.never": {
+    fr: "Jamais",
+    en: "Never",
+    es: "Nunca",
+  },
   "profile.contact.saved": {
     fr: "Coordonnées enregistrées.",
     en: "Contact details saved.",
@@ -131,7 +163,11 @@ export const account = {
   },
 
   // --- Subscription ---
-  "subscription.title": { fr: "Abonnement", en: "Subscription", es: "Suscripción" },
+  "subscription.title": {
+    fr: "Abonnement",
+    en: "Subscription",
+    es: "Suscripción",
+  },
   "subscription.active": {
     fr: "Abonnement {plan} actif.",
     en: "{plan} subscription, active.",
@@ -189,14 +225,26 @@ export const account = {
   },
 
   // --- Privacy (GDPR) ---
-  "privacy.title": { fr: "Données & confidentialité", en: "Data & privacy", es: "Datos y privacidad" },
-  "privacy.export": { fr: "Exporter mes données", en: "Export my data", es: "Exportar mis datos" },
+  "privacy.title": {
+    fr: "Données & confidentialité",
+    en: "Data & privacy",
+    es: "Datos y privacidad",
+  },
+  "privacy.export": {
+    fr: "Exporter mes données",
+    en: "Export my data",
+    es: "Exportar mis datos",
+  },
   "privacy.exportHint": {
     fr: "Télécharge tout ce que NewHere sait de toi, au format JSON.",
     en: "Download everything NewHere knows about you, as JSON.",
     es: "Descarga todo lo que NewHere sabe de ti, en formato JSON.",
   },
-  "privacy.delete": { fr: "Supprimer mon compte", en: "Delete my account", es: "Eliminar mi cuenta" },
+  "privacy.delete": {
+    fr: "Supprimer mon compte",
+    en: "Delete my account",
+    es: "Eliminar mi cuenta",
+  },
   "privacy.deleteHint": {
     fr: "Suppression immédiate et définitive : ton profil est anonymisé. Les justificatifs comptables sont conservés sans lien avec ton identité.",
     en: "Immediate and permanent: your profile is anonymized. Accounting records are kept, unlinked from your identity.",

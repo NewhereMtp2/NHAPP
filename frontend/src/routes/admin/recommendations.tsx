@@ -62,9 +62,7 @@ export default function AdminRecommendationsRoute() {
         const skipped = skippedCount
           ? t("admin.reco.skipped", { count: skippedCount })
           : "";
-        toast.success(
-          t("admin.reco.sentToast", { count: res.sent }) + skipped,
-        );
+        toast.success(t("admin.reco.sentToast", { count: res.sent }) + skipped);
         setSelected(new Set());
       },
       onError: (err) => toast.error(errorMessage(err)),
@@ -82,7 +80,9 @@ export default function AdminRecommendationsRoute() {
             disabled={compute.isPending}
             onClick={runCompute}
           >
-            {compute.isPending ? t("admin.reco.computing") : t("admin.reco.compute")}
+            {compute.isPending
+              ? t("admin.reco.computing")
+              : t("admin.reco.compute")}
           </Button>
           <Button
             size="sm"
@@ -95,9 +95,7 @@ export default function AdminRecommendationsRoute() {
           </Button>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {t("admin.reco.detail")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("admin.reco.detail")}</p>
 
       {/* Two distinct empty states: nothing computed yet vs. computed and nothing to show. The
           screen used to be blank in both cases (client audit 2026-08-17). */}
@@ -171,7 +169,10 @@ export default function AdminRecommendationsRoute() {
                       </div>
                     </div>
                     {it.already_sent && (
-                      <Badge variant="secondary" className="shrink-0 font-normal">
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 font-normal"
+                      >
                         {t("admin.reco.alreadySent")}
                       </Badge>
                     )}

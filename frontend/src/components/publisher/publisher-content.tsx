@@ -41,7 +41,8 @@ export function PublisherContent({
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.registered", { title: ev.title })),
+      onSuccess: () =>
+        toast.success(t("event.toast.registered", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }

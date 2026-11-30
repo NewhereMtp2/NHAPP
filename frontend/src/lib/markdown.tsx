@@ -37,7 +37,10 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
       out.push(<em key={key}>{part.slice(1, -1)}</em>);
     } else if (part.startsWith("`") && part.endsWith("`")) {
       out.push(
-        <code key={key} className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]">
+        <code
+          key={key}
+          className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]"
+        >
           {part.slice(1, -1)}
         </code>,
       );

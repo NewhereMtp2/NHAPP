@@ -66,6 +66,12 @@ Body:
 - `GET /profile/districts` → `[{sector, districts[]}]`, the Q3 vocabulary.
 - `GET /profile` additionally returns `arrival_month`, `arrival_status` (`not_arrived|recent|settled`, computed), `situations`, `districts`, `priority_needs`.
 
+### Sign-up consent & guest purchases (ADR-092)
+
+- `POST /auth/sync` accepts an optional body `{adult_confirmed, terms_accepted, locale}`. When the call would **create** the account, both booleans must be true, else `403 adult_confirmation_required` and nothing is created; an existing account ignores the body. Creation stamps `adult_confirmed_at`/`terms_accepted_at`, takes the name from GoTrue `user_metadata` (`display_name`/`full_name`/`name`), and attaches every guest admission/order bought with that email.
+- `POST /account/purchase-link/request` `{email}` → 204; mails a 6-digit code to that address (same answer whether purchases exist or not). `429 code_resend_too_soon` within 30 s.
+- `POST /account/purchase-link/confirm` `{email, code}` → `{linked}`; attaches that email's guest admissions/orders. Errors: `code_invalid` (422), `code_expired` (410, also after use), `code_too_many_attempts` (429, after 5 wrong codes).
+
 ## Account and privacy
 
 ### GET /account/subscription

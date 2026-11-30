@@ -57,10 +57,18 @@ describe("message catalogue", () => {
   it("interpolates parameters and picks the plural form per locale", () => {
     // French keeps the singular at 0, English does not — the reason this goes through
     // Intl.PluralRules rather than `count > 1`.
-    expect(translate("fr", "count.seatsLeft", { count: 0 })).toBe("0 place restante");
-    expect(translate("en", "count.seatsLeft", { count: 0 })).toBe("0 seats left");
-    expect(translate("fr", "count.seatsLeft", { count: 3 })).toBe("3 places restantes");
-    expect(translate("es", "count.seatsLeft", { count: 1 })).toBe("Queda 1 plaza");
+    expect(translate("fr", "count.seatsLeft", { count: 0 })).toBe(
+      "0 place restante",
+    );
+    expect(translate("en", "count.seatsLeft", { count: 0 })).toBe(
+      "0 seats left",
+    );
+    expect(translate("fr", "count.seatsLeft", { count: 3 })).toBe(
+      "3 places restantes",
+    );
+    expect(translate("es", "count.seatsLeft", { count: 1 })).toBe(
+      "Queda 1 plaza",
+    );
   });
 
   it("falls back to French when a locale has no entry, and echoes an unknown key", () => {

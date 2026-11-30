@@ -44,7 +44,10 @@ export function PlansCard() {
               <ul className="space-y-1.5 text-sm">
                 {plan.features.map((k) => (
                   <li key={k} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
+                    <Check
+                      className="mt-0.5 size-4 shrink-0 text-brand-ink"
+                      aria-hidden
+                    />
                     {t(k)}
                   </li>
                 ))}

@@ -49,7 +49,9 @@ export function translate(
     const [one, other] = text.split("|");
     const count = Number(params?.count ?? 0);
     text =
-      new Intl.PluralRules(locale).select(count) === "one" ? one : (other ?? one);
+      new Intl.PluralRules(locale).select(count) === "one"
+        ? one
+        : (other ?? one);
   }
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) =>

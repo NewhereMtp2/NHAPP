@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+import { PurchaseLinkDialog } from "@/components/account/purchase-link-dialog";
 import { EventCard } from "@/components/events/event-card";
 import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
 import { EventRating } from "@/components/matching/event-rating";
@@ -66,7 +67,8 @@ export default function RegistrationsRoute() {
       <TabsContent value="find">
         <FindEvents />
       </TabsContent>
-      <TabsContent value="mine">
+      <TabsContent value="mine" className="space-y-2">
+        <PurchaseLinkDialog />
         <MyBookings />
       </TabsContent>
     </Tabs>
@@ -123,7 +125,9 @@ function MyBookings() {
             <h2 className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
               {t("myEvents.past")}
             </h2>
-            <p className="text-xs text-muted-foreground">{t("myEvents.pastHint")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("myEvents.pastHint")}
+            </p>
           </div>
           {past.map((r) => (
             <BookingCard key={r.occurrence_id} registration={r} />
@@ -170,7 +174,9 @@ function BookingCard({ registration: r }: { registration: MyRegistration }) {
             </div>
             <div className="text-muted-foreground">
               {f.dateTime(r.start_at)}
-              {r.attendance_status === "attended" ? ` · ${t("myEvents.attended")}` : ""}
+              {r.attendance_status === "attended"
+                ? ` · ${t("myEvents.attended")}`
+                : ""}
             </div>
           </Link>
           {/* The label explains what opting in actually does — it is the product's whole point
@@ -199,7 +205,12 @@ function BookingCard({ registration: r }: { registration: MyRegistration }) {
         </div>
         {/* Paid admissions are refunded via the organizer (occurrence cancel), not self-cancelled. */}
         {r.access === "free" && (
-          <Button size="sm" variant="outline" disabled={busy} onClick={doCancel}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={doCancel}
+          >
             {t("action.cancel")}
           </Button>
         )}
@@ -237,7 +248,8 @@ function FindEvents() {
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.registered", { title: ev.title })),
+      onSuccess: () =>
+        toast.success(t("event.toast.registered", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }

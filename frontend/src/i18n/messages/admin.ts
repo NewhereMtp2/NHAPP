@@ -3,9 +3,17 @@ import type { Messages } from "../types";
 /** The NewHere back-office: dashboard, content, members, moderation, payments, ingestion. */
 export const admin = {
   // --- Dashboard ---
-  "admin.dashboard.title": { fr: "Tableau de bord", en: "Dashboard", es: "Panel" },
+  "admin.dashboard.title": {
+    fr: "Tableau de bord",
+    en: "Dashboard",
+    es: "Panel",
+  },
   "admin.kpi.members": { fr: "Membres", en: "Members", es: "Miembros" },
-  "admin.kpi.subscribers": { fr: "Abonnés actifs", en: "Active subscribers", es: "Suscriptores activos" },
+  "admin.kpi.subscribers": {
+    fr: "Abonnés actifs",
+    en: "Active subscribers",
+    es: "Suscriptores activos",
+  },
   "admin.kpi.offers": {
     fr: "Services & Produits publiés",
     en: "Published services & products",
@@ -52,17 +60,29 @@ export const admin = {
     en: "Upcoming dates",
     es: "Próximas fechas",
   },
-  "admin.kpi.registrations": { fr: "Inscriptions", en: "Registrations", es: "Inscripciones" },
+  "admin.kpi.registrations": {
+    fr: "Inscriptions",
+    en: "Registrations",
+    es: "Inscripciones",
+  },
   "admin.kpi.attended": { fr: "Présent·es", en: "Attended", es: "Asistieron" },
   "admin.kpi.soldOut": { fr: "Complets", en: "Sold out", es: "Completos" },
-  "admin.kpi.redemptions": { fr: "Utilisations", en: "Redemptions", es: "Usos" },
+  "admin.kpi.redemptions": {
+    fr: "Utilisations",
+    en: "Redemptions",
+    es: "Usos",
+  },
   "admin.kpi.intents": { fr: "Intentions", en: "Intents", es: "Intenciones" },
   "admin.kpi.ingestQueue": {
     fr: "File d'import",
     en: "Import queue",
     es: "Cola de importación",
   },
-  "admin.kpi.duplicates": { fr: "Doublons", en: "Duplicates", es: "Duplicados" },
+  "admin.kpi.duplicates": {
+    fr: "Doublons",
+    en: "Duplicates",
+    es: "Duplicados",
+  },
   "admin.kpi.reports": { fr: "Signalements", en: "Reports", es: "Denuncias" },
   "admin.kpi.notifications30d": {
     fr: "Notifs envoyées / échouées (30 j)",
@@ -72,13 +92,33 @@ export const admin = {
 
   // --- Content lists ---
   "admin.events.title": { fr: "Événements", en: "Events", es: "Eventos" },
-  "admin.events.new": { fr: "Nouvel événement", en: "New event", es: "Nuevo evento" },
+  "admin.events.new": {
+    fr: "Nouvel événement",
+    en: "New event",
+    es: "Nuevo evento",
+  },
   "admin.events.tab.all": { fr: "Tous", en: "All", es: "Todos" },
   "admin.events.tab.internal": { fr: "NewHere", en: "NewHere", es: "NewHere" },
-  "admin.events.tab.partners": { fr: "Partenaires", en: "Partners", es: "Socios" },
-  "admin.events.tab.imported": { fr: "Importés", en: "Imported", es: "Importados" },
-  "admin.events.tab.review": { fr: "À valider", en: "To review", es: "Por revisar" },
-  "admin.events.tab.archived": { fr: "Archivés", en: "Archived", es: "Archivados" },
+  "admin.events.tab.partners": {
+    fr: "Partenaires",
+    en: "Partners",
+    es: "Socios",
+  },
+  "admin.events.tab.imported": {
+    fr: "Importés",
+    en: "Imported",
+    es: "Importados",
+  },
+  "admin.events.tab.review": {
+    fr: "À valider",
+    en: "To review",
+    es: "Por revisar",
+  },
+  "admin.events.tab.archived": {
+    fr: "Archivés",
+    en: "Archived",
+    es: "Archivados",
+  },
   "admin.offers.title": {
     fr: "Services & Produits",
     en: "Services & products",
@@ -178,7 +218,11 @@ export const admin = {
     en: "Nothing to review right now.",
     es: "Nada que revisar por ahora.",
   },
-  "admin.review.approve": { fr: "Valider et publier", en: "Approve and publish", es: "Aprobar y publicar" },
+  "admin.review.approve": {
+    fr: "Valider et publier",
+    en: "Approve and publish",
+    es: "Aprobar y publicar",
+  },
   "admin.review.rejectReason": {
     fr: "Motif du refus (envoyé au partenaire)",
     en: "Rejection reason (sent to the partner)",
@@ -194,7 +238,11 @@ export const admin = {
     en: "The reason is emailed to the partner so they can fix it.",
     es: "El motivo se envía por correo al socio para que pueda corregirlo.",
   },
-  "admin.review.approved": { fr: "Publié.", en: "Published.", es: "Publicado." },
+  "admin.review.approved": {
+    fr: "Publié.",
+    en: "Published.",
+    es: "Publicado.",
+  },
   "admin.review.rejected": {
     fr: "Refusé, le partenaire est prévenu.",
     en: "Rejected, the partner has been notified.",
@@ -218,23 +266,71 @@ export const admin = {
     en: "Search by first name, last name or email.",
     es: "Busca por nombre, apellidos o correo.",
   },
-  "admin.members.open": { fr: "Ouvrir la fiche", en: "Open member sheet", es: "Abrir ficha" },
-  "admin.member.since": { fr: "Membre depuis le {date}", en: "Member since {date}", es: "Miembro desde el {date}" },
-  "admin.member.subscriptions": { fr: "Abonnements", en: "Subscriptions", es: "Suscripciones" },
-  "admin.member.registrations": { fr: "Inscriptions", en: "Registrations", es: "Inscripciones" },
-  "admin.member.matches": { fr: "Rencontres", en: "Connections", es: "Encuentros" },
-  "admin.member.reports": { fr: "Signalements", en: "Reports", es: "Denuncias" },
-  "admin.member.reportsFiled": { fr: "Déposés", en: "Filed", es: "Presentadas" },
-  "admin.member.reportsAgainst": { fr: "Reçus", en: "Against", es: "Recibidas" },
-  "admin.member.interests": { fr: "Centres d'intérêt", en: "Interests", es: "Intereses" },
-  "admin.member.contact": { fr: "Coordonnées", en: "Contact details", es: "Datos de contacto" },
+  "admin.members.open": {
+    fr: "Ouvrir la fiche",
+    en: "Open member sheet",
+    es: "Abrir ficha",
+  },
+  "admin.member.since": {
+    fr: "Membre depuis le {date}",
+    en: "Member since {date}",
+    es: "Miembro desde el {date}",
+  },
+  "admin.member.subscriptions": {
+    fr: "Abonnements",
+    en: "Subscriptions",
+    es: "Suscripciones",
+  },
+  "admin.member.registrations": {
+    fr: "Inscriptions",
+    en: "Registrations",
+    es: "Inscripciones",
+  },
+  "admin.member.matches": {
+    fr: "Rencontres",
+    en: "Connections",
+    es: "Encuentros",
+  },
+  "admin.member.reports": {
+    fr: "Signalements",
+    en: "Reports",
+    es: "Denuncias",
+  },
+  "admin.member.reportsFiled": {
+    fr: "Déposés",
+    en: "Filed",
+    es: "Presentadas",
+  },
+  "admin.member.reportsAgainst": {
+    fr: "Reçus",
+    en: "Against",
+    es: "Recibidas",
+  },
+  "admin.member.interests": {
+    fr: "Centres d'intérêt",
+    en: "Interests",
+    es: "Intereses",
+  },
+  "admin.member.contact": {
+    fr: "Coordonnées",
+    en: "Contact details",
+    es: "Datos de contacto",
+  },
   "admin.member.noContact": {
     fr: "Aucune coordonnée renseignée.",
     en: "No contact details on file.",
     es: "No hay datos de contacto.",
   },
-  "admin.member.suspend": { fr: "Suspendre le compte", en: "Suspend account", es: "Suspender la cuenta" },
-  "admin.member.reinstate": { fr: "Réactiver le compte", en: "Reinstate account", es: "Reactivar la cuenta" },
+  "admin.member.suspend": {
+    fr: "Suspendre le compte",
+    en: "Suspend account",
+    es: "Suspender la cuenta",
+  },
+  "admin.member.reinstate": {
+    fr: "Réactiver le compte",
+    en: "Reinstate account",
+    es: "Reactivar la cuenta",
+  },
   "admin.member.suspend.title": {
     fr: "Suspendre {name} ?",
     en: "Suspend {name}?",
@@ -255,7 +351,11 @@ export const admin = {
     en: "Account reinstated.",
     es: "Cuenta reactivada.",
   },
-  "admin.member.delete": { fr: "Supprimer le compte", en: "Delete account", es: "Eliminar la cuenta" },
+  "admin.member.delete": {
+    fr: "Supprimer le compte",
+    en: "Delete account",
+    es: "Eliminar la cuenta",
+  },
   "admin.member.delete.title": {
     fr: "Supprimer définitivement le compte de {name} ?",
     en: "Permanently delete {name}'s account?",
@@ -273,19 +373,43 @@ export const admin = {
   },
 
   // --- Event detail (show page) ---
-  "admin.eventDetail.preview": { fr: "Aperçu", en: "Preview", es: "Vista previa" },
+  "admin.eventDetail.preview": {
+    fr: "Aperçu",
+    en: "Preview",
+    es: "Vista previa",
+  },
   "admin.eventDetail.occurrences": { fr: "Dates", en: "Dates", es: "Fechas" },
-  "admin.eventDetail.noDates": { fr: "Aucune date.", en: "No dates.", es: "Sin fechas." },
-  "admin.eventDetail.scheduled": { fr: "Programmée", en: "Scheduled", es: "Programada" },
-  "admin.eventDetail.cancelled": { fr: "Annulée", en: "Cancelled", es: "Cancelada" },
-  "admin.eventDetail.netRevenue": { fr: "Revenu net", en: "Net revenue", es: "Ingresos netos" },
+  "admin.eventDetail.noDates": {
+    fr: "Aucune date.",
+    en: "No dates.",
+    es: "Sin fechas.",
+  },
+  "admin.eventDetail.scheduled": {
+    fr: "Programmée",
+    en: "Scheduled",
+    es: "Programada",
+  },
+  "admin.eventDetail.cancelled": {
+    fr: "Annulée",
+    en: "Cancelled",
+    es: "Cancelada",
+  },
+  "admin.eventDetail.netRevenue": {
+    fr: "Revenu net",
+    en: "Net revenue",
+    es: "Ingresos netos",
+  },
   "admin.eventDetail.totalRegistered": {
     fr: "Inscrit·es (total)",
     en: "Registered (total)",
     es: "Inscritos (total)",
   },
   "admin.eventDetail.manage": { fr: "Gérer", en: "Manage", es: "Gestionar" },
-  "admin.eventDetail.attendees": { fr: "Inscrit·es", en: "Registered", es: "Inscritos" },
+  "admin.eventDetail.attendees": {
+    fr: "Inscrit·es",
+    en: "Registered",
+    es: "Inscritos",
+  },
   "admin.eventDetail.noAttendees": {
     fr: "Aucun·e inscrit·e pour cette date.",
     en: "Nobody registered for this date.",
@@ -317,7 +441,11 @@ export const admin = {
     es: "Cupón activo:",
   },
   "admin.eventDetail.access": { fr: "Accès", en: "Access", es: "Acceso" },
-  "admin.eventDetail.attendance": { fr: "Présence", en: "Attendance", es: "Asistencia" },
+  "admin.eventDetail.attendance": {
+    fr: "Présence",
+    en: "Attendance",
+    es: "Asistencia",
+  },
   "admin.eventDetail.refundsTitle": {
     fr: "Billets payés / à rembourser",
     en: "Paid tickets / to refund",
@@ -328,7 +456,11 @@ export const admin = {
     en: "The Stripe references for refunding by hand from the Stripe dashboard.",
     es: "Las referencias de Stripe para reembolsar a mano desde el panel de Stripe.",
   },
-  "admin.eventDetail.refunded": { fr: "Remboursé", en: "Refunded", es: "Reembolsado" },
+  "admin.eventDetail.refunded": {
+    fr: "Remboursé",
+    en: "Refunded",
+    es: "Reembolsado",
+  },
   "admin.eventDetail.paid": { fr: "Payé", en: "Paid", es: "Pagado" },
   "admin.eventDetail.noStripeRef": {
     fr: "Référence Stripe indisponible (paiement hors Stripe ou mode test).",
@@ -358,7 +490,11 @@ export const admin = {
     en: "Account created",
     es: "Cuenta creada",
   },
-  "admin.partners.awaiting": { fr: "En attente", en: "Pending", es: "Pendiente" },
+  "admin.partners.awaiting": {
+    fr: "En attente",
+    en: "Pending",
+    es: "Pendiente",
+  },
   "admin.partners.editProfile": {
     fr: "Modifier la fiche",
     en: "Edit the page",
@@ -396,7 +532,11 @@ export const admin = {
     en: "email sent",
     es: "correo enviado",
   },
-  "admin.partners.empty": { fr: "Aucun partenaire", en: "No partners", es: "Sin socios" },
+  "admin.partners.empty": {
+    fr: "Aucun partenaire",
+    en: "No partners",
+    es: "Sin socios",
+  },
   "admin.partners.emptyHint": {
     fr: "Créez un premier partenaire avec le formulaire ci-dessus, puis invitez-le.",
     en: "Create a first partner with the form above, then invite them.",
@@ -432,7 +572,11 @@ export const admin = {
     en: "Reports filed by members will land here, with everything you need to decide.",
     es: "Aquí llegarán las denuncias de los miembros, con todo lo necesario para decidir.",
   },
-  "admin.reports.reportedBy": { fr: "Signalé par", en: "Reported by", es: "Denunciado por" },
+  "admin.reports.reportedBy": {
+    fr: "Signalé par",
+    en: "Reported by",
+    es: "Denunciado por",
+  },
   "admin.reports.otherReports": {
     fr: "{count} signalement au total contre ce compte|{count} signalements au total contre ce compte",
     en: "{count} report against this account in total|{count} reports against this account in total",
@@ -477,8 +621,16 @@ export const admin = {
 
   // --- Payments ---
   "admin.payments.title": { fr: "Paiements", en: "Payments", es: "Pagos" },
-  "admin.payments.tab.events": { fr: "Billetterie", en: "Ticketing", es: "Entradas" },
-  "admin.eventDetail.refund": { fr: "Rembourser", en: "Refund", es: "Reembolsar" },
+  "admin.payments.tab.events": {
+    fr: "Billetterie",
+    en: "Ticketing",
+    es: "Entradas",
+  },
+  "admin.eventDetail.refund": {
+    fr: "Rembourser",
+    en: "Refund",
+    es: "Reembolsar",
+  },
   "admin.eventDetail.confirmRefund.title": {
     fr: "Rembourser ce billet ?",
     en: "Refund this ticket?",
@@ -499,7 +651,11 @@ export const admin = {
     en: "Breakdown",
     es: "Desglose",
   },
-  "admin.payments.groupBy": { fr: "Regrouper par", en: "Group by", es: "Agrupar por" },
+  "admin.payments.groupBy": {
+    fr: "Regrouper par",
+    en: "Group by",
+    es: "Agrupar por",
+  },
   "admin.payments.byPartner": { fr: "Partenaire", en: "Partner", es: "Socio" },
   "admin.payments.byMonth": { fr: "Mois", en: "Month", es: "Mes" },
   "admin.payments.until": { fr: "Jusqu'au", en: "Until", es: "Hasta el" },
@@ -509,11 +665,23 @@ export const admin = {
     en: "Net over the period",
     es: "Neto del periodo",
   },
-  "admin.payments.tab.subscriptions": { fr: "Abonnements", en: "Subscriptions", es: "Suscripciones" },
+  "admin.payments.tab.subscriptions": {
+    fr: "Abonnements",
+    en: "Subscriptions",
+    es: "Suscripciones",
+  },
   "admin.payments.gross": { fr: "Brut", en: "Gross", es: "Bruto" },
-  "admin.payments.refunded": { fr: "Remboursé", en: "Refunded", es: "Reembolsado" },
+  "admin.payments.refunded": {
+    fr: "Remboursé",
+    en: "Refunded",
+    es: "Reembolsado",
+  },
   "admin.payments.net": { fr: "Net", en: "Net", es: "Neto" },
-  "admin.payments.periodEnd": { fr: "Fin de période", en: "Period ends", es: "Fin del periodo" },
+  "admin.payments.periodEnd": {
+    fr: "Fin de période",
+    en: "Period ends",
+    es: "Fin del periodo",
+  },
   "admin.payments.staleRow": {
     fr: "La ligne en base indique encore « {stored} » : le balayage quotidien la clôturera.",
     en: "The stored row still reads “{stored}”: the daily sweep will close it.",
@@ -525,17 +693,29 @@ export const admin = {
     en: "Gross ticketing",
     es: "Bruto de entradas",
   },
-  "admin.payments.gross30d": { fr: "Brut 30 j", en: "Gross 30d", es: "Bruto 30 d" },
+  "admin.payments.gross30d": {
+    fr: "Brut 30 j",
+    en: "Gross 30d",
+    es: "Bruto 30 d",
+  },
   "admin.payments.tickets": { fr: "Billets", en: "Tickets", es: "Entradas" },
   "admin.payments.refundedShort": { fr: "Remb.", en: "Refunded", es: "Reemb." },
-  "admin.payments.noSales": { fr: "Aucune vente.", en: "No sales.", es: "Sin ventas." },
+  "admin.payments.noSales": {
+    fr: "Aucune vente.",
+    en: "No sales.",
+    es: "Sin ventas.",
+  },
   "admin.payments.noSubscriptions": {
     fr: "Aucun abonnement.",
     en: "No subscriptions.",
     es: "Sin suscripciones.",
   },
   "admin.payments.plan": { fr: "Formule", en: "Plan", es: "Plan" },
-  "admin.payments.promo": { fr: "Code promo", en: "Promo code", es: "Código promocional" },
+  "admin.payments.promo": {
+    fr: "Code promo",
+    en: "Promo code",
+    es: "Código promocional",
+  },
   "admin.payments.breakdown": {
     fr: "Abonnements",
     en: "Subscriptions",
@@ -570,16 +750,36 @@ export const admin = {
     en: "Registrations",
     es: "Inscripciones",
   },
-  "admin.activity.filter.events": { fr: "Événements", en: "Events", es: "Eventos" },
+  "admin.activity.filter.events": {
+    fr: "Événements",
+    en: "Events",
+    es: "Eventos",
+  },
   "admin.activity.filter.offers": {
     fr: "Services & Produits",
     en: "Services & products",
     es: "Servicios y productos",
   },
-  "admin.activity.filter.partners": { fr: "Partenaires", en: "Partners", es: "Socios" },
-  "admin.activity.filter.matches": { fr: "Rencontres", en: "Connections", es: "Encuentros" },
-  "admin.activity.filter.import": { fr: "Import", en: "Import", es: "Importación" },
-  "admin.activity.filter.moderation": { fr: "Modération", en: "Moderation", es: "Moderación" },
+  "admin.activity.filter.partners": {
+    fr: "Partenaires",
+    en: "Partners",
+    es: "Socios",
+  },
+  "admin.activity.filter.matches": {
+    fr: "Rencontres",
+    en: "Connections",
+    es: "Encuentros",
+  },
+  "admin.activity.filter.import": {
+    fr: "Import",
+    en: "Import",
+    es: "Importación",
+  },
+  "admin.activity.filter.moderation": {
+    fr: "Modération",
+    en: "Moderation",
+    es: "Moderación",
+  },
   "activityType.subscription_started": {
     fr: "Abonnement",
     en: "Subscription",
@@ -606,17 +806,37 @@ export const admin = {
     en: "Service or product used",
     es: "Servicio o producto usado",
   },
-  "activityType.partner_onboarded": { fr: "Partenaire", en: "Partner", es: "Socio" },
+  "activityType.partner_onboarded": {
+    fr: "Partenaire",
+    en: "Partner",
+    es: "Socio",
+  },
   "activityType.match_intent_declared": {
     fr: "Intention",
     en: "Intent",
     es: "Intención",
   },
-  "activityType.match_formed": { fr: "Rencontre", en: "Match", es: "Encuentro" },
-  "activityType.user_reported": { fr: "Signalement", en: "Report", es: "Denuncia" },
+  "activityType.match_formed": {
+    fr: "Rencontre",
+    en: "Match",
+    es: "Encuentro",
+  },
+  "activityType.user_reported": {
+    fr: "Signalement",
+    en: "Report",
+    es: "Denuncia",
+  },
   "activityType.account_deleted": { fr: "RGPD", en: "GDPR", es: "RGPD" },
-  "activityType.scrape_started": { fr: "Import", en: "Import", es: "Importación" },
-  "activityType.scrape_finished": { fr: "Import", en: "Import", es: "Importación" },
+  "activityType.scrape_started": {
+    fr: "Import",
+    en: "Import",
+    es: "Importación",
+  },
+  "activityType.scrape_finished": {
+    fr: "Import",
+    en: "Import",
+    es: "Importación",
+  },
   "activityType.admin_action": {
     fr: "Action admin",
     en: "Admin action",
@@ -624,8 +844,16 @@ export const admin = {
   },
 
   // --- Ingestion (ADR-036) ---
-  "admin.ingest.title": { fr: "Événements importés", en: "Imported events", es: "Eventos importados" },
-  "admin.ingest.importedOn": { fr: "Importé le {date}", en: "Imported on {date}", es: "Importado el {date}" },
+  "admin.ingest.title": {
+    fr: "Événements importés",
+    en: "Imported events",
+    es: "Eventos importados",
+  },
+  "admin.ingest.importedOn": {
+    fr: "Importé le {date}",
+    en: "Imported on {date}",
+    es: "Importado el {date}",
+  },
   "admin.sources.title": {
     fr: "Sources d'import",
     en: "Import sources",
@@ -643,17 +871,33 @@ export const admin = {
   },
   "admin.sources.source": { fr: "Source", en: "Source", es: "Fuente" },
   "admin.sources.type": { fr: "Type", en: "Type", es: "Tipo" },
-  "admin.sources.schedule": { fr: "Planification", en: "Schedule", es: "Programación" },
-  "admin.sources.lastRun": { fr: "Dernier lancement", en: "Last run", es: "Última ejecución" },
+  "admin.sources.schedule": {
+    fr: "Planification",
+    en: "Schedule",
+    es: "Programación",
+  },
+  "admin.sources.lastRun": {
+    fr: "Dernier lancement",
+    en: "Last run",
+    es: "Última ejecución",
+  },
   "admin.sources.never": { fr: "jamais", en: "never", es: "nunca" },
-  "admin.sources.imported": { fr: "Importés", en: "Imported", es: "Importados" },
+  "admin.sources.imported": {
+    fr: "Importés",
+    en: "Imported",
+    es: "Importados",
+  },
   "admin.sources.awaitingCount": {
     fr: "{count} à valider",
     en: "{count} to review",
     es: "{count} por revisar",
   },
   "admin.sources.run": { fr: "Lancer", en: "Run", es: "Lanzar" },
-  "admin.sources.running": { fr: "Lancement…", en: "Running…", es: "Lanzando…" },
+  "admin.sources.running": {
+    fr: "Lancement…",
+    en: "Running…",
+    es: "Lanzando…",
+  },
   "admin.sources.active": { fr: "Active", en: "Active", es: "Activa" },
   "admin.sources.inactive": { fr: "Inactive", en: "Inactive", es: "Inactiva" },
   "admin.sources.empty": {
@@ -706,7 +950,11 @@ export const admin = {
     en: "Show the raw source content",
     es: "Ver el contenido original",
   },
-  "admin.ingest.hideRaw": { fr: "Voir moins", en: "Show less", es: "Ver menos" },
+  "admin.ingest.hideRaw": {
+    fr: "Voir moins",
+    en: "Show less",
+    es: "Ver menos",
+  },
   "admin.ingest.duplicateOf": {
     fr: "Doublon probable de",
     en: "Likely duplicate of",
@@ -729,9 +977,21 @@ export const admin = {
   },
 
   // --- Recommendations (ADR-069) ---
-  "admin.reco.title": { fr: "Recommandations", en: "Recommendations", es: "Recomendaciones" },
-  "admin.reco.compute": { fr: "Calculer les recommandations", en: "Compute recommendations", es: "Calcular recomendaciones" },
-  "admin.reco.computing": { fr: "Calcul en cours…", en: "Computing…", es: "Calculando…" },
+  "admin.reco.title": {
+    fr: "Recommandations",
+    en: "Recommendations",
+    es: "Recomendaciones",
+  },
+  "admin.reco.compute": {
+    fr: "Calculer les recommandations",
+    en: "Compute recommendations",
+    es: "Calcular recomendaciones",
+  },
+  "admin.reco.computing": {
+    fr: "Calcul en cours…",
+    en: "Computing…",
+    es: "Calculando…",
+  },
   "admin.reco.emptyBefore": {
     fr: "Lance un calcul pour voir, membre par membre, les événements que NewHere proposerait — et choisir ce qui part vraiment.",
     en: "Run a computation to see, member by member, the events NewHere would suggest — and choose what actually goes out.",
@@ -778,7 +1038,11 @@ export const admin = {
     en: "already sent",
     es: "ya enviado",
   },
-  "admin.reco.dateTbd": { fr: "date à venir", en: "date to come", es: "fecha por confirmar" },
+  "admin.reco.dateTbd": {
+    fr: "date à venir",
+    en: "date to come",
+    es: "fecha por confirmar",
+  },
   "admin.reco.affinity": {
     fr: "Score d'affinité",
     en: "Affinity score",
@@ -796,9 +1060,21 @@ export const admin = {
   },
 
   // --- Matching funnel (ADR-070) ---
-  "admin.matching.title": { fr: "Rencontres", en: "Matching", es: "Encuentros" },
-  "admin.matching.sendPrompts": { fr: "Lancer les emails", en: "Send the emails", es: "Enviar los correos" },
-  "admin.matching.notPrompted": { fr: "Non envoyés", en: "Not sent", es: "Sin enviar" },
+  "admin.matching.title": {
+    fr: "Rencontres",
+    en: "Matching",
+    es: "Encuentros",
+  },
+  "admin.matching.sendPrompts": {
+    fr: "Lancer les emails",
+    en: "Send the emails",
+    es: "Enviar los correos",
+  },
+  "admin.matching.notPrompted": {
+    fr: "Non envoyés",
+    en: "Not sent",
+    es: "Sin enviar",
+  },
   "admin.matching.sent": { fr: "Envoyés", en: "Sent", es: "Enviados" },
   "admin.matching.sending": { fr: "Envoi…", en: "Sending…", es: "Enviando…" },
   "admin.matching.resend": { fr: "Relancer", en: "Send again", es: "Reenviar" },
@@ -822,21 +1098,57 @@ export const admin = {
     en: "Every mutual match (who ↔ who), across all events, partners included.",
     es: "Cada encuentro recíproco (quién ↔ quién), en todos los eventos, socios incluidos.",
   },
-  "admin.matching.tab.byEvent": { fr: "Par événement", en: "By event", es: "Por evento" },
+  "admin.matching.tab.byEvent": {
+    fr: "Par événement",
+    en: "By event",
+    es: "Por evento",
+  },
   "admin.matching.tab.matches": {
     fr: "Rencontres membres",
     en: "Member matches",
     es: "Encuentros de miembros",
   },
   "admin.matching.col.event": { fr: "Événement", en: "Event", es: "Evento" },
-  "admin.matching.col.participants": { fr: "Participants", en: "Attendees", es: "Asistentes" },
-  "admin.matching.col.matchable": { fr: "Matchables", en: "Matchable", es: "Emparejables" },
-  "admin.matching.col.intents": { fr: "Intentions", en: "Intents", es: "Intenciones" },
-  "admin.matching.col.matches": { fr: "Rencontres", en: "Matches", es: "Encuentros" },
-  "admin.matching.col.conversion": { fr: "Conversion", en: "Conversion", es: "Conversión" },
-  "admin.matching.col.emails": { fr: "Emails rencontres", en: "Connection emails", es: "Correos de encuentros" },
-  "admin.matching.col.memberA": { fr: "Membre A", en: "Member A", es: "Miembro A" },
-  "admin.matching.col.memberB": { fr: "Membre B", en: "Member B", es: "Miembro B" },
+  "admin.matching.col.participants": {
+    fr: "Participants",
+    en: "Attendees",
+    es: "Asistentes",
+  },
+  "admin.matching.col.matchable": {
+    fr: "Matchables",
+    en: "Matchable",
+    es: "Emparejables",
+  },
+  "admin.matching.col.intents": {
+    fr: "Intentions",
+    en: "Intents",
+    es: "Intenciones",
+  },
+  "admin.matching.col.matches": {
+    fr: "Rencontres",
+    en: "Matches",
+    es: "Encuentros",
+  },
+  "admin.matching.col.conversion": {
+    fr: "Conversion",
+    en: "Conversion",
+    es: "Conversión",
+  },
+  "admin.matching.col.emails": {
+    fr: "Emails rencontres",
+    en: "Connection emails",
+    es: "Correos de encuentros",
+  },
+  "admin.matching.col.memberA": {
+    fr: "Membre A",
+    en: "Member A",
+    es: "Miembro A",
+  },
+  "admin.matching.col.memberB": {
+    fr: "Membre B",
+    en: "Member B",
+    es: "Miembro B",
+  },
   "admin.matching.col.type": { fr: "Type", en: "Type", es: "Tipo" },
   "admin.matching.noParticipants": {
     fr: "Aucun participant.",

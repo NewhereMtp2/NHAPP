@@ -15,7 +15,10 @@ import { useVocabulary } from "@/lib/use-vocabulary";
 // Coarse admin activity feed (ADR-068): grouped filter chips → CSV of activity types.
 const FILTERS: { labelKey: TranslationKey; types: string }[] = [
   { labelKey: "admin.activity.filter.all", types: "" },
-  { labelKey: "admin.activity.filter.subscriptions", types: "subscription_started" },
+  {
+    labelKey: "admin.activity.filter.subscriptions",
+    types: "subscription_started",
+  },
   {
     labelKey: "admin.activity.filter.registrations",
     types: "free_registration,paid_order",
@@ -30,7 +33,10 @@ const FILTERS: { labelKey: TranslationKey; types: string }[] = [
     labelKey: "admin.activity.filter.matches",
     types: "match_intent_declared,match_formed",
   },
-  { labelKey: "admin.activity.filter.import", types: "scrape_started,scrape_finished" },
+  {
+    labelKey: "admin.activity.filter.import",
+    types: "scrape_started,scrape_finished",
+  },
   {
     labelKey: "admin.activity.filter.moderation",
     types: "user_reported,account_deleted,admin_action",
@@ -45,7 +51,9 @@ export function ActivityFeed() {
   return (
     <section className="space-y-3" data-testid="admin-activity">
       <h1 className="font-serif text-3xl">{t("admin.activity.title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("admin.activity.detail")}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("admin.activity.detail")}
+      </p>
 
       <div className="flex flex-wrap gap-1">
         {FILTERS.map((chip) => (
@@ -95,7 +103,10 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   return (
     <Card className="flex items-start justify-between gap-3 p-3 text-sm shadow-sm">
       <div className="space-y-0.5">
-        <Badge variant="secondary" className="font-mono text-[11px] font-normal">
+        <Badge
+          variant="secondary"
+          className="font-mono text-[11px] font-normal"
+        >
           {vocab.label("activityType", item.type)}
         </Badge>
         <div className="text-foreground">{item.summary}</div>

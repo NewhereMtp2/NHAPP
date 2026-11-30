@@ -81,6 +81,23 @@
         "summary": "Auth Sync",
         "description": "Provision/refresh the local user from a verified identity token (ADR-039).\n\nCalled by the frontend right after a GoTrue login: GoTrue owns auth.users, FastAPI\ncreates the matching public.users row (+ profile + notification prefs). Idempotent.\nExempt from the subscription gate (account bootstrap).",
         "operationId": "auth_sync_auth_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SyncRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -88,6 +105,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -324,6 +351,93 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BetaSurveyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/purchase-link/request": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Request Purchase Link",
+        "description": "\u00ab Je ne trouve pas mon billet \u00bb (ADR-092): mail a 6-digit code to the purchase email.",
+        "operationId": "request_purchase_link_account_purchase_link_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/purchase-link/confirm": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Confirm Purchase Link",
+        "description": "Check the code, then attach that email's guest purchases to this account (ADR-092).",
+        "operationId": "confirm_purchase_link_account_purchase_link_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseLinkConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseLinkResult"
                 }
               }
             }
@@ -14266,6 +14380,52 @@
         "title": "PublisherInfo",
         "description": "Display identity of whoever published an event/offer (ADR-048).\n\nResolved from the owning partner, or from the NewHere brand when the row is first-party\n(partner_id NULL). The frontend renders both cases identically (name + logo) and links to\nthe publisher's profile page."
       },
+      "PurchaseLinkConfirm": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "PurchaseLinkConfirm"
+      },
+      "PurchaseLinkRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "PurchaseLinkRequest"
+      },
+      "PurchaseLinkResult": {
+        "properties": {
+          "linked": {
+            "type": "integer",
+            "title": "Linked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linked"
+        ],
+        "title": "PurchaseLinkResult"
+      },
       "RawCandidate": {
         "properties": {
           "source_url": {
@@ -15196,6 +15356,34 @@
           "suspended"
         ],
         "title": "SuspendUserRequest"
+      },
+      "SyncRequest": {
+        "properties": {
+          "adult_confirmed": {
+            "type": "boolean",
+            "title": "Adult Confirmed",
+            "default": false
+          },
+          "terms_accepted": {
+            "type": "boolean",
+            "title": "Terms Accepted",
+            "default": false
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          }
+        },
+        "type": "object",
+        "title": "SyncRequest",
+        "description": "Consent given on the sign-up screen (ADR-092). Required only when /auth/sync creates the\naccount; ignored for an existing one."
       },
       "TicketCheckoutRequest": {
         "properties": {

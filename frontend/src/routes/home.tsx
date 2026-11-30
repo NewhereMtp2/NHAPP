@@ -62,14 +62,16 @@ export default function Home() {
           </Button>
         </div>
         <ul className="flex flex-wrap justify-center gap-2 text-sm">
-          {(["beta.home.b1", "beta.home.b2", "beta.home.b3"] as const).map((k) => (
-            <li
-              key={k}
-              className="rounded-full bg-card px-3 py-1 font-medium text-accent-foreground shadow-sm"
-            >
-              {t(k)}
-            </li>
-          ))}
+          {(["beta.home.b1", "beta.home.b2", "beta.home.b3"] as const).map(
+            (k) => (
+              <li
+                key={k}
+                className="rounded-full bg-card px-3 py-1 font-medium text-accent-foreground shadow-sm"
+              >
+                {t(k)}
+              </li>
+            ),
+          )}
         </ul>
       </main>
       <SiteFooter />

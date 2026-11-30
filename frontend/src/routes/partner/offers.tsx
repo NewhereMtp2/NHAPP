@@ -88,7 +88,9 @@ export default function PartnerOffersRoute() {
               variant={statusTab === tab ? "secondary" : "ghost"}
               onClick={() => setStatusTab(tab)}
             >
-              {tab === "archived" ? t("partner.tab.archived") : t("partner.tab.active")}
+              {tab === "archived"
+                ? t("partner.tab.archived")
+                : t("partner.tab.active")}
             </Button>
           ))}
         </div>
@@ -148,7 +150,11 @@ export default function PartnerOffersRoute() {
                   {t("partner.submitForReview")}
                 </Button>
               )}
-              <OfferDangerActions offerId={o.id} title={o.title} status={o.status} />
+              <OfferDangerActions
+                offerId={o.id}
+                title={o.title}
+                status={o.status}
+              />
             </div>
           </div>
         ))}

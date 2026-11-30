@@ -49,7 +49,10 @@ export function EventCard({
     ? t("price.free")
     : f.price(event.price_cents, "eur");
   const struck =
-    !event.is_free && payCents != null && event.price_cents != null && payCents < event.price_cents;
+    !event.is_free &&
+    payCents != null &&
+    event.price_cents != null &&
+    payCents < event.price_cents;
   const noDate = !event.next_occurrence_start;
   const kicker = [
     event.next_occurrence_start
@@ -98,7 +101,8 @@ export function EventCard({
         <span className="absolute right-3 top-3 rounded-full bg-foreground/55 px-2.5 py-1 font-mono text-[11px] text-background backdrop-blur-sm">
           {struck ? (
             <>
-              <s className="opacity-70">{priceLabel}</s> {f.price(payCents, "eur")}
+              <s className="opacity-70">{priceLabel}</s>{" "}
+              {f.price(payCents, "eur")}
             </>
           ) : (
             priceLabel
@@ -117,7 +121,9 @@ export function EventCard({
             <span className="absolute right-3 top-10 rounded-full bg-premium px-2.5 py-1 text-[11px] font-bold text-premium-foreground">
               {t("beta.premium.price", {
                 price:
-                  memberCents === 0 ? t("price.memberFree") : f.price(memberCents, "eur"),
+                  memberCents === 0
+                    ? t("price.memberFree")
+                    : f.price(memberCents, "eur"),
               })}
             </span>
           )
@@ -151,7 +157,9 @@ export function EventCard({
         </Link>
         <PublisherBadge
           publisher={event.publisher}
-          curated={event.source_type === "scraper" && event.publisher.is_first_party}
+          curated={
+            event.source_type === "scraper" && event.publisher.is_first_party
+          }
         />
       </div>
 
@@ -166,7 +174,11 @@ export function EventCard({
         {event.source_type === "scraper" ? (
           event.source_url ? (
             <Button asChild size="sm" variant="secondary">
-              <a href={event.source_url} target="_blank" rel="noreferrer noopener">
+              <a
+                href={event.source_url}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
                 <ExternalLink className="mr-1.5 size-4" />
                 {t("event.card.organizerPage")}
               </a>

@@ -2,19 +2,21 @@ import { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { ConsentFields } from "@/components/auth/passwordless";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useInvitation, useMe } from "@/lib/queries";
+import { rememberConsent } from "@/lib/signup-consent";
 import { useAuth } from "@/providers/auth";
 
 // The invitation link IS the entry point for a new partner: it shows a registration form, and
 // the token is consumed to grant the partner role (no subscription needed). An already-logged-in
 // visitor just confirms acceptance.
 export default function PartnerAccept() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const { roles, loading, signUp, signOut, refreshRoles } = useAuth();
@@ -24,6 +26,7 @@ export default function PartnerAccept() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [existingAccount, setExistingAccount] = useState(false);
+  const [consent, setConsent] = useState({ adult: false, terms: false });
 
   const isAnon = roles.every((r) => r === "anonymous");
   const me = useMe({ enabled: !isAnon });
@@ -32,16 +35,17 @@ export default function PartnerAccept() {
   // invited address, instead of a doomed "Accepter" button.
   const emailMismatch = Boolean(
     !isAnon &&
-      info?.email &&
-      me.data?.email &&
-      info.email.toLowerCase() !== me.data.email.toLowerCase(),
+    info?.email &&
+    me.data?.email &&
+    info.email.toLowerCase() !== me.data.email.toLowerCase(),
   );
   const loginHref = `/login?next=${encodeURIComponent(`/partner/accept?token=${token}`)}`;
   const loadError = invitation.error ? errorMessage(invitation.error) : null;
 
   // Consume the token: provision the local user (if needed) then accept → partner role.
   const acceptToken = useCallback(async () => {
-    await apiFetch("/auth/sync", { method: "POST" });
+    // Provision with the consent parked at submit (ADR-092) — or, when already signed in, no-op.
+    await refreshRoles();
     await apiFetch("/partner/invitations/accept", {
       method: "POST",
       body: JSON.stringify({ token }),
@@ -55,6 +59,7 @@ export default function PartnerAccept() {
     setBusy(true);
     setError(null);
     setExistingAccount(false);
+    rememberConsent({ adult_confirmed: true, terms_accepted: true, locale });
     const { error: signErr } = await signUp(
       String(data.get("email")),
       String(data.get("password")),
@@ -104,9 +109,7 @@ export default function PartnerAccept() {
 
       {unusable && (
         <p className="text-sm text-destructive">
-          {info?.expired
-            ? t("error.invite_expired")
-            : t("partner.invite.used")}
+          {info?.expired ? t("error.invite_expired") : t("partner.invite.used")}
         </p>
       )}
 
@@ -167,7 +170,16 @@ export default function PartnerAccept() {
               minLength={6}
               required
             />
-            <Button type="submit" disabled={busy} className="w-full">
+            <ConsentFields
+              adult={consent.adult}
+              terms={consent.terms}
+              onChange={setConsent}
+            />
+            <Button
+              type="submit"
+              disabled={busy || !(consent.adult && consent.terms)}
+              className="w-full"
+            >
               {busy ? "…" : t("partner.invite.submit")}
             </Button>
           </form>

@@ -169,7 +169,9 @@ export default function PublicEventWidget({
             {t("public.ticket.matchOptInHint")}
           </p>
           <Button type="submit" disabled={action.isPending}>
-            {event.is_free ? t("public.ticket.register") : t("public.ticket.buy")}
+            {event.is_free
+              ? t("public.ticket.register")
+              : t("public.ticket.buy")}
           </Button>
         </form>
       )}

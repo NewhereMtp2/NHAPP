@@ -8,7 +8,8 @@ export function AdminAuditLog() {
 
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isLoading) return <p className="text-sm text-muted-foreground">Chargement…</p>;
+  if (isLoading)
+    return <p className="text-sm text-muted-foreground">Chargement…</p>;
 
   return (
     <div className="overflow-x-auto">

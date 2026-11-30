@@ -242,7 +242,7 @@ def signup(client, make_city):
         make_city()  # ensure the ACTIVE_CITY_SLUG city exists (get-or-create)
         token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), email)
         actor = Actor(client, {"Authorization": f"Bearer {token}"})
-        resp = actor.post("/auth/sync")
+        resp = actor.post("/auth/sync", {"adult_confirmed": True, "terms_accepted": True})
         assert resp.status_code == 200, resp.text
         return actor
 

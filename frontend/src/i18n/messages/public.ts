@@ -22,13 +22,21 @@ export const publicPages = {
     en: "Benefits negotiated with our local partners, for members only.",
     es: "Ventajas negociadas con nuestros socios locales, solo para suscriptores.",
   },
-  "public.allPrices": { fr: "Tous les tarifs", en: "All prices", es: "Todos los precios" },
+  "public.allPrices": {
+    fr: "Tous les tarifs",
+    en: "All prices",
+    es: "Todos los precios",
+  },
   "public.memberPriceIs": {
     fr: "soit {price}",
     en: "i.e. {price}",
     es: "es decir, {price}",
   },
-  "public.allTypes": { fr: "Tous les types", en: "All types", es: "Todos los tipos" },
+  "public.allTypes": {
+    fr: "Tous les types",
+    en: "All types",
+    es: "Todos los tipos",
+  },
   "public.allCategories": {
     fr: "Toutes les catégories",
     en: "All categories",
@@ -50,7 +58,11 @@ export const publicPages = {
   },
 
   // --- Ticket widget ---
-  "public.ticket.name": { fr: "Nom et prénom", en: "Full name", es: "Nombre y apellidos" },
+  "public.ticket.name": {
+    fr: "Nom et prénom",
+    en: "Full name",
+    es: "Nombre y apellidos",
+  },
   "public.ticket.email": { fr: "Email", en: "Email", es: "Correo electrónico" },
   "public.ticket.emailHint": {
     fr: "Ton billet et l'invitation aux rencontres partent à cette adresse.",
@@ -58,8 +70,16 @@ export const publicPages = {
     es: "Tu entrada y la invitación a los encuentros se envían a esta dirección.",
   },
   "public.ticket.pickDate": { fr: "Choisir", en: "Choose", es: "Elegir" },
-  "public.ticket.register": { fr: "S'inscrire", en: "Register", es: "Apuntarme" },
-  "public.ticket.buy": { fr: "Acheter mon billet", en: "Buy my ticket", es: "Comprar mi entrada" },
+  "public.ticket.register": {
+    fr: "S'inscrire",
+    en: "Register",
+    es: "Apuntarme",
+  },
+  "public.ticket.buy": {
+    fr: "Acheter mon billet",
+    en: "Buy my ticket",
+    es: "Comprar mi entrada",
+  },
   "public.ticket.matchOptIn": {
     fr: "Apparaître dans la liste de rencontres",
     en: "Appear in the connections list",

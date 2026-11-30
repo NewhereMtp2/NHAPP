@@ -67,7 +67,8 @@ export function useSetMemberSuspension() {
 export function useDeleteMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiFetch(`/admin/users/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) =>
+      apiFetch(`/admin/users/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin", "users"] });
       void qc.invalidateQueries({ queryKey: qk.adminDashboard });
@@ -121,7 +122,8 @@ export function useRevenueBreakdown(
       const params = new URLSearchParams({ by });
       if (since) params.set("since", new Date(since).toISOString());
       // `until` is exclusive server-side, so the picked day is included in full.
-      if (until) params.set("until", new Date(`${until}T23:59:59`).toISOString());
+      if (until)
+        params.set("until", new Date(`${until}T23:59:59`).toISOString());
       return apiFetch<RevenueBreakdownRow[]>(
         `/admin/payments/breakdown?${params.toString()}`,
       );

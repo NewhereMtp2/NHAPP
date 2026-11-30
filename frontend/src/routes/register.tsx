@@ -4,93 +4,75 @@ import { toast } from "sonner";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import {
+  ConsentFields,
+  EmailCodeSignIn,
+  GOOGLE_ENABLED,
+  GoogleButton,
+} from "@/components/auth/passwordless";
+import {
   type BetaAnswers,
   BetaQuestionnaire,
-  PASSION_SLUGS,
 } from "@/components/beta/beta-questionnaire";
+import {
+  flushBetaAnswers,
+  parkBetaAnswers,
+} from "@/components/beta/pending-signup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LOCALES, type Locale, useTranslation } from "@/i18n";
 import { track } from "@/lib/analytics";
-import { apiFetch } from "@/lib/api";
 import { LANGUAGES } from "@/lib/constants";
 import { homeTarget } from "@/lib/nav";
+import { rememberConsent } from "@/lib/signup-consent";
 import { useAuth } from "@/providers/auth";
 
 type Step = "survey" | "language" | "account";
 const STEPS: Step[] = ["survey", "language", "account"];
 
-// Beta sign-up (ADR-090): questionnaire → language → account. The questionnaire comes first on
+// Beta sign-up (ADR-090): questionnaire → language → account (passwordless + 18+, ADR-092). The questionnaire comes first on
 // purpose (beta evaluation), and is kept in memory until the account exists, then stored with
 // PUT /account/beta-survey. The language chosen here is written to the account (users.locale),
 // and from then on only changes from the profile.
 // Auth itself is self-hosted GoTrue (ADR-039); /auth/sync provisions the local account.
 export default function Register() {
   const { t, locale, setLocale } = useTranslation();
-  const { signUp, refreshRoles } = useAuth();
+  const { refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("survey");
   const [answers, setAnswers] = useState<BetaAnswers | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [consent, setConsent] = useState({ adult: false, terms: false });
+  const [displayName, setDisplayName] = useState("");
   const index = STEPS.indexOf(step);
 
-  async function persistBetaData(displayName: string, a: BetaAnswers) {
-    const known = new Set<string>(PASSION_SLUGS);
-    const extra = a.passions_other
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    await apiFetch("/profile", {
-      method: "PATCH",
-      body: JSON.stringify({
-        locale,
-        ...(displayName ? { display_name: displayName } : {}),
-        preferred_category_slugs: a.passions.filter((p) => known.has(p)),
-        ...(extra.length ? { interests: extra } : {}),
-      }),
-    });
-    await apiFetch("/account/beta-survey", {
-      method: "PUT",
-      body: JSON.stringify({ answers: { ...a, locale } }),
-    });
-  }
-
-  async function onSubmit(form: HTMLFormElement) {
-    if (!answers) return setStep("survey");
-    setPending(true);
-    setError(null);
-    const data = new FormData(form);
-    const { error } = await signUp(
-      String(data.get("email")),
-      String(data.get("password")),
-    );
-    if (error) {
-      setPending(false);
-      setError(error);
-      return;
-    }
+  // Runs once GoTrue has a session (code typed on this screen). A magic-link click or a Google
+  // redirect lands on /auth/callback instead, which does the same (ADR-092).
+  async function finish() {
     const roles = await refreshRoles();
     if (roles.every((r) => r === "anonymous")) {
-      setPending(false);
       setError(t("auth.register.apiRefused"));
       return;
     }
     try {
-      await persistBetaData(
-        String(data.get("display_name") ?? "").trim(),
-        answers,
-      );
+      await flushBetaAnswers();
       track("beta_signup_completed", { locale });
     } catch {
       // The account exists either way; don't trap the tester on this screen.
       toast.error(t("beta.signup.surveyFailed"));
     }
-    setPending(false);
     // A new member goes straight into the A1 onboarding (ADR-091).
     const home = homeTarget(roles);
     navigate(home === "/app" ? "/app/onboarding" : home);
   }
+
+  function updateConsent(next: { adult: boolean; terms: boolean }) {
+    setConsent(next);
+    if (next.adult && next.terms) {
+      rememberConsent({ adult_confirmed: true, terms_accepted: true, locale });
+      if (answers) parkBetaAnswers(answers, locale);
+    }
+  }
+  const consented = consent.adult && consent.terms;
 
   const title =
     step === "survey"
@@ -172,54 +154,39 @@ export default function Register() {
       )}
 
       {step === "account" && (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void onSubmit(e.currentTarget);
-          }}
-        >
+        <div className="space-y-4">
           <Input
-            name="display_name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
             autoComplete="given-name"
             placeholder={t("beta.signup.name")}
             aria-label={t("beta.signup.name")}
           />
-          <Input
-            name="email"
-            type="email"
-            autoComplete="username"
-            placeholder={t("field.email")}
-            aria-label={t("field.email")}
-            required
+          <ConsentFields
+            adult={consent.adult}
+            terms={consent.terms}
+            onChange={updateConsent}
           />
-          <Input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            placeholder={t("auth.register.passwordPlaceholder")}
-            aria-label={t("field.password")}
-            minLength={6}
-            required
+          <GoogleButton disabled={!consented} />
+          {GOOGLE_ENABLED && (
+            <p className="text-center text-xs text-muted-foreground">
+              {t("auth.or")}
+            </p>
+          )}
+          <EmailCodeSignIn
+            disabled={!consented}
+            displayName={displayName.trim() || undefined}
+            onVerified={finish}
           />
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-full"
-              onClick={() => setStep("language")}
-            >
-              {t("beta.signup.back")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={pending}
-              className="flex-1 rounded-full"
-            >
-              {pending ? "…" : t("auth.register.submit")}
-            </Button>
-          </div>
-        </form>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setStep("language")}
+          >
+            {t("beta.signup.back")}
+          </Button>
+        </div>
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}

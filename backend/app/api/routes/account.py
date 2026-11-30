@@ -17,6 +17,7 @@ from app.core.analytics import track
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.auth import PurchaseLinkConfirm, PurchaseLinkRequest, PurchaseLinkResult
 from app.schemas.beta import BetaSurveyIn, BetaSurveyOut
 from app.schemas.billing import SubscriptionStatusResponse
 from app.services.account import anonymize_account, export_account
@@ -138,3 +139,28 @@ def get_beta_survey(
 ) -> BetaSurveyOut | None:
     row = get_survey(db, current_user.id)
     return BetaSurveyOut(answers=row.answers, updated_at=row.updated_at) if row else None
+
+
+@router.post("/account/purchase-link/request", status_code=204)
+def request_purchase_link(
+    body: PurchaseLinkRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """« Je ne trouve pas mon billet » (ADR-092): mail a 6-digit code to the purchase email."""
+    from app.services.purchase_linking import request_code
+
+    request_code(db, db.get(User, current_user.id), str(body.email))
+
+
+@router.post("/account/purchase-link/confirm", response_model=PurchaseLinkResult)
+def confirm_purchase_link(
+    body: PurchaseLinkConfirm,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PurchaseLinkResult:
+    """Check the code, then attach that email's guest purchases to this account (ADR-092)."""
+    from app.services.purchase_linking import confirm_code
+
+    linked = confirm_code(db, db.get(User, current_user.id), str(body.email), body.code)
+    return PurchaseLinkResult(linked=linked)

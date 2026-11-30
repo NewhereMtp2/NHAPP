@@ -65,23 +65,24 @@ export function useUploadPartnerLogo(partnerId: string) {
   return useMutation({
     mutationFn: async (file: File) => {
       const contentType = file.type || "application/octet-stream";
-      const presign = await apiFetch<{ upload_url: string; object_url: string }>(
-        "/uploads/presign",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            entity_type: "partner",
-            filename: file.name,
-            content_type: contentType,
-          }),
-        },
-      );
+      const presign = await apiFetch<{
+        upload_url: string;
+        object_url: string;
+      }>("/uploads/presign", {
+        method: "POST",
+        body: JSON.stringify({
+          entity_type: "partner",
+          filename: file.name,
+          content_type: contentType,
+        }),
+      });
       const put = await fetch(presign.upload_url, {
         method: "PUT",
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
+      if (!put.ok)
+        throw new Error(translate(standaloneLocale(), "upload.failed"));
       await apiFetch(`/partner/profile/${partnerId}`, {
         method: "PATCH",
         body: JSON.stringify({ logo_url: presign.object_url }),

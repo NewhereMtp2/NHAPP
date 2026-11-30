@@ -1,20 +1,20 @@
-import * as React from "react"
-import { Star } from "lucide-react"
+import * as React from "react";
+import { Star } from "lucide-react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 interface StarRatingProps {
   /** Current value, 0–max. */
-  value: number
+  value: number;
   /** Total stars to render. */
-  max?: number
+  max?: number;
   /** When set, the stars become interactive and call this on click. */
-  onChange?: (value: number) => void
+  onChange?: (value: number) => void;
   /** Star size in px (width = height). */
-  size?: number
-  className?: string
-  disabled?: boolean
-  "aria-label"?: string
+  size?: number;
+  className?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
 }
 
 /**
@@ -30,9 +30,9 @@ export function StarRating({
   disabled,
   "aria-label": ariaLabel,
 }: StarRatingProps) {
-  const [hover, setHover] = React.useState<number | null>(null)
-  const interactive = !!onChange && !disabled
-  const shown = hover ?? value
+  const [hover, setHover] = React.useState<number | null>(null);
+  const interactive = !!onChange && !disabled;
+  const shown = hover ?? value;
 
   return (
     <div
@@ -41,18 +41,20 @@ export function StarRating({
       aria-label={ariaLabel ?? `${value} sur ${max}`}
     >
       {Array.from({ length: max }, (_, i) => {
-        const n = i + 1
-        const filled = n <= shown
+        const n = i + 1;
+        const filled = n <= shown;
         const StarIcon = (
           <Star
             style={{ width: size, height: size }}
             className={cn(
               "transition-colors",
-              filled ? "fill-rating text-rating" : "fill-transparent text-border"
+              filled
+                ? "fill-rating text-rating"
+                : "fill-transparent text-border",
             )}
           />
-        )
-        if (!interactive) return <span key={n}>{StarIcon}</span>
+        );
+        if (!interactive) return <span key={n}>{StarIcon}</span>;
         return (
           <button
             key={n}
@@ -67,8 +69,8 @@ export function StarRating({
           >
             {StarIcon}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

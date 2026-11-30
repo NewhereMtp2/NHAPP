@@ -45,9 +45,13 @@ export async function saveThenUploadImages(opts: {
     toast.success(opts.savedMessage);
   } catch (e) {
     toast.warning(
-      `${opts.savedMessage} ${translate(standaloneLocale(), "upload.partialFailure", {
-        error: errorMessage(e),
-      })}`,
+      `${opts.savedMessage} ${translate(
+        standaloneLocale(),
+        "upload.partialFailure",
+        {
+          error: errorMessage(e),
+        },
+      )}`,
     );
   }
 }

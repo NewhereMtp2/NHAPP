@@ -22,11 +22,7 @@ export function AvatarStack({
           key={i}
           name={p.name}
           src={p.src}
-          className={cn(
-            size,
-            "ring-2 ring-background",
-            i > 0 && "-ml-2",
-          )}
+          className={cn(size, "ring-2 ring-background", i > 0 && "-ml-2")}
         />
       ))}
       {extra > 0 && (

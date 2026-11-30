@@ -57,7 +57,11 @@ export default function AdminScrapingRoute() {
       {pastCount > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {t("admin.ingest.pastHidden", { count: pastCount })}
-          <Button size="sm" variant="ghost" onClick={() => setShowPast((v) => !v)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowPast((v) => !v)}
+          >
             {showPast ? t("admin.ingest.hideRaw") : t("admin.ingest.showPast")}
           </Button>
         </p>
@@ -86,19 +90,26 @@ export default function AdminScrapingRoute() {
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   {s.source_name && <span>{s.source_name}</span>}
                   {s.extracted?.start_at && (
-                    <span className={isPast(s) ? "text-destructive" : undefined}>
+                    <span
+                      className={isPast(s) ? "text-destructive" : undefined}
+                    >
                       {f.dateTime(s.extracted.start_at)}
                     </span>
                   )}
                   {s.created_at && (
                     <span>
-                      {t("admin.ingest.importedOn", { date: f.date(s.created_at) })}
+                      {t("admin.ingest.importedOn", {
+                        date: f.date(s.created_at),
+                      })}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {s.duplicate_status !== "unique" && (
-                    <Badge variant="secondary" className="font-sans font-normal">
+                    <Badge
+                      variant="secondary"
+                      className="font-sans font-normal"
+                    >
                       {vocab.label("duplicateStatus", s.duplicate_status)}
                       {s.similarity_score != null
                         ? ` · ${t("admin.ingest.similarity", {
@@ -294,7 +305,9 @@ function ScrapedDetailDialog({
                     onClick={() => setShowRaw((v) => !v)}
                     className="text-xs text-brand-ink underline underline-offset-4"
                   >
-                    {showRaw ? t("admin.ingest.hideRaw") : t("admin.ingest.showRaw")}
+                    {showRaw
+                      ? t("admin.ingest.hideRaw")
+                      : t("admin.ingest.showRaw")}
                   </button>
                   {showRaw && (
                     <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-2 font-sans text-xs text-muted-foreground">

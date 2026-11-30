@@ -41,7 +41,8 @@ export function useUploadImage() {
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
+      if (!put.ok)
+        throw new Error(translate(standaloneLocale(), "upload.failed"));
       return apiFetch("/images", {
         method: "POST",
         body: JSON.stringify({
@@ -120,8 +121,12 @@ export function useReorderImages() {
 export function useDeleteImage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ imageId }: { imageId: string; entityType: "event" | "offer" }) =>
-      apiFetch(`/images/${imageId}`, { method: "DELETE" }),
+    mutationFn: ({
+      imageId,
+    }: {
+      imageId: string;
+      entityType: "event" | "offer";
+    }) => apiFetch(`/images/${imageId}`, { method: "DELETE" }),
     onSuccess: (_data, { entityType }) => invalidateGalleries(qc, entityType),
   });
 }

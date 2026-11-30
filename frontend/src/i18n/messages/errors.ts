@@ -333,4 +333,29 @@ export const errors = {
     en: "Something went wrong on our side. Please try again later.",
     es: "Se ha producido un error por nuestra parte. Inténtalo más tarde.",
   },
+  "error.adult_confirmation_required": {
+    fr: "La New Here App est réservée aux personnes majeures.",
+    en: "The New Here App is for adults only.",
+    es: "La New Here App está reservada a personas mayores de edad.",
+  },
+  "error.code_invalid": {
+    fr: "Ce code ne correspond pas. Vérifiez le dernier email reçu.",
+    en: "This code doesn't match. Check the latest email you received.",
+    es: "Este código no coincide. Revisa el último correo recibido.",
+  },
+  "error.code_expired": {
+    fr: "Ce code a expiré. Demandez-en un nouveau.",
+    en: "This code has expired. Request a new one.",
+    es: "Este código ha caducado. Solicita uno nuevo.",
+  },
+  "error.code_too_many_attempts": {
+    fr: "Pour votre sécurité, demandez un nouveau code.",
+    en: "For your security, request a new code.",
+    es: "Por tu seguridad, solicita un código nuevo.",
+  },
+  "error.code_resend_too_soon": {
+    fr: "Patientez 30 secondes avant de renvoyer un code.",
+    en: "Wait 30 seconds before resending a code.",
+    es: "Espera 30 segundos antes de reenviar un código.",
+  },
 } satisfies Messages;

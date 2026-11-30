@@ -32,7 +32,9 @@ export default function CheckinScan() {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <h1 className="font-serif text-3xl">{t("checkin.title")}</h1>
       {!occ || !code ? (
-        <p className="text-sm text-destructive">{t("checkin.scan.invalidLink")}</p>
+        <p className="text-sm text-destructive">
+          {t("checkin.scan.invalidLink")}
+        </p>
       ) : !loading && isAnon ? (
         <p className="text-sm">
           {t("checkin.scan.signIn")}{" "}
@@ -52,7 +54,9 @@ export default function CheckinScan() {
           {errorMessage(checkin.error)}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("checkin.scan.working")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("checkin.scan.working")}
+        </p>
       )}
       {!isAnon && (
         <Button asChild variant="outline" size="sm">

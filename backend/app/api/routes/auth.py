@@ -14,7 +14,7 @@ from app.core.errors import problem
 from app.db.session import get_db
 from app.models.user import User
 from app.providers.auth import StubAuthProvider, TokenError, get_auth_provider
-from app.schemas.auth import DevLoginRequest, MeResponse, TokenResponse
+from app.schemas.auth import DevLoginRequest, MeResponse, SyncRequest, TokenResponse
 from app.services.identity import provision_user
 
 router = APIRouter(tags=["auth"])
@@ -58,6 +58,7 @@ def dev_login(body: DevLoginRequest, db: Session = Depends(get_db)) -> TokenResp
 
 @router.post("/auth/sync", response_model=MeResponse)
 def auth_sync(
+    body: SyncRequest | None = None,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> MeResponse:
@@ -74,7 +75,7 @@ def auth_sync(
     except TokenError:
         raise problem("invalid_token", "Invalid token.") from None
 
-    user = provision_user(db, claims)
+    user = provision_user(db, claims, body)
     track("auth_synced", {"user_id": str(user.id)})
     return _me_response(db, user)
 

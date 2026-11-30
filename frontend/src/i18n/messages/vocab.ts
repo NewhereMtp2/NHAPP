@@ -28,7 +28,11 @@ export const vocab = {
   // Relationship types (ADR-024).
   "relationship.friend": { fr: "Ami·e", en: "Friend", es: "Amistad" },
   "relationship.pro": { fr: "Pro", en: "Professional", es: "Profesional" },
-  "relationship.romantic": { fr: "Romantique", en: "Romantic", es: "Romántico" },
+  "relationship.romantic": {
+    fr: "Romantique",
+    en: "Romantic",
+    es: "Romántico",
+  },
 
   // Subscription plans (ADR-016): monthly or 6-month, no free tier/trial.
   "plan.monthly": { fr: "Mensuel", en: "Monthly", es: "Mensual" },
@@ -59,16 +63,32 @@ export const vocab = {
 
   // Account state (ADR-079).
   "accountStatus.active": { fr: "Actif", en: "Active", es: "Activa" },
-  "accountStatus.suspended": { fr: "Suspendu", en: "Suspended", es: "Suspendida" },
-  "accountStatus.anonymized": { fr: "Supprimé", en: "Deleted", es: "Eliminada" },
+  "accountStatus.suspended": {
+    fr: "Suspendu",
+    en: "Suspended",
+    es: "Suspendida",
+  },
+  "accountStatus.anonymized": {
+    fr: "Supprimé",
+    en: "Deleted",
+    es: "Eliminada",
+  },
 
   // Attendance (ADR-023).
-  "attendance.registered": { fr: "Inscrit·e", en: "Registered", es: "Inscrito" },
+  "attendance.registered": {
+    fr: "Inscrit·e",
+    en: "Registered",
+    es: "Inscrito",
+  },
   "attendance.attended": { fr: "Présent·e", en: "Attended", es: "Asistió" },
   "attendance.no_show": { fr: "Absent·e", en: "No-show", es: "No asistió" },
 
   // Ingestion review (ADR-029/036).
-  "ingestStatus.pending": { fr: "À valider", en: "To review", es: "Por revisar" },
+  "ingestStatus.pending": {
+    fr: "À valider",
+    en: "To review",
+    es: "Por revisar",
+  },
   "ingestStatus.approved": { fr: "Validé", en: "Approved", es: "Aprobado" },
   "ingestStatus.rejected": { fr: "Refusé", en: "Rejected", es: "Rechazado" },
   "ingestStatus.discarded_duplicate": {
@@ -76,7 +96,11 @@ export const vocab = {
     en: "Duplicate discarded",
     es: "Duplicado descartado",
   },
-  "duplicateStatus.none": { fr: "Aucun doublon", en: "No duplicate", es: "Sin duplicado" },
+  "duplicateStatus.none": {
+    fr: "Aucun doublon",
+    en: "No duplicate",
+    es: "Sin duplicado",
+  },
   "duplicateStatus.duplicate_suggested": {
     fr: "Doublon probable",
     en: "Likely duplicate",
@@ -90,7 +114,11 @@ export const vocab = {
 
   // Report reasons (ADR-024/079).
   "reportReason.spam": { fr: "Spam", en: "Spam", es: "Spam" },
-  "reportReason.harassment": { fr: "Harcèlement", en: "Harassment", es: "Acoso" },
+  "reportReason.harassment": {
+    fr: "Harcèlement",
+    en: "Harassment",
+    es: "Acoso",
+  },
   "reportReason.inappropriate": {
     fr: "Contenu inapproprié",
     en: "Inappropriate content",
@@ -104,8 +132,16 @@ export const vocab = {
     en: "Dismissed",
     es: "Archivada",
   },
-  "reportAction.warn": { fr: "Avertissement", en: "Warning", es: "Advertencia" },
-  "reportAction.suspend": { fr: "Compte suspendu", en: "Account suspended", es: "Cuenta suspendida" },
+  "reportAction.warn": {
+    fr: "Avertissement",
+    en: "Warning",
+    es: "Advertencia",
+  },
+  "reportAction.suspend": {
+    fr: "Compte suspendu",
+    en: "Account suspended",
+    es: "Cuenta suspendida",
+  },
 
   // Spoken/content languages (ADR-022) — endonyms, deliberately not translated.
   "lang.fr": { fr: "Français", en: "Français", es: "Français" },

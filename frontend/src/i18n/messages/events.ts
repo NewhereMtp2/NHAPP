@@ -4,17 +4,33 @@ import type { Messages } from "../types";
 export const events = {
   // --- Card ---
   "event.card.view": { fr: "Voir", en: "View", es: "Ver" },
-  "event.card.viewAria": { fr: "Voir {title}", en: "View {title}", es: "Ver {title}" },
+  "event.card.viewAria": {
+    fr: "Voir {title}",
+    en: "View {title}",
+    es: "Ver {title}",
+  },
   "event.card.featured": { fr: "À la une", en: "Featured", es: "Destacado" },
-  "event.card.registered": { fr: "Inscrit ✓", en: "Registered ✓", es: "Inscrito ✓" },
+  "event.card.registered": {
+    fr: "Inscrit ✓",
+    en: "Registered ✓",
+    es: "Inscrito ✓",
+  },
   "event.card.noDateLeft": {
     fr: "Plus de date à venir",
     en: "No upcoming date",
     es: "Sin próximas fechas",
   },
-  "event.card.unavailable": { fr: "Indisponible", en: "Unavailable", es: "No disponible" },
+  "event.card.unavailable": {
+    fr: "Indisponible",
+    en: "Unavailable",
+    es: "No disponible",
+  },
   "event.card.register": { fr: "S'inscrire", en: "Register", es: "Apuntarme" },
-  "event.card.buy": { fr: "Acheter mon billet", en: "Buy my ticket", es: "Comprar mi entrada" },
+  "event.card.buy": {
+    fr: "Acheter mon billet",
+    en: "Buy my ticket",
+    es: "Comprar mi entrada",
+  },
   "event.card.organizerPage": {
     fr: "Voir chez l'organisateur",
     en: "See on organizer's page",
@@ -76,9 +92,17 @@ export const events = {
     en: "Find events",
     es: "Buscar eventos",
   },
-  "myEvents.tab.mine": { fr: "Mes inscriptions", en: "My bookings", es: "Mis inscripciones" },
+  "myEvents.tab.mine": {
+    fr: "Mes inscriptions",
+    en: "My bookings",
+    es: "Mis inscripciones",
+  },
   "myEvents.upcoming": { fr: "À venir", en: "Upcoming", es: "Próximos" },
-  "myEvents.past": { fr: "Événements passés", en: "Past events", es: "Eventos pasados" },
+  "myEvents.past": {
+    fr: "Événements passés",
+    en: "Past events",
+    es: "Eventos pasados",
+  },
   "myEvents.pastHint": {
     fr: "Tes sorties déjà passées — c'est là que tu peux noter l'événement et retrouver tes rencontres.",
     en: "Outings you've already been to — rate them here and find the people you met.",
@@ -114,7 +138,11 @@ export const events = {
   "finder.price.paid": { fr: "Payant", en: "Paid", es: "De pago" },
   "finder.category.all": { fr: "Toutes", en: "All", es: "Todas" },
   "finder.from": { fr: "À partir du", en: "From", es: "Desde el" },
-  "finder.empty.title": { fr: "Aucun événement", en: "No events", es: "Sin eventos" },
+  "finder.empty.title": {
+    fr: "Aucun événement",
+    en: "No events",
+    es: "Sin eventos",
+  },
   "finder.empty.detail": {
     fr: "Aucun événement ne correspond à ces filtres. Élargis ta recherche.",
     en: "No event matches these filters. Try widening your search.",
@@ -137,8 +165,16 @@ export const events = {
     en: "Full address (e.g. 2 Place de la Comédie, Montpellier)",
     es: "Dirección completa (p. ej. 2 Place de la Comédie, Montpellier)",
   },
-  "event.form.cover": { fr: "Image de couverture", en: "Cover image", es: "Imagen de portada" },
-  "event.form.categories": { fr: "Catégories", en: "Categories", es: "Categorías" },
+  "event.form.cover": {
+    fr: "Image de couverture",
+    en: "Cover image",
+    es: "Imagen de portada",
+  },
+  "event.form.categories": {
+    fr: "Catégories",
+    en: "Categories",
+    es: "Categorías",
+  },
   "event.form.city": { fr: "Ville", en: "City", es: "Ciudad" },
   "event.form.capacity": { fr: "Capacité", en: "Capacity", es: "Aforo" },
   "event.form.dates": { fr: "Dates", en: "Dates", es: "Fechas" },
@@ -159,10 +195,22 @@ export const events = {
     en: "Remove this date",
     es: "Quitar esta fecha",
   },
-  "event.form.recurrence": { fr: "Récurrence", en: "Recurrence", es: "Recurrencia" },
+  "event.form.recurrence": {
+    fr: "Récurrence",
+    en: "Recurrence",
+    es: "Recurrencia",
+  },
   "event.form.recurrence.none": { fr: "Aucune", en: "None", es: "Ninguna" },
-  "event.form.recurrence.weekly": { fr: "Hebdomadaire", en: "Weekly", es: "Semanal" },
-  "event.form.recurrence.monthly": { fr: "Mensuelle", en: "Monthly", es: "Mensual" },
+  "event.form.recurrence.weekly": {
+    fr: "Hebdomadaire",
+    en: "Weekly",
+    es: "Semanal",
+  },
+  "event.form.recurrence.monthly": {
+    fr: "Mensuelle",
+    en: "Monthly",
+    es: "Mensual",
+  },
   "event.form.free": { fr: "Gratuit", en: "Free", es: "Gratis" },
   "event.form.price": { fr: "Prix (€)", en: "Price (€)", es: "Precio (€)" },
   "event.form.presalePrice": {
@@ -251,7 +299,11 @@ export const events = {
     en: "No upcoming date for this event.",
     es: "Este evento no tiene fechas próximas.",
   },
-  "event.form.created": { fr: "Événement créé.", en: "Event created.", es: "Evento creado." },
+  "event.form.created": {
+    fr: "Événement créé.",
+    en: "Event created.",
+    es: "Evento creado.",
+  },
   "event.form.updated": {
     fr: "Événement mis à jour.",
     en: "Event updated.",
@@ -275,7 +327,11 @@ export const events = {
     en: "Check-in QR — display it at the door",
     es: "QR de check-in: muéstralo en la entrada",
   },
-  "checkin.qrAlt": { fr: "QR de check-in", en: "Check-in QR", es: "QR de check-in" },
+  "checkin.qrAlt": {
+    fr: "QR de check-in",
+    en: "Check-in QR",
+    es: "QR de check-in",
+  },
   "checkin.attendees": { fr: "Inscrit·es", en: "Registered", es: "Inscritos" },
   "checkin.empty.title": {
     fr: "Aucun·e inscrit·e",
@@ -302,7 +358,11 @@ export const events = {
     en: "Checked in. Enjoy the event!",
     es: "Check-in confirmado. ¡Que disfrutes del evento!",
   },
-  "checkin.scan.working": { fr: "Validation…", en: "Checking you in…", es: "Validando…" },
+  "checkin.scan.working": {
+    fr: "Validation…",
+    en: "Checking you in…",
+    es: "Validando…",
+  },
   "checkin.present": { fr: "Présent·e", en: "Attended", es: "Asistió" },
   "checkin.absent": { fr: "Absent·e", en: "No-show", es: "No asistió" },
   "checkin.reload": { fr: "Recharger", en: "Reload", es: "Recargar" },
@@ -373,7 +433,11 @@ export const events = {
   },
 
   // --- Translations editor (ADR-022) ---
-  "translations.title": { fr: "Traductions", en: "Translations", es: "Traducciones" },
+  "translations.title": {
+    fr: "Traductions",
+    en: "Translations",
+    es: "Traducciones",
+  },
   "translations.detail": {
     fr: "Traduit automatiquement depuis le {language}. Corrige une traduction imparfaite : ta version remplace celle de la machine et n'est plus écrasée.",
     en: "Machine-translated from {language}. Fix an imperfect translation: your version replaces the machine's and is never overwritten.",
@@ -391,7 +455,11 @@ export const events = {
   },
 
   // --- Detail ---
-  "event.detail.back": { fr: "← Découvrir", en: "← Discover", es: "← Descubrir" },
+  "event.detail.back": {
+    fr: "← Découvrir",
+    en: "← Discover",
+    es: "← Descubrir",
+  },
   "event.detail.noDescription": {
     fr: "L'organisateur n'a pas encore décrit cet événement.",
     en: "The organizer hasn't described this event yet.",
@@ -434,7 +502,11 @@ export const events = {
     en: "Previous photo",
     es: "Foto anterior",
   },
-  "photo.next": { fr: "Photo suivante", en: "Next photo", es: "Foto siguiente" },
+  "photo.next": {
+    fr: "Photo suivante",
+    en: "Next photo",
+    es: "Foto siguiente",
+  },
   "event.detail.viewPhoto": {
     fr: "Voir la photo {n}",
     en: "View photo {n}",

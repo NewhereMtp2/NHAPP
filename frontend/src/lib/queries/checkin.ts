@@ -54,7 +54,9 @@ export function useCancelOccurrence(occurrenceId: string) {
         { method: "POST" },
       ),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.occurrenceManage(occurrenceId) });
+      void qc.invalidateQueries({
+        queryKey: qk.occurrenceManage(occurrenceId),
+      });
       void qc.invalidateQueries({ queryKey: qk.events });
     },
   });

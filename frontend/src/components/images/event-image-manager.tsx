@@ -1,4 +1,11 @@
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ImagePlus,
+  Loader2,
+  Star,
+  X,
+} from "lucide-react";
 import { useRef } from "react";
 import { toast } from "sonner";
 
@@ -48,7 +55,10 @@ export function EventImageManager({
   const inputRef = useRef<HTMLInputElement>(null);
   const hasCover = images.some((i) => i.is_cover);
   const busy =
-    upload.isPending || del.isPending || setCover.isPending || reorder.isPending;
+    upload.isPending ||
+    del.isPending ||
+    setCover.isPending ||
+    reorder.isPending;
 
   function onFiles(files: FileList) {
     Array.from(files).forEach((file, i) => {

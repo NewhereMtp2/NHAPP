@@ -84,7 +84,9 @@ export function MemberModerationActions({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t("moderation.report.title", { name })}</DialogTitle>
-            <DialogDescription>{t("moderation.report.detail")}</DialogDescription>
+            <DialogDescription>
+              {t("moderation.report.detail")}
+            </DialogDescription>
           </DialogHeader>
           <form
             className="space-y-3"

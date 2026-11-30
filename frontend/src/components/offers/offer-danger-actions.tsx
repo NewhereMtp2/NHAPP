@@ -1,6 +1,13 @@
-import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu";
+import {
+  RowActionsMenu,
+  type RowAction,
+} from "@/components/ui/row-actions-menu";
 import { useTranslation } from "@/i18n";
-import { useDeleteOffer, useDuplicateOffer, useSetOfferStatus } from "@/lib/queries";
+import {
+  useDeleteOffer,
+  useDuplicateOffer,
+  useSetOfferStatus,
+} from "@/lib/queries";
 
 // Archive / delete an offer (ADR-073), grouped in a "⋯" row menu. Delete is hard and only works
 // when the offer was never used (the API 409s otherwise); archive hides it but keeps the history.
@@ -39,7 +46,8 @@ export function OfferDangerActions({
       description: t("offer.archive.detail"),
       confirmLabel: t("action.archive"),
       successMessage: t("offer.archived.toast"),
-      onConfirm: () => setStatus.mutateAsync({ id: offerId, status: "archived" }),
+      onConfirm: () =>
+        setStatus.mutateAsync({ id: offerId, status: "archived" }),
     });
   }
   actions.push({

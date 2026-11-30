@@ -181,6 +181,12 @@
 - Display vocabulary is "Service & Produit" in fr/en/es; the table, API fields and routes keep `offer` (ADR-075).
 - A partner can issue an `offer_redemption` coupon scoped to one of their own services/products, capped by `max_uses`; a member consumes it by entering the code when redeeming. An exhausted or mismatched code fails the redeem (`promo_exhausted` / `promo_invalid`), while the offer itself stays redeemable without a code. No Stripe coupon is mirrored — the benefit is granted in the partner's shop (ADR-085).
 
+## Authentication & guest purchases (ADR-092)
+
+- No account is created without « J'ai 18 ans ou plus » and CGU/privacy accepted (`adult_confirmation_required`); an existing account is never blocked.
+- Creating an account with the email used for a guest purchase attaches that purchase automatically.
+- « Je ne trouve pas mon billet » attaches purchases made with another email after a 6-digit code sent there; resend after 30 s; 5 wrong codes require a new code; a code is single use and valid 15 minutes.
+
 ## Onboarding A1 & arrival referential (ADR-091)
 
 - A new member answers 5 questions, one per screen; each answer is saved immediately and the member resumes on the first unanswered question.

@@ -2719,3 +2719,43 @@ directly; the spec computes it from the arrival date instead.
 `onboarding_completed_at` / `arrival_month` and land with the notifications lot. Analytics events
 `onboarding_question_answered|skipped` and `profile_completed` (door, delay) are emitted now.
 
+## ADR-092: Passwordless sign-in, Google, 18+ consent, guest purchases follow the account
+
+**Context.** The « Parcours d'arrivée » spec (2026-11-30) replaces email + password with a magic
+link + 6-digit code and Sign in with Google, forbids the app to minors (mandatory 18+ declaration on
+every account-creating screen), wants one account per verified email whatever the method, and wants
+guest purchases (porte B) to follow the buyer into their account — automatically when the email
+matches, manually (« Je ne trouve pas mon billet ») when it doesn't.
+
+**Decision.**
+
+- **GoTrue does the auth, as before (ADR-039).** `signInWithOtp` sends **one email carrying both the
+  link and the code** (custom template served by the SPA at `/auth-templates/magic-link.html`,
+  localized on the `locale` user-metadata): `MAILER_OTP_LENGTH=6`, `MAILER_OTP_EXP=900`,
+  `SMTP_MAX_FREQUENCY=30s`. The code covers links opened on another device or in a mail app's
+  in-app browser. Google = GoTrue's external provider, `email profile` scopes, off until
+  `GOOGLE_CLIENT_ID/SECRET` are set (`VITE_GOOGLE_AUTH_ENABLED`).
+- **One account per email = GoTrue's identity linking.** GoTrue keys `auth.users` on the email and
+  links a Google identity with the same verified address to the existing user, so `auth_user_id`
+  — and our `public.users` row — stays the same. No merge logic in FastAPI.
+- **The consent gate is server-side, at creation only.** `POST /auth/sync` creates the account only
+  with `adult_confirmed` + `terms_accepted` (else `403 adult_confirmation_required`, nothing
+  created) and stamps `users.adult_confirmed_at`/`terms_accepted_at`. The SPA parks the consent in
+  localStorage before the GoTrue round-trip and sends it with the first sync; when it is missing
+  (link opened elsewhere) the app shows the consent form again. Existing accounts are never
+  blocked; pre-092 accounts keep null timestamps.
+- **Guest purchases follow the email.** At creation, every unowned `event_participants` /
+  `event_orders` row with that email (case-insensitive) gets the new `user_id`, skipping an
+  occurrence the member already holds. « Je ne trouve pas mon billet » does the same for another
+  email after a 6-digit code mailed there (`purchase_link_codes`: HMAC-hashed, 15 min, single use,
+  5 attempts, 30 s between sends; same answer whether purchases exist, so nothing can be probed).
+- **Password stays for existing accounts** (collapsed on /login, with a nudge to the link); it is
+  gone from every sign-up screen. Partner invitations keep their password form but now carry the
+  18+/CGU boxes too.
+
+**Consequences.** Linking the guest's Stripe customer to the account waits for porte B (lot 3): guest
+checkout doesn't create a Stripe customer today. GoTrue limits code *verification* by IP rate limit,
+not per code, so the « 5 tentatives » rule is enforced by the app for sign-in codes and by the
+server for purchase-link codes. `signup_completed` (method) and `purchase_linked` (source) are
+tracked.
+

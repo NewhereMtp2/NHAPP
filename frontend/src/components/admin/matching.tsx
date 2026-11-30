@@ -22,9 +22,17 @@ function PromptStatus({ r }: { r: OccurrenceMatchStats }) {
     return <span className="text-muted-foreground">—</span>;
   const count = `${r.prompted}/${r.matchable_attended}`;
   if (r.prompted === 0)
-    return <Badge variant="secondary">{t("admin.matching.notPrompted")} {count}</Badge>;
+    return (
+      <Badge variant="secondary">
+        {t("admin.matching.notPrompted")} {count}
+      </Badge>
+    );
   if (r.prompted < r.matchable_attended)
-    return <Badge variant="outline">{t("admin.matching.partial")} {count}</Badge>;
+    return (
+      <Badge variant="outline">
+        {t("admin.matching.partial")} {count}
+      </Badge>
+    );
   return (
     <Badge className="border-transparent bg-success/15 text-success">
       {t("admin.matching.sent")} {count}
@@ -38,7 +46,10 @@ function OccurrenceFunnel() {
   const send = useSendOccurrenceInvites();
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+  if (isLoading)
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
 
   function launch(r: OccurrenceMatchStats) {
     send.mutate(r.occurrence_id, {
@@ -71,7 +82,8 @@ function OccurrenceFunnel() {
           {(data ?? []).map((r) => {
             // Idempotent: only actionable on a past occurrence with unprompted eligible attendees.
             const canSend = r.is_past && r.matchable_attended > r.prompted;
-            const sending = send.isPending && send.variables === r.occurrence_id;
+            const sending =
+              send.isPending && send.variables === r.occurrence_id;
             return (
               <tr key={r.occurrence_id} className="border-t">
                 <td className="p-2 font-medium">{r.event_title}</td>
@@ -122,7 +134,10 @@ function MemberMatchesTable() {
   const { data, error, isLoading } = useMemberMatches();
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+  if (isLoading)
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -196,8 +211,12 @@ export function AdminMatching() {
   return (
     <Tabs defaultValue="funnel" className="space-y-3">
       <TabsList>
-        <TabsTrigger value="funnel">{t("admin.matching.tab.byEvent")}</TabsTrigger>
-        <TabsTrigger value="matches">{t("admin.matching.tab.matches")}</TabsTrigger>
+        <TabsTrigger value="funnel">
+          {t("admin.matching.tab.byEvent")}
+        </TabsTrigger>
+        <TabsTrigger value="matches">
+          {t("admin.matching.tab.matches")}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="funnel" className="space-y-2">
         <p className="text-sm text-muted-foreground">

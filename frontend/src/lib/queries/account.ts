@@ -73,22 +73,23 @@ export function useUploadAvatar() {
   return useMutation({
     mutationFn: async (file: File) => {
       const contentType = file.type || "application/octet-stream";
-      const presign = await apiFetch<{ upload_url: string; object_url: string }>(
-        "/uploads/avatar-presign",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            filename: file.name,
-            content_type: contentType,
-          }),
-        },
-      );
+      const presign = await apiFetch<{
+        upload_url: string;
+        object_url: string;
+      }>("/uploads/avatar-presign", {
+        method: "POST",
+        body: JSON.stringify({
+          filename: file.name,
+          content_type: contentType,
+        }),
+      });
       const put = await fetch(presign.upload_url, {
         method: "PUT",
         body: file,
         headers: { "Content-Type": contentType },
       });
-      if (!put.ok) throw new Error(translate(standaloneLocale(), "upload.failed"));
+      if (!put.ok)
+        throw new Error(translate(standaloneLocale(), "upload.failed"));
       await apiFetch("/profile", {
         method: "PATCH",
         body: JSON.stringify({ avatar_url: presign.object_url }),

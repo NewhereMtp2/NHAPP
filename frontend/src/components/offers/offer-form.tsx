@@ -120,7 +120,8 @@ export function OfferForm({
         discount_pct: discountRaw ? Number(discountRaw) : null,
         gift_text: String(data.get("gift_text") || "") || null,
         affiliate_url: isAffiliate ? affiliateRaw : null,
-        ends_at: noEndDate || !endsLocal ? null : new Date(endsLocal).toISOString(),
+        ends_at:
+          noEndDate || !endsLocal ? null : new Date(endsLocal).toISOString(),
         clear_ends_at: noEndDate,
         // On a moderated surface the two buttons carry the intent; the server still clamps a
         // partner to pending_review (ADR-072).
@@ -286,7 +287,9 @@ export function OfferForm({
             className="w-auto"
             disabled={noEndDate}
             defaultValue={
-              initialValues?.ends_at ? isoToLocalInput(initialValues.ends_at) : ""
+              initialValues?.ends_at
+                ? isoToLocalInput(initialValues.ends_at)
+                : ""
             }
           />
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -326,7 +329,9 @@ export function OfferForm({
 
       {moderated ? (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">{t("form.reviewNotice")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("form.reviewNotice")}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="submit"

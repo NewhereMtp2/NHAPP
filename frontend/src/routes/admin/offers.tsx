@@ -3,7 +3,10 @@ import { useState } from "react";
 
 import { ModerationActions } from "@/components/admin/moderation-actions";
 import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
-import { OfferForm, type OfferFormValues } from "@/components/offers/offer-form";
+import {
+  OfferForm,
+  type OfferFormValues,
+} from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -221,7 +224,11 @@ export default function AdminOffersRoute() {
                     >
                       {t("action.edit")}
                     </Button>
-                    <OfferDangerActions offerId={o.id} title={o.title} status={o.status} />
+                    <OfferDangerActions
+                      offerId={o.id}
+                      title={o.title}
+                      status={o.status}
+                    />
                   </>
                 )}
               </div>

@@ -52,7 +52,9 @@ export function AdminMembers() {
         />
       </div>
 
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && (
+        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+      )}
 
       {isLoading ? (
         <div className="space-y-2">
@@ -109,7 +111,9 @@ export function AdminMembers() {
               cell: (u) => (
                 <div className="flex flex-wrap justify-end gap-1 md:justify-start">
                   <Badge
-                    variant={u.status === "active" ? "secondary" : "destructive"}
+                    variant={
+                      u.status === "active" ? "secondary" : "destructive"
+                    }
                     className="font-sans font-normal"
                   >
                     {vocab.label("accountStatus", u.status)}
@@ -132,7 +136,11 @@ export function AdminMembers() {
               key: "open",
               header: "",
               cell: (u) => (
-                <Button size="sm" variant="outline" onClick={() => openMember(u.id)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openMember(u.id)}
+                >
                   {t("admin.members.open")}
                 </Button>
               ),

@@ -1,0 +1,93 @@
+<!-- GoTrue magic-link + confirmation template (ADR-092): one email, a link AND a 6-digit code.
+     Localized on the locale sent as user metadata at sign-up; French otherwise. -->
+<div
+  style="
+    font-family: &quot;Plus Jakarta Sans&quot;, Arial, sans-serif;
+    color: #0f1b33;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px;
+  "
+>
+  <p
+    style="font-weight: 800; font-size: 20px; color: #2a67b9; margin: 0 0 24px"
+  >
+    New Here
+  </p>
+  {{ if eq .Data.locale "en" }}
+  <p>Click the button to sign in to New Here:</p>
+  <p>
+    <a
+      href="{{ .ConfirmationURL }}"
+      style="
+        display: inline-block;
+        background: #2a67b9;
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+      "
+      >Sign in</a
+    >
+  </p>
+  <p>Or enter this code in the app:</p>
+  <p style="font-size: 28px; font-weight: 800; letter-spacing: 6px">
+    {{ .Token }}
+  </p>
+  <p style="color: #5b6b85; font-size: 13px">
+    The link and the code are valid for 15 minutes and can be used once. If you
+    didn't ask for this, ignore this email.
+  </p>
+  {{ else if eq .Data.locale "es" }}
+  <p>Haz clic en el botón para iniciar sesión en New Here:</p>
+  <p>
+    <a
+      href="{{ .ConfirmationURL }}"
+      style="
+        display: inline-block;
+        background: #2a67b9;
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+      "
+      >Iniciar sesión</a
+    >
+  </p>
+  <p>O introduce este código en la app:</p>
+  <p style="font-size: 28px; font-weight: 800; letter-spacing: 6px">
+    {{ .Token }}
+  </p>
+  <p style="color: #5b6b85; font-size: 13px">
+    El enlace y el código son válidos 15 minutos y de un solo uso. Si no lo has
+    pedido, ignora este correo.
+  </p>
+  {{ else }}
+  <p>Cliquez sur le bouton pour vous connecter à New Here :</p>
+  <p>
+    <a
+      href="{{ .ConfirmationURL }}"
+      style="
+        display: inline-block;
+        background: #2a67b9;
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+      "
+      >Me connecter</a
+    >
+  </p>
+  <p>Ou saisissez ce code dans l'app :</p>
+  <p style="font-size: 28px; font-weight: 800; letter-spacing: 6px">
+    {{ .Token }}
+  </p>
+  <p style="color: #5b6b85; font-size: 13px">
+    Le lien et le code sont valables 15 minutes et utilisables une seule fois.
+    Si vous n'avez rien demandé, ignorez cet email.
+  </p>
+  {{ end }}
+</div>

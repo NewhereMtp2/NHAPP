@@ -72,7 +72,11 @@ export function contactAction(
     case "instagram": {
       const h = handle(raw);
       return h
-        ? { href: `https://instagram.com/${h}`, kind: "open", channel: "Instagram" }
+        ? {
+            href: `https://instagram.com/${h}`,
+            kind: "open",
+            channel: "Instagram",
+          }
         : null;
     }
   }

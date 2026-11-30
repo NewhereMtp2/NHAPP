@@ -12,11 +12,23 @@ export const nav = {
     en: "Welcome to NewHere",
     es: "Bienvenido a NewHere",
   },
-  "home.enter": { fr: "Entrer dans l'app", en: "Enter the app", es: "Entrar en la app" },
-  "home.partner": { fr: "Espace partenaire", en: "Partner area", es: "Área de socios" },
+  "home.enter": {
+    fr: "Entrer dans l'app",
+    en: "Enter the app",
+    es: "Entrar en la app",
+  },
+  "home.partner": {
+    fr: "Espace partenaire",
+    en: "Partner area",
+    es: "Área de socios",
+  },
   "home.admin": { fr: "Admin", en: "Admin", es: "Admin" },
 
-  "gate.title": { fr: "Accès restreint", en: "Restricted access", es: "Acceso restringido" },
+  "gate.title": {
+    fr: "Accès restreint",
+    en: "Restricted access",
+    es: "Acceso restringido",
+  },
   "gate.detail": {
     fr: "Connectez-vous avec un compte autorisé pour accéder à cette section.",
     en: "Sign in with an authorized account to access this section.",
@@ -29,14 +41,22 @@ export const nav = {
   "nav.signout": { fr: "Se déconnecter", en: "Sign out", es: "Cerrar sesión" },
   "nav.app.discover": { fr: "Découvrir", en: "Discover", es: "Descubrir" },
   "nav.app.registrations": { fr: "Événements", en: "Events", es: "Eventos" },
-  "nav.app.connections": { fr: "Rencontres", en: "Connections", es: "Encuentros" },
+  "nav.app.connections": {
+    fr: "Rencontres",
+    en: "Connections",
+    es: "Encuentros",
+  },
   "nav.app.offers": {
     fr: "Services & Produits",
     en: "Services & Products",
     es: "Servicios y Productos",
   },
   "nav.app.profile": { fr: "Profil", en: "Profile", es: "Perfil" },
-  "nav.partner.dashboard": { fr: "Tableau de bord", en: "Dashboard", es: "Panel" },
+  "nav.partner.dashboard": {
+    fr: "Tableau de bord",
+    en: "Dashboard",
+    es: "Panel",
+  },
   "nav.partner.events": { fr: "Événements", en: "Events", es: "Eventos" },
   "nav.partner.offers": {
     fr: "Services & Produits",
@@ -51,7 +71,11 @@ export const nav = {
   "nav.partner.coupons": { fr: "Coupons", en: "Coupons", es: "Cupones" },
   "nav.partner.team": { fr: "Équipe", en: "Team", es: "Equipo" },
   "nav.partner.profile": { fr: "Profil", en: "Profile", es: "Perfil" },
-  "nav.admin.dashboard": { fr: "Tableau de bord", en: "Dashboard", es: "Panel" },
+  "nav.admin.dashboard": {
+    fr: "Tableau de bord",
+    en: "Dashboard",
+    es: "Panel",
+  },
   "nav.admin.payments": { fr: "Paiements", en: "Payments", es: "Pagos" },
   "nav.admin.matching": { fr: "Rencontres", en: "Matching", es: "Encuentros" },
   "nav.admin.recommendations": {
@@ -71,7 +95,11 @@ export const nav = {
   "nav.admin.scraping": { fr: "Import", en: "Import", es: "Importación" },
   "nav.admin.scraped": { fr: "Importés", en: "Imported", es: "Importados" },
   "nav.admin.sources": { fr: "Sources", en: "Sources", es: "Fuentes" },
-  "nav.admin.moderation": { fr: "Modération", en: "Moderation", es: "Moderación" },
+  "nav.admin.moderation": {
+    fr: "Modération",
+    en: "Moderation",
+    es: "Moderación",
+  },
   "shell.menu": { fr: "Menu", en: "Menu", es: "Menú" },
 
   "brand.official": { fr: "Officiel", en: "Official", es: "Oficial" },
@@ -85,13 +113,21 @@ export const nav = {
     en: "Curated by {name}",
     es: "Seleccionado por {name}",
   },
-  "publisher.events": { fr: "Ses événements", en: "Their events", es: "Sus eventos" },
+  "publisher.events": {
+    fr: "Ses événements",
+    en: "Their events",
+    es: "Sus eventos",
+  },
   "publisher.offers": {
     fr: "Ses Services & Produits",
     en: "Their services & products",
     es: "Sus servicios y productos",
   },
-  "publisher.speaks": { fr: "Langues parlées : {languages}", en: "Languages spoken: {languages}", es: "Idiomas: {languages}" },
+  "publisher.speaks": {
+    fr: "Langues parlées : {languages}",
+    en: "Languages spoken: {languages}",
+    es: "Idiomas: {languages}",
+  },
   "publisher.website": { fr: "Site web", en: "Website", es: "Sitio web" },
   "publisher.noEvents": {
     fr: "Aucun événement publié",
@@ -145,7 +181,11 @@ export const nav = {
     en: "NEW HERE SAS — Montpellier",
     es: "NEW HERE SAS — Montpellier",
   },
-  "notFound.title": { fr: "Page introuvable", en: "Page not found", es: "Página no encontrada" },
+  "notFound.title": {
+    fr: "Page introuvable",
+    en: "Page not found",
+    es: "Página no encontrada",
+  },
   "notFound.detail": {
     fr: "Cette page n'existe pas, ou elle a été déplacée.",
     en: "This page doesn't exist, or it has moved.",

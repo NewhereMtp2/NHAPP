@@ -4,7 +4,11 @@ import type { Messages } from "../types";
  * "Services & Produits" — the display wording; the code, API and tables keep `offer` (ADR-075).
  */
 export const offers = {
-  "offers.eyebrow": { fr: "Partenaires locaux", en: "Local partners", es: "Socios locales" },
+  "offers.eyebrow": {
+    fr: "Partenaires locaux",
+    en: "Local partners",
+    es: "Socios locales",
+  },
   "offers.title": { fr: "Bons", en: "Good", es: "Buenos" },
   "offers.accent": { fr: "plans", en: "deals", es: "planes" },
   "offers.subtitle": {
@@ -24,21 +28,33 @@ export const offers = {
   },
 
   // --- Card ---
-  "offer.until": { fr: "jusqu'au {date}", en: "until {date}", es: "hasta el {date}" },
+  "offer.until": {
+    fr: "jusqu'au {date}",
+    en: "until {date}",
+    es: "hasta el {date}",
+  },
   "offer.noEndDate": {
     fr: "sans date de fin",
     en: "no end date",
     es: "sin fecha de fin",
   },
   "offer.featured": { fr: "À la une", en: "Featured", es: "Destacado" },
-  "offer.neverUsed": { fr: "Jamais utilisé", en: "Never used", es: "Nunca usado" },
+  "offer.neverUsed": {
+    fr: "Jamais utilisé",
+    en: "Never used",
+    es: "Nunca usado",
+  },
   "offer.usedTimes": {
     fr: "Utilisé {count} fois|Utilisé {count} fois",
     en: "Used {count} time|Used {count} times",
     es: "Usado {count} vez|Usado {count} veces",
   },
   "offer.use": { fr: "En profiter", en: "Redeem", es: "Aprovechar" },
-  "offer.useAgain": { fr: "Réutiliser", en: "Redeem again", es: "Volver a usar" },
+  "offer.useAgain": {
+    fr: "Réutiliser",
+    en: "Redeem again",
+    es: "Volver a usar",
+  },
   "offer.goThere": { fr: "Y aller", en: "Go there", es: "Ir allí" },
 
   // --- Redeem dialog ---
@@ -47,8 +63,16 @@ export const offers = {
     en: "Show this screen to the merchant to claim your benefit.",
     es: "Muestra esta pantalla en el comercio para obtener tu ventaja.",
   },
-  "offer.redeem.discount": { fr: "Réduction appliquée", en: "Discount applied", es: "Descuento aplicado" },
-  "offer.redeem.gift": { fr: "Cadeau offert", en: "Free gift", es: "Regalo incluido" },
+  "offer.redeem.discount": {
+    fr: "Réduction appliquée",
+    en: "Discount applied",
+    es: "Descuento aplicado",
+  },
+  "offer.redeem.gift": {
+    fr: "Cadeau offert",
+    en: "Free gift",
+    es: "Regalo incluido",
+  },
   "offer.redeem.plain": {
     fr: "Présente ce Service & Produit au commerçant.",
     en: "Show this service or product to the merchant.",
@@ -72,7 +96,11 @@ export const offers = {
     en: "Can be used by",
     es: "Puede usarlo",
   },
-  "offer.redeem.confirm": { fr: "J'ai utilisé", en: "I've used it", es: "Lo he usado" },
+  "offer.redeem.confirm": {
+    fr: "J'ai utilisé",
+    en: "I've used it",
+    es: "Lo he usado",
+  },
   "offer.redeem.toast": {
     fr: "Service & Produit utilisé ({count}×).",
     en: "Service or product used ({count}×).",

@@ -1,4 +1,3 @@
-
 import { PublisherContent } from "@/components/publisher/publisher-content";
 import { PublisherHeader } from "@/components/publisher/publisher-header";
 import { BackLink } from "@/components/ui/back-link";

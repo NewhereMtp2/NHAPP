@@ -85,7 +85,9 @@ export default function AdminSourcesRoute() {
         s.last_run_at ? (
           f.dateTime(s.last_run_at)
         ) : (
-          <span className="text-muted-foreground">{t("admin.sources.never")}</span>
+          <span className="text-muted-foreground">
+            {t("admin.sources.never")}
+          </span>
         ),
     },
     {
@@ -107,11 +109,7 @@ export default function AdminSourcesRoute() {
       key: "action",
       header: "",
       cell: (s) => (
-        <Button
-          size="sm"
-          disabled={run.isPending}
-          onClick={() => launch(s.id)}
-        >
+        <Button size="sm" disabled={run.isPending} onClick={() => launch(s.id)}>
           {run.isPending && run.variables === s.id
             ? t("admin.sources.running")
             : t("admin.sources.run")}

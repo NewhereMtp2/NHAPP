@@ -58,7 +58,10 @@ export default function ConnectionsRoute() {
                       name={m.display_name}
                       className="font-serif text-lg leading-tight"
                     />
-                    <Badge variant="secondary" className="font-sans font-normal">
+                    <Badge
+                      variant="secondary"
+                      className="font-sans font-normal"
+                    >
                       {vocab.label("relationship", m.display_type)}
                     </Badge>
                   </div>

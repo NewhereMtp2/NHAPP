@@ -81,8 +81,8 @@ def test_story_newcomer_answers_are_validated(signup):
 
 
 def test_story_answered_question_is_never_asked_again_whatever_the_door(signup):
-    """En tant qu'acheteur invité qui active son compte, mes réponses données à l'activation (Q1,
-    Q5) ne sont jamais reposées : l'onboarding A1 saute ces questions et recalcule la progression."""
+    """En tant qu'acheteur invité qui active son compte, mes réponses de l'activation (Q1, Q5) ne
+    sont jamais reposées : l'onboarding A1 saute ces questions et recalcule la progression."""
     me = signup("b1-activation@newhere.io")
     me.put("/profile/onboarding/arrival_month", {"value": _month(-1), "source": "activation_b1"})
     me.put(

@@ -9,6 +9,28 @@ class DevLoginRequest(BaseModel):
     email: EmailStr
 
 
+class SyncRequest(BaseModel):
+    """Consent given on the sign-up screen (ADR-092). Required only when /auth/sync creates the
+    account; ignored for an existing one."""
+
+    adult_confirmed: bool = False
+    terms_accepted: bool = False
+    locale: str | None = None  # language picked before sign-up (A1-0 / B-2)
+
+
+class PurchaseLinkRequest(BaseModel):
+    email: EmailStr
+
+
+class PurchaseLinkConfirm(BaseModel):
+    email: EmailStr
+    code: str
+
+
+class PurchaseLinkResult(BaseModel):
+    linked: int
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

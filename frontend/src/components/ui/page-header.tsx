@@ -52,12 +52,7 @@ export function SectionHeader({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-baseline justify-between gap-2",
-        className,
-      )}
-    >
+    <div className={cn("flex items-baseline justify-between gap-2", className)}>
       <h2 className="font-serif text-2xl tracking-tight">{title}</h2>
       {action}
     </div>

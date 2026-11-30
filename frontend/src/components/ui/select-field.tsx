@@ -38,8 +38,8 @@ export function SelectField({
       <Select
         value={value || undefined}
         onValueChange={(v) => {
-          setValue(v)
-          onValueChange?.(v)
+          setValue(v);
+          onValueChange?.(v);
         }}
       >
         <SelectTrigger className={cn("w-44", className)} aria-label={ariaLabel}>

@@ -61,7 +61,10 @@ export default function AdminEventDetailRoute() {
         <p className="text-sm text-destructive">
           {event.error ? errorMessage(event.error) : t("event.detail.notFound")}
         </p>
-        <Link to="/admin/events" className="text-sm text-brand-ink hover:underline">
+        <Link
+          to="/admin/events"
+          className="text-sm text-brand-ink hover:underline"
+        >
           ← Événements
         </Link>
       </div>
@@ -132,13 +135,14 @@ function AdminEventDetail({
   const vocab = useVocabulary();
   const occs = e.occurrences as Occ[];
   const cover = e.images.find((i) => i.is_cover) ?? e.images[0];
-  const revByOcc = new Map(
-    revenue.map((r) => [r.occurrence_id as string, r]),
-  );
+  const revByOcc = new Map(revenue.map((r) => [r.occurrence_id as string, r]));
   const eventRevenue = occs
     .map((o) => revByOcc.get(o.id))
     .filter((r): r is EventRevenueRow => Boolean(r));
-  const totalRegistered = occs.reduce((s, o) => s + (o.participant_count ?? 0), 0);
+  const totalRegistered = occs.reduce(
+    (s, o) => s + (o.participant_count ?? 0),
+    0,
+  );
   const netCents = eventRevenue.reduce((s, r) => s + r.net_cents, 0);
 
   const [selected, setSelected] = useState("");
@@ -157,7 +161,9 @@ function AdminEventDetail({
       header: t("field.status"),
       cell: (o) =>
         o.status === "cancelled" ? (
-          <Badge variant="destructive">{t("admin.eventDetail.cancelled")}</Badge>
+          <Badge variant="destructive">
+            {t("admin.eventDetail.cancelled")}
+          </Badge>
         ) : (
           <Badge variant="secondary">{t("admin.eventDetail.scheduled")}</Badge>
         ),
@@ -252,9 +258,7 @@ function AdminEventDetail({
           </p>
         )}
         <p className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
-          {e.is_free
-            ? t("price.free")
-            : f.price(e.price_cents, e.currency)}
+          {e.is_free ? t("price.free") : f.price(e.price_cents, e.currency)}
           {e.member_discount_pct
             ? ` · ${t("admin.eventDetail.memberDiscount", { pct: e.member_discount_pct })}`
             : ""}
@@ -274,16 +278,24 @@ function AdminEventDetail({
       </Card>
 
       <section className="grid grid-cols-3 gap-3">
-        <Stat label={t("admin.eventDetail.occurrences")} value={String(occs.length)} />
+        <Stat
+          label={t("admin.eventDetail.occurrences")}
+          value={String(occs.length)}
+        />
         <Stat
           label={t("admin.eventDetail.totalRegistered")}
           value={String(totalRegistered)}
         />
-        <Stat label={t("admin.eventDetail.netRevenue")} value={f.price(netCents)} />
+        <Stat
+          label={t("admin.eventDetail.netRevenue")}
+          value={f.price(netCents)}
+        />
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">{t("admin.eventDetail.occurrences")}</h2>
+        <h2 className="font-serif text-2xl">
+          {t("admin.eventDetail.occurrences")}
+        </h2>
         <ResponsiveTable
           columns={occColumns}
           rows={occs}
@@ -318,7 +330,9 @@ function EventCouponSection({ eventId }: { eventId: string }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="font-serif text-2xl">{t("admin.eventDetail.couponTitle")}</h2>
+      <h2 className="font-serif text-2xl">
+        {t("admin.eventDetail.couponTitle")}
+      </h2>
       <Card className="space-y-3 p-4">
         <p className="text-sm text-muted-foreground">
           {t("admin.eventDetail.couponDetail")}
@@ -453,8 +467,8 @@ function AttendeesSection({ occurrenceId }: { occurrenceId: string }) {
         <>
           <p className="text-sm text-muted-foreground">
             {new Date(manage.data.start_at).toLocaleString()} —{" "}
-            {manage.data.registered_count} inscrits, {manage.data.attended_count}{" "}
-            présents
+            {manage.data.registered_count} inscrits,{" "}
+            {manage.data.attended_count} présents
           </p>
           <ResponsiveTable
             columns={columns}
@@ -490,7 +504,9 @@ function RefundList({ eventId }: { eventId: string }) {
 
   return (
     <section className="space-y-2">
-      <h2 className="font-serif text-2xl">{t("admin.eventDetail.refundsTitle")}</h2>
+      <h2 className="font-serif text-2xl">
+        {t("admin.eventDetail.refundsTitle")}
+      </h2>
       <p className="text-sm text-muted-foreground">
         {t("admin.eventDetail.refundsDetail")}
       </p>
@@ -502,9 +518,7 @@ function RefundList({ eventId }: { eventId: string }) {
                 {o.holder_name || o.email || "—"}
               </span>
               <span className="flex items-center gap-2">
-                <span>
-                  {f.price(o.amount_cents, o.currency)}
-                </span>
+                <span>{f.price(o.amount_cents, o.currency)}</span>
                 <Badge
                   variant={o.status === "refunded" ? "secondary" : "outline"}
                 >
@@ -528,7 +542,11 @@ function RefundList({ eventId }: { eventId: string }) {
               {o.status === "paid" && (
                 <ConfirmDialog
                   trigger={
-                    <Button size="sm" variant="outline" disabled={refund.isPending}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={refund.isPending}
+                    >
                       {t("admin.eventDetail.refund")}
                     </Button>
                   }

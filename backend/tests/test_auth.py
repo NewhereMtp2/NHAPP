@@ -43,7 +43,9 @@ def test_auth_sync_provisions_user(client: TestClient, make_city) -> None:
     token = StubAuthProvider(get_settings().jwt_secret).issue_token(uuid.uuid4(), "new@ex.io")
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post("/auth/sync", headers=headers)
+    resp = client.post(
+        "/auth/sync", headers=headers, json={"adult_confirmed": True, "terms_accepted": True}
+    )
     assert resp.status_code == 200
     body = resp.json()
     assert body["email"] == "new@ex.io"

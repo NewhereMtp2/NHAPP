@@ -71,7 +71,10 @@ export function RowActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={active !== null} onOpenChange={(o) => !o && setActive(null)}>
+      <Dialog
+        open={active !== null}
+        onOpenChange={(o) => !o && setActive(null)}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{active?.title}</DialogTitle>
@@ -87,7 +90,9 @@ export function RowActionsMenu({
                 const a = active;
                 setActive(null);
                 Promise.resolve(a?.onConfirm())
-                  .then(() => a?.successMessage && toast.success(a.successMessage))
+                  .then(
+                    () => a?.successMessage && toast.success(a.successMessage),
+                  )
                   .catch((e) => toast.error(errorMessage(e)));
               }}
             >

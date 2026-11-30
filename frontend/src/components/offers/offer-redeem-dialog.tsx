@@ -69,8 +69,12 @@ export function OfferRedeemDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">{offer.title}</DialogTitle>
-          <DialogDescription>{t("offer.redeem.instructions")}</DialogDescription>
+          <DialogTitle className="font-serif text-2xl">
+            {offer.title}
+          </DialogTitle>
+          <DialogDescription>
+            {t("offer.redeem.instructions")}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -82,7 +86,9 @@ export function OfferRedeemDialog({
               <Percent className="size-4 text-brand-ink" />
               <span>
                 {t("offer.redeem.discount")} :{" "}
-                <strong className="text-brand-ink">−{offer.discount_pct}%</strong>
+                <strong className="text-brand-ink">
+                  −{offer.discount_pct}%
+                </strong>
               </span>
             </p>
           )}
@@ -95,7 +101,9 @@ export function OfferRedeemDialog({
             </p>
           )}
           {!(offer.discount_pct ?? 0) && !offer.gift_text && (
-            <p className="text-sm text-muted-foreground">{t("offer.redeem.plain")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("offer.redeem.plain")}
+            </p>
           )}
 
           {offer.publisher.terms && (
@@ -111,13 +119,17 @@ export function OfferRedeemDialog({
           <Separator />
 
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">{t("offer.redeem.usedLabel")}</span>
+            <span className="text-muted-foreground">
+              {t("offer.redeem.usedLabel")}
+            </span>
             <Badge variant="secondary">
               {t("offer.redeem.timesBadge", { count: total })}
             </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">{t("offer.redeem.usableBy")}</span>
+            <span className="text-muted-foreground">
+              {t("offer.redeem.usableBy")}
+            </span>
             <span className="font-medium">{name}</span>
           </div>
           <div className="space-y-1.5">

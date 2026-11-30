@@ -2,9 +2,17 @@ import type { Messages } from "../types";
 
 /** Post-event connections: the match panel, the connections list, blocking and reporting. */
 export const matching = {
-  "connections.eyebrow": { fr: "Ta communauté", en: "Your community", es: "Tu comunidad" },
+  "connections.eyebrow": {
+    fr: "Ta communauté",
+    en: "Your community",
+    es: "Tu comunidad",
+  },
   "connections.title": { fr: "Mes", en: "My", es: "Mis" },
-  "connections.accent": { fr: "rencontres", en: "connections", es: "encuentros" },
+  "connections.accent": {
+    fr: "rencontres",
+    en: "connections",
+    es: "encuentros",
+  },
   "connections.subtitle": {
     fr: "Les personnes rencontrées qui ont matché avec toi — et leurs coordonnées.",
     en: "The people you met who matched with you — and how to reach them.",
@@ -32,7 +40,11 @@ export const matching = {
     en: "Nobody else has turned connections on for this event yet.",
     es: "Nadie más ha activado los encuentros para este evento todavía.",
   },
-  "match.matched": { fr: "Vous avez matché", en: "You matched", es: "Habéis hecho match" },
+  "match.matched": {
+    fr: "Vous avez matché",
+    en: "You matched",
+    es: "Habéis hecho match",
+  },
   "match.alreadyMet": {
     fr: "Déjà rencontré ailleurs",
     en: "Already connected elsewhere",
@@ -48,11 +60,27 @@ export const matching = {
   // --- Rating ---
 
   // --- Contact channels ---
-  "contact.copy": { fr: "Copier {channel}", en: "Copy {channel}", es: "Copiar {channel}" },
-  "contact.copied": { fr: "{channel} copié.", en: "{channel} copied.", es: "{channel} copiado." },
-  "contact.open": { fr: "Ouvrir {channel}", en: "Open {channel}", es: "Abrir {channel}" },
+  "contact.copy": {
+    fr: "Copier {channel}",
+    en: "Copy {channel}",
+    es: "Copiar {channel}",
+  },
+  "contact.copied": {
+    fr: "{channel} copié.",
+    en: "{channel} copied.",
+    es: "{channel} copiado.",
+  },
+  "contact.open": {
+    fr: "Ouvrir {channel}",
+    en: "Open {channel}",
+    es: "Abrir {channel}",
+  },
   "contact.call": { fr: "Appeler", en: "Call", es: "Llamar" },
-  "contact.write": { fr: "Écrire un email", en: "Send an email", es: "Enviar un correo" },
+  "contact.write": {
+    fr: "Écrire un email",
+    en: "Send an email",
+    es: "Enviar un correo",
+  },
   "contact.copyFailed": {
     fr: "Copie impossible — {channel} : {value}",
     en: "Couldn't copy — {channel}: {value}",

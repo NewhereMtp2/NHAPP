@@ -23,10 +23,26 @@ export const beta = {
     en: "Create my tester account",
     es: "Crear mi cuenta de tester",
   },
-  "beta.home.signin": { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión" },
-  "beta.home.b1": { fr: "Gratuit pendant la Beta", en: "Free during the Beta", es: "Gratis durante la Beta" },
-  "beta.home.b2": { fr: "Questionnaire de 3 minutes", en: "3-minute questionnaire", es: "Cuestionario de 3 minutos" },
-  "beta.home.b3": { fr: "Français · English · Español", en: "Français · English · Español", es: "Français · English · Español" },
+  "beta.home.signin": {
+    fr: "Se connecter",
+    en: "Sign in",
+    es: "Iniciar sesión",
+  },
+  "beta.home.b1": {
+    fr: "Gratuit pendant la Beta",
+    en: "Free during the Beta",
+    es: "Gratis durante la Beta",
+  },
+  "beta.home.b2": {
+    fr: "Questionnaire de 3 minutes",
+    en: "3-minute questionnaire",
+    es: "Cuestionario de 3 minutos",
+  },
+  "beta.home.b3": {
+    fr: "Français · English · Español",
+    en: "Français · English · Español",
+    es: "Français · English · Español",
+  },
 
   // ---- sign-up steps ----
   "beta.signup.step": {
@@ -69,8 +85,16 @@ export const beta = {
   },
 
   // ---- questionnaire ----
-  "beta.q.section.journey": { fr: "Votre parcours", en: "Your journey", es: "Tu recorrido" },
-  "beta.q.section.situation": { fr: "Votre situation", en: "Your situation", es: "Tu situación" },
+  "beta.q.section.journey": {
+    fr: "Votre parcours",
+    en: "Your journey",
+    es: "Tu recorrido",
+  },
+  "beta.q.section.situation": {
+    fr: "Votre situation",
+    en: "Your situation",
+    es: "Tu situación",
+  },
   "beta.q.section.passions": {
     fr: "Passions et centres d'intérêt",
     en: "Passions and interests",
@@ -86,15 +110,31 @@ export const beta = {
     en: "Where are you from (country / city)?",
     es: "¿De dónde vienes (país / ciudad)?",
   },
-  "beta.q.nationality": { fr: "Nationalité(s)", en: "Nationality(ies)", es: "Nacionalidad(es)" },
+  "beta.q.nationality": {
+    fr: "Nationalité(s)",
+    en: "Nationality(ies)",
+    es: "Nacionalidad(es)",
+  },
   "beta.q.moves": {
     fr: "Est-ce votre premier déménagement dans un autre pays ou une autre ville ?",
     en: "Is this your first move to another country or city?",
     es: "¿Es tu primera mudanza a otro país o ciudad?",
   },
-  "beta.q.moves.first": { fr: "Oui, c'est la première fois", en: "Yes, first time", es: "Sí, es la primera vez" },
-  "beta.q.moves.some": { fr: "J'ai déjà déménagé 1 à 2 fois", en: "I've moved 1–2 times before", es: "Ya me mudé 1 o 2 veces" },
-  "beta.q.moves.many": { fr: "Je déménage souvent", en: "I move often", es: "Me mudo a menudo" },
+  "beta.q.moves.first": {
+    fr: "Oui, c'est la première fois",
+    en: "Yes, first time",
+    es: "Sí, es la primera vez",
+  },
+  "beta.q.moves.some": {
+    fr: "J'ai déjà déménagé 1 à 2 fois",
+    en: "I've moved 1–2 times before",
+    es: "Ya me mudé 1 o 2 veces",
+  },
+  "beta.q.moves.many": {
+    fr: "Je déménage souvent",
+    en: "I move often",
+    es: "Me mudo a menudo",
+  },
   "beta.q.reason": {
     fr: "Pourquoi Montpellier ?",
     en: "Why Montpellier?",
@@ -102,9 +142,21 @@ export const beta = {
   },
   "beta.q.reason.work": { fr: "Travail", en: "Work", es: "Trabajo" },
   "beta.q.reason.studies": { fr: "Études", en: "Studies", es: "Estudios" },
-  "beta.q.reason.family": { fr: "Famille / couple", en: "Family / partner", es: "Familia / pareja" },
-  "beta.q.reason.lifestyle": { fr: "Qualité de vie", en: "Quality of life", es: "Calidad de vida" },
-  "beta.q.reason.retirement": { fr: "Retraite", en: "Retirement", es: "Jubilación" },
+  "beta.q.reason.family": {
+    fr: "Famille / couple",
+    en: "Family / partner",
+    es: "Familia / pareja",
+  },
+  "beta.q.reason.lifestyle": {
+    fr: "Qualité de vie",
+    en: "Quality of life",
+    es: "Calidad de vida",
+  },
+  "beta.q.reason.retirement": {
+    fr: "Retraite",
+    en: "Retirement",
+    es: "Jubilación",
+  },
   "beta.q.reason.other": { fr: "Autre", en: "Other", es: "Otro" },
   "beta.q.arrival": {
     fr: "Où en êtes-vous ?",
@@ -116,21 +168,57 @@ export const beta = {
     en: "Since when are you (or will you be) in Montpellier?",
     es: "¿Desde cuándo estás (o estarás) en Montpellier?",
   },
-  "beta.q.household": { fr: "Vous arrivez…", en: "You are moving…", es: "Llegas…" },
+  "beta.q.household": {
+    fr: "Vous arrivez…",
+    en: "You are moving…",
+    es: "Llegas…",
+  },
   "beta.q.household.alone": { fr: "Seul·e", en: "Alone", es: "Solo/a" },
-  "beta.q.household.couple": { fr: "En couple", en: "As a couple", es: "En pareja" },
-  "beta.q.household.family": { fr: "En famille avec enfant(s)", en: "With children", es: "En familia con hijos" },
-  "beta.q.household.friends": { fr: "Avec des amis / colocation", en: "With friends / flatmates", es: "Con amigos / piso compartido" },
+  "beta.q.household.couple": {
+    fr: "En couple",
+    en: "As a couple",
+    es: "En pareja",
+  },
+  "beta.q.household.family": {
+    fr: "En famille avec enfant(s)",
+    en: "With children",
+    es: "En familia con hijos",
+  },
+  "beta.q.household.friends": {
+    fr: "Avec des amis / colocation",
+    en: "With friends / flatmates",
+    es: "Con amigos / piso compartido",
+  },
   "beta.q.occupation": {
     fr: "Situation professionnelle",
     en: "Occupation",
     es: "Situación profesional",
   },
-  "beta.q.occupation.employee": { fr: "Salarié·e", en: "Employee", es: "Asalariado/a" },
-  "beta.q.occupation.freelance": { fr: "Indépendant·e / entrepreneur", en: "Freelance / founder", es: "Autónomo/a / emprendedor/a" },
-  "beta.q.occupation.student": { fr: "Étudiant·e", en: "Student", es: "Estudiante" },
-  "beta.q.occupation.seeking": { fr: "En recherche d'emploi", en: "Job seeking", es: "Buscando empleo" },
-  "beta.q.occupation.retired": { fr: "Retraité·e", en: "Retired", es: "Jubilado/a" },
+  "beta.q.occupation.employee": {
+    fr: "Salarié·e",
+    en: "Employee",
+    es: "Asalariado/a",
+  },
+  "beta.q.occupation.freelance": {
+    fr: "Indépendant·e / entrepreneur",
+    en: "Freelance / founder",
+    es: "Autónomo/a / emprendedor/a",
+  },
+  "beta.q.occupation.student": {
+    fr: "Étudiant·e",
+    en: "Student",
+    es: "Estudiante",
+  },
+  "beta.q.occupation.seeking": {
+    fr: "En recherche d'emploi",
+    en: "Job seeking",
+    es: "Buscando empleo",
+  },
+  "beta.q.occupation.retired": {
+    fr: "Retraité·e",
+    en: "Retired",
+    es: "Jubilado/a",
+  },
   "beta.q.occupation.other": { fr: "Autre", en: "Other", es: "Otro" },
   "beta.q.age": { fr: "Tranche d'âge", en: "Age range", es: "Rango de edad" },
   "beta.q.frenchLevel": {
@@ -138,9 +226,21 @@ export const beta = {
     en: "Your level of French",
     es: "Tu nivel de francés",
   },
-  "beta.q.frenchLevel.none": { fr: "Débutant", en: "Beginner", es: "Principiante" },
-  "beta.q.frenchLevel.basic": { fr: "Intermédiaire", en: "Intermediate", es: "Intermedio" },
-  "beta.q.frenchLevel.fluent": { fr: "Courant / natif", en: "Fluent / native", es: "Fluido / nativo" },
+  "beta.q.frenchLevel.none": {
+    fr: "Débutant",
+    en: "Beginner",
+    es: "Principiante",
+  },
+  "beta.q.frenchLevel.basic": {
+    fr: "Intermédiaire",
+    en: "Intermediate",
+    es: "Intermedio",
+  },
+  "beta.q.frenchLevel.fluent": {
+    fr: "Courant / natif",
+    en: "Fluent / native",
+    es: "Fluido / nativo",
+  },
   "beta.q.passions": {
     fr: "Qu'aimez-vous faire ? (plusieurs choix)",
     en: "What do you enjoy? (several choices)",
@@ -156,13 +256,37 @@ export const beta = {
     en: "What do you expect from an app for newcomers? (several choices)",
     es: "¿Qué esperas de una app para recién llegados? (varias opciones)",
   },
-  "beta.q.needs.friends": { fr: "Me faire des amis", en: "Make friends", es: "Hacer amigos" },
-  "beta.q.needs.network": { fr: "Développer mon réseau pro", en: "Grow my professional network", es: "Ampliar mi red profesional" },
-  "beta.q.needs.events": { fr: "Trouver des sorties et événements", en: "Find outings and events", es: "Encontrar planes y eventos" },
-  "beta.q.needs.admin": { fr: "Être aidé·e dans mes démarches", en: "Get help with paperwork", es: "Ayuda con los trámites" },
-  "beta.q.needs.deals": { fr: "Bons plans et réductions", en: "Deals and discounts", es: "Buenos planes y descuentos" },
+  "beta.q.needs.friends": {
+    fr: "Me faire des amis",
+    en: "Make friends",
+    es: "Hacer amigos",
+  },
+  "beta.q.needs.network": {
+    fr: "Développer mon réseau pro",
+    en: "Grow my professional network",
+    es: "Ampliar mi red profesional",
+  },
+  "beta.q.needs.events": {
+    fr: "Trouver des sorties et événements",
+    en: "Find outings and events",
+    es: "Encontrar planes y eventos",
+  },
+  "beta.q.needs.admin": {
+    fr: "Être aidé·e dans mes démarches",
+    en: "Get help with paperwork",
+    es: "Ayuda con los trámites",
+  },
+  "beta.q.needs.deals": {
+    fr: "Bons plans et réductions",
+    en: "Deals and discounts",
+    es: "Buenos planes y descuentos",
+  },
   "beta.q.needs.housing": { fr: "Logement", en: "Housing", es: "Vivienda" },
-  "beta.q.needs.language": { fr: "Apprendre / pratiquer le français", en: "Learn / practise French", es: "Aprender / practicar francés" },
+  "beta.q.needs.language": {
+    fr: "Apprendre / pratiquer le français",
+    en: "Learn / practise French",
+    es: "Aprender / practicar francés",
+  },
   "beta.q.expectations": {
     fr: "En quelques mots, qu'est-ce qui rendrait votre arrivée plus facile ?",
     en: "In a few words, what would make your arrival easier?",
@@ -191,8 +315,16 @@ export const beta = {
     en: "I recently arrived in Montpellier",
     es: "Llegué hace poco a Montpellier",
   },
-  "beta.profile.situation": { fr: "Ma situation", en: "My situation", es: "Mi situación" },
-  "beta.profile.language": { fr: "Langue de l'application", en: "App language", es: "Idioma de la app" },
+  "beta.profile.situation": {
+    fr: "Ma situation",
+    en: "My situation",
+    es: "Mi situación",
+  },
+  "beta.profile.language": {
+    fr: "Langue de l'application",
+    en: "App language",
+    es: "Idioma de la app",
+  },
   "beta.profile.languageHint": {
     fr: "Utilisée pour l'interface, les événements et vos notifications.",
     en: "Used for the interface, events and your notifications.",
@@ -212,24 +344,68 @@ export const beta = {
   "beta.contact.phone": { fr: "Téléphone", en: "Phone", es: "Teléfono" },
   "beta.contact.whatsapp": { fr: "WhatsApp", en: "WhatsApp", es: "WhatsApp" },
   "beta.contact.telegram": { fr: "Telegram", en: "Telegram", es: "Telegram" },
-  "beta.contact.instagram": { fr: "Instagram", en: "Instagram", es: "Instagram" },
+  "beta.contact.instagram": {
+    fr: "Instagram",
+    en: "Instagram",
+    es: "Instagram",
+  },
 
   // ---- plans ----
   "beta.plans.title": { fr: "Formules", en: "Plans", es: "Planes" },
   "beta.plans.current": { fr: "Votre formule", en: "Your plan", es: "Tu plan" },
-  "beta.plans.soon": { fr: "Bientôt disponible", en: "Coming soon", es: "Próximamente" },
+  "beta.plans.soon": {
+    fr: "Bientôt disponible",
+    en: "Coming soon",
+    es: "Próximamente",
+  },
   "beta.plans.free": { fr: "Gratuite", en: "Free", es: "Gratuito" },
-  "beta.plans.free.f1": { fr: "Tous les événements et l'agenda", en: "All events and the calendar", es: "Todos los eventos y la agenda" },
-  "beta.plans.free.f2": { fr: "Rencontres après les événements", en: "Meet people after events", es: "Conexiones después de los eventos" },
-  "beta.plans.free.f3": { fr: "Cadeaux de bienvenue partenaires", en: "Partner welcome gifts", es: "Regalos de bienvenida de socios" },
+  "beta.plans.free.f1": {
+    fr: "Tous les événements et l'agenda",
+    en: "All events and the calendar",
+    es: "Todos los eventos y la agenda",
+  },
+  "beta.plans.free.f2": {
+    fr: "Rencontres après les événements",
+    en: "Meet people after events",
+    es: "Conexiones después de los eventos",
+  },
+  "beta.plans.free.f3": {
+    fr: "Cadeaux de bienvenue partenaires",
+    en: "Partner welcome gifts",
+    es: "Regalos de bienvenida de socios",
+  },
   "beta.plans.premium": { fr: "Premium", en: "Premium", es: "Premium" },
-  "beta.plans.premium.f1": { fr: "Tarifs membres sur les événements", en: "Member prices on events", es: "Precios de miembro en eventos" },
-  "beta.plans.premium.f2": { fr: "Réductions chez les partenaires", en: "Partner discounts", es: "Descuentos en socios" },
-  "beta.plans.premium.f3": { fr: "Opportunités exclusives", en: "Exclusive opportunities", es: "Oportunidades exclusivas" },
+  "beta.plans.premium.f1": {
+    fr: "Tarifs membres sur les événements",
+    en: "Member prices on events",
+    es: "Precios de miembro en eventos",
+  },
+  "beta.plans.premium.f2": {
+    fr: "Réductions chez les partenaires",
+    en: "Partner discounts",
+    es: "Descuentos en socios",
+  },
+  "beta.plans.premium.f3": {
+    fr: "Opportunités exclusives",
+    en: "Exclusive opportunities",
+    es: "Oportunidades exclusivas",
+  },
   "beta.plans.coaching": { fr: "Coaching", en: "Coaching", es: "Coaching" },
-  "beta.plans.coaching.f1": { fr: "Tout Premium", en: "Everything in Premium", es: "Todo Premium" },
-  "beta.plans.coaching.f2": { fr: "Accompagnement personnalisé à l'installation", en: "One-to-one help settling in", es: "Acompañamiento personalizado para instalarte" },
-  "beta.plans.coaching.f3": { fr: "Un city connector dédié", en: "A dedicated city connector", es: "Un city connector dedicado" },
+  "beta.plans.coaching.f1": {
+    fr: "Tout Premium",
+    en: "Everything in Premium",
+    es: "Todo Premium",
+  },
+  "beta.plans.coaching.f2": {
+    fr: "Accompagnement personnalisé à l'installation",
+    en: "One-to-one help settling in",
+    es: "Acompañamiento personalizado para instalarte",
+  },
+  "beta.plans.coaching.f3": {
+    fr: "Un city connector dédié",
+    en: "A dedicated city connector",
+    es: "Un city connector dedicado",
+  },
 
   // ---- Premium teasers ----
   "beta.premium.price": {

@@ -13,13 +13,29 @@ import type { Messages } from "../types";
  */
 export const categories = {
   "category.concert": { fr: "Concert", en: "Concert", es: "Concierto" },
-  "category.networking": { fr: "Networking", en: "Networking", es: "Networking" },
+  "category.networking": {
+    fr: "Networking",
+    en: "Networking",
+    es: "Networking",
+  },
   "category.sport": { fr: "Sport", en: "Sport", es: "Deporte" },
   "category.outdoor": { fr: "Plein air", en: "Outdoors", es: "Aire libre" },
-  "category.food": { fr: "Food & drink", en: "Food & drink", es: "Comida y bebida" },
-  "category.art": { fr: "Art & culture", en: "Arts & culture", es: "Arte y cultura" },
+  "category.food": {
+    fr: "Food & drink",
+    en: "Food & drink",
+    es: "Comida y bebida",
+  },
+  "category.art": {
+    fr: "Art & culture",
+    en: "Arts & culture",
+    es: "Arte y cultura",
+  },
   "category.tech": { fr: "Tech", en: "Tech", es: "Tecnología" },
   "category.lgbt": { fr: "LGBTQ+", en: "LGBTQ+", es: "LGBTQ+" },
   "category.family": { fr: "Famille", en: "Family", es: "Familia" },
-  "category.nightlife": { fr: "Vie nocturne", en: "Nightlife", es: "Vida nocturna" },
+  "category.nightlife": {
+    fr: "Vie nocturne",
+    en: "Nightlife",
+    es: "Vida nocturna",
+  },
 } satisfies Messages;

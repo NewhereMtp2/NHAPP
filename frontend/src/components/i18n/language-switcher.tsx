@@ -19,7 +19,9 @@ export function LanguageSwitcher({
         setLocale(next);
         onChange?.(next);
       }}
-      className={className ?? "rounded-md border bg-background px-1 py-0.5 text-sm"}
+      className={
+        className ?? "rounded-md border bg-background px-1 py-0.5 text-sm"
+      }
     >
       {LOCALES.map((l) => (
         <option key={l} value={l}>

@@ -12,11 +12,11 @@ export default function StyleGuide() {
           NewHere · Montpellier · Design
         </div>
         <h1 className="mt-2 font-serif text-5xl font-normal leading-[0.95] tracking-tight">
-          Bienvenue,{" "}
-          <span className="italic text-brand-ink">Amelia</span>.
+          Bienvenue, <span className="italic text-brand-ink">Amelia</span>.
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Direction newhere.fr — fond blanc, encre marine, bleu New Here, Plus Jakarta Sans.
+          Direction newhere.fr — fond blanc, encre marine, bleu New Here, Plus
+          Jakarta Sans.
         </p>
       </header>
 
@@ -24,11 +24,25 @@ export default function StyleGuide() {
       <section className="space-y-3">
         <SectionKicker>Palette</SectionKicker>
         <div className="grid grid-cols-3 gap-2">
-          <Swatch className="bg-background border" label="paper" sub="background" dark />
+          <Swatch
+            className="bg-background border"
+            label="paper"
+            sub="background"
+            dark
+          />
           <Swatch className="bg-foreground" label="ink" sub="foreground" />
-          <Swatch className="bg-secondary border" label="chip" sub="secondary" dark />
+          <Swatch
+            className="bg-secondary border"
+            label="chip"
+            sub="secondary"
+            dark
+          />
           <Swatch className="bg-brand" label="rose" sub="brand" />
-          <Swatch className="bg-brand-strong" label="salmon" sub="brand-strong" />
+          <Swatch
+            className="bg-brand-strong"
+            label="salmon"
+            sub="brand-strong"
+          />
           <Swatch className="bg-accent-blue" label="navy" sub="accent-blue" />
           <Swatch className="bg-success" label="vert" sub="success" />
           <Swatch className="bg-rating" label="or" sub="rating" />
@@ -44,7 +58,8 @@ export default function StyleGuide() {
             ✦ Abonnement
           </div>
           <div className="mt-2 max-w-[16rem] font-serif text-2xl leading-tight">
-            « Débloque ton Montpellier — événements, rencontres &amp; services. »
+            « Débloque ton Montpellier — événements, rencontres &amp; services.
+            »
           </div>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/25 px-4 py-2 text-sm font-medium">
             Voir les formules →
@@ -56,15 +71,21 @@ export default function StyleGuide() {
       <section className="space-y-3">
         <SectionKicker>Typographie</SectionKicker>
         <div className="space-y-2 rounded-lg border bg-card p-4">
-          <div className="font-serif text-4xl leading-none">Plus Jakarta Sans 800</div>
+          <div className="font-serif text-4xl leading-none">
+            Plus Jakarta Sans 800
+          </div>
           <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
             JetBrains Mono · kicker
           </div>
           <p className="text-sm leading-relaxed">
-            Plus Jakarta Sans pour le corps de texte — lisible, chaleureux, neutre. Les titres passent
-            en serif éditorial, les libellés en mono espacé.
+            Plus Jakarta Sans pour le corps de texte — lisible, chaleureux,
+            neutre. Les titres passent en serif éditorial, les libellés en mono
+            espacé.
           </p>
-          <a className="text-sm text-brand-ink underline underline-offset-4" href="#">
+          <a
+            className="text-sm text-brand-ink underline underline-offset-4"
+            href="#"
+          >
             Un lien de marque
           </a>
         </div>
@@ -106,18 +127,20 @@ export default function StyleGuide() {
           <Button variant="destructive">Supprimer</Button>
         </div>
         <div className="flex flex-wrap gap-2">
-          {["Tout", "Rencontres", "Food & boissons", "Sport", "Culture"].map((c, i) => (
-            <span
-              key={c}
-              className={
-                i === 0
-                  ? "rounded-full bg-primary px-3.5 py-1.5 text-xs text-primary-foreground"
-                  : "rounded-full border px-3.5 py-1.5 text-xs"
-              }
-            >
-              {c}
-            </span>
-          ))}
+          {["Tout", "Rencontres", "Food & boissons", "Sport", "Culture"].map(
+            (c, i) => (
+              <span
+                key={c}
+                className={
+                  i === 0
+                    ? "rounded-full bg-primary px-3.5 py-1.5 text-xs text-primary-foreground"
+                    : "rounded-full border px-3.5 py-1.5 text-xs"
+                }
+              >
+                {c}
+              </span>
+            ),
+          )}
         </div>
       </section>
     </main>
@@ -144,8 +167,12 @@ function Swatch({
   dark?: boolean;
 }) {
   return (
-    <div className={`flex h-20 flex-col justify-end rounded-md p-2 ${className}`}>
-      <div className={`text-xs font-medium ${dark ? "text-foreground" : "text-white"}`}>
+    <div
+      className={`flex h-20 flex-col justify-end rounded-md p-2 ${className}`}
+    >
+      <div
+        className={`text-xs font-medium ${dark ? "text-foreground" : "text-white"}`}
+      >
         {label}
       </div>
       <div

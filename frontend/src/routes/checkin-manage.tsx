@@ -95,14 +95,19 @@ function ManagePanel() {
               value={data.occurrence_id}
               onValueChange={(v) => navigate(`/occurrence/${v}/checkin`)}
             >
-              <SelectTrigger className="w-auto min-w-64" aria-label={t("field.date")}>
+              <SelectTrigger
+                className="w-auto min-w-64"
+                aria-label={t("field.date")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {data.occurrences.map((o) => (
                   <SelectItem key={o.id} value={o.id}>
                     {f.dateTime(o.start_at)} —{" "}
-                    {t("checkin.registeredCount", { count: o.registered_count })}
+                    {t("checkin.registeredCount", {
+                      count: o.registered_count,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -153,16 +158,16 @@ function ManagePanel() {
           )}
           {cancelOccurrence.isSuccess && (
             <span className="text-xs text-muted-foreground">
-              {t("checkin.cancelled", { count: cancelOccurrence.data.notified })}
+              {t("checkin.cancelled", {
+                count: cancelOccurrence.data.notified,
+              })}
             </span>
           )}
         </div>
       </header>
 
       <section className="flex flex-col items-center gap-2 rounded-md border p-4">
-        <p className="text-sm font-medium">
-          {t("checkin.qrTitle")}
-        </p>
+        <p className="text-sm font-medium">{t("checkin.qrTitle")}</p>
         <img src={data.qr_svg} alt={t("checkin.qrAlt")} className="h-48 w-48" />
         <p className="break-all text-xs text-muted-foreground">
           {data.checkin_url}
@@ -187,9 +192,14 @@ function ManagePanel() {
               <UserAvatar name={a.name ?? a.email ?? "?"} src={a.avatar_url} />
               <div>
                 <div className="flex items-center gap-1.5 font-medium">
-                  <PersonLink userId={a.user_id} name={a.name ?? a.email ?? "—"} />
+                  <PersonLink
+                    userId={a.user_id}
+                    name={a.name ?? a.email ?? "—"}
+                  />
                   <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-normal">
-                    {a.access === "paid" ? t("checkin.paid") : t("checkin.free")}
+                    {a.access === "paid"
+                      ? t("checkin.paid")
+                      : t("checkin.free")}
                   </span>
                 </div>
                 <div className="text-muted-foreground">
@@ -205,7 +215,9 @@ function ManagePanel() {
                   </span>
                   {a.attendance_status === "attended" && a.checkin_method && (
                     <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs">
-                      {a.checkin_method === "qr" ? "QR" : t("checkin.methodManual")}
+                      {a.checkin_method === "qr"
+                        ? "QR"
+                        : t("checkin.methodManual")}
                     </span>
                   )}
                 </div>

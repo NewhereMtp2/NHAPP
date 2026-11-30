@@ -20,9 +20,9 @@ export function useTicketPurchase() {
   const { t } = useTranslation();
   const buyTicket = useBuyTicket();
   const isPremium = useIsPremium();
-  const [target, setTarget] = useState<(TicketTarget & { slug: string }) | null>(
-    null,
-  );
+  const [target, setTarget] = useState<
+    (TicketTarget & { slug: string }) | null
+  >(null);
 
   function start(event: EventSummary) {
     setTarget({

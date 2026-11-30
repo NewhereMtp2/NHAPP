@@ -10,7 +10,17 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,6 +47,14 @@ class User(Base, TimestampMixin):
     locale: Mapped[str] = mapped_column(String, default="fr")  # 'fr' | 'en' | 'es'
     status: Mapped[str] = mapped_column(String, default="active")  # 'active' | 'anonymized'
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Consent recorded at account creation (ADR-092): « J'ai 18 ans ou plus » + CGU/privacy.
+    # Null on accounts created before ADR-092 (grandfathered).
+    adult_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class UserRole(Base):
@@ -108,3 +126,19 @@ class BetaSurveyResponse(Base, TimestampMixin):
         ForeignKey("cities.id"), nullable=True, index=True
     )
     answers: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class PurchaseLinkCode(Base, TimestampMixin):
+    """« Je ne trouve pas mon billet » (ADR-092): a 6-digit code mailed to the address used for a
+    guest purchase, proving ownership before its purchases are attached to this account. Only
+    the hash is stored; 15 min validity, 5 attempts, single use."""
+
+    __tablename__ = "purchase_link_codes"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    email: Mapped[str] = mapped_column(String)
+    code_hash: Mapped[str] = mapped_column(String)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

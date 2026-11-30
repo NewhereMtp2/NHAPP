@@ -52,7 +52,11 @@ describe("AppShell", () => {
 
   it("exposes a sidebar nav (no bottom bar) for non-app surfaces", async () => {
     renderShell(
-      <AppShell surface="partner" title="NewHere — Partenaire" nav={PARTNER_NAV} />,
+      <AppShell
+        surface="partner"
+        title="NewHere — Partenaire"
+        nav={PARTNER_NAV}
+      />,
       "/partner",
     );
 

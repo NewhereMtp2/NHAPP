@@ -30,7 +30,7 @@ from app.models.promo import PromoCode, PromoCodeRedemption
 from app.models.source import ScrapedEvent, Source
 from app.models.subscription import Subscription, SubscriptionEvent
 from app.models.translation import ContentTranslation
-from app.models.user import BetaSurveyResponse, User, UserProfile, UserRole
+from app.models.user import BetaSurveyResponse, PurchaseLinkCode, User, UserProfile, UserRole
 
 __all__ = [
     "AdminAuditLog",
@@ -73,6 +73,7 @@ __all__ = [
     "UserCategoryPreference",
     "UserReport",
     "UserProfile",
+    "PurchaseLinkCode",
     "BetaSurveyResponse",
     "UserRole",
 ]

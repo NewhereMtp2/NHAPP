@@ -49,7 +49,9 @@ export interface EventFormValues {
   imageFiles?: File[];
 }
 
-type FieldErrors = Partial<Record<"title" | "categories" | "dates" | "price", string>>;
+type FieldErrors = Partial<
+  Record<"title" | "categories" | "dates" | "price", string>
+>;
 
 /** ISO → the `yyyy-mm-dd` a `type="date"` input wants, in the *local* day (not UTC's). */
 function toDateInput(iso: string | null | undefined): string {
@@ -136,7 +138,8 @@ export function EventForm({
 
     // An end is always optional, but when given it must come after its start.
     const endsBeforeStart = (r: DateRow) =>
-      Boolean(r.end) && new Date(r.end).getTime() <= new Date(r.start).getTime();
+      Boolean(r.end) &&
+      new Date(r.end).getTime() <= new Date(r.start).getTime();
     const filled = (rows: DateRow[]) =>
       rows
         .map((r) => ({ start: r.start.trim(), end: r.end.trim() }))
@@ -148,7 +151,9 @@ export function EventForm({
 
     let start_at: string | undefined;
     let end_at: string | undefined;
-    let occurrences: { id?: string; start_at: string; end_at?: string }[] | undefined;
+    let occurrences:
+      | { id?: string; start_at: string; end_at?: string }[]
+      | undefined;
     if (isEdit) {
       const addedRaw = filled(newDates);
       if (addedRaw.some((r) => isPast(r.start)))
@@ -190,7 +195,7 @@ export function EventForm({
     const presaleRaw = Number(data.get("presale_price") || 0);
     const presaleUntilRaw = String(data.get("presale_until") || "").trim();
     const hasPresale = !free && presaleRaw > 0 && Boolean(presaleUntilRaw);
-    if (!free && (presaleRaw > 0) !== Boolean(presaleUntilRaw))
+    if (!free && presaleRaw > 0 !== Boolean(presaleUntilRaw))
       next.price = t("event.form.err.presalePair");
     else if (hasPresale && presaleRaw >= priceRaw)
       next.price = t("event.form.err.presaleCheaper");
@@ -427,8 +432,8 @@ export function EventForm({
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-muted-foreground">
-          {t("event.form.start")}
-        </span>
+                  {t("event.form.start")}
+                </span>
                 <Input
                   type="datetime-local"
                   name="start_at"
@@ -459,8 +464,14 @@ export function EventForm({
                     defaultValue="none"
                     options={[
                       { value: "none", label: t("event.form.recurrence.none") },
-                      { value: "weekly", label: t("event.form.recurrence.weekly") },
-                      { value: "monthly", label: t("event.form.recurrence.monthly") },
+                      {
+                        value: "weekly",
+                        label: t("event.form.recurrence.weekly"),
+                      },
+                      {
+                        value: "monthly",
+                        label: t("event.form.recurrence.monthly"),
+                      },
                     ]}
                   />
                 </div>
@@ -603,7 +614,9 @@ export function EventForm({
       </div>
 
       {moderated && (
-        <p className="text-xs text-muted-foreground">{t("form.reviewNotice")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("form.reviewNotice")}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -612,7 +625,8 @@ export function EventForm({
           disabled={submitting}
           onClick={() => (intent.current = "save")}
         >
-          {submitLabel ?? (moderated ? t("form.saveDraft") : t("action.create"))}
+          {submitLabel ??
+            (moderated ? t("form.saveDraft") : t("action.create"))}
         </Button>
         {(withPublish || moderated) && (
           <Button

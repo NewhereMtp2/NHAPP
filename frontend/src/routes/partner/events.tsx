@@ -196,7 +196,9 @@ export default function PartnerEventsRoute() {
                   {t("partner.submitForReview")}
                 </Button>
               )}
-              {e.status !== "archived" && <EventDangerActions eventId={e.id} title={e.title} />}
+              {e.status !== "archived" && (
+                <EventDangerActions eventId={e.id} title={e.title} />
+              )}
             </div>
           </div>
         ))}

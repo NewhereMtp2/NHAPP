@@ -1,6 +1,10 @@
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { useTranslation } from "@/i18n";
-import { useArchiveEvent, useDeleteEvent, useDuplicateEvent } from "@/lib/queries";
+import {
+  useArchiveEvent,
+  useDeleteEvent,
+  useDuplicateEvent,
+} from "@/lib/queries";
 
 // Duplicate / archive / delete an event (ADR-073, ADR-086), grouped in a "⋯" row menu. Delete is
 // hard and only works when nobody registered (the API 409s otherwise); archive hides it and

@@ -20,7 +20,9 @@ export function EventTranslationsEditor({ eventId }: { eventId: string }) {
   const translations = useEventTranslations(eventId);
   const data = translations.data;
   if (translations.isLoading || !data) {
-    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
   }
 
   const otherLocales = LOCALES.filter((l) => l !== data.source_locale);

@@ -29,10 +29,19 @@ function SummaryCard() {
   const { data } = usePaymentSummary();
   if (!data) return null;
   const cells = [
-    { label: t("admin.payments.grossTickets"), value: f.price(data.gross_cents) },
-    { label: t("admin.payments.refunded"), value: f.price(data.refunded_cents) },
+    {
+      label: t("admin.payments.grossTickets"),
+      value: f.price(data.gross_cents),
+    },
+    {
+      label: t("admin.payments.refunded"),
+      value: f.price(data.refunded_cents),
+    },
     { label: t("admin.payments.net"), value: f.price(data.net_cents) },
-    { label: t("admin.payments.gross30d"), value: f.price(data.gross_cents_30d) },
+    {
+      label: t("admin.payments.gross30d"),
+      value: f.price(data.gross_cents_30d),
+    },
   ];
   return (
     <Card className="grid grid-cols-2 gap-2 p-3 text-sm shadow-sm sm:grid-cols-4">
@@ -62,7 +71,9 @@ function EventRevenueTable() {
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
   if (isLoading)
-    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
 
   return (
     <ResponsiveTable
@@ -117,7 +128,9 @@ function SubscriptionsTable() {
   if (error)
     return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
   if (isLoading)
-    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
 
   return (
     <ResponsiveTable
@@ -151,7 +164,9 @@ function SubscriptionsTable() {
               {s.status !== s.stored_status && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="cursor-help text-xs text-muted-foreground">ⓘ</span>
+                    <span className="cursor-help text-xs text-muted-foreground">
+                      ⓘ
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
                     {t("admin.payments.staleRow", {
@@ -204,8 +219,12 @@ function RevenueBreakdownTable() {
           <Tabs value={by} onValueChange={(v) => setBy(v as typeof by)}>
             <TabsList>
               <TabsTrigger value="category">{t("field.category")}</TabsTrigger>
-              <TabsTrigger value="partner">{t("admin.payments.byPartner")}</TabsTrigger>
-              <TabsTrigger value="month">{t("admin.payments.byMonth")}</TabsTrigger>
+              <TabsTrigger value="partner">
+                {t("admin.payments.byPartner")}
+              </TabsTrigger>
+              <TabsTrigger value="month">
+                {t("admin.payments.byMonth")}
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -265,7 +284,9 @@ function RevenueBreakdownTable() {
               key: "refunded",
               header: t("admin.payments.refunded"),
               cell: (r) => (
-                <span className={r.refunded_cents > 0 ? "text-destructive" : ""}>
+                <span
+                  className={r.refunded_cents > 0 ? "text-destructive" : ""}
+                >
                   {f.price(r.refunded_cents)}
                 </span>
               ),
@@ -273,7 +294,9 @@ function RevenueBreakdownTable() {
             {
               key: "net",
               header: t("admin.payments.net"),
-              cell: (r) => <span className="font-medium">{f.price(r.net_cents)}</span>,
+              cell: (r) => (
+                <span className="font-medium">{f.price(r.net_cents)}</span>
+              ),
             },
           ]}
         />
@@ -291,7 +314,9 @@ export function AdminPayments() {
       <SummaryCard />
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
         <TabsList>
-          <TabsTrigger value="events">{t("admin.payments.tab.events")}</TabsTrigger>
+          <TabsTrigger value="events">
+            {t("admin.payments.tab.events")}
+          </TabsTrigger>
           <TabsTrigger value="breakdown">
             {t("admin.payments.tab.breakdown")}
           </TabsTrigger>

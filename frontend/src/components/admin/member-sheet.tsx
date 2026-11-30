@@ -94,9 +94,15 @@ function MemberBody({
   return (
     <div className="space-y-5 py-6">
       <header className="flex items-start gap-3">
-        <UserAvatar name={m.display_name} src={m.avatar_url} className="size-14" />
+        <UserAvatar
+          name={m.display_name}
+          src={m.avatar_url}
+          className="size-14"
+        />
         <div className="min-w-0 space-y-1">
-          <h2 className="font-serif text-2xl leading-tight">{m.display_name}</h2>
+          <h2 className="font-serif text-2xl leading-tight">
+            {m.display_name}
+          </h2>
           <p className="truncate text-sm text-muted-foreground">{m.email}</p>
           <div className="flex flex-wrap gap-1">
             <Badge
@@ -116,7 +122,10 @@ function MemberBody({
             {m.roles
               .filter((r) => r !== "user")
               .map((r) => (
-                <Badge key={r} className="border-transparent bg-brand/15 font-sans font-normal text-brand-ink">
+                <Badge
+                  key={r}
+                  className="border-transparent bg-brand/15 font-sans font-normal text-brand-ink"
+                >
                   {r}
                 </Badge>
               ))}
@@ -151,12 +160,20 @@ function MemberBody({
       <Section title={t("admin.member.interests")}>
         <div className="flex flex-wrap gap-1.5">
           {m.preferred_categories.map((slug) => (
-            <Badge key={slug} variant="secondary" className="font-sans font-normal">
+            <Badge
+              key={slug}
+              variant="secondary"
+              className="font-sans font-normal"
+            >
               {categoryLabel(slug)}
             </Badge>
           ))}
           {m.interests.map((tag) => (
-            <Badge key={tag} variant="outline" className="font-sans font-normal">
+            <Badge
+              key={tag}
+              variant="outline"
+              className="font-sans font-normal"
+            >
               {tag}
             </Badge>
           ))}
@@ -199,7 +216,10 @@ function MemberBody({
         ) : (
           <ul className="space-y-1 text-sm">
             {m.registrations.map((r) => (
-              <li key={r.occurrence_id} className="flex flex-wrap justify-between gap-2">
+              <li
+                key={r.occurrence_id}
+                className="flex flex-wrap justify-between gap-2"
+              >
                 <span className="min-w-0 truncate">{r.event_title}</span>
                 <span className="text-muted-foreground">
                   {f.dateTime(r.start_at)} ·{" "}
@@ -217,16 +237,22 @@ function MemberBody({
         ) : (
           <ul className="space-y-1 text-sm">
             {m.matches.map((mm) => (
-              <li key={mm.match_id} className="flex flex-wrap justify-between gap-2">
+              <li
+                key={mm.match_id}
+                className="flex flex-wrap justify-between gap-2"
+              >
                 <span className="min-w-0 truncate">
                   {mm.other_name}{" "}
-                  <span className="text-muted-foreground">— {mm.event_title}</span>
+                  <span className="text-muted-foreground">
+                    — {mm.event_title}
+                  </span>
                 </span>
                 {/* Moderation sees the displayed type *and* what each side really asked for:
                     the "ami on mismatch" rule is a courtesy between members, not a secret kept
                     from whoever has to judge a report (ADR-024/080). */}
                 <span className="text-muted-foreground">
-                  {vocab.label("relationship", mm.displayed_type)} ({mm.real_types})
+                  {vocab.label("relationship", mm.displayed_type)} (
+                  {mm.real_types})
                 </span>
               </li>
             ))}
@@ -237,8 +263,7 @@ function MemberBody({
       <Section title={t("admin.member.reports")}>
         <div className="flex gap-4 text-sm">
           <span>
-            {t("admin.member.reportsFiled")}:{" "}
-            <strong>{m.reports_filed}</strong>
+            {t("admin.member.reportsFiled")}: <strong>{m.reports_filed}</strong>
           </span>
           <span>
             {t("admin.member.reportsAgainst")}:{" "}
@@ -278,7 +303,9 @@ function MemberBody({
                     {t("admin.member.suspend")}
                   </Button>
                 }
-                title={t("admin.member.suspend.title", { name: m.display_name })}
+                title={t("admin.member.suspend.title", {
+                  name: m.display_name,
+                })}
                 description={t("admin.member.suspend.detail")}
                 confirmLabel={t("admin.member.suspend")}
                 destructive

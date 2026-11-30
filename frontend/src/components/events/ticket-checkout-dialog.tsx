@@ -57,7 +57,9 @@ export function TicketCheckoutDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">{target.title}</DialogTitle>
+          <DialogTitle className="font-serif text-2xl">
+            {target.title}
+          </DialogTitle>
           <DialogDescription>{t("checkout.dialog.detail")}</DialogDescription>
         </DialogHeader>
 
@@ -89,14 +91,19 @@ export function TicketCheckoutDialog({
             placeholder={t("checkout.promoPlaceholder")}
             className="uppercase"
           />
-          <p className="text-xs text-muted-foreground">{t("checkout.promoHint")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("checkout.promoHint")}
+          </p>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={pending}>
             {t("action.cancel")}
           </Button>
-          <Button disabled={pending} onClick={() => onConfirm(code.trim() || null)}>
+          <Button
+            disabled={pending}
+            onClick={() => onConfirm(code.trim() || null)}
+          >
             <Ticket className="mr-1.5 size-4" />
             {t("event.card.buy")}
           </Button>

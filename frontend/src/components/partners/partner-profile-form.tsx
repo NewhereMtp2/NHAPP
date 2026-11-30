@@ -58,7 +58,8 @@ export function PartnerProfileForm({
 
   function addKeyword() {
     const value = keywordDraft.trim();
-    if (value && !keywords.includes(value)) setKeywords((prev) => [...prev, value]);
+    if (value && !keywords.includes(value))
+      setKeywords((prev) => [...prev, value]);
     setKeywordDraft("");
   }
 
@@ -86,7 +87,9 @@ export function PartnerProfileForm({
               disabled={uploadingLogo}
               onClick={() => fileRef.current?.click()}
             >
-              {uploadingLogo && <Loader2 className="mr-1.5 size-4 animate-spin" />}
+              {uploadingLogo && (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              )}
               {t("partner.profile.changeLogo")}
             </Button>
           </div>
@@ -120,7 +123,10 @@ export function PartnerProfileForm({
         <Field label={t("field.name")} htmlFor="pp-name">
           <Input id="pp-name" name="name" defaultValue={p.name} />
         </Field>
-        <Field label={t("partner.profile.activityDescription")} htmlFor="pp-desc">
+        <Field
+          label={t("partner.profile.activityDescription")}
+          htmlFor="pp-desc"
+        >
           <Textarea
             id="pp-desc"
             name="description"
@@ -218,7 +224,11 @@ export function PartnerProfileForm({
           {keywords.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1.5">
               {keywords.map((kw) => (
-                <Badge key={kw} variant="secondary" className="gap-1 font-normal">
+                <Badge
+                  key={kw}
+                  variant="secondary"
+                  className="gap-1 font-normal"
+                >
                   {kw}
                   <button
                     type="button"

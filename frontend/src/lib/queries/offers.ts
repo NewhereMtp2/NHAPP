@@ -102,7 +102,10 @@ export function useUpdateNewhereOffer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: object }) =>
-      apiFetch(`/offers/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+      apiFetch(`/offers/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.offers });
       void qc.invalidateQueries({ queryKey: qk.newhereOffers });
@@ -160,8 +163,7 @@ export function useSetOfferStatus() {
 export function useDeleteOffer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      apiFetch(`/offers/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => apiFetch(`/offers/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.offers });
       void qc.invalidateQueries({ queryKey: qk.newhereOffers });
@@ -222,10 +224,13 @@ export function useRedeemOffer() {
       offerId: string;
       promoCode?: string | null;
     }) =>
-      apiFetch<Schemas["OfferRedemptionResponse"]>(`/offers/${offerId}/redeem`, {
-        method: "POST",
-        body: JSON.stringify({ promo_code: promoCode || null }),
-      }),
+      apiFetch<Schemas["OfferRedemptionResponse"]>(
+        `/offers/${offerId}/redeem`,
+        {
+          method: "POST",
+          body: JSON.stringify({ promo_code: promoCode || null }),
+        },
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.offers }),
   });
 }

@@ -40,7 +40,9 @@ describe("Markdown", () => {
 
   it("prints raw HTML as text instead of running it, and drops authoring comments", () => {
     const { container } = render(
-      <Markdown source={"<!-- note pour l'auteur -->\n\n<script>alert(1)</script>"} />,
+      <Markdown
+        source={"<!-- note pour l'auteur -->\n\n<script>alert(1)</script>"}
+      />,
     );
     expect(container.querySelector("script")).toBeNull();
     expect(screen.getByText(/alert\(1\)/)).toBeInTheDocument();
@@ -60,7 +62,9 @@ describe("Markdown", () => {
     ] as const) {
       const { container, unmount } = render(<Markdown source={source} />);
       // Every locale must actually have content, not just a placeholder comment (ADR-089).
-      expect(container.querySelectorAll("h2, h3, h4").length).toBeGreaterThan(2);
+      expect(container.querySelectorAll("h2, h3, h4").length).toBeGreaterThan(
+        2,
+      );
       expect(container.textContent, locale).not.toContain("<!--");
       unmount();
     }

@@ -50,6 +50,8 @@ A city is the tenant. This table only holds launched cities, not a national gaze
 - deleted_at timestamp nullable
 - created_at timestamp
 - updated_at timestamp
+- adult_confirmed_at timestamp null  # « J'ai 18 ans ou plus », set when /auth/sync creates the account; null = pre-ADR-092 (ADR-092)
+- terms_accepted_at timestamp null   # CGU + privacy accepted at creation (ADR-092)
 
 ### organizations
 
@@ -130,6 +132,19 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - shared_contact_channels text[]     # subset of email|phone|whatsapp|telegram|instagram revealed to matches; default {phone,whatsapp,telegram,instagram} (ADR-090)
 - created_at timestamp
 - updated_at timestamp
+
+### purchase_link_codes
+
+« Je ne trouve pas mon billet » (ADR-092): proves ownership of a guest-purchase email.
+
+- id uuid pk
+- user_id uuid fk                    # owner (RLS-ready)
+- email text                         # lower-cased purchase email
+- code_hash text                     # HMAC of the 6-digit code; the code itself is never stored
+- attempts int                       # ≥5 → code_too_many_attempts
+- expires_at timestamp               # created_at + 15 min
+- used_at timestamp null             # single use
+- created_at / updated_at timestamp
 
 ### beta_survey_responses
 

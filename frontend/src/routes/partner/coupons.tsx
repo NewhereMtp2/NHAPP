@@ -77,7 +77,8 @@ export default function PartnerCouponsRoute() {
                 discount_value: Number(d.get("discount_value") || 20),
               },
               {
-                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
+                onSuccess: () =>
+                  toast.success(t("partner.coupons.createdToast", { code })),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
@@ -94,7 +95,9 @@ export default function PartnerCouponsRoute() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="discount_value">{t("partner.coupons.discount")}</Label>
+            <Label htmlFor="discount_value">
+              {t("partner.coupons.discount")}
+            </Label>
             <Input
               id="discount_value"
               name="discount_value"
@@ -124,7 +127,9 @@ export default function PartnerCouponsRoute() {
                 <Ticket />
               </EmptyMedia>
               <EmptyTitle>{t("partner.coupons.empty")}</EmptyTitle>
-              <EmptyDescription>{t("partner.coupons.emptyHint")}</EmptyDescription>
+              <EmptyDescription>
+                {t("partner.coupons.emptyHint")}
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -187,7 +192,9 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
   return (
     <Card className="space-y-3 p-4 shadow-sm">
       <div>
-        <h2 className="font-serif text-2xl">{t("partner.coupons.eventTitle")}</h2>
+        <h2 className="font-serif text-2xl">
+          {t("partner.coupons.eventTitle")}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {t("partner.coupons.eventDetail")}
         </p>
@@ -214,12 +221,14 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
                 kind: "event_payment",
                 event_id: eventId,
                 discount_type: type,
-                discount_value: type === "amount" ? Math.round(value * 100) : value,
+                discount_value:
+                  type === "amount" ? Math.round(value * 100) : value,
                 currency: type === "amount" ? "eur" : null,
                 max_uses: d.get("max_uses") ? Number(d.get("max_uses")) : null,
               },
               {
-                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
+                onSuccess: () =>
+                  toast.success(t("partner.coupons.createdToast", { code })),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
@@ -230,7 +239,10 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
           <div className="space-y-1.5">
             <Label>{t("admin.matching.col.event")}</Label>
             <Select value={eventId} onValueChange={setEventId}>
-              <SelectTrigger className="w-48" aria-label={t("admin.matching.col.event")}>
+              <SelectTrigger
+                className="w-48"
+                aria-label={t("admin.matching.col.event")}
+              >
                 <SelectValue placeholder={t("partner.coupons.choose")} />
               </SelectTrigger>
               <SelectContent>
@@ -254,12 +266,19 @@ function EventCouponForm({ partnerId }: { partnerId: string }) {
           <div className="space-y-1.5">
             <Label>{t("partner.coupons.type")}</Label>
             <Select value={type} onValueChange={setType}>
-              <SelectTrigger className="w-36" aria-label={t("partner.coupons.type")}>
+              <SelectTrigger
+                className="w-36"
+                aria-label={t("partner.coupons.type")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="percent">{t("partner.coupons.typePercent")}</SelectItem>
-                <SelectItem value="amount">{t("partner.coupons.typeAmount")}</SelectItem>
+                <SelectItem value="percent">
+                  {t("partner.coupons.typePercent")}
+                </SelectItem>
+                <SelectItem value="amount">
+                  {t("partner.coupons.typeAmount")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -307,13 +326,17 @@ function OfferCouponForm({ partnerId }: { partnerId: string }) {
   return (
     <Card className="space-y-3 p-4 shadow-sm">
       <div>
-        <h2 className="font-serif text-2xl">{t("partner.coupons.offerTitle")}</h2>
+        <h2 className="font-serif text-2xl">
+          {t("partner.coupons.offerTitle")}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {t("partner.coupons.offerDetail")}
         </p>
       </div>
       {published.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("partner.coupons.noOffer")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("partner.coupons.noOffer")}
+        </p>
       ) : (
         <form
           className="flex flex-wrap items-end gap-3"
@@ -332,12 +355,14 @@ function OfferCouponForm({ partnerId }: { partnerId: string }) {
                 kind: "offer_redemption",
                 offer_id: offerId,
                 discount_type: type,
-                discount_value: type === "amount" ? Math.round(value * 100) : value,
+                discount_value:
+                  type === "amount" ? Math.round(value * 100) : value,
                 currency: type === "amount" ? "eur" : null,
                 max_uses: d.get("max_uses") ? Number(d.get("max_uses")) : null,
               },
               {
-                onSuccess: () => toast.success(t("partner.coupons.createdToast", { code })),
+                onSuccess: () =>
+                  toast.success(t("partner.coupons.createdToast", { code })),
                 onError: (err) => toast.error(errorMessage(err)),
               },
             );
@@ -348,7 +373,10 @@ function OfferCouponForm({ partnerId }: { partnerId: string }) {
           <div className="space-y-1.5">
             <Label>{t("partner.coupons.scope.offer")}</Label>
             <Select value={offerId} onValueChange={setOfferId}>
-              <SelectTrigger className="w-48" aria-label={t("partner.coupons.scope.offer")}>
+              <SelectTrigger
+                className="w-48"
+                aria-label={t("partner.coupons.scope.offer")}
+              >
                 <SelectValue placeholder={t("partner.coupons.choose")} />
               </SelectTrigger>
               <SelectContent>
@@ -362,17 +390,29 @@ function OfferCouponForm({ partnerId }: { partnerId: string }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="oc-code">{t("partner.coupons.code")}</Label>
-            <Input id="oc-code" name="code" placeholder="SPA30" className="w-36 uppercase" />
+            <Input
+              id="oc-code"
+              name="code"
+              placeholder="SPA30"
+              className="w-36 uppercase"
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{t("partner.coupons.type")}</Label>
             <Select value={type} onValueChange={setType}>
-              <SelectTrigger className="w-36" aria-label={t("partner.coupons.type")}>
+              <SelectTrigger
+                className="w-36"
+                aria-label={t("partner.coupons.type")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="percent">{t("partner.coupons.typePercent")}</SelectItem>
-                <SelectItem value="amount">{t("partner.coupons.typeAmount")}</SelectItem>
+                <SelectItem value="percent">
+                  {t("partner.coupons.typePercent")}
+                </SelectItem>
+                <SelectItem value="amount">
+                  {t("partner.coupons.typeAmount")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>

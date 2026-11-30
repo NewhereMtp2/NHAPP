@@ -18,12 +18,20 @@ export const partner = {
     en: "Contact NewHere",
     es: "Contactar con NewHere",
   },
-  "partner.backToApp": { fr: "Retour à l'app", en: "Back to the app", es: "Volver a la app" },
+  "partner.backToApp": {
+    fr: "Retour à l'app",
+    en: "Back to the app",
+    es: "Volver a la app",
+  },
 
   // --- Dashboard ---
 
   // --- Events ---
-  "partner.events.title": { fr: "Mes événements", en: "My events", es: "Mis eventos" },
+  "partner.events.title": {
+    fr: "Mes événements",
+    en: "My events",
+    es: "Mis eventos",
+  },
   "partner.events.rejected": {
     fr: "Refusé : {reason}",
     en: "Rejected: {reason}",
@@ -109,11 +117,27 @@ export const partner = {
     es: "Un descuento en la suscripción a NewHere para compartir con tu comunidad. El código se aplica al pagar la suscripción.",
   },
   "partner.coupons.code": { fr: "Code", en: "Code", es: "Código" },
-  "partner.coupons.discount": { fr: "Réduction (%)", en: "Discount (%)", es: "Descuento (%)" },
-  "partner.coupons.create": { fr: "Créer le coupon", en: "Create coupon", es: "Crear cupón" },
+  "partner.coupons.discount": {
+    fr: "Réduction (%)",
+    en: "Discount (%)",
+    es: "Descuento (%)",
+  },
+  "partner.coupons.create": {
+    fr: "Créer le coupon",
+    en: "Create coupon",
+    es: "Crear cupón",
+  },
 
-  "partner.coupons.mine": { fr: "Mes coupons", en: "My coupons", es: "Mis cupones" },
-  "partner.coupons.empty": { fr: "Aucun coupon", en: "No coupons", es: "Sin cupones" },
+  "partner.coupons.mine": {
+    fr: "Mes coupons",
+    en: "My coupons",
+    es: "Mis cupones",
+  },
+  "partner.coupons.empty": {
+    fr: "Aucun coupon",
+    en: "No coupons",
+    es: "Sin cupones",
+  },
   "partner.coupons.emptyHint": {
     fr: "Créez un coupon ci-dessus pour offrir une réduction.",
     en: "Create a coupon above to offer a discount.",
@@ -176,8 +200,16 @@ export const partner = {
     es: "Aún no hay eventos de pago. Crea uno para ofrecer un cupón.",
   },
   "partner.coupons.type": { fr: "Type", en: "Type", es: "Tipo" },
-  "partner.coupons.typePercent": { fr: "Pourcentage (%)", en: "Percentage (%)", es: "Porcentaje (%)" },
-  "partner.coupons.typeAmount": { fr: "Montant (€)", en: "Amount (€)", es: "Importe (€)" },
+  "partner.coupons.typePercent": {
+    fr: "Pourcentage (%)",
+    en: "Percentage (%)",
+    es: "Porcentaje (%)",
+  },
+  "partner.coupons.typeAmount": {
+    fr: "Montant (€)",
+    en: "Amount (€)",
+    es: "Importe (€)",
+  },
   "partner.coupons.value": { fr: "Valeur", en: "Value", es: "Valor" },
   "partner.coupons.max": { fr: "Max", en: "Max", es: "Máx." },
   "partner.coupons.choose": { fr: "Choisir…", en: "Choose…", es: "Elegir…" },

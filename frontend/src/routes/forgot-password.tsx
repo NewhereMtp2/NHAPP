@@ -34,7 +34,9 @@ export default function ForgotPassword() {
         <p className="text-sm text-muted-foreground">{t("auth.forgot.sent")}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{t("auth.forgot.detail")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("auth.forgot.detail")}
+          </p>
           <form
             className="space-y-3"
             onSubmit={(e) => {

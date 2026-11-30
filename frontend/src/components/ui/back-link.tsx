@@ -33,7 +33,8 @@ export function BackLink({
 
   const canGoBack =
     typeof window !== "undefined" &&
-    typeof (window.history.state as { idx?: number } | null)?.idx === "number" &&
+    typeof (window.history.state as { idx?: number } | null)?.idx ===
+      "number" &&
     (window.history.state as { idx: number }).idx > 0;
 
   if (!canGoBack) {

@@ -9,11 +9,13 @@ INSERT ... ON CONFLICT DO NOTHING so racing requests can't violate the unique ke
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.core.analytics import track
 from app.core.errors import problem
 from app.core.logging import get_logger
 from app.core.tenancy import resolve_current_city
@@ -23,18 +25,33 @@ from app.models.user import User, UserProfile
 logger = get_logger("app.identity")
 
 
-def provision_user(db: Session, claims: dict) -> User:
+def provision_user(db: Session, claims: dict, consent=None) -> User:
     try:
         auth_user_id = uuid.UUID(str(claims.get("sub")))
     except (ValueError, TypeError):
         raise problem("invalid_token", "Invalid subject.") from None
 
     email = str(claims.get("email") or "").strip()
-    display_name = email.split("@")[0] if email else "Membre"
+    # Name from the sign-up form (magic link metadata) or Google's profile scope (ADR-092).
+    meta = claims.get("user_metadata") or {}
+    given = next(
+        (str(meta[k]).strip() for k in ("display_name", "full_name", "name") if meta.get(k)), ""
+    )
+    display_name = given or (email.split("@")[0] if email else "Membre")
 
     # Single-active-city tenancy (ADR-057): every account auto-assigns to the active city; no
     # city picker. LATER the active city is resolved from the request host (per-domain).
     city = resolve_current_city(db)
+
+    # Consent gate (ADR-092): an account is only *created* with « 18 ans ou plus » + CGU ticked.
+    # Existing accounts (re-login, pre-092 accounts) are never blocked here.
+    exists = db.execute(
+        select(User.id).where(User.auth_user_id == auth_user_id)
+    ).scalar_one_or_none()
+    if exists is None and not (consent and consent.adult_confirmed and consent.terms_accepted):
+        raise problem("adult_confirmation_required")
+    wanted = (consent.locale if consent else None) or meta.get("locale")
+    locale = wanted if wanted in ("fr", "en", "es") else "fr"
 
     # Idempotent + race-safe insert of the user (column defaults fill id/timestamps). RETURNING
     # tells us whether THIS call created the row (vs a conflict on a repeat /auth/sync), so the
@@ -47,7 +64,7 @@ def provision_user(db: Session, claims: dict) -> User:
                 email=email,
                 display_name=display_name,
                 city_id=city.id,
-                locale="fr",
+                locale=locale,
                 status="active",
             )
             .on_conflict_do_nothing(index_elements=["auth_user_id"])
@@ -79,6 +96,17 @@ def provision_user(db: Session, claims: dict) -> User:
         "user_provisioned",
         extra={"extra_fields": {"user_id": str(user.id), "email": email}},
     )
+    if created:
+        now = datetime.now(UTC)
+        user.adult_confirmed_at = now
+        user.terms_accepted_at = now
+        # Guest purchases made with this email follow the new account (ADR-092).
+        if email:
+            from app.services.purchase_linking import attach_guest_purchases
+
+            attach_guest_purchases(db, user, email, source="signup")
+        method = (claims.get("app_metadata") or {}).get("provider") or "email"
+        track("signup_completed", {"user_id": str(user.id), "method": method})
     # Welcome email, exactly once, at first signup (ADR-071). Best-effort — never blocks /auth/sync.
     if created:
         try:

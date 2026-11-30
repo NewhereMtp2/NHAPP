@@ -100,7 +100,11 @@ export function AppShell({
             <nav data-testid="surface-nav" className="space-y-1">
               {nav.map((item) =>
                 item.children ? (
-                  <SidebarNavGroup key={item.to} item={item} surface={surface} />
+                  <SidebarNavGroup
+                    key={item.to}
+                    item={item}
+                    surface={surface}
+                  />
                 ) : (
                   <SidebarNavLink key={item.to} item={item} />
                 ),
@@ -253,7 +257,10 @@ function SidebarNavGroup({
         <Icon className="h-4 w-4 shrink-0" />
         <span className="flex-1 text-left">{t(item.labelKey)}</span>
         <ChevronDown
-          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          className={cn(
+            "h-4 w-4 shrink-0 transition-transform",
+            open && "rotate-180",
+          )}
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-1 space-y-1 pl-4">

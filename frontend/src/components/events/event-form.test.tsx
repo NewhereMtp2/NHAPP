@@ -22,7 +22,11 @@ describe("EventForm", () => {
   it("blocks submit and shows inline errors when required fields are empty", async () => {
     const onSubmit = vi.fn();
     renderForm(
-      <EventForm categories={categories} submitting={false} onSubmit={onSubmit} />,
+      <EventForm
+        categories={categories}
+        submitting={false}
+        onSubmit={onSubmit}
+      />,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Créer" }));
@@ -37,10 +41,17 @@ describe("EventForm", () => {
   it("submits the optional end time alongside the start", async () => {
     const onSubmit = vi.fn();
     renderForm(
-      <EventForm categories={categories} submitting={false} onSubmit={onSubmit} />,
+      <EventForm
+        categories={categories}
+        submitting={false}
+        onSubmit={onSubmit}
+      />,
     );
 
-    await userEvent.type(screen.getByPlaceholderText("Titre de l'événement"), "Expo");
+    await userEvent.type(
+      screen.getByPlaceholderText("Titre de l'événement"),
+      "Expo",
+    );
     await userEvent.click(screen.getByLabelText("Concert"));
     const start = "2999-01-01T18:00";
     const end = "2999-01-01T21:30";
@@ -57,13 +68,23 @@ describe("EventForm", () => {
   it("rejects an end time that precedes its start", async () => {
     const onSubmit = vi.fn();
     renderForm(
-      <EventForm categories={categories} submitting={false} onSubmit={onSubmit} />,
+      <EventForm
+        categories={categories}
+        submitting={false}
+        onSubmit={onSubmit}
+      />,
     );
 
-    await userEvent.type(screen.getByPlaceholderText("Titre de l'événement"), "Expo");
+    await userEvent.type(
+      screen.getByPlaceholderText("Titre de l'événement"),
+      "Expo",
+    );
     await userEvent.click(screen.getByLabelText("Concert"));
     await userEvent.type(screen.getByLabelText("Début"), "2999-01-01T18:00");
-    await userEvent.type(screen.getByLabelText("Heure de fin"), "2999-01-01T17:00");
+    await userEvent.type(
+      screen.getByLabelText("Heure de fin"),
+      "2999-01-01T17:00",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Créer" }));
 
     expect(
@@ -84,7 +105,10 @@ describe("EventForm", () => {
       />,
     );
 
-    await userEvent.type(screen.getByPlaceholderText("Titre de l'événement"), "Expo");
+    await userEvent.type(
+      screen.getByPlaceholderText("Titre de l'événement"),
+      "Expo",
+    );
     await userEvent.click(screen.getByLabelText("Concert"));
     await userEvent.type(screen.getByLabelText("Début"), "2999-01-01T18:00");
 
@@ -102,7 +126,11 @@ describe("EventForm", () => {
         mode="edit"
         categories={categories}
         submitting={false}
-        initialValues={{ title: "Expo", category_slugs: ["concert"], is_free: true }}
+        initialValues={{
+          title: "Expo",
+          category_slugs: ["concert"],
+          is_free: true,
+        }}
         onSubmit={vi.fn()}
       />,
     );

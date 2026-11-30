@@ -13,7 +13,8 @@ export function EventRating({
 }) {
   const rate = useRateEvent(occurrenceId);
   // Fall back to what we just sent, for the gap before the refreshed list lands.
-  const given = value ?? (rate.isSuccess ? (rate.variables?.rating ?? null) : null);
+  const given =
+    value ?? (rate.isSuccess ? (rate.variables?.rating ?? null) : null);
 
   // Read-only once given: re-rating was reported as a bug, not a feature.
   if (given) {

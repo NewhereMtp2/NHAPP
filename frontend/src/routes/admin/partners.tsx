@@ -39,10 +39,7 @@ export default function AdminPartnersRoute() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const busy = createPartner.isPending || invite.isPending;
   const error =
-    (partners.error as unknown) ??
-    createPartner.error ??
-    invite.error ??
-    null;
+    (partners.error as unknown) ?? createPartner.error ?? invite.error ?? null;
 
   function submitPartner(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -130,7 +127,9 @@ export default function AdminPartnersRoute() {
                 {t("admin.partners.editProfile")}
               </Button>
               <Button asChild size="sm" variant="ghost">
-                <Link to={`/app/partners/${p.id}`}>{t("admin.partners.viewProfile")}</Link>
+                <Link to={`/app/partners/${p.id}`}>
+                  {t("admin.partners.viewProfile")}
+                </Link>
               </Button>
             </div>
           </div>
@@ -156,7 +155,9 @@ export default function AdminPartnersRoute() {
             {p.pending_invites > 0 && (
               <span className="ml-1 text-muted-foreground">
                 ·{" "}
-                {t("admin.partners.pendingInvites", { count: p.pending_invites })}
+                {t("admin.partners.pendingInvites", {
+                  count: p.pending_invites,
+                })}
               </span>
             )}
           </div>

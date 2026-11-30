@@ -59,7 +59,9 @@ export function OfferCard({
           <span
             className={
               "absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold " +
-              (isPremium ? "bg-brand text-brand-foreground" : "bg-premium text-premium-foreground")
+              (isPremium
+                ? "bg-brand text-brand-foreground"
+                : "bg-premium text-premium-foreground")
             }
           >
             {!isPremium && `${t("beta.premium.badge")} `}
@@ -95,19 +97,28 @@ export function OfferCard({
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
             {memberCents != null && !isPremium ? (
               <>
-                <strong className="font-serif text-lg">{f.price(offer.price_cents)}</strong>
+                <strong className="font-serif text-lg">
+                  {f.price(offer.price_cents)}
+                </strong>
                 <span className="text-xs font-semibold text-foreground">
                   ·{" "}
                   {t("beta.premium.price", {
-                    price: memberCents === 0 ? t("price.memberFree") : f.price(memberCents),
+                    price:
+                      memberCents === 0
+                        ? t("price.memberFree")
+                        : f.price(memberCents),
                   })}
                 </span>
               </>
             ) : memberCents != null ? (
               <>
-                <s className="text-muted-foreground">{f.price(offer.price_cents)}</s>
+                <s className="text-muted-foreground">
+                  {f.price(offer.price_cents)}
+                </s>
                 <strong className="font-serif text-lg">
-                  {memberCents === 0 ? t("price.memberFree") : f.price(memberCents)}
+                  {memberCents === 0
+                    ? t("price.memberFree")
+                    : f.price(memberCents)}
                 </strong>
               </>
             ) : (

@@ -65,7 +65,9 @@ export default function EventDetailRoute() {
   );
 
   if (event.isLoading)
-    return <p className="text-sm text-muted-foreground">{t("state.loading")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+    );
   if (event.error || !event.data)
     return (
       <div className="space-y-3">
@@ -82,7 +84,9 @@ export default function EventDetailRoute() {
     (a, b) => Number(b.is_cover) - Number(a.is_cover),
   );
   const cover = gallery[0];
-  const priceLabel = e.is_free ? t("price.free") : f.price(e.price_cents, e.currency);
+  const priceLabel = e.is_free
+    ? t("price.free")
+    : f.price(e.price_cents, e.currency);
   // What a buyer pays right now, early-bird included (ADR-085); `price_cents` stays the standard
   // price, so the member discount stacks on top of the presale rather than replacing it.
   const facialCents = e.effective_price_cents ?? e.price_cents;
@@ -94,12 +98,18 @@ export default function EventDetailRoute() {
   // Member price = Premium only (ADR-090); a free-tier member is shown it as the saving to come.
   const memberCents = e.is_free
     ? null
-    : (e.member_price_cents ?? memberPriceCents(facialCents, e.member_discount_pct));
+    : (e.member_price_cents ??
+      memberPriceCents(facialCents, e.member_discount_pct));
   const payCents = (isPremium ? memberCents : null) ?? facialCents;
   const premiumSaving =
-    !isPremium && memberCents != null && facialCents != null ? facialCents - memberCents : 0;
+    !isPremium && memberCents != null && facialCents != null
+      ? facialCents - memberCents
+      : 0;
   const struck =
-    !e.is_free && payCents != null && e.price_cents != null && payCents < e.price_cents;
+    !e.is_free &&
+    payCents != null &&
+    e.price_cents != null &&
+    payCents < e.price_cents;
   // Social proof + the differentiator in one line: an outsider can't tell from this page that
   // attending opens connections afterwards (client audit 2026-08-17).
   const totalRegistered = e.occurrences.reduce(
@@ -109,7 +119,8 @@ export default function EventDetailRoute() {
 
   function doRegister(occId: string) {
     register.mutate(occId, {
-      onSuccess: () => toast.success(t("event.toast.registered", { title: e.title })),
+      onSuccess: () =>
+        toast.success(t("event.toast.registered", { title: e.title })),
       onError: (err) => toast.error(errorMessage(err)),
     });
   }
@@ -118,7 +129,8 @@ export default function EventDetailRoute() {
   }
   function doCancel(occId: string) {
     cancel.mutate(occId, {
-      onSuccess: () => toast.success(t("event.toast.cancelled", { title: e.title })),
+      onSuccess: () =>
+        toast.success(t("event.toast.cancelled", { title: e.title })),
       onError: (err) => toast.error(errorMessage(err)),
     });
   }
@@ -172,7 +184,9 @@ export default function EventDetailRoute() {
           <div className="flex items-center justify-between gap-2">
             <PublisherBadge
               publisher={e.publisher}
-              curated={e.source_type === "scraper" && e.publisher.is_first_party}
+              curated={
+                e.source_type === "scraper" && e.publisher.is_first_party
+              }
             />
           </div>
           {e.publisher.languages && e.publisher.languages.length > 0 && (
@@ -200,7 +214,9 @@ export default function EventDetailRoute() {
                 </span>
                 {isPremium && memberCents != null && memberCents > 0 && (
                   <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-brand-foreground">
-                    {t("price.memberDiscount", { pct: e.member_discount_pct ?? 0 })}
+                    {t("price.memberDiscount", {
+                      pct: e.member_discount_pct ?? 0,
+                    })}
                   </span>
                 )}
                 {presale && (
@@ -222,9 +238,13 @@ export default function EventDetailRoute() {
               </span>
               {memberCents === 0
                 ? t("price.memberFree")
-                : t("beta.premium.price", { price: f.price(memberCents, e.currency) })}
+                : t("beta.premium.price", {
+                    price: f.price(memberCents, e.currency),
+                  })}
               {" · "}
-              {t("beta.premium.save", { amount: f.price(premiumSaving, e.currency) })}
+              {t("beta.premium.save", {
+                amount: f.price(premiumSaving, e.currency),
+              })}
             </p>
           )}
           {/* The deadline, spelled out: a presale price with no visible end date is just a price. */}
@@ -364,7 +384,9 @@ export default function EventDetailRoute() {
             <Card key={o.id} className="space-y-2 p-3 text-sm shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-medium">{f.range(o.start_at, o.end_at)}</div>
+                  <div className="font-medium">
+                    {f.range(o.start_at, o.end_at)}
+                  </div>
                   <div className="text-muted-foreground">
                     {o.is_sold_out
                       ? t("event.detail.soldOut")
@@ -384,7 +406,9 @@ export default function EventDetailRoute() {
                   ) : null
                 ) : reg ? (
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary">{t("event.card.registered")}</Badge>
+                    <Badge variant="secondary">
+                      {t("event.card.registered")}
+                    </Badge>
                     {reg.access === "free" && (
                       <Button
                         size="sm"
@@ -421,7 +445,9 @@ export default function EventDetailRoute() {
                       <Switch
                         checked={reg.is_matchable}
                         disabled={matchable.isPending}
-                        onCheckedChange={(v) => toggleMatchable(o.id, v === true)}
+                        onCheckedChange={(v) =>
+                          toggleMatchable(o.id, v === true)
+                        }
                         aria-label={t("event.detail.matchableForDate")}
                       />
                       {t("event.detail.matchableForDate")}

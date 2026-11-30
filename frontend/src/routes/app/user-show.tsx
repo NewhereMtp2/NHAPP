@@ -18,8 +18,7 @@ export default function UserShowRoute() {
   const { id = "" } = useParams();
   const user = usePublicUser(id);
 
-  if (user.isLoading)
-    return <Skeleton className="h-40 w-full rounded-xl" />;
+  if (user.isLoading) return <Skeleton className="h-40 w-full rounded-xl" />;
   if (user.error || !user.data)
     return (
       <div className="space-y-3">
@@ -41,11 +40,17 @@ export default function UserShowRoute() {
       <BackLink />
       <Card className="space-y-4 p-5 shadow-sm">
         <div className="flex items-center gap-4">
-          <UserAvatar name={u.display_name} src={u.avatar_url} className="size-20" />
+          <UserAvatar
+            name={u.display_name}
+            src={u.avatar_url}
+            className="size-20"
+          />
           <h1 className="font-serif text-3xl leading-none">{u.display_name}</h1>
         </div>
         {u.bio && (
-          <p className="whitespace-pre-line text-sm text-foreground/90">{u.bio}</p>
+          <p className="whitespace-pre-line text-sm text-foreground/90">
+            {u.bio}
+          </p>
         )}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

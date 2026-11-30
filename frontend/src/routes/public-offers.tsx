@@ -152,7 +152,9 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
                   {f.price(offer.price_cents)}
                 </s>
                 <strong className="font-serif text-lg">
-                  {memberCents === 0 ? t("price.memberFree") : f.price(memberCents)}
+                  {memberCents === 0
+                    ? t("price.memberFree")
+                    : f.price(memberCents)}
                 </strong>
                 <span className="text-xs text-muted-foreground">
                   {t("public.memberPerk")}

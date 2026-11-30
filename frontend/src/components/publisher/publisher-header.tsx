@@ -32,7 +32,11 @@ export function PublisherHeader(p: PublisherHeaderProps) {
   const vocab = useVocabulary();
 
   const socials = [
-    p.websiteUrl && { icon: Globe, href: p.websiteUrl, label: t("publisher.website") },
+    p.websiteUrl && {
+      icon: Globe,
+      href: p.websiteUrl,
+      label: t("publisher.website"),
+    },
     p.instagram && {
       icon: Instagram,
       href: toUrl(p.instagram, "https://instagram.com/"),
@@ -90,7 +94,9 @@ export function PublisherHeader(p: PublisherHeaderProps) {
       {p.languages && p.languages.length > 0 && (
         <p className="text-sm text-muted-foreground">
           {t("publisher.speaks", {
-            languages: p.languages.map((l) => vocab.label("lang", l)).join(", "),
+            languages: p.languages
+              .map((l) => vocab.label("lang", l))
+              .join(", "),
           })}
         </p>
       )}

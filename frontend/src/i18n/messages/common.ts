@@ -37,7 +37,11 @@ export const common = {
     en: "Something went wrong.",
     es: "Se ha producido un error.",
   },
-  "state.empty": { fr: "Rien à afficher.", en: "Nothing to show.", es: "Nada que mostrar." },
+  "state.empty": {
+    fr: "Rien à afficher.",
+    en: "Nothing to show.",
+    es: "Nada que mostrar.",
+  },
   "state.saved": { fr: "Enregistré.", en: "Saved.", es: "Guardado." },
   "state.all": { fr: "Tous", en: "All", es: "Todos" },
   "state.none": { fr: "Aucun", en: "None", es: "Ninguno" },
@@ -99,7 +103,11 @@ export const common = {
 
   // --- Generic field labels reused across forms ---
   "field.title": { fr: "Titre", en: "Title", es: "Título" },
-  "field.description": { fr: "Description", en: "Description", es: "Descripción" },
+  "field.description": {
+    fr: "Description",
+    en: "Description",
+    es: "Descripción",
+  },
   "field.name": { fr: "Nom", en: "Name", es: "Nombre" },
   "field.email": { fr: "Email", en: "Email", es: "Correo electrónico" },
   "field.password": { fr: "Mot de passe", en: "Password", es: "Contraseña" },
@@ -118,7 +126,11 @@ export const common = {
     en: "The image upload failed.",
     es: "No se ha podido subir la imagen.",
   },
-  "upload.choose": { fr: "Choisir une image", en: "Choose an image", es: "Elegir una imagen" },
+  "upload.choose": {
+    fr: "Choisir une image",
+    en: "Choose an image",
+    es: "Elegir una imagen",
+  },
   "upload.uploading": { fr: "Envoi…", en: "Uploading…", es: "Subiendo…" },
   "images.hint": {
     fr: "Plusieurs images possibles. L'étoile choisit la couverture, les flèches réordonnent.",
@@ -136,8 +148,16 @@ export const common = {
     en: "Set as cover",
     es: "Elegir como portada",
   },
-  "images.moveLeft": { fr: "Déplacer à gauche", en: "Move left", es: "Mover a la izquierda" },
-  "images.moveRight": { fr: "Déplacer à droite", en: "Move right", es: "Mover a la derecha" },
+  "images.moveLeft": {
+    fr: "Déplacer à gauche",
+    en: "Move left",
+    es: "Mover a la izquierda",
+  },
+  "images.moveRight": {
+    fr: "Déplacer à droite",
+    en: "Move right",
+    es: "Mover a la derecha",
+  },
 
   // --- Moderated content (ADR-072/084) ---
   "form.saveDraft": {

@@ -42,7 +42,11 @@ export interface NavItem {
 // end-user — mobile-first bottom tab bar (≤5 primary; overflow folds into a menu later).
 export const APP_NAV: NavItem[] = [
   { to: "", labelKey: "nav.app.discover", icon: Compass, end: true },
-  { to: "registrations", labelKey: "nav.app.registrations", icon: CalendarCheck },
+  {
+    to: "registrations",
+    labelKey: "nav.app.registrations",
+    icon: CalendarCheck,
+  },
   { to: "connections", labelKey: "nav.app.connections", icon: Users },
   { to: "offers", labelKey: "nav.app.offers", icon: Tag },
   { to: "profile", labelKey: "nav.app.profile", icon: User },
@@ -51,7 +55,12 @@ export const APP_NAV: NavItem[] = [
 // partner — sidebar/drawer (rail on lg+, panel on mobile). team/profile screens are deferred
 // (no content yet); account actions live in the AccountMenu.
 export const PARTNER_NAV: NavItem[] = [
-  { to: "", labelKey: "nav.partner.dashboard", icon: LayoutDashboard, end: true },
+  {
+    to: "",
+    labelKey: "nav.partner.dashboard",
+    icon: LayoutDashboard,
+    end: true,
+  },
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
@@ -65,7 +74,11 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "", labelKey: "nav.admin.dashboard", icon: Gauge, end: true },
   { to: "payments", labelKey: "nav.admin.payments", icon: Wallet },
   { to: "matching", labelKey: "nav.admin.matching", icon: Users },
-  { to: "recommendations", labelKey: "nav.admin.recommendations", icon: Sparkles },
+  {
+    to: "recommendations",
+    labelKey: "nav.admin.recommendations",
+    icon: Sparkles,
+  },
   { to: "members", labelKey: "nav.admin.members", icon: User },
   { to: "audit", labelKey: "nav.admin.audit", icon: FileSearch },
   { to: "events", labelKey: "nav.admin.events", icon: Calendar },
