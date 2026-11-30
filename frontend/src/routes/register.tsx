@@ -3,7 +3,11 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
-import { type BetaAnswers, BetaQuestionnaire, PASSION_SLUGS } from "@/components/beta/beta-questionnaire";
+import {
+  type BetaAnswers,
+  BetaQuestionnaire,
+  PASSION_SLUGS,
+} from "@/components/beta/beta-questionnaire";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LOCALES, type Locale, useTranslation } from "@/i18n";
@@ -57,7 +61,10 @@ export default function Register() {
     setPending(true);
     setError(null);
     const data = new FormData(form);
-    const { error } = await signUp(String(data.get("email")), String(data.get("password")));
+    const { error } = await signUp(
+      String(data.get("email")),
+      String(data.get("password")),
+    );
     if (error) {
       setPending(false);
       setError(error);
@@ -70,14 +77,19 @@ export default function Register() {
       return;
     }
     try {
-      await persistBetaData(String(data.get("display_name") ?? "").trim(), answers);
+      await persistBetaData(
+        String(data.get("display_name") ?? "").trim(),
+        answers,
+      );
       track("beta_signup_completed", { locale });
     } catch {
       // The account exists either way; don't trap the tester on this screen.
       toast.error(t("beta.signup.surveyFailed"));
     }
     setPending(false);
-    navigate(homeTarget(roles));
+    // A new member goes straight into the A1 onboarding (ADR-091).
+    const home = homeTarget(roles);
+    navigate(home === "/app" ? "/app/onboarding" : home);
   }
 
   const title =
@@ -95,7 +107,9 @@ export default function Register() {
 
       {step === "survey" && (
         <>
-          <p className="text-sm text-muted-foreground">{t("beta.signup.surveyIntro")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("beta.signup.surveyIntro")}
+          </p>
           <BetaQuestionnaire
             defaultValues={answers ?? undefined}
             onSubmit={(a) => {
@@ -110,8 +124,14 @@ export default function Register() {
 
       {step === "language" && (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t("beta.signup.languageIntro")}</p>
-          <div role="radiogroup" aria-label={t("language.label")} className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            {t("beta.signup.languageIntro")}
+          </p>
+          <div
+            role="radiogroup"
+            aria-label={t("language.label")}
+            className="grid gap-2"
+          >
             {LOCALES.map((l) => {
               const label = LANGUAGES.find((x) => x.value === l)?.labelKey;
               return (
@@ -134,10 +154,17 @@ export default function Register() {
             })}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-full" onClick={() => setStep("survey")}>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setStep("survey")}
+            >
               {t("beta.signup.back")}
             </Button>
-            <Button className="flex-1 rounded-full" onClick={() => setStep("account")}>
+            <Button
+              className="flex-1 rounded-full"
+              onClick={() => setStep("account")}
+            >
               {t("beta.signup.next")}
             </Button>
           </div>
@@ -184,7 +211,11 @@ export default function Register() {
             >
               {t("beta.signup.back")}
             </Button>
-            <Button type="submit" disabled={pending} className="flex-1 rounded-full">
+            <Button
+              type="submit"
+              disabled={pending}
+              className="flex-1 rounded-full"
+            >
               {pending ? "…" : t("auth.register.submit")}
             </Button>
           </div>
@@ -194,7 +225,10 @@ export default function Register() {
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-sm text-muted-foreground">
         {t("auth.register.haveAccount")}{" "}
-        <Link to="/login" className="text-primary underline-offset-4 hover:underline">
+        <Link
+          to="/login"
+          className="text-primary underline-offset-4 hover:underline"
+        >
           {t("auth.register.signIn")}
         </Link>
       </p>

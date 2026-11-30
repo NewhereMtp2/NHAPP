@@ -3857,6 +3857,122 @@
         ]
       }
     },
+    "/profile/onboarding": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Onboarding",
+        "description": "The 5-question arrival referential state (ADR-091): drives A1 resume, the progress bar and\nthe \"il vous reste n questions\" banner. Shared by both entry doors.",
+        "operationId": "get_onboarding_profile_onboarding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/profile/onboarding/{key}": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Put Onboarding Answer",
+        "description": "Save one answer immediately (or skip `districts`), with its source (ADR-091).",
+        "operationId": "put_onboarding_answer_profile_onboarding__key__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile/districts": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "List Districts",
+        "description": "Q3 vocabulary: Montpellier districts by sector + M\u00e9tropole communes (ADR-091).",
+        "operationId": "list_districts_profile_districts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DistrictSector"
+                  },
+                  "type": "array",
+                  "title": "Response List Districts Profile Districts Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/users/{user_id}": {
       "get": {
         "tags": [
@@ -8226,6 +8342,27 @@
         ],
         "title": "DevStripeCompleteRequest"
       },
+      "DistrictSector": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "districts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Districts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "districts"
+        ],
+        "title": "DistrictSector"
+      },
       "DuplicateRequest": {
         "properties": {
           "title": {
@@ -11663,6 +11800,127 @@
         "type": "object",
         "title": "OfferUpdate"
       },
+      "OnboardingAnswer": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "skipped": {
+            "type": "boolean",
+            "title": "Skipped",
+            "default": false
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "onboarding_a1"
+          }
+        },
+        "type": "object",
+        "title": "OnboardingAnswer"
+      },
+      "OnboardingQuestion": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered"
+          },
+          "skipped": {
+            "type": "boolean",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "required",
+          "answered",
+          "skipped"
+        ],
+        "title": "OnboardingQuestion"
+      },
+      "OnboardingState": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/OnboardingQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "next_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Key"
+          },
+          "answered_count": {
+            "type": "integer",
+            "title": "Answered Count"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "arrival_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "next_key",
+          "answered_count",
+          "total",
+          "remaining",
+          "completed",
+          "completed_at",
+          "arrival_status"
+        ],
+        "title": "OnboardingState",
+        "description": "Where the member stands in the 5-question referential (ADR-091). `next_key` is the first\nunanswered question \u2014 resuming is just showing it."
+      },
       "ParticipantResponse": {
         "properties": {
           "participant_id": {
@@ -12832,6 +13090,53 @@
             },
             "type": "array",
             "title": "Shared Contact Channels",
+            "default": []
+          },
+          "arrival_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Month"
+          },
+          "arrival_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Status"
+          },
+          "situations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Situations",
+            "default": []
+          },
+          "districts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Districts",
+            "default": []
+          },
+          "priority_needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Priority Needs",
             "default": []
           },
           "phone": {

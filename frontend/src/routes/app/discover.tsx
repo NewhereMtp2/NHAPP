@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { EventCard } from "@/components/events/event-card";
 import { useTicketPurchase } from "@/components/events/use-ticket-purchase";
 import { OfferCard } from "@/components/offers/offer-card";
+import { OnboardingBanner } from "@/components/onboarding/arrival-card";
 import { OfferRedeemDialog } from "@/components/offers/offer-redeem-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,12 +58,14 @@ export default function DiscoverRoute() {
 
   function doRegister(ev: EventSummary) {
     register.mutate(ev.slug, {
-      onSuccess: () => toast.success(t("event.toast.registered", { title: ev.title })),
+      onSuccess: () =>
+        toast.success(t("event.toast.registered", { title: ev.title })),
       onError: (e) => toast.error(errorMessage(e)),
     });
   }
   return (
     <div className="space-y-5">
+      <OnboardingBanner />
       <PageHeader
         eyebrow="Montpellier"
         title={t("discover.title")}
@@ -134,7 +137,10 @@ export default function DiscoverRoute() {
           </div>
         </section>
       )}
-      <OfferRedeemDialog offer={currentOffer} onClose={() => setActiveOffer(null)} />
+      <OfferRedeemDialog
+        offer={currentOffer}
+        onClose={() => setActiveOffer(null)}
+      />
       {purchase.dialog}
     </div>
   );

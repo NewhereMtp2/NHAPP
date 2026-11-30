@@ -59,6 +59,13 @@ Body:
 
 `preferred_category_slugs` must be slugs from the controlled taxonomy (`GET /categories`); `interests` is free text and only feeds the embedding (ADR-019). The contact channels are revealed to a match (ADR-024), gated by `social_visibility` (a blank channel isn't shared); an empty string clears a channel.
 
+### Arrival referential & onboarding (ADR-091)
+
+- `GET /profile/onboarding` → `{questions[{key, required, answered, skipped}], next_key, answered_count, total, remaining, completed, completed_at, arrival_status}`. `next_key` = first unanswered question (resume).
+- `PUT /profile/onboarding/{key}` — `key` ∈ `arrival_month | situation | districts | languages | priority_needs`. Body `{value, skipped=false, source="onboarding_a1"}`; `value` is `"YYYY-MM"` for `arrival_month` (24 months back → 12 ahead), a list of strings otherwise. Only `districts` can be skipped (`onboarding_question_required`). `languages` writes `spoken_languages`. `source` ∈ `onboarding_a1|activation_b1|matching_b3|profile`. Returns the new state. Errors: `invalid_onboarding_question`, `invalid_onboarding_answer`, `invalid_onboarding_source`.
+- `GET /profile/districts` → `[{sector, districts[]}]`, the Q3 vocabulary.
+- `GET /profile` additionally returns `arrival_month`, `arrival_status` (`not_arrived|recent|settled`, computed), `situations`, `districts`, `priority_needs`.
+
 ## Account and privacy
 
 ### GET /account/subscription

@@ -53,6 +53,20 @@ export function formatDateTimeLong(
 }
 
 /** "31 août 2026" — no time, for anything dateless like a subscription period end. */
+/** "janvier 2027" — a month + year, e.g. the arrival month (ADR-091). Built from (year, month)
+ * so no timezone can shift it to the previous month. */
+export function formatMonthYear(
+  year: number,
+  month: number,
+  locale: Locale,
+): string {
+  return new Intl.DateTimeFormat(BCP47[locale], {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 export function formatDate(
   value: string | Date | null | undefined,
   locale: Locale,

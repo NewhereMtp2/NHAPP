@@ -2688,3 +2688,34 @@ events; and the app takes the look of the public site newhere.fr.
 migration (`a90b1e7a5c01`). Story: `tests/stories/test_beta_journey.py` (5 stories) anchored on
 08 "Beta (ADR-090)". Premium cannot be bought from the UI during the Beta (the checkout endpoint
 still works for staff tests); opening it is a UI change on `PlansCard`.
+
+## ADR-091: Arrival profile referential and A1 onboarding
+
+**Context.** The « Parcours d'arrivée » spec (2026-11-30) defines two entry doors — A1 (direct
+sign-up, guided onboarding) and B1/B3 (partner purchase, then activation and matching) — reading one
+profile referential of 5 questions, never asked twice. ADR-090's `arrival_situation` was asked
+directly; the spec computes it from the arrival date instead.
+
+**Decision.**
+
+- **Five columns on `user_profiles`, no onboarding table.** `arrival_month` (date, 1st of month),
+  `situations`, `districts` (+ `districts_skipped`), `priority_needs` (≤3, unordered); Q4 languages
+  reuses `spoken_languages`. The onboarding state is *derived*: answered = column filled (or Q3
+  skipped); resume = first unanswered key. `answer_sources` records which door produced each answer;
+  `onboarding_completed_at` is stamped once.
+- **Stable slugs, labels in the UI.** Situations and needs are slugs localized by `useVocabulary()`;
+  districts/communes are proper nouns, stored as displayed. Vocabulary lives in
+  `services/onboarding.py`, served by `GET /profile/districts`.
+- **Arrival status is computed** (`not_arrived | recent < 3 months | settled`) at read time, so it
+  is always current — no monthly job. `arrival_situation` stays for the Beta questionnaire and is
+  dropped with it.
+- **The referential feeds recommendations** (needs and situations join the embedding query) and the
+  « plan d'installation » reason (« Parce que vous arrivez en janvier »), still ranked by
+  embeddings + reranker (ADR-028).
+- **One endpoint per answer** (`PUT /profile/onboarding/{key}`), used by A1, B1 activation, B3
+  matching and the profile page alike.
+
+**Consequences.** The J+1/J+4 reminders (M2/M3) and the 3-month district confirmation key off
+`onboarding_completed_at` / `arrival_month` and land with the notifications lot. Analytics events
+`onboarding_question_answered|skipped` and `profile_completed` (door, delay) are emitted now.
+

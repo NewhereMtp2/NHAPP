@@ -181,6 +181,14 @@
 - Display vocabulary is "Service & Produit" in fr/en/es; the table, API fields and routes keep `offer` (ADR-075).
 - A partner can issue an `offer_redemption` coupon scoped to one of their own services/products, capped by `max_uses`; a member consumes it by entering the code when redeeming. An exhausted or mismatched code fails the redeem (`promo_exhausted` / `promo_invalid`), while the offer itself stays redeemable without a code. No Stripe coupon is mirrored — the benefit is granted in the partner's shop (ADR-085).
 
+## Onboarding A1 & arrival referential (ADR-091)
+
+- A new member answers 5 questions, one per screen; each answer is saved immediately and the member resumes on the first unanswered question.
+- Only Q3 (districts) can be skipped; Q5 accepts at most 3 needs; Q1 accepts a month 24 months back to 12 ahead; Q3 accepts only known districts/communes, « Je ne sais pas encore » being exclusive.
+- An answer given at any door (A1, B1 activation, B3 matching) is never asked again; the progress is recomputed.
+- Arrival status (not arrived / < 3 months / > 3 months) is computed from Q1, never asked.
+- Every answer stays editable from the profile.
+
 ## Post-event matching and moderation
 
 - After an occurrence, the match list shows only checked-in participants, excluding non-matchable and blocked users (ADR-023/024).

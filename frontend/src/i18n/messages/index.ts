@@ -10,6 +10,7 @@ import { events } from "./events";
 import { matching } from "./matching";
 import { nav } from "./nav";
 import { offers } from "./offers";
+import { onboarding } from "./onboarding";
 import { partner } from "./partner";
 import { publicPages } from "./public";
 import { vocab } from "./vocab";
@@ -35,6 +36,7 @@ export const messages = {
   ...publicPages,
   ...errors,
   ...beta,
+  ...onboarding,
 } satisfies Messages;
 
 export type TranslationKey = keyof typeof messages;

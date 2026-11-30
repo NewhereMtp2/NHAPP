@@ -29,6 +29,7 @@ export default [
     route("match/:occurrenceId", "routes/app/match.tsx"),
     route("offers", "routes/app/offers.tsx"),
     route("profile", "routes/app/profile.tsx"),
+    route("onboarding", "routes/app/onboarding.tsx"),
     route("partners/:id", "routes/app/partner-show.tsx"),
     route("newhere", "routes/app/newhere.tsx"),
     route("users/:id", "routes/app/user-show.tsx"),

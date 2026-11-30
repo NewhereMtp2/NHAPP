@@ -8,6 +8,7 @@ import {
   formatDateTimeLong,
   formatNumber,
   formatPrice,
+  formatMonthYear,
   formatTime,
 } from "@/lib/format";
 
@@ -23,7 +24,8 @@ export function useFormat() {
     () => ({
       locale,
       date: (v: string | Date | null | undefined) => formatDate(v, locale),
-      dateTime: (v: string | Date | null | undefined) => formatDateTime(v, locale),
+      dateTime: (v: string | Date | null | undefined) =>
+        formatDateTime(v, locale),
       dateTimeLong: (v: string | Date | null | undefined) =>
         formatDateTimeLong(v, locale),
       time: (v: string | Date | null | undefined) => formatTime(v, locale),
@@ -34,6 +36,8 @@ export function useFormat() {
       price: (cents: number | null | undefined, currency?: string | null) =>
         formatPrice(cents, locale, currency),
       number: (value: number) => formatNumber(value, locale),
+      monthYear: (year: number, month: number) =>
+        formatMonthYear(year, month, locale),
     }),
     [locale],
   );

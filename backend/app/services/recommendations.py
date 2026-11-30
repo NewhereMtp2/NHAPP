@@ -49,7 +49,54 @@ def _user_signals(db: Session, user_id: uuid.UUID) -> tuple[list[str], list[str]
     )
     profile = db.get(UserProfile, user_id)
     interests = list(profile.interests or []) if profile else []
+    if profile:  # the arrival referential is a ranking signal too (ADR-091)
+        interests += [_NEED_TERMS.get(n, n) for n in profile.priority_needs or []]
+        interests += list(profile.situations or [])
     return slugs, interests
+
+
+_NEED_TERMS = {
+    "housing": "logement",
+    "paperwork": "démarches administratives",
+    "health": "santé",
+    "mobility": "mobilité transport",
+    "employment": "emploi",
+    "social": "rencontres lien social",
+}
+_MONTHS = {
+    "fr": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+           "septembre", "octobre", "novembre", "décembre"),
+    "en": ("January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"),
+    "es": ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+           "septiembre", "octubre", "noviembre", "diciembre"),
+}  # fmt: skip
+_ARRIVAL_REASON = {
+    "not_arrived": {
+        "fr": "Parce que vous arrivez en {month}.",
+        "en": "Because you are arriving in {month}.",
+        "es": "Porque llegas en {month}.",
+    },
+    "recent": {
+        "fr": "Parce que vous êtes arrivé·e en {month}.",
+        "en": "Because you arrived in {month}.",
+        "es": "Porque llegaste en {month}.",
+    },
+}
+
+
+def profile_reason(db: Session, user_id: uuid.UUID, locale: str) -> str | None:
+    """« Parce que vous arrivez en janvier » — the plan d'installation reason (ADR-091). Only for
+    members not yet settled (arrived < 3 months, or still to come)."""
+    from app.services.onboarding import arrival_status
+
+    profile = db.get(UserProfile, user_id)
+    status = arrival_status(profile.arrival_month) if profile else None
+    if profile is None or profile.arrival_month is None or status not in _ARRIVAL_REASON:
+        return None
+    lang = locale if locale in _MONTHS else "fr"
+    month = _MONTHS[lang][profile.arrival_month.month - 1]
+    return _ARRIVAL_REASON[status][lang].format(month=month)
 
 
 def _explain(locale: str, slugs: list[str]) -> str:
@@ -135,12 +182,13 @@ def recommend(
 
     # Cross-encoder rerank against the query (BGE-reranker; stub = identity, ADR-028/052).
     order = get_reranker_provider().rerank(query_text, [_rerank_text(e) for _, e in candidates])
+    arrival = profile_reason(db, current_user.id, current_user.locale)
     ranked = [candidates[i] for i in order][:limit]
     return [
         {
             "event_id": event.id,
             "score": round(float(hit.score), 4),
-            "reason": _explain(current_user.locale, slugs),
+            "reason": arrival or _explain(current_user.locale, slugs),
         }
         for hit, event in ranked
     ]
@@ -264,7 +312,9 @@ def recommend_offers(db: Session, current_user: CurrentUser, limit: int = 6) -> 
     scored.sort(key=lambda t: (-t[0], not t[1].is_featured))
     head = scored[: limit * 2]
     order = get_reranker_provider().rerank(query_text, [_offer_text(o) for _, o in head])
-    reason = _OFFER_PREF_REASON.get(current_user.locale, _OFFER_PREF_REASON["fr"])
+    reason = profile_reason(db, current_user.id, current_user.locale) or _OFFER_PREF_REASON.get(
+        current_user.locale, _OFFER_PREF_REASON["fr"]
+    )
     return [
         {"offer": head[i][1], "score": round(float(head[i][0]), 4), "reason": reason}
         for i in order[:limit]

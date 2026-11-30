@@ -1391,6 +1391,67 @@ export interface paths {
         patch: operations["patch_profile_profile_patch"];
         trace?: never;
     };
+    "/profile/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Onboarding
+         * @description The 5-question arrival referential state (ADR-091): drives A1 resume, the progress bar and
+         *     the "il vous reste n questions" banner. Shared by both entry doors.
+         */
+        get: operations["get_onboarding_profile_onboarding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/onboarding/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Onboarding Answer
+         * @description Save one answer immediately (or skip `districts`), with its source (ADR-091).
+         */
+        put: operations["put_onboarding_answer_profile_onboarding__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Districts
+         * @description Q3 vocabulary: Montpellier districts by sector + Métropole communes (ADR-091).
+         */
+        get: operations["list_districts_profile_districts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{user_id}": {
         parameters: {
             query?: never;
@@ -2856,6 +2917,13 @@ export interface components {
              */
             id: string;
         };
+        /** DistrictSector */
+        DistrictSector: {
+            /** Sector */
+            sector: string;
+            /** Districts */
+            districts: string[];
+        };
         /**
          * DuplicateRequest
          * @description Optional title for a copy (ADR-086); the caller supplies it so the "(copie)" suffix can be
@@ -4050,6 +4118,55 @@ export interface components {
             /** Is Featured */
             is_featured?: boolean | null;
         };
+        /** OnboardingAnswer */
+        OnboardingAnswer: {
+            /** Value */
+            value?: unknown;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
+            /**
+             * Source
+             * @default onboarding_a1
+             */
+            source: string;
+        };
+        /** OnboardingQuestion */
+        OnboardingQuestion: {
+            /** Key */
+            key: string;
+            /** Required */
+            required: boolean;
+            /** Answered */
+            answered: boolean;
+            /** Skipped */
+            skipped: boolean;
+        };
+        /**
+         * OnboardingState
+         * @description Where the member stands in the 5-question referential (ADR-091). `next_key` is the first
+         *     unanswered question — resuming is just showing it.
+         */
+        OnboardingState: {
+            /** Questions */
+            questions: components["schemas"]["OnboardingQuestion"][];
+            /** Next Key */
+            next_key: string | null;
+            /** Answered Count */
+            answered_count: number;
+            /** Total */
+            total: number;
+            /** Remaining */
+            remaining: number;
+            /** Completed */
+            completed: boolean;
+            /** Completed At */
+            completed_at: string | null;
+            /** Arrival Status */
+            arrival_status: string | null;
+        };
         /** ParticipantResponse */
         ParticipantResponse: {
             /**
@@ -4445,6 +4562,25 @@ export interface components {
              * @default []
              */
             shared_contact_channels: string[];
+            /** Arrival Month */
+            arrival_month?: string | null;
+            /** Arrival Status */
+            arrival_status?: string | null;
+            /**
+             * Situations
+             * @default []
+             */
+            situations: string[];
+            /**
+             * Districts
+             * @default []
+             */
+            districts: string[];
+            /**
+             * Priority Needs
+             * @default []
+             */
+            priority_needs: string[];
             /** Phone */
             phone: string | null;
             /** Whatsapp */
@@ -7474,6 +7610,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_onboarding_profile_onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingState"];
+                };
+            };
+        };
+    };
+    put_onboarding_answer_profile_onboarding__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_districts_profile_districts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistrictSector"][];
                 };
             };
         };

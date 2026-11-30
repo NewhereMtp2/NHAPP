@@ -2,6 +2,8 @@
 export const qk = {
   me: ["me"] as const,
   profile: ["profile"] as const,
+  onboarding: ["profile", "onboarding"] as const,
+  districts: ["profile", "districts"] as const,
   events: ["events"] as const,
   offers: ["offers"] as const,
   categories: ["categories"] as const,

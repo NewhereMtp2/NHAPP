@@ -32,6 +32,16 @@ Premium teasers ("X € en Premium · économisez Y €"); Premium and Coaching 
 in the profile's Formules card. Profile: situation (je pense vivre / j'organise mon installation /
 je suis récemment arrivé·e), language, and which contact channels connections may see.
 
+### A1 onboarding (ADR-091)
+
+```text
+Sign-up -> A1-3 Bienvenue (first name if missing)
+  -> A1-4..A1-8: Q1 arrival month · Q2 situation · Q3 districts (Passer) · Q4 languages · Q5 ≤3 needs
+     (one per screen, progress bar, back allowed, saved on each answer, resume on first unanswered)
+  -> A1-9 Plan d'installation: 1 event + Services & produits, each with its reason
+  -> A1-11 Discover; banner « Il vous reste n questions » until complete
+```
+
 ## Event discovery
 
 ```text

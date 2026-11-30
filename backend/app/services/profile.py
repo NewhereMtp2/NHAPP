@@ -13,6 +13,7 @@ from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.user import ARRIVAL_SITUATIONS, CONTACT_CHANNELS, User, UserProfile
 from app.schemas.profile import SUPPORTED_LOCALES, ProfileResponse, ProfileUpdate
+from app.services.onboarding import arrival_status
 
 logger = get_logger("app.profile")
 
@@ -71,6 +72,11 @@ def build_response(db: Session, user: User) -> ProfileResponse:
         social_visibility=profile.social_visibility,
         arrival_situation=profile.arrival_situation,
         shared_contact_channels=list(profile.shared_contact_channels or []),
+        arrival_month=profile.arrival_month,
+        arrival_status=arrival_status(profile.arrival_month),
+        situations=list(profile.situations or []),
+        districts=list(profile.districts or []),
+        priority_needs=list(profile.priority_needs or []),
         phone=user.phone,
         whatsapp=user.whatsapp,
         telegram=user.telegram,

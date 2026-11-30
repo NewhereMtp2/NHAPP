@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date, datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -21,6 +23,12 @@ class ProfileResponse(BaseModel):
     social_visibility: str
     arrival_situation: str | None = None  # 'considering' | 'planning' | 'arrived' (ADR-090)
     shared_contact_channels: list[str] = []  # channels revealed to connections (ADR-090)
+    # Arrival profile referential (ADR-091). Q4 languages = spoken_languages.
+    arrival_month: date | None = None
+    arrival_status: str | None = None  # computed: not_arrived | recent | settled
+    situations: list[str] = []
+    districts: list[str] = []
+    priority_needs: list[str] = []
     # Contact channels revealed to a match (ADR-024).
     phone: str | None
     whatsapp: str | None
@@ -57,3 +65,35 @@ class ProfileUpdate(BaseModel):
     whatsapp: str | None = None
     telegram: str | None = None
     instagram: str | None = None
+
+
+class OnboardingQuestion(BaseModel):
+    key: str
+    required: bool
+    answered: bool
+    skipped: bool
+
+
+class OnboardingState(BaseModel):
+    """Where the member stands in the 5-question referential (ADR-091). `next_key` is the first
+    unanswered question — resuming is just showing it."""
+
+    questions: list[OnboardingQuestion]
+    next_key: str | None
+    answered_count: int
+    total: int
+    remaining: int
+    completed: bool
+    completed_at: datetime | None
+    arrival_status: str | None
+
+
+class OnboardingAnswer(BaseModel):
+    value: Any = None  # 'YYYY-MM' for arrival_month, list[str] otherwise
+    skipped: bool = False  # districts only (« Passer »)
+    source: str = "onboarding_a1"  # onboarding_a1 | activation_b1 | matching_b3 | profile
+
+
+class DistrictSector(BaseModel):
+    sector: str
+    districts: list[str]

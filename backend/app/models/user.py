@@ -8,9 +8,9 @@ even though RLS is off at MVP (ADR-021). Notification opt-ins live only on
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -74,6 +74,20 @@ class UserProfile(Base, TimestampMixin):
     arrival_situation: Mapped[str | None] = mapped_column(String, nullable=True)
     # Contact channels the member agrees to reveal to their connections (ADR-090), a subset of
     # CONTACT_CHANNELS. Default = the pre-090 behaviour (handles yes, email no); [] = nothing.
+    # Arrival profile referential (ADR-091): 5 questions shared by both entry doors, asked once.
+    # Q4 (languages) reuses `spoken_languages`. Vocabularies live in services/onboarding.py.
+    arrival_month: Mapped[date | None] = mapped_column(Date, nullable=True)  # 1st of the month
+    situations: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    districts: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    districts_skipped: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    priority_needs: Mapped[list[str]] = mapped_column(
+        ARRAY(String), default=list, server_default="{}"
+    )
+    # {question_key: source} — 'onboarding_a1' | 'activation_b1' | 'matching_b3' | 'profile'.
+    answer_sources: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     shared_contact_channels: Mapped[list[str]] = mapped_column(
         ARRAY(String),
         default=lambda: list(DEFAULT_SHARED_CHANNELS),

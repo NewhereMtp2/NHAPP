@@ -18,7 +18,11 @@ export const OFFER_TYPES: VocabItem[] = [
   { value: "partner_service", labelKey: "offerType.partner_service" },
   // NewHere-only: the partner supplies the URL off-band, NewHere enters it. Hidden from the
   // partner form and refused server-side (services/offers.STAFF_ONLY_OFFER_TYPES).
-  { value: "affiliate_link", labelKey: "offerType.affiliate_link", staffOnly: true },
+  {
+    value: "affiliate_link",
+    labelKey: "offerType.affiliate_link",
+    staffOnly: true,
+  },
 ];
 
 export const RELATIONSHIP_TYPES: VocabItem[] = [
@@ -65,6 +69,25 @@ export const ARRIVAL_SITUATIONS: VocabItem[] = [
   { value: "arrived", labelKey: "beta.situation.arrived" },
 ];
 
+// Arrival referential (ADR-091). Wire values = backend services/onboarding.py.
+export const SITUATIONS: VocabItem[] = [
+  { value: "student", labelKey: "onboarding.situation.student" },
+  { value: "employee", labelKey: "onboarding.situation.employee" },
+  { value: "self_employed", labelKey: "onboarding.situation.self_employed" },
+  { value: "job_seeker", labelKey: "onboarding.situation.job_seeker" },
+  { value: "family", labelKey: "onboarding.situation.family" },
+];
+
+export const PRIORITY_NEEDS: VocabItem[] = [
+  { value: "housing", labelKey: "onboarding.need.housing" },
+  { value: "paperwork", labelKey: "onboarding.need.paperwork" },
+  { value: "health", labelKey: "onboarding.need.health" },
+  { value: "mobility", labelKey: "onboarding.need.mobility" },
+  { value: "employment", labelKey: "onboarding.need.employment" },
+  { value: "social", labelKey: "onboarding.need.social" },
+  { value: "other", labelKey: "onboarding.need.other" },
+];
+
 // Contact channels a member may share with their connections (ADR-090). Wire values = backend
 // CONTACT_CHANNELS.
 export const CONTACT_CHANNELS: VocabItem[] = [
@@ -80,19 +103,31 @@ export const BETA_PLANS = [
   {
     value: "free",
     labelKey: "beta.plans.free",
-    features: ["beta.plans.free.f1", "beta.plans.free.f2", "beta.plans.free.f3"],
+    features: [
+      "beta.plans.free.f1",
+      "beta.plans.free.f2",
+      "beta.plans.free.f3",
+    ],
     available: true,
   },
   {
     value: "premium",
     labelKey: "beta.plans.premium",
-    features: ["beta.plans.premium.f1", "beta.plans.premium.f2", "beta.plans.premium.f3"],
+    features: [
+      "beta.plans.premium.f1",
+      "beta.plans.premium.f2",
+      "beta.plans.premium.f3",
+    ],
     available: false,
   },
   {
     value: "coaching",
     labelKey: "beta.plans.coaching",
-    features: ["beta.plans.coaching.f1", "beta.plans.coaching.f2", "beta.plans.coaching.f3"],
+    features: [
+      "beta.plans.coaching.f1",
+      "beta.plans.coaching.f2",
+      "beta.plans.coaching.f3",
+    ],
     available: false,
   },
 ] as const satisfies readonly {
