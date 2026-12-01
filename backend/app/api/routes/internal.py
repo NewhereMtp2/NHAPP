@@ -93,6 +93,14 @@ def run_match_prompts(db: Session = Depends(get_db)) -> dict[str, int]:
     return run_match_prompt_sweep(db)
 
 
+@router.post("/internal/journey-reminders/run")
+def run_journey(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Pinged hourly, daytime."""
+    from app.services.journey_reminders import run_journey_reminders
+
+    return run_journey_reminders(db)
+
+
 @router.post("/internal/occurrences/extend-horizon")
 def run_extend_horizon(db: Session = Depends(get_db)) -> dict[str, int]:
     """Roll the recurring-occurrence horizon forward (ADR-031). Pinged weekly by a cron."""

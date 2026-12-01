@@ -2805,3 +2805,37 @@ waitlist notification when a seat frees up; M5 (J-1) and the B3 matching message
 services/products « Commander » (offers have no in-app checkout yet); attaching a Stripe Customer —
 guest Checkout creates none today. Whether CGV acceptance at purchase may stand for the CGU of the
 account is a legal question (`question-to-newhere.md`).
+
+## ADR-094: Arrival-journey reminders (M2–M7) and the remaining journey analytics
+
+**Context.** The « Parcours d'arrivée » spec lists seven automatic messages. M1 is GoTrue's sign-in
+email (ADR-092), M4 the guest ticket confirmation (ADR-093), M7 the post-event match prompt
+(ADR-050). M2, M3 (onboarding J+1/J+4), M5 (guest not activated, J-1) and M6 (J-3, ≥ 6
+participants, « Activer le matching ») were missing, as was telling the porte B waitlist that a
+seat freed up. Rules: message language = the one chosen at sign-up or purchase; **at most one
+message per person per day, the one closest to its event first**; each stops once its action is
+done.
+
+**Decision.**
+
+- **One sweep, `POST /internal/journey-reminders/run`**, pinged hourly 09:00–20:00 by the deploy
+  timers. It collects every due message, drops those already in `journey_messages` (code, recipient,
+  occurrence), sorts by priority (waitlist > M5 > M6 > M3 > M2, then nearest event) and sends one per
+  recipient per rolling 24 h; the others wait for a later run.
+- **Windows, not open-ended scans.** M2 = account created 24–48 h ago, M3 = 4–5 days ago, A1 not
+  completed, porte A only (an account with an `activation_b1` answer is skipped). Older accounts
+  are never swept up at deploy. M5 = occurrence starting within 36 h, guest admission whose email
+  still has no account. M6 = occurrence starting within 3 days with ≥ 6 registered participants, to
+  those with matching off (members → event page; guests → `/activate?step=B-5`). Waitlist = free
+  seats on a scheduled future occurrence, oldest entries first, `notified_at` stamped.
+- **Service vs preference.** M2, M3, M5 and the waitlist alert are service messages: sent by email
+  whatever the notification opt-ins. M6 for a member goes through the notification layer
+  (`journey_reminder` type, opt-ins respected). Template `journey_reminder` (title, line, button),
+  copy in fr/en/es in `services/journey_reminders.py`.
+- **Analytics.** Added `landing_viewed` (sign-up screen: locale, `utm_source`/`ref`),
+  `matching_enabled` (turning matching on: occurrence, participant count), `notification_optin`
+  (a channel turned on), `journey_message_sent{code}`.
+
+**Not in this ADR.** WhatsApp for M5–M7 (email only until a Twilio template is approved, ADR-007);
+an unsubscribe link for guests' M6 (no preferences row) — to settle with the GDPR qualification the
+spec already flags.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -44,6 +44,16 @@ export default function Register() {
   const [consent, setConsent] = useState({ adult: false, terms: false });
   const [displayName, setDisplayName] = useState("");
   const index = STEPS.indexOf(step);
+
+  // A1-0 landing (analytics spec, ADR-094): language + where the visitor came from.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    track("landing_viewed", {
+      locale,
+      source: q.get("utm_source") ?? q.get("ref") ?? "direct",
+    });
+    // Once per visit of the screen, not on every language switch.
+  }, []);
 
   // Runs once GoTrue has a session (code typed on this screen). A magic-link click or a Google
   // redirect lands on /auth/callback instead, which does the same (ADR-092).

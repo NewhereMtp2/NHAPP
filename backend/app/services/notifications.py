@@ -136,7 +136,15 @@ def update_preferences(db: Session, user_id: uuid.UUID, fields: dict) -> Notific
     pref = get_or_create_preferences(db, user_id)
     for key in ("whatsapp_enabled", "email_enabled", "push_enabled", "in_app_enabled"):
         if fields.get(key) is not None:
+            turned_on = fields[key] and not getattr(pref, key)
             setattr(pref, key, fields[key])
+            if turned_on:
+                from app.core.analytics import track
+
+                track(
+                    "notification_optin",
+                    {"user_id": str(user_id), "channel": key.removesuffix("_enabled")},
+                )
     db.flush()
     return pref
 

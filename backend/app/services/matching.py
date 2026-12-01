@@ -82,8 +82,21 @@ def set_matchable(
     ).scalar_one_or_none()
     if me is None:
         raise problem("not_a_participant", "You are not registered for this occurrence.")
+    turned_on = opt_in and not me.is_matchable
     me.is_matchable = opt_in
     db.flush()
+    if turned_on:
+        from app.core.analytics import track
+        from app.services.capacity import seats_taken
+
+        track(
+            "matching_enabled",
+            {
+                "user_id": str(current_user.id),
+                "occurrence_id": str(occurrence_id),
+                "participants": seats_taken(db, occurrence_id),
+            },
+        )
     logger.info(
         "matchable_set",
         extra={"extra_fields": {"occurrence_id": str(occurrence_id), "is_matchable": opt_in}},

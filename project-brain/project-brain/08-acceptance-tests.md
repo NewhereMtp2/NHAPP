@@ -195,6 +195,14 @@
 - A guest purchase made with an account's email lands on that account.
 - The public page shows the partner and the participant count; a sold-out occurrence offers a waiting list (one entry per email).
 
+## Arrival-journey reminders (ADR-094)
+
+- A guest without an account gets « C'est demain : retrouvez votre billet » once, within 36 h of the event.
+- A member who has not finished A1 gets the J+1 reminder once; a finished onboarding gets none.
+- When a seat frees up on a full occurrence, the waiting list is told (as many as free seats).
+- From 6 participants, participants without matching are invited to turn it on at J-3; below 6, nothing.
+- Nobody gets more than one of these messages per 24 h.
+
 ## Onboarding A1 & arrival referential (ADR-091)
 
 - A new member answers 5 questions, one per screen; each answer is saved immediately and the member resumes on the first unanswered question.

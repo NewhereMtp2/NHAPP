@@ -152,6 +152,17 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - notified_at timestamp null
 - created_at / updated_at timestamp
 
+### journey_messages
+
+Arrival-journey reminders sent (ADR-094): dedup + one message per person per 24 h.
+
+- id uuid pk
+- code text                          # M2 | M3 | M5 | M6 | WAITLIST
+- recipient text                     # lower-cased email
+- user_id uuid fk null
+- occurrence_id uuid fk null
+- sent_at timestamp
+
 ### purchase_link_codes
 
 « Je ne trouve pas mon billet » (ADR-092): proves ownership of a guest-purchase email.

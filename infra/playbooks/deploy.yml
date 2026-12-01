@@ -62,6 +62,14 @@
         on_calendar: hourly
         jitter: 300
         timeout: 900
+      # Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Hourly in the daytime only:
+      # the sweep itself caps one message per person per 24 h.
+      - name: journey-reminders
+        description: arrival-journey reminders
+        endpoint: /internal/journey-reminders/run
+        on_calendar: "*-*-* 09..20:00:00"
+        jitter: 300
+        timeout: 900
       # Ingestion: ticks daily, but each source's own weekly cron `schedule` decides (ADR-036).
       - name: scrape
         description: run due ingestion sources

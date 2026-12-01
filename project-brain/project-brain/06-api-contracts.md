@@ -80,6 +80,10 @@ Body:
 - `GET /public/orders/{order_id}` → `{status, event_title, start_at, holder_name, email, amount_cents, currency, has_account}` (B-3 confirmation; the order UUID is the bearer).
 - `POST /auth/sync` also accepts `activation_step` (B-3|M4|M5|B-5|B-6); account creation accepts the 18+ + CGV of a guest purchase with the same email.
 
+### Arrival-journey reminders (ADR-094)
+
+- `POST /internal/journey-reminders/run` (internal key) → `{code: sent}`; M2/M3/M5/M6 + waitlist alert, one per recipient per 24 h. Hourly 09–20 h.
+
 ## Account and privacy
 
 ### GET /account/subscription

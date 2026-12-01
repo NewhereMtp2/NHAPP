@@ -1,0 +1,9 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+{# Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094): one title, one line, one button. #}
+<mj-text font-size="19px" font-weight="bold">{{ title }}</mj-text>
+<mj-text>{{ body }}</mj-text>
+{% if cta_url %}
+<mj-button background-color="#2A67B9" color="#FFFFFF" border-radius="999px" href="{{ cta_url }}">{{ cta_label }}</mj-button>
+{% endif %}
+{% endblock %}
