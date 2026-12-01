@@ -14,19 +14,28 @@ from app.schemas.public import (
     AnonymousCheckoutRequest,
     AnonymousRegisterRequest,
     AnonymousRegisterResponse,
+    GuestOrderStatus,
     PublicCategory,
     PublicEventDetail,
     PublicEventPage,
     PublicOfferPage,
+    WaitlistRequest,
+)
+from app.services.guest_purchase import (
+    join_waitlist,
+    normalize_locale,
+    require_guest_consent,
+    resolve_ref,
 )
 from app.services.public import (
     anonymous_register,
+    guest_order_status,
     public_categories,
     public_event_detail,
     public_event_list,
     public_offer_list,
 )
-from app.services.tickets import create_ticket_order
+from app.services.tickets import GuestCheckout, create_ticket_order
 
 router = APIRouter(tags=["public"])
 
@@ -81,8 +90,14 @@ def public_register(
     body: AnonymousRegisterRequest,
     db: Session = Depends(get_db),
 ) -> AnonymousRegisterResponse:
-    reg = anonymous_register(db, occurrence_id, body.name, str(body.email), body.match_opt_in)
-    track("public_registered", {"occurrence_id": str(occurrence_id)})
+    guest = _guest(db, body.adult_confirmed, body.terms_accepted, body.locale, body.ref)
+    reg = anonymous_register(
+        db, occurrence_id, body.name, str(body.email), body.match_opt_in, guest
+    )
+    track(
+        "public_registered",
+        {"occurrence_id": str(occurrence_id), "partner_id": _pid(guest)},
+    )
     return AnonymousRegisterResponse(id=reg.id, status=reg.status)
 
 
@@ -92,6 +107,7 @@ def public_checkout(
     body: AnonymousCheckoutRequest,
     db: Session = Depends(get_db),
 ) -> CheckoutResponse:
+    guest = _guest(db, body.adult_confirmed, body.terms_accepted, body.locale, body.ref)
     order, session = create_ticket_order(
         db,
         occurrence_id,
@@ -101,11 +117,49 @@ def public_checkout(
         match_opt_in=body.match_opt_in,
         is_subscriber=False,  # anonymous always pays facial price
         promo_code=body.promo_code,
+        guest=guest,
     )
-    track("public_checkout_created", {"occurrence_id": str(occurrence_id)})
+    track(
+        "guest_checkout_started",
+        {
+            "occurrence_id": str(occurrence_id),
+            "partner_id": _pid(guest),
+            "amount_cents": order.amount_cents,
+        },
+    )
     return CheckoutResponse(
         checkout_url=session.url,
         session_id=session.session_id,
         order_id=order.id,
         amount_cents=order.amount_cents,
     )
+
+
+@router.post("/public/occurrences/{occurrence_id}/waitlist", status_code=204)
+def public_waitlist(
+    occurrence_id: uuid.UUID, body: WaitlistRequest, db: Session = Depends(get_db)
+) -> None:
+    """« Prévenez-moi » when the occurrence is full (porte B, ADR-093)."""
+    join_waitlist(db, occurrence_id, str(body.email), body.locale, body.ref)
+
+
+@router.get("/public/orders/{order_id}", response_model=GuestOrderStatus)
+def public_order(order_id: uuid.UUID, db: Session = Depends(get_db)) -> GuestOrderStatus:
+    """B-3 confirmation after the Stripe return (ADR-093)."""
+    return guest_order_status(db, order_id)
+
+
+def _guest(
+    db: Session, adult: bool, terms: bool, locale: str | None, ref: str | None
+) -> GuestCheckout:
+    consent_at = require_guest_consent(adult, terms)
+    partner = resolve_ref(db, ref)
+    return GuestCheckout(
+        locale=normalize_locale(locale),
+        ref_partner_id=partner.id if partner else None,
+        consent_at=consent_at,
+    )
+
+
+def _pid(guest: GuestCheckout) -> str | None:
+    return str(guest.ref_partner_id) if guest.ref_partner_id else None

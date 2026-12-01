@@ -55,6 +55,11 @@ class User(Base, TimestampMixin):
     terms_accepted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # First partner whose link brought this member (porte B, ADR-093). Set once, never changed:
+    # the attribution the affiliation lot builds on.
+    referral_partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True
+    )
 
 
 class UserRole(Base):

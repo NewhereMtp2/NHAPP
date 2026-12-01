@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 import { authClient } from "@/lib/auth-client";
 import { homeTarget } from "@/lib/nav";
+import { takeActivationTarget } from "@/lib/signup-consent";
 import { type Role, useAuth } from "@/providers/auth";
 
 // Landing for a magic-link click or a Google redirect (ADR-092). GoTrue's client picks the
@@ -26,7 +27,10 @@ export default function AuthCallback() {
     await flushBetaAnswers().catch(() => false);
     const home = homeTarget(roles);
     // New members go into the A1 onboarding; it resumes or shows the plan when already done.
-    navigate(home === "/app" ? "/app/onboarding" : home, { replace: true });
+    // A porte B activation gets the short B-4 version (Q1 + Q5, ADR-093).
+    const target =
+      home === "/app" ? (takeActivationTarget() ?? "/app/onboarding") : home;
+    navigate(target, { replace: true });
   }
 
   useEffect(() => {

@@ -69,21 +69,21 @@ export interface PublicRegisterInput {
   name: string;
   email: string;
   match_opt_in: boolean;
+  // Porte B (ADR-093): both boxes mandatory server-side; `ref` = partner tracking code.
+  adult_confirmed: boolean;
+  terms_accepted: boolean;
+  locale: string;
+  ref: string | null;
 }
 
 export function usePublicRegister() {
   // Anonymous iframe registration (ADR-017): no cached list to invalidate.
   return useMutation({
-    mutationFn: ({
-      occurrenceId,
-      name,
-      email,
-      match_opt_in,
-    }: PublicRegisterInput) =>
-      apiFetch(`/public/occurrences/${occurrenceId}/register`, {
-        method: "POST",
-        body: JSON.stringify({ name, email, match_opt_in }),
-      }),
+    mutationFn: ({ occurrenceId, ...body }: PublicRegisterInput) =>
+      apiFetch<Schemas["AnonymousRegisterResponse"]>(
+        `/public/occurrences/${occurrenceId}/register`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
   });
 }
 
@@ -91,23 +91,46 @@ export function usePublicRegister() {
 // redirect the buyer to the hosted Stripe Checkout (real mode) — see completeOrRedirect (ADR-058/066).
 export function usePublicCheckout() {
   return useMutation({
-    mutationFn: async ({
-      occurrenceId,
-      name,
-      email,
-      match_opt_in,
-    }: PublicRegisterInput) => {
+    mutationFn: async ({ occurrenceId, ...body }: PublicRegisterInput) => {
       const checkout = await apiFetch<Schemas["CheckoutResponse"]>(
         `/public/occurrences/${occurrenceId}/checkout`,
-        {
-          method: "POST",
-          body: JSON.stringify({ name, email, match_opt_in }),
-        },
+        { method: "POST", body: JSON.stringify(body) },
       );
       await completeOrRedirect(checkout, {
         kind: "order",
         id: String(checkout.order_id),
       });
+      return checkout;
     },
+  });
+}
+
+/** « Prévenez-moi » on a sold-out occurrence (ADR-093). */
+export function usePublicWaitlist() {
+  return useMutation({
+    mutationFn: ({
+      occurrenceId,
+      ...body
+    }: {
+      occurrenceId: string;
+      email: string;
+      locale: string;
+      ref: string | null;
+    }) =>
+      apiFetch(`/public/occurrences/${occurrenceId}/waitlist`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+  });
+}
+
+/** B-3 confirmation after the Stripe return; polls until the webhook has marked it paid. */
+export function usePublicOrder(orderId: string | null) {
+  return useQuery({
+    queryKey: ["public", "order", orderId],
+    queryFn: () =>
+      apiFetch<Schemas["GuestOrderStatus"]>(`/public/orders/${orderId}`),
+    enabled: !!orderId,
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 2000 : false),
   });
 }

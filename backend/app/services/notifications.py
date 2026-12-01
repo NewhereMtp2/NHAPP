@@ -48,6 +48,12 @@ _TICKET_TITLE = {
     "en": "Your ticket is confirmed",
     "es": "Tu entrada está confirmada",
 }
+# M4 subject (porte B, ADR-093): « Votre billet pour [événement] ».
+_GUEST_TICKET_TITLE = {
+    "fr": "Votre billet pour {title}",
+    "en": "Your ticket for {title}",
+    "es": "Tu entrada para {title}",
+}
 _TICKET_BODY = {
     "fr": "Merci pour votre achat ! Votre paiement pour « {title} » est bien confirmé et votre "
     "place est réservée. Le récapitulatif ci-dessous fait office de justificatif : conservez cet "
@@ -272,6 +278,8 @@ def notify_ticket_confirmation(
     qr_code: str | None,
     holder_name: str | None = None,
     venue: str | None = None,
+    locale: str = "fr",
+    activation_url: str | None = None,
 ) -> None:
     """Confirm a paid ticket purchase (ADR-066). A member gets a localized notification via the
     standard layer (opt-in aware); an anonymous buyer (no account, public iframe) gets a direct
@@ -287,6 +295,8 @@ def notify_ticket_confirmation(
         "qr_code": qr_code,
         "holder_name": holder_name,
         "venue": venue,
+        # Porte B M4 (ADR-093): a guest buyer gets « Activer mon espace » in their language.
+        "activation_url": activation_url,
     }
     if user_id is not None:
         user = db.get(User, user_id)
@@ -306,12 +316,12 @@ def notify_ticket_confirmation(
         return
     if not email:
         return
-    body = _TICKET_BODY["fr"].format(title=event_title)
-    context = {"title": _TICKET_TITLE["fr"], "body": body, **payload}
-    html = render_email("ticket_confirmation", "fr", context)
-    get_notification_provider().send(
-        channel="email", to=email, title=_TICKET_TITLE["fr"], body=body, html=html
-    )
+    loc = locale if locale in _TICKET_TITLE else "fr"
+    title = _GUEST_TICKET_TITLE[loc].format(title=event_title)
+    body = _TICKET_BODY[loc].format(title=event_title)
+    context = {"title": title, "body": body, **payload}
+    html = render_email("ticket_confirmation", loc, context)
+    get_notification_provider().send(channel="email", to=email, title=title, body=body, html=html)
 
 
 def notify_subscription_confirmation(

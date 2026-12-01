@@ -40,6 +40,18 @@ class EventOrder(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String, default="pending")  # pending | paid | refunded
     amount_cents: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String, default="eur")
+    # Porte B guest checkout (ADR-093): language of the follow-up emails, the partner whose link
+    # brought the buyer, and the « 18 ans ou plus » + CGV boxes ticked at purchase.
+    locale: Mapped[str] = mapped_column(String, default="fr")
+    ref_partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True
+    )
+    adult_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class PaymentEvent(Base):

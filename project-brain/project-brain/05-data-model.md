@@ -52,6 +52,7 @@ A city is the tenant. This table only holds launched cities, not a national gaze
 - updated_at timestamp
 - adult_confirmed_at timestamp null  # « J'ai 18 ans ou plus », set when /auth/sync creates the account; null = pre-ADR-092 (ADR-092)
 - terms_accepted_at timestamp null   # CGU + privacy accepted at creation (ADR-092)
+- referral_partner_id uuid fk null   # first partner whose link brought the member; never overwritten (ADR-093)
 
 ### organizations
 
@@ -132,6 +133,24 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - shared_contact_channels text[]     # subset of email|phone|whatsapp|telegram|instagram revealed to matches; default {phone,whatsapp,telegram,instagram} (ADR-090)
 - created_at timestamp
 - updated_at timestamp
+
+### Porte B guest columns (ADR-093)
+
+- `partners.ref_code` text unique — tracking code of the partner's shared links (`?ref=`)
+- `event_orders` and `event_participants` gain: `locale` text (default fr), `ref_partner_id` uuid fk null,
+  `adult_confirmed_at` / `terms_accepted_at` timestamp null (18+ and CGV ticked at the guest purchase)
+
+### event_waitlist
+
+« Prévenez-moi » on a sold-out occurrence (ADR-093).
+
+- id uuid pk
+- occurrence_id uuid fk
+- email text                         # lower-cased; unique with occurrence_id
+- locale text
+- ref_partner_id uuid fk null
+- notified_at timestamp null
+- created_at / updated_at timestamp
 
 ### purchase_link_codes
 

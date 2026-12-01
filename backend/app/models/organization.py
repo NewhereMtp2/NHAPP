@@ -6,6 +6,7 @@ Partner is included from J2 because the dev seed creates a partner_admin + organ
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import datetime
 
@@ -47,6 +48,8 @@ class Partner(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     logo_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Tracking code a partner puts in its shared links (`?ref=`), porte B (ADR-093).
+    ref_code: Mapped[str] = mapped_column(String, unique=True, default=lambda: secrets.token_hex(4))
     website_url: Mapped[str | None] = mapped_column(String, nullable=True)
     # Public profile (partner.md): activity address + social links.
     address: Mapped[str | None] = mapped_column(Text, nullable=True)

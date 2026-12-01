@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class PublicOccurrence(BaseModel):
@@ -12,6 +12,7 @@ class PublicOccurrence(BaseModel):
     end_at: datetime | None
     seats_remaining: int | None
     is_sold_out: bool
+    participant_count: int = 0  # « N participants » on the co-branded page (ADR-093)
 
 
 class PublicEventDetail(BaseModel):
@@ -29,6 +30,10 @@ class PublicEventDetail(BaseModel):
     # An ingested event cannot be registered here (ADR-036): the widget links out instead.
     is_registerable: bool = True
     source_url: str | None = None
+    # Co-branding (porte B, ADR-093): the partner first, « Réservation via New Here » under it.
+    # Null for NewHere's own events.
+    partner_name: str | None = None
+    partner_logo_url: str | None = None
     occurrences: list[PublicOccurrence]
 
 
@@ -92,6 +97,11 @@ class AnonymousRegisterRequest(BaseModel):
     name: str
     email: EmailStr
     match_opt_in: bool = False
+    # Porte B (ADR-093): both boxes are mandatory; `ref` is the partner tracking code.
+    adult_confirmed: bool = False
+    terms_accepted: bool = False
+    locale: str | None = None
+    ref: str | None = Field(default=None, max_length=64)
 
 
 class AnonymousRegisterResponse(BaseModel):
@@ -103,4 +113,30 @@ class AnonymousCheckoutRequest(BaseModel):
     name: str
     email: EmailStr
     match_opt_in: bool = False
+    # Porte B (ADR-093): both boxes are mandatory; `ref` is the partner tracking code.
+    adult_confirmed: bool = False
+    terms_accepted: bool = False
+    locale: str | None = None
+    ref: str | None = Field(default=None, max_length=64)
     promo_code: str | None = None
+
+
+class WaitlistRequest(BaseModel):
+    email: EmailStr
+    locale: str | None = None
+    ref: str | None = Field(default=None, max_length=64)
+
+
+class GuestOrderStatus(BaseModel):
+    """B-3 confirmation after a guest checkout (ADR-093). Reached with the order id from the
+    Stripe return URL — an unguessable UUID, so the buyer's own email can be prefilled."""
+
+    status: str  # pending | paid | refunded
+    event_title: str
+    start_at: datetime
+    holder_name: str | None
+    email: str | None
+    amount_cents: int
+    currency: str
+    # True once the purchase is on an account (email already known, or activated since).
+    has_account: bool

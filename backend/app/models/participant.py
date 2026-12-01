@@ -51,5 +51,33 @@ class EventParticipant(Base, TimestampMixin):
     qr_code: Mapped[str | None] = mapped_column(String, nullable=True)  # paid admission deliverable
     # When the post-event "you can match" prompt was sent — dedup for the trigger (ADR-050).
     prompted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Guest admissions, porte B (ADR-093): email language, referring partner, 18+ + CGV stamps.
+    locale: Mapped[str] = mapped_column(String, default="fr")
+    ref_partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True
+    )
+    adult_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     event_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     event_rating_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class EventWaitlistEntry(Base, TimestampMixin):
+    """« Prévenez-moi » on a sold-out occurrence (porte B, ADR-093). Email only, one per
+    occurrence; notified when a seat frees up."""
+
+    __tablename__ = "event_waitlist"
+    __table_args__ = (UniqueConstraint("occurrence_id", "email"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    occurrence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("event_occurrences.id"), index=True)
+    email: Mapped[str] = mapped_column(String)
+    locale: Mapped[str] = mapped_column(String, default="fr")
+    ref_partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True
+    )
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

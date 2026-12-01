@@ -94,7 +94,12 @@ def test_story_admin_payments_breakdown(
     occ_id = detail["occurrences"][0]["id"]
     order_id = client.post(
         f"/public/occurrences/{occ_id}/checkout",
-        json={"name": "Guest", "email": "guest@example.com"},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@example.com",
+        },
     ).json()["order_id"]
     client.post("/dev/stripe/complete", json={"kind": "order", "id": order_id})
 
@@ -155,7 +160,12 @@ def test_story_admin_revenue_by_category_partner_and_month(
         occ_id = ev["occurrences"][0]["id"]
         order_id = client.post(
             f"/public/occurrences/{occ_id}/checkout",
-            json={"name": "Guest", "email": f"guest-{occ_id[:8]}@example.com"},
+            json={
+                "adult_confirmed": True,
+                "terms_accepted": True,
+                "name": "Guest",
+                "email": f"guest-{occ_id[:8]}@example.com",
+            },
         ).json()["order_id"]
         client.post("/dev/stripe/complete", json={"kind": "order", "id": order_id})
 

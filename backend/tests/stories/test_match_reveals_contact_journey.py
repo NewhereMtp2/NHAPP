@@ -96,7 +96,13 @@ def test_story_account_matched_with_anonymous_sees_email(
     # Anonymous registers (opted in), the organizer marks them present + sends the magic link.
     anon_pid = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "guest-c@example.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest-c@example.com",
+            "match_opt_in": True,
+        },
     ).json()["id"]
     admin = make_user("orga-c@newhere.io")
     grant_role(admin, "super_admin")

@@ -45,6 +45,20 @@ Login: same email/Google flow; email + password kept (collapsed) for pre-092 acc
 « Mes événements » › « Je ne trouve pas mon billet »: purchase email -> code -> purchases attached.
 ```
 
+### Porte B — partner link → guest purchase → activation (ADR-093)
+
+```text
+Partner link /public/events/{slug}?ref=CODE  (ref kept for the session)
+  -> B-1 co-branded page: partner logo + name, « Réservation via New Here », date, place, price,
+     seats left, participants; sold out -> « Prévenez-moi » (waitlist by email)
+  -> B-2 first name, email, 18+ + CGV, « J'ai déjà un compte » -> Stripe Checkout
+       refused/cancelled -> back on the page, form refilled
+  -> B-3 confirmation + « Activez votre espace en 1 clic » (3 benefits; « Plus tard » always there)
+       email already an account -> « Votre billet est dans votre espace »
+  -> M4 email: ticket recap + « Activer mon espace »
+  -> B-4 /activate (email prefilled): link/code or Google, no boxes to re-tick -> Q1 + Q5 -> Mes événements
+```
+
 ### A1 onboarding (ADR-091)
 
 ```text

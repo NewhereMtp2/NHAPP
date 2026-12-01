@@ -61,7 +61,13 @@ def test_story_nobody_can_register_to_a_scraped_event(
     # La surface publique anonyme aussi (ADR-017).
     anon = client.post(
         f"/public/occurrences/{occurrence_id}/register",
-        json={"name": "Alice", "email": "alice@example.com", "match_opt_in": False},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Alice",
+            "email": "alice@example.com",
+            "match_opt_in": False,
+        },
     )
     assert anon.status_code == 422 and anon.json()["code"] == "event_not_registerable"
 

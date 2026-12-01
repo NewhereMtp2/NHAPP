@@ -58,7 +58,13 @@ def test_anonymous_register_user_id_null_and_idempotent(
     detail = _create_event(client, auth_headers(admin), city.id).json()
     occ_id = detail["occurrences"][0]["id"]
 
-    body = {"name": "Guest", "email": "guest@example.com", "match_opt_in": True}
+    body = {
+        "adult_confirmed": True,
+        "terms_accepted": True,
+        "name": "Guest",
+        "email": "guest@example.com",
+        "match_opt_in": True,
+    }
     r1 = client.post(f"/public/occurrences/{occ_id}/register", json=body)
     assert r1.status_code == 200
     r2 = client.post(f"/public/occurrences/{occ_id}/register", json=body)  # idempotent by email
@@ -83,13 +89,23 @@ def test_anonymous_register_sold_out(client, db, make_city, make_user, grant_rol
     assert (
         client.post(
             f"/public/occurrences/{occ_id}/register",
-            json={"name": "A", "email": "a@example.com"},
+            json={
+                "adult_confirmed": True,
+                "terms_accepted": True,
+                "name": "A",
+                "email": "a@example.com",
+            },
         ).status_code
         == 200
     )
     sold = client.post(
         f"/public/occurrences/{occ_id}/register",
-        json={"name": "B", "email": "b@example.com"},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "B",
+            "email": "b@example.com",
+        },
     )
     assert sold.status_code == 409
     assert sold.json()["code"] == "event_sold_out"
@@ -115,7 +131,12 @@ def test_anonymous_checkout_user_id_null_facial_price(
 
     resp = client.post(
         f"/public/occurrences/{occ_id}/checkout",
-        json={"name": "Guest", "email": "guest@example.com"},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@example.com",
+        },
     )
     assert resp.status_code == 200
     # Anonymous always pays the facial price, no member discount.

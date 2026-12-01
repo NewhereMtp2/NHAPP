@@ -29,3 +29,7 @@ Le persona anonyme « crée un compte plus tard ». **Faut-il rattacher** ses ti
 ## 4. Cold-start des recommandations
 
 Pour un **nouvel utilisateur sans historique**, sur quoi bootstrap-t-on la reco au tout début ? (catégories préférées + langues parlées + embedding des interests déclarés uniquement ? events populaires de la ville en fallback ?)
+
+## 5. Porte B — CGV à l'achat et CGU du compte (ADR-093)
+
+Un acheteur invité coche « 18 ans ou plus » + **CGV** à l'achat ; à l'activation « en 1 clic » on ne lui redemande rien. **Ces cases valent-elles acceptation des CGU du compte**, ou faut-il une case CGU à l'activation ? (Actuellement : elles valent acceptation — à valider par le conseil juridique.) Les URL CGV sont aussi à fournir (le lien pointe aujourd'hui vers les CGU).

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,6 +30,15 @@ from app.services.pricing import compute_ticket_amount
 from app.services.promo import record_redemption, validate_promo
 
 logger = get_logger("app.tickets")
+
+
+@dataclass(frozen=True)
+class GuestCheckout:
+    """Porte B guest details carried on the order (ADR-093)."""
+
+    locale: str
+    ref_partner_id: uuid.UUID | None
+    consent_at: datetime
 
 
 def _load(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurrence, Event]:
@@ -50,6 +61,7 @@ def create_ticket_order(
     is_subscriber: bool,
     promo_code: str | None,
     require_published: bool = True,
+    guest: GuestCheckout | None = None,
 ) -> tuple[EventOrder, CheckoutSession]:
     occ, event = _load(db, occurrence_id)
     if require_published and event.status != "published":
@@ -81,6 +93,11 @@ def create_ticket_order(
         amount_cents=final_amount,
         currency=currency,
     )
+    if guest is not None:
+        order.locale = guest.locale
+        order.ref_partner_id = guest.ref_partner_id
+        order.adult_confirmed_at = guest.consent_at
+        order.terms_accepted_at = guest.consent_at
     db.add(order)
     db.flush()
 
@@ -89,8 +106,18 @@ def create_ticket_order(
         CheckoutIntent(
             mode="payment",
             reference=str(order.id),
-            success_url=f"{settings.app_url}/app?checkout=success",
-            cancel_url=f"{settings.app_url}/app?checkout=cancelled",
+            # A guest has no /app to land on: back to the public page, which shows the
+            # confirmation (B-3) or, on a refused payment, the form with its data kept (ADR-093).
+            success_url=(
+                f"{settings.app_url}/public/events/{event.slug}?checkout=success&order={order.id}"
+                if guest is not None
+                else f"{settings.app_url}/app?checkout=success"
+            ),
+            cancel_url=(
+                f"{settings.app_url}/public/events/{event.slug}?checkout=cancelled"
+                if guest is not None
+                else f"{settings.app_url}/app?checkout=cancelled"
+            ),
             amount_cents=base_amount,
             currency=currency,
             product_name=event.title,
@@ -139,6 +166,14 @@ def complete_order(
             return existing  # already completed
 
     order.status = "paid"
+    guest = order.user_id is None
+    if guest:
+        # « Email déjà lié à un compte : l'achat lui est rattaché automatiquement » (ADR-093).
+        from app.services.guest_purchase import account_for_email
+
+        owner = account_for_email(db, order.email)
+        if owner is not None and not _holds(db, owner.id, order.occurrence_id):
+            order.user_id = owner.id
     # Reuse an existing admission for this attendee if any (e.g. a retried/double purchase),
     # otherwise create the paid participant. The unique (occurrence, user/email) holds.
     participant = _find_existing(db, order)
@@ -152,6 +187,10 @@ def complete_order(
             is_matchable=order.match_opt_in,
             status="registered",
             attendance_status="registered",
+            locale=order.locale,
+            ref_partner_id=order.ref_partner_id,
+            adult_confirmed_at=order.adult_confirmed_at,
+            terms_accepted_at=order.terms_accepted_at,
             qr_code=f"tkt_{secrets.token_urlsafe(9)}",
         )
         db.add(participant)
@@ -162,8 +201,32 @@ def complete_order(
         "ticket_issued",
         extra={"extra_fields": {"order_id": str(order.id), "participant_id": str(participant.id)}},
     )
+    if guest:
+        from app.core.analytics import track
+
+        track(
+            "guest_purchase_completed",
+            {
+                "order_id": str(order.id),
+                "amount_cents": order.amount_cents,
+                "partner_id": str(order.ref_partner_id) if order.ref_partner_id else None,
+                "linked_to_account": order.user_id is not None,
+            },
+        )
     _send_confirmation(db, order, participant)
     return participant
+
+
+def _holds(db: Session, user_id: uuid.UUID, occurrence_id: uuid.UUID) -> bool:
+    return (
+        db.execute(
+            select(EventParticipant.id).where(
+                EventParticipant.user_id == user_id,
+                EventParticipant.occurrence_id == occurrence_id,
+            )
+        ).first()
+        is not None
+    )
 
 
 def _send_confirmation(db: Session, order: EventOrder, participant: EventParticipant) -> None:
@@ -184,6 +247,10 @@ def _send_confirmation(db: Session, order: EventOrder, participant: EventPartici
             currency=order.currency,
             qr_code=participant.qr_code,
             holder_name=order.holder_name,
+            locale=order.locale,
+            activation_url=_activation_url(order.email, order.locale)
+            if order.user_id is None
+            else None,
             venue=", ".join(
                 p
                 for p in ((event.venue_name if event else None), (event.address if event else None))
@@ -197,6 +264,16 @@ def _send_confirmation(db: Session, order: EventOrder, participant: EventPartici
             extra={"extra_fields": {"order_id": str(order.id)}},
             exc_info=True,
         )
+
+
+def _activation_url(email: str | None, locale: str) -> str | None:
+    """« Activer mon espace » (M4): the email is prefilled on the activation screen."""
+    if not email:
+        return None
+    from urllib.parse import urlencode
+
+    qs = urlencode({"email": email, "lang": locale, "step": "M4"})
+    return f"{get_settings().app_url}/activate?{qs}"
 
 
 def _find_existing(db: Session, order: EventOrder) -> EventParticipant | None:

@@ -158,7 +158,13 @@ def test_story_anonymous_buyer_is_confirmed_by_direct_email(
     _mock_checkout(monkeypatch)
     order = client.post(
         f"/public/occurrences/{occ_id}/checkout",
-        json={"name": "Guest", "email": "guest-stripe@example.com", "match_opt_in": False},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest-stripe@example.com",
+            "match_opt_in": False,
+        },
     ).json()
     order_id = order["order_id"]
 

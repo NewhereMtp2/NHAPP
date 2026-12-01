@@ -43,7 +43,7 @@ export function useAnswerOnboarding() {
       key: OnboardingKey;
       value?: unknown;
       skipped?: boolean;
-      source?: "onboarding_a1" | "profile";
+      source?: "onboarding_a1" | "activation_b1" | "profile";
     }) =>
       apiFetch<OnboardingState>(`/profile/onboarding/${key}`, {
         method: "PUT",

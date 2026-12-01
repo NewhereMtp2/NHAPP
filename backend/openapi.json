@@ -1006,6 +1006,97 @@
         }
       }
     },
+    "/public/occurrences/{occurrence_id}/waitlist": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Public Waitlist",
+        "description": "\u00ab Pr\u00e9venez-moi \u00bb when the occurrence is full (porte B, ADR-093).",
+        "operationId": "public_waitlist_public_occurrences__occurrence_id__waitlist_post",
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Public Order",
+        "description": "B-3 confirmation after the Stripe return (ADR-093).",
+        "operationId": "public_order_public_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestOrderStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/scraped-events": {
       "post": {
         "tags": [
@@ -8057,6 +8148,39 @@
             "title": "Match Opt In",
             "default": false
           },
+          "adult_confirmed": {
+            "type": "boolean",
+            "title": "Adult Confirmed",
+            "default": false
+          },
+          "terms_accepted": {
+            "type": "boolean",
+            "title": "Terms Accepted",
+            "default": false
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
           "promo_code": {
             "anyOf": [
               {
@@ -8091,6 +8215,39 @@
             "type": "boolean",
             "title": "Match Opt In",
             "default": false
+          },
+          "adult_confirmed": {
+            "type": "boolean",
+            "title": "Adult Confirmed",
+            "default": false
+          },
+          "terms_accepted": {
+            "type": "boolean",
+            "title": "Terms Accepted",
+            "default": false
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
           }
         },
         "type": "object",
@@ -9688,6 +9845,70 @@
         ],
         "title": "GeocodeResult",
         "description": "One address suggestion (ADR-065). `label` is the human-readable line used to fill the\nevent address; lat/lon are kept for a future precise map pin."
+      },
+      "GuestOrderStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "event_title": {
+            "type": "string",
+            "title": "Event Title"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "holder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holder Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "has_account": {
+            "type": "boolean",
+            "title": "Has Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "event_title",
+          "start_at",
+          "holder_name",
+          "email",
+          "amount_cents",
+          "currency",
+          "has_account"
+        ],
+        "title": "GuestOrderStatus",
+        "description": "B-3 confirmation after a guest checkout (ADR-093). Reached with the order id from the\nStripe return URL \u2014 an unguessable UUID, so the buyer's own email can be prefilled."
       },
       "HTTPValidationError": {
         "properties": {
@@ -13970,6 +14191,28 @@
             ],
             "title": "Source Url"
           },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "partner_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Logo Url"
+          },
           "occurrences": {
             "items": {
               "$ref": "#/components/schemas/PublicOccurrence"
@@ -14061,6 +14304,11 @@
           "is_sold_out": {
             "type": "boolean",
             "title": "Is Sold Out"
+          },
+          "participant_count": {
+            "type": "integer",
+            "title": "Participant Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -15379,6 +15627,24 @@
               }
             ],
             "title": "Locale"
+          },
+          "activation_step": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "B-3",
+                  "M4",
+                  "M5",
+                  "B-5",
+                  "B-6"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activation Step"
           }
         },
         "type": "object",
@@ -15464,6 +15730,43 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WaitlistRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "WaitlistRequest"
       }
     },
     "securitySchemes": {

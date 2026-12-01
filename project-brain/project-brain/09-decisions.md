@@ -2759,3 +2759,49 @@ not per code, so the « 5 tentatives » rule is enforced by the app for sign-in 
 server for purchase-link codes. `signup_completed` (method) and `purchase_linked` (source) are
 tracked.
 
+
+
+## ADR-093: Porte B — partner link, guest purchase, one-click activation
+
+**Context.** The « Parcours d'arrivée » spec (2026-11-30), porte B: a partner shares a public link
+carrying its tracking code (`ref`); the visitor buys without an account (first name, email, 18+,
+CGV), then is offered to activate their space in one click; at least 25 % of guest buyers should
+activate. The public surface (ADR-017/077) and guest orders already existed; ADR-092 attaches
+guest purchases to the account by email.
+
+**Decision.**
+
+- **Partner tracking code.** `partners.ref_code` (8 hex chars, unique, backfilled). The SPA keeps
+  `?ref=` in sessionStorage for the browsing session and sends it with the purchase; an unknown code
+  is ignored (a typo never blocks a sale). The partner lands on `event_orders.ref_partner_id` /
+  `event_participants.ref_partner_id`, then on `users.referral_partner_id` when the account is
+  created — **first partner wins, never overwritten** (the basis for the affiliation lot).
+- **Guest consent on the purchase.** Public register/checkout require `adult_confirmed` +
+  `terms_accepted` (CGV) — else `403 adult_confirmation_required` — and store both timestamps plus
+  the buyer's `locale` on the order/participant.
+- **Activation without re-ticking.** `/auth/sync` creating an account accepts the 18+ + CGV ticked
+  on a guest purchase with the same email instead of the sign-up boxes. `activation_step`
+  (B-3 | M4 | M5 | B-5 | B-6) feeds `account_activated`. The SPA's `/activate?email=&lang=&step=`
+  prefills the email (magic link + code, Google below), then runs the A1 screens for **Q1 + Q5
+  only** (`/app/onboarding?only=arrival_month,priority_needs`, source `activation_b1`), skipping
+  what is already answered.
+- **Known email → existing account.** A guest purchase made with an account's email is attached to
+  that account at payment (free: at registration), unless it already holds a seat.
+- **Return from Stripe** goes back to the public page (`?checkout=success&order=` /
+  `?checkout=cancelled`), not to `/app`. `GET /public/orders/{id}` gives the B-3 confirmation —
+  the order UUID is the bearer (unguessable), which is why it may return the buyer's own email to
+  prefill the activation. A refused/cancelled payment refills the form from sessionStorage.
+- **Co-branded page.** `PublicEventDetail` carries `partner_name`/`partner_logo_url` and per
+  occurrence `participant_count`; the page shows the partner first with « Réservation via New Here ».
+- **Waitlist.** `event_waitlist` (occurrence, email, locale, ref; unique per occurrence+email) via
+  `POST /public/occurrences/{id}/waitlist`.
+- **M4.** The guest confirmation email is localized (fr/en/es), titled « Votre billet pour [X] », and
+  carries the « Activez votre espace en 1 clic » block; free guest registrations now get it too.
+- Analytics: `partner_page_viewed`, `guest_checkout_started`, `guest_purchase_completed`,
+  `account_activated`, `signup_completed{door}`, `waitlist_joined`.
+
+**Not in this ADR.** Stripe Connect payouts and the partner commission (affiliation lot); the
+waitlist notification when a seat frees up; M5 (J-1) and the B3 matching messages (reminders lot);
+services/products « Commander » (offers have no in-app checkout yet); attaching a Stripe Customer —
+guest Checkout creates none today. Whether CGV acceptance at purchase may stand for the CGU of the
+account is a legal question (`question-to-newhere.md`).

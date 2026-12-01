@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr
 
@@ -16,6 +17,8 @@ class SyncRequest(BaseModel):
     adult_confirmed: bool = False
     terms_accepted: bool = False
     locale: str | None = None  # language picked before sign-up (A1-0 / B-2)
+    # Where a guest buyer activated their space (porte B analytics, ADR-093).
+    activation_step: Literal["B-3", "M4", "M5", "B-5", "B-6"] | None = None
 
 
 class PurchaseLinkRequest(BaseModel):

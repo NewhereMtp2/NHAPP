@@ -107,7 +107,13 @@ def test_story_anonymous_attendee_gets_match_invite(
     # Inscription anonyme (opt-in matching) via l'iframe public.
     reg = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "guest@ex.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@ex.com",
+            "match_opt_in": True,
+        },
     )
     reg_id = reg.json()["id"]
 
@@ -144,7 +150,13 @@ def test_story_anonymous_matches_via_magic_link(
     # Un anonyme opté + pointé présent par l'organisateur, qui lui envoie son magic-link.
     anon_reg = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "g@ex.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "g@ex.com",
+            "match_opt_in": True,
+        },
     ).json()["id"]
     admin = make_user("mgr2@newhere.io")
     grant_role(admin, "super_admin")
@@ -335,7 +347,13 @@ def test_story_match_prompt_notifies_account_and_anonymous(
     _attend_opted_in(member, occ)  # compte matchable
     anon_reg = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "g2@ex.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "g2@ex.com",
+            "match_opt_in": True,
+        },
     ).json()["id"]
     admin = make_user("orga@newhere.io")
     grant_role(admin, "super_admin")

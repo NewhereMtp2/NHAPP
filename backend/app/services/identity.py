@@ -48,7 +48,13 @@ def provision_user(db: Session, claims: dict, consent=None) -> User:
     exists = db.execute(
         select(User.id).where(User.auth_user_id == auth_user_id)
     ).scalar_one_or_none()
-    if exists is None and not (consent and consent.adult_confirmed and consent.terms_accepted):
+    consented = bool(consent and consent.adult_confirmed and consent.terms_accepted)
+    if exists is None and not consented:
+        # Porte B « 1 clic » (ADR-093): the boxes ticked at the guest purchase count.
+        from app.services.guest_purchase import guest_consent_for
+
+        consented = bool(email) and guest_consent_for(db, email)
+    if exists is None and not consented:
         raise problem("adult_confirmation_required")
     wanted = (consent.locale if consent else None) or meta.get("locale")
     locale = wanted if wanted in ("fr", "en", "es") else "fr"
@@ -104,9 +110,21 @@ def provision_user(db: Session, claims: dict, consent=None) -> User:
         if email:
             from app.services.purchase_linking import attach_guest_purchases
 
-            attach_guest_purchases(db, user, email, source="signup")
+            attached = attach_guest_purchases(db, user, email, source="signup")
+        else:
+            attached = 0
         method = (claims.get("app_metadata") or {}).get("provider") or "email"
-        track("signup_completed", {"user_id": str(user.id), "method": method})
+        door = "B" if attached else "A"
+        track("signup_completed", {"user_id": str(user.id), "method": method, "door": door})
+        if attached:
+            from app.services.guest_purchase import apply_referral, first_referral
+
+            apply_referral(user, first_referral(db, email))
+            step = getattr(consent, "activation_step", None) or "B-3"
+            track(
+                "account_activated",
+                {"user_id": str(user.id), "step": step, "method": method},
+            )
     # Welcome email, exactly once, at first signup (ADR-071). Best-effort — never blocks /auth/sync.
     if created:
         try:

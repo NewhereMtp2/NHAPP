@@ -84,7 +84,13 @@ def test_story_admin_marks_paid_attendee_and_invites(
 
     order = client.post(
         f"/public/occurrences/{occ_id}/checkout",
-        json={"name": "Guest", "email": "guest-paid@example.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest-paid@example.com",
+            "match_opt_in": True,
+        },
     ).json()
     client.post("/dev/stripe/complete", json={"kind": "order", "id": order["order_id"]})
 

@@ -17,7 +17,9 @@ from app.models.event import Event, EventCategory, EventOccurrence
 from app.models.offer import Offer
 from app.models.organization import Partner
 from app.models.participant import EventParticipant
+from app.models.payment import EventOrder
 from app.schemas.public import (
+    GuestOrderStatus,
     PublicCategory,
     PublicEventCard,
     PublicEventDetail,
@@ -26,9 +28,11 @@ from app.schemas.public import (
     PublicOfferCard,
     PublicOfferPage,
 )
-from app.services.capacity import is_sold_out, seats_remaining
+from app.services.capacity import is_sold_out, seats_remaining, seats_taken
 from app.services.events import assert_registerable, is_registerable
+from app.services.guest_purchase import account_for_email
 from app.services.images import cover_urls
+from app.services.tickets import GuestCheckout
 
 logger = get_logger("app.public")
 
@@ -61,6 +65,7 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         )
     if event is None:
         raise problem("event_not_found")
+    partner = db.get(Partner, event.partner_id) if event.partner_id else None
     occs = db.execute(
         select(EventOccurrence)
         .where(
@@ -82,6 +87,8 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         currency=event.currency,
         is_registerable=is_registerable(event),
         source_url=event.source_url,
+        partner_name=partner.name if partner else None,
+        partner_logo_url=partner.logo_url if partner else None,
         occurrences=[
             PublicOccurrence(
                 id=o.id,
@@ -89,6 +96,7 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
                 end_at=o.end_at,
                 seats_remaining=seats_remaining(db, o),
                 is_sold_out=is_sold_out(db, o),
+                participant_count=seats_taken(db, o.id),
             )
             for o in occs
         ],
@@ -271,7 +279,12 @@ def _publisher_name(db: Session, partner_id: uuid.UUID | None) -> str:
 
 
 def anonymous_register(
-    db: Session, occurrence_id: uuid.UUID, name: str, email: str, match_opt_in: bool
+    db: Session,
+    occurrence_id: uuid.UUID,
+    name: str,
+    email: str,
+    match_opt_in: bool,
+    guest: GuestCheckout | None = None,
 ) -> EventParticipant:
     occ, event = _load_published(db, occurrence_id)
     if occ.status != "scheduled":
@@ -292,9 +305,21 @@ def anonymous_register(
     if is_sold_out(db, occ):
         raise problem("event_sold_out")
 
+    # An email already tied to an account: the registration goes to that account (ADR-093).
+    owner = account_for_email(db, email)
+    if (
+        owner is not None
+        and db.execute(
+            select(EventParticipant.id).where(
+                EventParticipant.occurrence_id == occurrence_id,
+                EventParticipant.user_id == owner.id,
+            )
+        ).first()
+    ):
+        owner = None  # already holds a seat; keep the guest row unattached
     participant = EventParticipant(
         occurrence_id=occurrence_id,
-        user_id=None,  # anonymous (ADR-017)
+        user_id=owner.id if owner else None,  # anonymous unless the email has an account
         display_name=name,
         email=email,
         access="free",
@@ -302,8 +327,14 @@ def anonymous_register(
         status="registered",
         attendance_status="registered",
     )
+    if guest is not None:
+        participant.locale = guest.locale
+        participant.ref_partner_id = guest.ref_partner_id
+        participant.adult_confirmed_at = guest.consent_at
+        participant.terms_accepted_at = guest.consent_at
     db.add(participant)
     db.flush()
+    _confirm_free(db, participant, occ, event)
     logger.info(
         "anonymous_registered",
         extra={
@@ -315,3 +346,51 @@ def anonymous_register(
         },
     )
     return participant
+
+
+def _confirm_free(
+    db: Session, participant: EventParticipant, occ: EventOccurrence, event: Event
+) -> None:
+    """M4 for a free guest registration (ADR-093): same recap + « Activer mon espace »."""
+    from app.services.notifications import notify_ticket_confirmation
+    from app.services.tickets import _activation_url
+
+    try:
+        notify_ticket_confirmation(
+            db,
+            user_id=participant.user_id,
+            email=participant.email,
+            event_title=event.title,
+            event_date=occ.start_at.strftime("%d/%m/%Y %H:%M"),
+            amount_cents=None,
+            currency=None,
+            qr_code=participant.qr_code,
+            holder_name=participant.display_name,
+            locale=participant.locale,
+            activation_url=_activation_url(participant.email, participant.locale)
+            if participant.user_id is None
+            else None,
+            venue=", ".join(p for p in (event.venue_name, event.address) if p) or None,
+        )
+    except Exception:  # noqa: BLE001 - a confirmation email never fails the registration
+        logger.warning("free_confirmation_failed", exc_info=True)
+
+
+def guest_order_status(db: Session, order_id: uuid.UUID) -> GuestOrderStatus:
+    order = db.get(EventOrder, order_id)
+    if order is None:
+        raise problem("order_not_found")
+    occ = db.get(EventOccurrence, order.occurrence_id)
+    event = db.get(Event, occ.event_id) if occ is not None else None
+    if occ is None or event is None:
+        raise problem("order_not_found")
+    return GuestOrderStatus(
+        status=order.status,
+        event_title=event.title,
+        start_at=occ.start_at,
+        holder_name=order.holder_name,
+        email=order.email,
+        amount_cents=order.amount_cents,
+        currency=order.currency,
+        has_account=order.user_id is not None,
+    )

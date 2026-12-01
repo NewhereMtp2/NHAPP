@@ -27,10 +27,13 @@ export function ConsentFields({
   adult,
   terms,
   onChange,
+  sale = false,
 }: {
   adult: boolean;
   terms: boolean;
   onChange: (next: { adult: boolean; terms: boolean }) => void;
+  /** Guest purchase (porte B, ADR-093): the second box is the CGV. */
+  sale?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -54,7 +57,7 @@ export function ConsentFields({
           className="mt-0.5"
         />
         <Label htmlFor="consent-terms" className="font-normal">
-          {t("auth.consent.terms")}{" "}
+          {sale ? t("porteB.terms") : t("auth.consent.terms")}{" "}
           <span className="whitespace-nowrap text-muted-foreground">
             (
             <a
@@ -114,10 +117,13 @@ export function GoogleButton({ disabled }: { disabled?: boolean }) {
 export function EmailCodeSignIn({
   disabled,
   displayName,
+  initialEmail,
   onVerified,
 }: {
   disabled?: boolean;
   displayName?: string;
+  /** Prefilled address (porte B activation, ADR-093). */
+  initialEmail?: string;
   onVerified: () => void | Promise<void>;
 }) {
   const { t, locale } = useTranslation();
@@ -187,6 +193,7 @@ export function EmailCodeSignIn({
           name="email"
           type="email"
           autoComplete="email"
+          defaultValue={initialEmail}
           placeholder={t("field.email")}
           aria-label={t("field.email")}
           required

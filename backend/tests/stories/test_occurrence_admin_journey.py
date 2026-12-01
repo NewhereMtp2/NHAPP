@@ -50,7 +50,12 @@ def test_story_admin_cancels_occurrence_and_logs_refunds(
     # Un visiteur anonyme achète un billet payé (iframe public).
     order_id = client.post(
         f"/public/occurrences/{occ_id}/checkout",
-        json={"name": "Guest", "email": "guest@example.com"},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@example.com",
+        },
     ).json()["order_id"]
     paid = client.post("/dev/stripe/complete", json={"kind": "order", "id": order_id})
     assert paid.json()["status"] == "paid"

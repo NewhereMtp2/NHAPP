@@ -8,6 +8,7 @@ export default [
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
   route("auth/callback", "routes/auth-callback.tsx"),
+  route("activate", "routes/activate.tsx"), // porte B B-4 (ADR-093)
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
   route("checkin", "routes/checkin-scan.tsx"),

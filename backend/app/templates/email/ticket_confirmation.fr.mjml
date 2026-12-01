@@ -49,8 +49,24 @@
   {% if locale == 'en' %}This email is your proof of registration — show it at the door.{% elif locale == 'es' %}Este correo es tu comprobante de inscripción: muéstralo en la entrada.{% else %}Cet email fait office de justificatif d'inscription — présentez-le à l'entrée.{% endif %}
 </mj-text>
 
+{% if activation_url %}
+{# Porte B M4 (ADR-093): the guest's ticket works without an account; the space is an offer. #}
+<mj-text font-size="16px" font-weight="bold" padding-top="16px">
+  {% if locale == 'en' %}Activate your space in 1 click{% elif locale == 'es' %}Activa tu espacio en 1 clic{% else %}Activez votre espace en 1 clic{% endif %}
+</mj-text>
+<mj-text font-size="14px">
+  {% if locale == 'en' %}• Your ticket, always at hand<br/>• Meet the other participants<br/>• The partner's offers{% elif locale == 'es' %}• Tu entrada, siempre a mano<br/>• Conoce a los demás participantes<br/>• Las ofertas del socio{% else %}• Votre billet toujours accessible<br/>• Rencontrez les autres participants<br/>• Les offres du partenaire{% endif %}
+</mj-text>
+<mj-button background-color="#2A67B9" color="#FFFFFF" border-radius="999px" href="{{ activation_url }}">
+  {% if locale == 'en' %}Activate my space{% elif locale == 'es' %}Activar mi espacio{% else %}Activer mon espace{% endif %}
+</mj-button>
+<mj-text font-size="12px" color="#6B6257">
+  {% if locale == 'en' %}Your ticket stays valid without an account.{% elif locale == 'es' %}Tu entrada sigue siendo válida sin cuenta.{% else %}Votre billet reste valable sans compte.{% endif %}
+</mj-text>
+{% else %}
 <mj-button background-color="#1D1A14" color="#FAF6EF" border-radius="10px" href="{{ app_url | default('http://localhost:5273', true) }}/app">
   {% if locale == 'en' %}Back to the app{% elif locale == 'es' %}Volver a la app{% else %}Retour sur l'app{% endif %}
 </mj-button>
+{% endif %}
 {% endblock %}
 {% block footer %}{% if locale == 'en' %}You're receiving this email following your purchase on NewHere.{% elif locale == 'es' %}Recibes este correo tras tu compra en NewHere.{% else %}Vous recevez cet email à la suite de votre achat sur NewHere.{% endif %}{% endblock %}

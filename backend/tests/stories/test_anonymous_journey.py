@@ -16,7 +16,13 @@ def test_story_anonymous_registers_to_free_event_via_iframe(client, published_oc
 
     reg = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "guest@example.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@example.com",
+            "match_opt_in": True,
+        },
     )
     assert reg.status_code == 200
     assert reg.json()["status"] == "registered"
@@ -24,6 +30,12 @@ def test_story_anonymous_registers_to_free_event_via_iframe(client, published_oc
     # Idempotent : même email, même occurrence → même inscription.
     again = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Guest", "email": "guest@example.com", "match_opt_in": True},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "guest@example.com",
+            "match_opt_in": True,
+        },
     )
     assert again.json()["id"] == reg.json()["id"]

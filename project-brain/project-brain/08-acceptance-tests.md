@@ -187,6 +187,14 @@
 - Creating an account with the email used for a guest purchase attaches that purchase automatically.
 - « Je ne trouve pas mon billet » attaches purchases made with another email after a 6-digit code sent there; resend after 30 s; 5 wrong codes require a new code; a code is single use and valid 15 minutes.
 
+## Porte B — guest purchase from a partner (ADR-093)
+
+- A guest cannot buy or register without « 18 ans ou plus » and the CGV ticked.
+- The partner code of the link is stored on the purchase, then on the account when it is activated; the first partner is kept.
+- Activating the account with the purchase email needs no second consent; the ticket appears in the account.
+- A guest purchase made with an account's email lands on that account.
+- The public page shows the partner and the participant count; a sold-out occurrence offers a waiting list (one entry per email).
+
 ## Onboarding A1 & arrival referential (ADR-091)
 
 - A new member answers 5 questions, one per screen; each answer is saved immediately and the member resumes on the first unanswered question.

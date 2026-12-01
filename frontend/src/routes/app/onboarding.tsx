@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
@@ -43,6 +43,10 @@ export default function OnboardingRoute() {
   const profile = useProfile();
   const [params] = useSearchParams();
   const editKey = params.get("q") as OnboardingKey | null;
+  // Porte B activation (B-4, ADR-093): only Q1 + Q5, skipping what is already answered.
+  const only = (params.get("only") ?? "")
+    .split(",")
+    .filter((k): k is OnboardingKey => KEYS.includes(k as OnboardingKey));
 
   if (state.isPending || profile.isPending) {
     return <Skeleton className="mx-auto h-72 max-w-xl" />;
@@ -52,7 +56,36 @@ export default function OnboardingRoute() {
   if (editKey && KEYS.includes(editKey)) {
     return <QuestionStep key={editKey} questionKey={editKey} mode="edit" />;
   }
+  if (only.length) {
+    const answered = new Set(
+      state.data.questions.filter((q) => q.answered).map((q) => q.key),
+    );
+    const pending = only.filter((k) => !answered.has(k));
+    return <ActivationFlow keys={pending} />;
+  }
   return <Flow startKey={state.data.next_key as OnboardingKey | null} />;
+}
+
+function ActivationFlow({ keys }: { keys: OnboardingKey[] }) {
+  const navigate = useNavigate();
+  const [index, setIndex] = useState(0);
+  const done = index >= keys.length;
+  useEffect(() => {
+    // The rest of A1 comes later (B3 matching or the A1 banner), never asked twice.
+    if (done) navigate("/app/registrations", { replace: true });
+  }, [done, navigate]);
+  if (done) return null;
+  const key = keys[index];
+  return (
+    <QuestionStep
+      key={key}
+      questionKey={key}
+      mode="flow"
+      scope={keys}
+      onBack={index > 0 ? () => setIndex(index - 1) : undefined}
+      onDone={() => setIndex(index + 1)}
+    />
+  );
 }
 
 function Flow({ startKey }: { startKey: OnboardingKey | null }) {
@@ -140,9 +173,12 @@ function QuestionStep({
   mode,
   onBack,
   onDone,
+  scope,
 }: {
   questionKey: OnboardingKey;
   mode: "flow" | "edit";
+  /** Porte B activation subset (ADR-093): progress over these keys, source `activation_b1`. */
+  scope?: OnboardingKey[];
   onBack?: () => void;
   onDone?: (next: OnboardingKey | null) => void;
 }) {
@@ -162,7 +198,12 @@ function QuestionStep({
         key: questionKey,
         value: skipped ? undefined : value,
         skipped,
-        source: mode === "edit" ? "profile" : "onboarding_a1",
+        source:
+          mode === "edit"
+            ? "profile"
+            : scope
+              ? "activation_b1"
+              : "onboarding_a1",
       },
       {
         onSuccess: (state) => {
@@ -172,12 +213,16 @@ function QuestionStep({
               : "onboarding_question_answered",
             {
               question_key: questionKey,
-              screen: `A1-${4 + index}`,
+              screen: scope ? "B-4" : `A1-${4 + index}`,
             },
           );
           if (mode === "edit") {
             toast.success(t("profile.contact.saved"));
             navigate("/app/profile");
+            return;
+          }
+          if (scope) {
+            onDone?.(null);
             return;
           }
           // Next = the first unanswered question after this one, else any left, else done.
@@ -197,7 +242,12 @@ function QuestionStep({
 
   return (
     <Card className="mx-auto max-w-xl space-y-5 p-6 shadow-sm">
-      {mode === "flow" && <Progress current={index + 1} total={KEYS.length} />}
+      {mode === "flow" && (
+        <Progress
+          current={(scope ? scope.indexOf(questionKey) : index) + 1}
+          total={scope ? scope.length : KEYS.length}
+        />
+      )}
       <h1 className="font-serif text-2xl">
         {t(`onboarding.q.${questionKey}` as TranslationKey)}
       </h1>

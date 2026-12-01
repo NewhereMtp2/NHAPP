@@ -72,6 +72,14 @@ Body:
 - `POST /account/purchase-link/request` `{email}` → 204; mails a 6-digit code to that address (same answer whether purchases exist or not). `429 code_resend_too_soon` within 30 s.
 - `POST /account/purchase-link/confirm` `{email, code}` → `{linked}`; attaches that email's guest admissions/orders. Errors: `code_invalid` (422), `code_expired` (410, also after use), `code_too_many_attempts` (429, after 5 wrong codes).
 
+### Porte B — guest purchase (ADR-093)
+
+- `POST /public/occurrences/{id}/register|checkout` bodies add `adult_confirmed`, `terms_accepted` (both required → else `403 adult_confirmation_required`), `locale`, `ref` (partner code; unknown = ignored). Checkout returns to `/public/events/{slug}?checkout=success&order={id}` or `?checkout=cancelled`. A purchase whose email belongs to an account is attached to it.
+- `GET /public/events/{slug}` adds `partner_name`, `partner_logo_url`, and per occurrence `participant_count`.
+- `POST /public/occurrences/{id}/waitlist` `{email, locale, ref}` → 204, idempotent.
+- `GET /public/orders/{order_id}` → `{status, event_title, start_at, holder_name, email, amount_cents, currency, has_account}` (B-3 confirmation; the order UUID is the bearer).
+- `POST /auth/sync` also accepts `activation_step` (B-3|M4|M5|B-5|B-6); account creation accepts the 18+ + CGV of a guest purchase with the same email.
+
 ## Account and privacy
 
 ### GET /account/subscription

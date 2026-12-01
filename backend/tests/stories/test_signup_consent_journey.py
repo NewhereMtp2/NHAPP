@@ -44,7 +44,13 @@ def test_story_guest_buyer_finds_their_ticket_on_the_new_account(client, publish
     occ = published_occurrence
     reg = client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Ana", "email": "Ana.Guest@example.com", "match_opt_in": False},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Ana",
+            "email": "Ana.Guest@example.com",
+            "match_opt_in": False,
+        },
     )
     assert reg.status_code == 200
 
@@ -64,7 +70,13 @@ def test_story_member_links_a_ticket_bought_with_another_email(
     occ = published_occurrence
     client.post(
         f"/public/occurrences/{occ.id}/register",
-        json={"name": "Léo", "email": "leo.pro@example.com", "match_opt_in": False},
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Léo",
+            "email": "leo.pro@example.com",
+            "match_opt_in": False,
+        },
     )
     me = signup("leo.perso@example.com")
     assert me.get("/me/registrations").json() == []
