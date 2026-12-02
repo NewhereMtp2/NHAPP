@@ -195,6 +195,12 @@
 - A guest purchase made with an account's email lands on that account.
 - The public page shows the partner and the participant count; a sold-out occurrence offers a waiting list (one entry per email).
 
+## B3 matching (ADR-095)
+
+- Turning matching on shows interests, languages and context, prefilled with what is known.
+- Without the explicit matching consent, matching stays off; once given, it is not asked again.
+- Languages given at B3 count as Q4 of the arrival referential; A1 does not ask them again.
+
 ## Arrival-journey reminders (ADR-094)
 
 - A guest without an account gets « C'est demain : retrouvez votre billet » once, within 36 h of the event.

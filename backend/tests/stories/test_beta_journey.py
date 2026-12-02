@@ -171,7 +171,7 @@ def test_story_member_sets_situation_and_picks_contacts_to_share(signup, publish
     for me in (alice, bob):
         me.post(f"/occurrences/{occ.id}/register")
         me.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
-        me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True})
+        me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True, "consent": True})
     for me in (alice, bob):
         pid = me.get(f"/occurrences/{occ.id}/participants").json()[0]["participant_id"]
         last = me.post(

@@ -12,6 +12,7 @@ import { nav } from "./nav";
 import { offers } from "./offers";
 import { onboarding } from "./onboarding";
 import { partner } from "./partner";
+import { matchingB3 } from "./matching-b3";
 import { porteB } from "./porte-b";
 import { publicPages } from "./public";
 import { vocab } from "./vocab";
@@ -39,6 +40,7 @@ export const messages = {
   ...beta,
   ...onboarding,
   ...porteB,
+  ...matchingB3,
 } satisfies Messages;
 
 export type TranslationKey = keyof typeof messages;

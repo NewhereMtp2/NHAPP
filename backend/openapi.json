@@ -1506,6 +1506,60 @@
         }
       }
     },
+    "/internal/journey-reminders/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run Journey",
+        "description": "Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Pinged hourly, daytime.",
+        "operationId": "run_journey_internal_journey_reminders_run_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Run Journey Internal Journey Reminders Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/occurrences/extend-horizon": {
       "post": {
         "tags": [
@@ -4147,6 +4201,33 @@
         }
       }
     },
+    "/profile/matching": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Matching Profile",
+        "description": "The B-5 matching form, prefilled with what is already known (ADR-095).",
+        "operationId": "get_matching_profile_profile_matching_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingProfile"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/profile/districts": {
       "get": {
         "tags": [
@@ -6495,7 +6576,7 @@
           "occurrences"
         ],
         "summary": "Set Matchable Route",
-        "description": "Per-event opt-in/out of matching, for a free or paid attendee (ADR-024).",
+        "description": "Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on\ncarries the B-5 form \u2014 interests, languages, context, explicit consent (ADR-095).",
         "operationId": "set_matchable_route_occurrences__occurrence_id__matchable_post",
         "security": [
           {
@@ -10414,6 +10495,57 @@
           "opt_in": {
             "type": "boolean",
             "title": "Opt In"
+          },
+          "interests": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interests"
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "friend",
+                  "pro",
+                  "both"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
           }
         },
         "type": "object",
@@ -10440,6 +10572,52 @@
           "is_matchable"
         ],
         "title": "MatchableResponse"
+      },
+      "MatchingProfile": {
+        "properties": {
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "friend",
+                  "pro",
+                  "both"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "consented": {
+            "type": "boolean",
+            "title": "Consented"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interests",
+          "languages",
+          "context",
+          "consented"
+        ],
+        "title": "MatchingProfile"
       },
       "MeResponse": {
         "properties": {

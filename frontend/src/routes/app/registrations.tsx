@@ -35,6 +35,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { MatchingFormDialog } from "@/components/matching/matching-form-dialog";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -142,6 +143,7 @@ function BookingCard({ registration: r }: { registration: MyRegistration }) {
   const { t } = useTranslation();
   const f = useFormat();
   const setMatchable = useSetMatchable();
+  const [matchingOpen, setMatchingOpen] = useState(false);
   const cancelReg = useCancelRegistration();
   const busy = setMatchable.isPending || cancelReg.isPending;
 
@@ -188,10 +190,13 @@ function BookingCard({ registration: r }: { registration: MyRegistration }) {
                   checked={r.is_matchable}
                   disabled={busy}
                   onCheckedChange={(v) =>
-                    setMatchable.mutate({
-                      occurrenceId: r.occurrence_id,
-                      optIn: v === true,
-                    })
+                    // On → B-5 form (ADR-095); off → immediate.
+                    v === true
+                      ? setMatchingOpen(true)
+                      : setMatchable.mutate({
+                          occurrenceId: r.occurrence_id,
+                          optIn: false,
+                        })
                   }
                   aria-label={t("myEvents.matchable")}
                 />
@@ -202,6 +207,11 @@ function BookingCard({ registration: r }: { registration: MyRegistration }) {
               {t("myEvents.matchableHint")}
             </TooltipContent>
           </Tooltip>
+          <MatchingFormDialog
+            occurrenceId={r.occurrence_id}
+            open={matchingOpen}
+            onOpenChange={setMatchingOpen}
+          />
         </div>
         {/* Paid admissions are refunded via the organizer (occurrence cancel), not self-cancelled. */}
         {r.access === "free" && (

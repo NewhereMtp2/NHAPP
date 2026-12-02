@@ -21,6 +21,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { MatchingFormDialog } from "@/components/matching/matching-form-dialog";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import { googleMapsUrl } from "@/lib/maps";
@@ -55,6 +56,7 @@ export default function EventDetailRoute() {
   const buy = useBuyOccurrenceTicket();
   const cancel = useCancelRegistration();
   const matchable = useSetMatchable();
+  const [matchingFor, setMatchingFor] = useState<string | null>(null);
   const busy = register.isPending || buy.isPending || cancel.isPending;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   // The occurrence awaiting checkout — the promo-code step sits between the button and Stripe.
@@ -135,6 +137,11 @@ export default function EventDetailRoute() {
     });
   }
   function toggleMatchable(occId: string, optIn: boolean) {
+    // Turning it on goes through the B-5 form (ADR-095); turning it off is immediate.
+    if (optIn) {
+      setMatchingFor(occId);
+      return;
+    }
     matchable.mutate(
       { occurrenceId: occId, optIn },
       { onError: (err) => toast.error(errorMessage(err)) },
@@ -144,6 +151,11 @@ export default function EventDetailRoute() {
   return (
     <div className="space-y-6" data-testid="event-detail">
       <BackLink />
+      <MatchingFormDialog
+        occurrenceId={matchingFor ?? ""}
+        open={matchingFor !== null}
+        onOpenChange={(o) => !o && setMatchingFor(null)}
+      />
 
       <Card className="overflow-hidden">
         {cover ? (

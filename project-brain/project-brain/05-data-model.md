@@ -152,6 +152,11 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - notified_at timestamp null
 - created_at / updated_at timestamp
 
+### user_profiles — B3 matching fields (ADR-095)
+
+- match_context text null              # friend | pro | both
+- matching_consent_at timestamp null   # explicit matching consent, distinct from the CGU
+
 ### journey_messages
 
 Arrival-journey reminders sent (ADR-094): dedup + one message per person per 24 h.

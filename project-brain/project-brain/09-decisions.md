@@ -2839,3 +2839,29 @@ done.
 **Not in this ADR.** WhatsApp for M5–M7 (email only until a Twilio template is approved, ADR-007);
 an unsubscribe link for guests' M6 (no preferences row) — to settle with the GDPR qualification the
 spec already flags.
+
+## ADR-095: B3 matching form (interests, languages, context) and explicit matching consent
+
+**Context.** The « Parcours d'arrivée » spec (B-5) turns matching into a lever for completing the
+profile: at J-3, « [X] personnes participent. Activez le matching » with 3 fields — interests,
+languages, context (amical or professionnel). Languages feed Q4 of the arrival referential
+(ADR-091); the other two are stored apart. GDPR section: the matching consent is **explicit and
+distinct** at activation, and contact details are shared only on reciprocity (unchanged).
+
+**Decision.**
+
+- `POST /occurrences/{id}/matchable` keeps `opt_in` and accepts the B-5 form on turn-on:
+  `interests[]`, `languages[]`, `context` (`friend` | `pro` | `both`), `consent`.
+- `user_profiles` gains `match_context` and `matching_consent_at`. The first turn-on without
+  `consent: true` is refused (`matching_consent_required`, 422); afterwards the consent is not
+  asked again. Turning matching off never needs it.
+- Interests go to `user_profiles.interests` (existing, embedding-only). Languages go through the
+  onboarding `answer()` with source `matching_b3`, so A1 never asks Q4 again and the progress is
+  recomputed.
+- `GET /profile/matching` returns what is already known; the frontend dialog (event page and
+  « Mes événements ») is prefilled and hides the consent box once given.
+- M7 / B-6 stays the post-event match prompt (ADR-050), sent J+1 via the notification layer.
+
+**Open.** The spec reserves B-6 to activated accounts, while ADR-024 still lets anonymous
+participants match through a magic link; and guests can still tick `match_opt_in` at purchase
+without the distinct consent. Both kept as-is pending the product/GDPR answer.

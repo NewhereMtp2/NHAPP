@@ -25,21 +25,44 @@ export function useCancelRegistration() {
   });
 }
 
-// Per-event opt-in/out of matching, for a free or paid attendee (ADR-024).
+export type MatchingForm = {
+  interests?: string[];
+  languages?: string[];
+  context?: "friend" | "pro" | "both";
+  consent?: boolean;
+};
+
+// Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on carries
+// the B-5 form — interests, languages, context, explicit consent (ADR-095).
 export function useSetMatchable() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
       occurrenceId,
       optIn,
+      form,
     }: {
       occurrenceId: string;
       optIn: boolean;
+      form?: MatchingForm;
     }) =>
       apiFetch(`/occurrences/${occurrenceId}/matchable`, {
         method: "POST",
-        body: JSON.stringify({ opt_in: optIn }),
+        body: JSON.stringify({ opt_in: optIn, ...form }),
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.registrations }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.registrations });
+      void qc.invalidateQueries({ queryKey: qk.matchingProfile });
+      void qc.invalidateQueries({ queryKey: qk.onboarding });
+    },
+  });
+}
+
+// What the B-5 form already knows: prefilled, never asked twice (ADR-095).
+export function useMatchingProfile(enabled = true) {
+  return useQuery({
+    queryKey: qk.matchingProfile,
+    queryFn: () => apiFetch<Schemas["MatchingProfile"]>("/profile/matching"),
+    enabled,
   });
 }

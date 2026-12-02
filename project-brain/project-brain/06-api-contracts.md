@@ -80,6 +80,11 @@ Body:
 - `GET /public/orders/{order_id}` → `{status, event_title, start_at, holder_name, email, amount_cents, currency, has_account}` (B-3 confirmation; the order UUID is the bearer).
 - `POST /auth/sync` also accepts `activation_step` (B-3|M4|M5|B-5|B-6); account creation accepts the 18+ + CGV of a guest purchase with the same email.
 
+### B3 matching form (ADR-095)
+
+- `POST /occurrences/{id}/matchable` `{opt_in, interests?, languages?, context?: friend|pro|both, consent?}` — the first turn-on needs `consent: true` (else 422 `matching_consent_required`); languages answer Q4 with source `matching_b3`.
+- `GET /profile/matching` → `{interests, languages, context, consented}` — prefills the B-5 form.
+
 ### Arrival-journey reminders (ADR-094)
 
 - `POST /internal/journey-reminders/run` (internal key) → `{code: sent}`; M2/M3/M5/M6 + waitlist alert, one per recipient per 24 h. Hourly 09–20 h.

@@ -612,6 +612,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/journey-reminders/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Journey
+         * @description Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Pinged hourly, daytime.
+         */
+        post: operations["run_journey_internal_journey_reminders_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/occurrences/extend-horizon": {
         parameters: {
             query?: never;
@@ -1512,6 +1532,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/matching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Matching Profile
+         * @description The B-5 matching form, prefilled with what is already known (ADR-095).
+         */
+        get: operations["get_matching_profile_profile_matching_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile/districts": {
         parameters: {
             query?: never;
@@ -2226,7 +2266,8 @@ export interface paths {
         put?: never;
         /**
          * Set Matchable Route
-         * @description Per-event opt-in/out of matching, for a free or paid attendee (ADR-024).
+         * @description Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on
+         *     carries the B-5 form — interests, languages, context, explicit consent (ADR-095).
          */
         post: operations["set_matchable_route_occurrences__occurrence_id__matchable_post"];
         delete?: never;
@@ -3628,6 +3669,17 @@ export interface components {
         MatchableRequest: {
             /** Opt In */
             opt_in: boolean;
+            /** Interests */
+            interests?: string[] | null;
+            /** Languages */
+            languages?: string[] | null;
+            /** Context */
+            context?: ("friend" | "pro" | "both") | null;
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
         };
         /** MatchableResponse */
         MatchableResponse: {
@@ -3638,6 +3690,17 @@ export interface components {
             occurrence_id: string;
             /** Is Matchable */
             is_matchable: boolean;
+        };
+        /** MatchingProfile */
+        MatchingProfile: {
+            /** Interests */
+            interests: string[];
+            /** Languages */
+            languages: string[];
+            /** Context */
+            context: ("friend" | "pro" | "both") | null;
+            /** Consented */
+            consented: boolean;
         };
         /** MeResponse */
         MeResponse: {
@@ -6416,6 +6479,39 @@ export interface operations {
             };
         };
     };
+    run_journey_internal_journey_reminders_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_extend_horizon_internal_occurrences_extend_horizon_post: {
         parameters: {
             query?: never;
@@ -8005,6 +8101,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matching_profile_profile_matching_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingProfile"];
                 };
             };
         };

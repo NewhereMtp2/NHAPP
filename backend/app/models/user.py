@@ -111,6 +111,12 @@ class UserProfile(Base, TimestampMixin):
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # B3 matching form (ADR-095): context « amical » / « professionnel » / both, and the explicit
+    # matching consent, distinct from the CGU (« consentement explicite et distinct »).
+    match_context: Mapped[str | None] = mapped_column(String, nullable=True)
+    matching_consent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     shared_contact_channels: Mapped[list[str]] = mapped_column(
         ARRAY(String),
         default=lambda: list(DEFAULT_SHARED_CHANNELS),

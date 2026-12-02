@@ -167,7 +167,7 @@ def test_story_attendee_toggles_matchability_per_event(client, db, signup, publi
     # Pas opté → pas d'accès à la liste des participants.
     assert me.get(f"/occurrences/{occ.id}/participants").status_code == 403
 
-    on = me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True})
+    on = me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True, "consent": True})
     assert on.status_code == 200 and on.json()["is_matchable"] is True
     assert me.get(f"/occurrences/{occ.id}/participants").status_code == 200  # maintenant visible
 

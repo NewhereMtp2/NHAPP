@@ -25,7 +25,7 @@ def _member(signup, email, contact):
 def _attend_matchable(me, occ):
     me.post(f"/occurrences/{occ.id}/register")
     me.post(f"/occurrences/{occ.id}/check-in", {"checkin_code": occ.checkin_code})
-    me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True})
+    me.post(f"/occurrences/{occ.id}/matchable", {"opt_in": True, "consent": True})
 
 
 def _other_pid(me, occ):

@@ -104,6 +104,12 @@ Event detail
   -> Confirmation
 ```
 
+## B3 matching form (ADR-095)
+
+Turning the matching switch on (event page or « Mes événements ») opens « Activer le matching »:
+interests, languages, context (amicales / professionnelles / les deux) and, the first time only,
+the matching consent box. Turning it off is immediate.
+
 ## Post-event matching flow
 
 ```text

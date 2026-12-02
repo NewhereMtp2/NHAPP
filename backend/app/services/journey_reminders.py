@@ -385,9 +385,7 @@ def run_journey_reminders(db: Session, now: datetime | None = None) -> dict[str,
         *_matching_due(db, now),
         *_onboarding_due(db, now),
     ]
-    candidates = [
-        c for c in candidates if not _already(db, c.code, c.recipient, c.occurrence_id)
-    ]
+    candidates = [c for c in candidates if not _already(db, c.code, c.recipient, c.occurrence_id)]
     candidates.sort(key=lambda c: (_PRIORITY[c.code], c.starts_in))
 
     # One message per recipient per 24 h: whoever got one recently waits for the next run.

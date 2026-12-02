@@ -12,6 +12,7 @@ from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.participant import MatchingProfile
 from app.schemas.profile import (
     DistrictSector,
     OnboardingAnswer,
@@ -74,6 +75,17 @@ def put_onboarding_answer(
     )
     db.flush()
     return OnboardingState(**result)
+
+
+@router.get("/profile/matching", response_model=MatchingProfile)
+def get_matching_profile(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MatchingProfile:
+    """The B-5 matching form, prefilled with what is already known (ADR-095)."""
+    from app.services.matching import matching_profile
+
+    return MatchingProfile(**matching_profile(db, current_user.id))
 
 
 @router.get("/profile/districts", response_model=list[DistrictSector])

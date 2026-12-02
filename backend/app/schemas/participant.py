@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,18 @@ class MatchAccessView(BaseModel):
 
 class MatchableRequest(BaseModel):
     opt_in: bool  # appear in this event's match list (per-event choice, ADR-024)
+    # B-5 form (ADR-095), all optional: what is already known is never asked again.
+    interests: list[str] | None = Field(default=None, max_length=10)
+    languages: list[str] | None = Field(default=None, max_length=10)
+    context: Literal["friend", "pro", "both"] | None = None
+    consent: bool = False  # explicit matching consent, required the first time only
+
+
+class MatchingProfile(BaseModel):
+    interests: list[str]
+    languages: list[str]
+    context: Literal["friend", "pro", "both"] | None
+    consented: bool
 
 
 class MatchableResponse(BaseModel):

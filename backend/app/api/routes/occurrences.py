@@ -182,8 +182,18 @@ def set_matchable_route(
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> MatchableResponse:
-    """Per-event opt-in/out of matching, for a free or paid attendee (ADR-024)."""
-    participant = set_matchable(db, current_user, occurrence_id, body.opt_in)
+    """Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on
+    carries the B-5 form — interests, languages, context, explicit consent (ADR-095)."""
+    participant = set_matchable(
+        db,
+        current_user,
+        occurrence_id,
+        body.opt_in,
+        interests=body.interests,
+        languages=body.languages,
+        context=body.context,
+        consent=body.consent,
+    )
     track("matchable_set", {"occurrence_id": str(occurrence_id), "opt_in": body.opt_in})
     return MatchableResponse(occurrence_id=occurrence_id, is_matchable=participant.is_matchable)
 

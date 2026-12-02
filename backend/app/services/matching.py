@@ -68,8 +68,64 @@ def _match_type_label(match_type: str, locale: str) -> str:
     return entry.get(locale, entry["fr"]) if entry else match_type
 
 
+def matching_profile(db: Session, user_id: uuid.UUID) -> dict:
+    """What the B-5 form already knows (ADR-095): prefilled, never asked twice."""
+    from app.models.user import UserProfile
+
+    profile = db.get(UserProfile, user_id)
+    return {
+        "interests": list(profile.interests or []) if profile else [],
+        "languages": list(profile.spoken_languages or []) if profile else [],
+        "context": profile.match_context if profile else None,
+        "consented": bool(profile and profile.matching_consent_at),
+    }
+
+
+def _apply_matching_form(
+    db: Session,
+    current_user: CurrentUser,
+    *,
+    interests: list[str] | None,
+    languages: list[str] | None,
+    context: str | None,
+    consent: bool,
+) -> None:
+    """Store the B-5 fields (ADR-095). Interests and context live apart; languages feed Q4 of the
+    arrival referential with source `matching_b3`. The matching consent is explicit and distinct,
+    asked the first time only."""
+    from app.models.user import User, UserProfile
+    from app.services import onboarding
+
+    profile = db.get(UserProfile, current_user.id)
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+    if profile.matching_consent_at is None:
+        if not consent:
+            raise problem("matching_consent_required")
+        profile.matching_consent_at = datetime.now(UTC)
+    if interests is not None:
+        profile.interests = [i.strip()[:60] for i in interests if i.strip()]
+    if context is not None:
+        profile.match_context = context
+    if languages:
+        user = db.get(User, current_user.id)
+        onboarding.answer(
+            profile, user, "languages", languages, skipped=False, source="matching_b3"
+        )
+    db.flush()
+
+
 def set_matchable(
-    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID, opt_in: bool
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    opt_in: bool,
+    *,
+    interests: list[str] | None = None,
+    languages: list[str] | None = None,
+    context: str | None = None,
+    consent: bool = False,
 ) -> EventParticipant:
     """A registered attendee (free or paid) chooses whether to appear in this event's match list.
     A per-event preference, settable any time before or after check-in (ADR-024)."""
@@ -83,6 +139,15 @@ def set_matchable(
     if me is None:
         raise problem("not_a_participant", "You are not registered for this occurrence.")
     turned_on = opt_in and not me.is_matchable
+    if opt_in:
+        _apply_matching_form(
+            db,
+            current_user,
+            interests=interests,
+            languages=languages,
+            context=context,
+            consent=consent,
+        )
     me.is_matchable = opt_in
     db.flush()
     if turned_on:
