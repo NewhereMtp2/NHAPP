@@ -140,6 +140,13 @@ _COPY: dict[str, dict[str, tuple[str, str, str]]] = {
 }
 
 
+_UNSUB_LABEL = {
+    "fr": "Ne plus recevoir ces invitations",
+    "en": "Stop these invitations",
+    "es": "No recibir más estas invitaciones",
+}
+
+
 @dataclass
 class _Due:
     code: str
@@ -156,6 +163,39 @@ class _Due:
 
 def _norm(email: str) -> str:
     return email.strip().lower()
+
+
+# ---- M6 unsubscribe (ADR-096) ----------------------------------------------------------------
+# M6 is not a service message: every copy carries a one-click link. The opt-out is kept as a
+# `journey_messages` row (code M6_OPTOUT, no occurrence) — no account needed, guests included.
+M6_OPTOUT = "M6_OPTOUT"
+
+
+def unsubscribe_token(email: str) -> str:
+    import hashlib
+    import hmac
+
+    key = get_settings().jwt_secret.encode()
+    return hmac.new(key, f"unsub:M6:{_norm(email)}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def unsubscribe_url(email: str, locale: str) -> str:
+    qs = urlencode({"email": _norm(email), "t": unsubscribe_token(email), "lang": locale})
+    return f"{get_settings().app_url}/unsubscribe?{qs}"
+
+
+def unsubscribe_m6(db: Session, email: str, token: str) -> None:
+    import hmac
+
+    from app.core.errors import problem
+
+    if not hmac.compare_digest(unsubscribe_token(email), token):
+        raise problem("invalid_unsubscribe_link")
+    target = _norm(email)
+    if not _already(db, M6_OPTOUT, target, None):
+        db.add(JourneyMessage(code=M6_OPTOUT, recipient=target, sent_at=datetime.now(UTC)))
+        db.flush()
+        track("journey_unsubscribed", {"code": "M6"})
 
 
 def _loc(locale: str | None) -> str:
@@ -283,6 +323,8 @@ def _matching_due(db: Session, now: datetime) -> list[_Due]:
             email = _norm(user.email if user else (p.email or ""))
             if not email:
                 continue
+            if _already(db, M6_OPTOUT, email, None):
+                continue
             locale = _loc(user.locale if user else p.locale)
             if user is not None:
                 url = f"{app_url}/app/events/{event.slug}"
@@ -355,7 +397,15 @@ def _send(db: Session, due: _Due) -> bool:
     title_t, body_t, cta = _COPY[due.code][due.locale]
     title = title_t.format(**due.fmt)
     body = body_t.format(**due.fmt)
-    context = {"title": title, "body": body, "cta_url": due.cta_url, "cta_label": cta}
+    unsub = unsubscribe_url(due.recipient, due.locale) if due.code == "M6" else None
+    context = {
+        "title": title,
+        "body": body,
+        "cta_url": due.cta_url,
+        "cta_label": cta,
+        "unsubscribe_url": unsub,
+        "unsubscribe_label": _UNSUB_LABEL[due.locale],
+    }
     if due.user is not None and not due.service:
         # Members' non-service messages go through the notification layer: opt-ins respected.
         from app.services.notifications import create_notification, dispatch
@@ -367,7 +417,13 @@ def _send(db: Session, due: _Due) -> bool:
             channel="email",
             title=title,
             body=body,
-            payload={"cta_url": due.cta_url, "cta_label": cta, "code": due.code},
+            payload={
+                "cta_url": due.cta_url,
+                "cta_label": cta,
+                "code": due.code,
+                "unsubscribe_url": unsub,
+                "unsubscribe_label": _UNSUB_LABEL[due.locale],
+            },
         )
         return dispatch(db, notif, due.user) is not None
     html = render_email("journey_reminder", due.locale, context)

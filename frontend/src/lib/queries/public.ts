@@ -69,6 +69,7 @@ export interface PublicRegisterInput {
   name: string;
   email: string;
   match_opt_in: boolean;
+  matching_consent: boolean; // distinct matching consent, required with match_opt_in (ADR-096)
   // Porte B (ADR-093): both boxes mandatory server-side; `ref` = partner tracking code.
   adult_confirmed: boolean;
   terms_accepted: boolean;
@@ -132,5 +133,16 @@ export function usePublicOrder(orderId: string | null) {
       apiFetch<Schemas["GuestOrderStatus"]>(`/public/orders/${orderId}`),
     enabled: !!orderId,
     refetchInterval: (q) => (q.state.data?.status === "pending" ? 2000 : false),
+  });
+}
+
+// One-click opt-out of M6 « Activer le matching » from the email link (ADR-096).
+export function useJourneyUnsubscribe() {
+  return useMutation({
+    mutationFn: (body: { email: string; t: string }) =>
+      apiFetch("/public/journey-unsubscribe", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
   });
 }

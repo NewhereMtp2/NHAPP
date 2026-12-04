@@ -9,7 +9,6 @@ a matchable participant of that occurrence (you must be in the room and opted in
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -197,6 +196,8 @@ def _others_of(db: Session, me: EventParticipant) -> list[EventParticipant]:
                 EventParticipant.is_matchable.is_(True),
                 EventParticipant.attendance_status == "attended",
                 EventParticipant.id != me.id,
+                # Matching is for accounts only (ADR-096): a guest shows up once activated.
+                EventParticipant.user_id.is_not(None),
             )
             .order_by(EventParticipant.created_at)
         ).scalars()
@@ -301,7 +302,8 @@ def resolve_match_token(db: Session, token: str) -> EventParticipant:
     if row is None or row.expires_at <= datetime.now(UTC):
         raise problem("invalid_match_token")
     me = db.get(EventParticipant, row.event_participant_id)
-    if me is None or not me.is_matchable:
+    # No participant without an account (ADR-096): legacy tokens of guests no longer open.
+    if me is None or not me.is_matchable or me.user_id is None:
         raise problem("invalid_match_token")
     return me
 
@@ -403,30 +405,37 @@ def _prompt_account(db: Session, participant: EventParticipant) -> bool:
 
 
 def _prompt_anonymous(db: Session, participant: EventParticipant) -> bool:
-    """Issue a scoped magic-link token and email it to an anonymous participant (ADR-024)."""
+    """B-6 for a guest (ADR-096): matching is reserved to accounts, so the J+1 prompt invites the
+    guest to activate their space (1 click, email prefilled); the admission follows the account
+    and the matches open there. No match-only magic link any more."""
+    from urllib.parse import urlencode
+
     from app.providers.notifications import get_notification_provider
     from app.services.email_render import render_email
 
     email = _participant_email(db, participant)
     if not email:
         return False
-    tok = MatchAccessToken(
-        token=secrets.token_urlsafe(24),
-        event_participant_id=participant.id,
-        email=email,
-        expires_at=datetime.now(UTC) + MATCH_TOKEN_TTL,
-    )
-    db.add(tok)
-    db.flush()
-    url = match_access_url(tok.token)
-    body = f"Retrouvez les participants de l'événement : {url}"
-    html = render_email(
-        "match_prompt", "fr", {"title": "Vos rencontres NewHere", "body": body, "match_url": url}
-    )
-    get_notification_provider().send(
-        channel="email", to=email, title="Vos rencontres NewHere", body=body, html=html
-    )
+    locale = participant.locale if participant.locale in _PROMPT_TITLE else "fr"
+    qs = urlencode({"email": email, "lang": locale, "step": "B-6"})
+    url = f"{get_settings().app_url}/activate?{qs}"
+    title = _ANON_TITLE[locale]
+    body = _ANON_BODY[locale]
+    html = render_email("match_prompt", locale, {"title": title, "body": body, "match_url": url})
+    get_notification_provider().send(channel="email", to=email, title=title, body=body, html=html)
     return True
+
+
+_ANON_TITLE = {
+    "fr": "Vos mises en relation vous attendent",
+    "en": "Your connections are waiting",
+    "es": "Tus contactos te esperan",
+}
+_ANON_BODY = {
+    "fr": "Activez votre espace New Here en 1 clic pour voir qui vous avez rencontré.",
+    "en": "Activate your New Here space in 1 click to see who you met.",
+    "es": "Activa tu espacio New Here en 1 clic para ver a quién has conocido.",
+}
 
 
 def send_match_prompts(db: Session, occurrence_id: uuid.UUID) -> int:

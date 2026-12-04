@@ -97,6 +97,7 @@ class AnonymousRegisterRequest(BaseModel):
     name: str
     email: EmailStr
     match_opt_in: bool = False
+    matching_consent: bool = False  # distinct matching consent, required with match_opt_in
     # Porte B (ADR-093): both boxes are mandatory; `ref` is the partner tracking code.
     adult_confirmed: bool = False
     terms_accepted: bool = False
@@ -113,6 +114,7 @@ class AnonymousCheckoutRequest(BaseModel):
     name: str
     email: EmailStr
     match_opt_in: bool = False
+    matching_consent: bool = False  # distinct matching consent, required with match_opt_in
     # Porte B (ADR-093): both boxes are mandatory; `ref` is the partner tracking code.
     adult_confirmed: bool = False
     terms_accepted: bool = False
@@ -125,6 +127,11 @@ class WaitlistRequest(BaseModel):
     email: EmailStr
     locale: str | None = None
     ref: str | None = Field(default=None, max_length=64)
+
+
+class UnsubscribeRequest(BaseModel):
+    email: EmailStr
+    t: str = Field(max_length=64)
 
 
 class GuestOrderStatus(BaseModel):

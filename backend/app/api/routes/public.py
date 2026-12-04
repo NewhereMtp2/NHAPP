@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.analytics import track
+from app.core.errors import problem
 from app.db.session import get_db
 from app.schemas.billing import CheckoutResponse
 from app.schemas.public import (
@@ -19,6 +20,7 @@ from app.schemas.public import (
     PublicEventDetail,
     PublicEventPage,
     PublicOfferPage,
+    UnsubscribeRequest,
     WaitlistRequest,
 )
 from app.services.guest_purchase import (
@@ -90,7 +92,15 @@ def public_register(
     body: AnonymousRegisterRequest,
     db: Session = Depends(get_db),
 ) -> AnonymousRegisterResponse:
-    guest = _guest(db, body.adult_confirmed, body.terms_accepted, body.locale, body.ref)
+    guest = _guest(
+        db,
+        body.adult_confirmed,
+        body.terms_accepted,
+        body.locale,
+        body.ref,
+        match_opt_in=body.match_opt_in,
+        matching_consent=body.matching_consent,
+    )
     reg = anonymous_register(
         db, occurrence_id, body.name, str(body.email), body.match_opt_in, guest
     )
@@ -107,7 +117,15 @@ def public_checkout(
     body: AnonymousCheckoutRequest,
     db: Session = Depends(get_db),
 ) -> CheckoutResponse:
-    guest = _guest(db, body.adult_confirmed, body.terms_accepted, body.locale, body.ref)
+    guest = _guest(
+        db,
+        body.adult_confirmed,
+        body.terms_accepted,
+        body.locale,
+        body.ref,
+        match_opt_in=body.match_opt_in,
+        matching_consent=body.matching_consent,
+    )
     order, session = create_ticket_order(
         db,
         occurrence_id,
@@ -135,6 +153,15 @@ def public_checkout(
     )
 
 
+@router.post("/public/journey-unsubscribe", status_code=204)
+def public_journey_unsubscribe(body: UnsubscribeRequest, db: Session = Depends(get_db)) -> None:
+    """One-click opt-out of M6 « Activer le matching » (ADR-096), from the email link. A POST
+    behind a button, so link scanners never unsubscribe anyone."""
+    from app.services.journey_reminders import unsubscribe_m6
+
+    unsubscribe_m6(db, str(body.email), body.t)
+
+
 @router.post("/public/occurrences/{occurrence_id}/waitlist", status_code=204)
 def public_waitlist(
     occurrence_id: uuid.UUID, body: WaitlistRequest, db: Session = Depends(get_db)
@@ -150,9 +177,18 @@ def public_order(order_id: uuid.UUID, db: Session = Depends(get_db)) -> GuestOrd
 
 
 def _guest(
-    db: Session, adult: bool, terms: bool, locale: str | None, ref: str | None
+    db: Session,
+    adult: bool,
+    terms: bool,
+    locale: str | None,
+    ref: str | None,
+    *,
+    match_opt_in: bool = False,
+    matching_consent: bool = False,
 ) -> GuestCheckout:
     consent_at = require_guest_consent(adult, terms)
+    if match_opt_in and not matching_consent:
+        raise problem("matching_consent_required")
     partner = resolve_ref(db, ref)
     return GuestCheckout(
         locale=normalize_locale(locale),

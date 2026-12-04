@@ -24,6 +24,7 @@ export const porteB = {
     en: "I accept the terms of sale",
     es: "Acepto las condiciones de venta",
   },
+  "porteB.cgv": { fr: "CGV", en: "Terms of sale", es: "Condiciones de venta" },
   "porteB.haveAccount": {
     fr: "J'ai déjà un compte",
     en: "I already have an account",

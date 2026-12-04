@@ -6,7 +6,7 @@ import { useTranslation } from "@/i18n";
  * The app had no way at all to reach the T&Cs or to write to NewHere. URLs are configuration,
  * not literals: the corporate site owns those pages and they will move.
  */
-const TERMS_URL = import.meta.env.VITE_TERMS_URL ?? "https://newhere.fr/cgv";
+const TERMS_URL = import.meta.env.VITE_TERMS_URL ?? "https://www.newhere.fr/cgv.html";
 const PRIVACY_URL =
   import.meta.env.VITE_PRIVACY_URL ?? "https://newhere.fr/confidentialite";
 const LEGAL_URL =

@@ -54,4 +54,24 @@ export const matchingB3 = {
     en: "Turn matching on",
     es: "Activar el matching",
   },
+  "unsubscribe.title": {
+    fr: "Invitations au matching",
+    en: "Matching invitations",
+    es: "Invitaciones al matching",
+  },
+  "unsubscribe.lead": {
+    fr: "Ne plus recevoir d'invitation à activer le matching sur {email} ?",
+    en: "Stop receiving invitations to turn matching on at {email}?",
+    es: "¿Dejar de recibir invitaciones para activar el matching en {email}?",
+  },
+  "unsubscribe.confirm": {
+    fr: "Me désinscrire",
+    en: "Unsubscribe",
+    es: "Darme de baja",
+  },
+  "unsubscribe.done": {
+    fr: "C'est noté : vous ne recevrez plus ces invitations.",
+    en: "Done: you won't receive these invitations any more.",
+    es: "Hecho: ya no recibirás estas invitaciones.",
+  },
 } satisfies Messages;

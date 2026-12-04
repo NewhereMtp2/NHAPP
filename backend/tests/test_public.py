@@ -64,6 +64,7 @@ def test_anonymous_register_user_id_null_and_idempotent(
         "name": "Guest",
         "email": "guest@example.com",
         "match_opt_in": True,
+        "matching_consent": True,
     }
     r1 = client.post(f"/public/occurrences/{occ_id}/register", json=body)
     assert r1.status_code == 200

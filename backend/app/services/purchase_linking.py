@@ -66,6 +66,7 @@ def attach_guest_purchases(db: Session, user: User, email: str, *, source: str) 
         ).scalars()
     )
     attached = 0
+    matching_consented = False
     participants = db.execute(
         select(EventParticipant).where(
             EventParticipant.user_id.is_(None), func.lower(EventParticipant.email) == target
@@ -76,6 +77,8 @@ def attach_guest_purchases(db: Session, user: User, email: str, *, source: str) 
             continue
         p.user_id = user.id
         held.add(p.occurrence_id)
+        if p.is_matchable:
+            matching_consented = True
         attached += 1
     orders = db.execute(
         select(EventOrder).where(
@@ -85,6 +88,13 @@ def attach_guest_purchases(db: Session, user: User, email: str, *, source: str) 
     for o in orders:
         o.user_id = user.id
         attached += 1
+    if matching_consented:
+        # The guest ticked matching + its distinct consent at purchase (ADR-096): it carries over.
+        from app.models.user import UserProfile
+
+        profile = db.get(UserProfile, user.id)
+        if profile is not None and profile.matching_consent_at is None:
+            profile.matching_consent_at = datetime.now(UTC)
     db.flush()
     if attached:
         track("purchase_linked", {"user_id": str(user.id), "source": source, "count": attached})

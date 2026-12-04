@@ -97,58 +97,18 @@ def test_story_attendee_rates_the_occurrence(signup, published_occurrence):
     assert refused.status_code == 403 and refused.json()["code"] == "not_a_participant"
 
 
-def test_story_anonymous_attendee_gets_match_invite(
-    db, client, actor, make_user, grant_role, published_occurrence
-):
-    """Un participant anonyme (iframe, opté pour le matching) reçoit, après l'événement, un
-    magic-link scopé par email pour rejoindre les rencontres sans compte (ADR-024)."""
-    occ = published_occurrence
-
-    # Inscription anonyme (opt-in matching) via l'iframe public.
-    reg = client.post(
-        f"/public/occurrences/{occ.id}/register",
-        json={
-            "adult_confirmed": True,
-            "terms_accepted": True,
-            "name": "Guest",
-            "email": "guest@ex.com",
-            "match_opt_in": True,
-        },
-    )
-    reg_id = reg.json()["id"]
-
-    # L'organisateur le pointe présent → participant anonyme matchable.
-    admin = make_user("mgr@newhere.io")
-    grant_role(admin, "super_admin")
-    a = actor(admin)
-    marked = a.post(
-        f"/occurrences/{occ.id}/attendance", {"participant_id": reg_id, "status": "attended"}
-    )
-    assert marked.status_code == 200
-
-    # L'organisateur envoie les magic-links aux anonymes → 1 token créé, portant son email.
-    invites = a.post(f"/occurrences/{occ.id}/match-invites")
-    assert invites.status_code == 200 and invites.json()["sent"] == 1
-    tokens = db.execute(select(MatchAccessToken)).scalars().all()
-    assert len(tokens) == 1 and tokens[0].email == "guest@ex.com"
-
-    # Idempotent : un token actif existe déjà → 0 nouvel envoi.
-    assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] == 0
-
-
-def test_story_anonymous_matches_via_magic_link(
+def test_story_guest_is_invited_to_activate_to_see_matches(
     db, client, signup, actor, make_user, grant_role, published_occurrence
 ):
-    """Via son magic-link scopé (sans compte, hors gate), un participant anonyme voit les autres
-    et matche avec un membre qui a réciproqué (ADR-024)."""
+    """Pas de participant sans compte (ADR-096) : un invité opté pour le matching n'apparaît pas
+    dans la liste et ne reçoit plus de lien magique ; après l'événement on l'invite à activer son
+    espace, et une fois activé il apparaît."""
     occ = published_occurrence
-
-    # Un membre (compte) opté + présent.
     member = _subscribed_member(signup, "acct@newhere.io")
     _attend_opted_in(member, occ)
 
-    # Un anonyme opté + pointé présent par l'organisateur, qui lui envoie son magic-link.
-    anon_reg = client.post(
+    # Sans consentement matching distinct, l'opt-in à l'achat est refusé.
+    refused = client.post(
         f"/public/occurrences/{occ.id}/register",
         json={
             "adult_confirmed": True,
@@ -157,46 +117,37 @@ def test_story_anonymous_matches_via_magic_link(
             "email": "g@ex.com",
             "match_opt_in": True,
         },
+    )
+    assert refused.status_code == 422
+    assert refused.json()["code"] == "matching_consent_required"
+
+    anon_reg = client.post(
+        f"/public/occurrences/{occ.id}/register",
+        json={
+            "adult_confirmed": True,
+            "terms_accepted": True,
+            "name": "Guest",
+            "email": "g@ex.com",
+            "match_opt_in": True,
+            "matching_consent": True,
+        },
     ).json()["id"]
     admin = make_user("mgr2@newhere.io")
     grant_role(admin, "super_admin")
     a = actor(admin)
     a.post(f"/occurrences/{occ.id}/attendance", {"participant_id": anon_reg, "status": "attended"})
-    a.post(f"/occurrences/{occ.id}/match-invites")
-    token = db.execute(select(MatchAccessToken.token)).scalar_one()
 
-    # L'anonyme ouvre le lien → voit le membre (et seulement lui).
-    view = client.get(f"/match/access?token={token}")
-    assert view.status_code == 200
-    others = view.json()["participants"]
-    assert len(others) == 1
-    member_pid = others[0]["participant_id"]
-    my_pid = view.json()["participant_id"]
+    # Invisible tant que le compte n'est pas activé.
+    assert member.get(f"/occurrences/{occ.id}/participants").json() == []
 
-    # Le membre exprime une intention vers l'anonyme : pas encore réciproque.
-    first = member.post(
-        f"/occurrences/{occ.id}/match-intents",
-        {"to_participant_id": my_pid, "relationship_type": "friend"},
-    )
-    assert first.json()["matched"] is False
+    # Le prompt J+1 invite l'invité à activer son espace : aucun lien magique émis.
+    assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] >= 1
+    assert db.execute(select(MatchAccessToken)).scalars().first() is None
 
-    # L'anonyme réciproque via la surface token → match créé.
-    second = client.post(
-        f"/match/access/match-intents?token={token}",
-        json={"to_participant_id": member_pid, "relationship_type": "pro"},
-    )
-    assert second.status_code == 200 and second.json()["matched"] is True
-
-    # Étape 2 : le compte a une notif `match` en base ; l'anonyme est notifié par email direct
-    # (pas de row `notifications`, car user-keyed) → exactement 1 row de type 'match'.
-    match_rows = (
-        db.execute(select(Notification).where(Notification.type == "match")).scalars().all()
-    )
-    assert len(match_rows) == 1
-
-    # Un token invalide est rejeté (typé).
-    bad = client.get("/match/access?token=nope")
-    assert bad.status_code == 401 and bad.json()["code"] == "invalid_match_token"
+    # Activation avec le même email → l'admission suit le compte, le consentement aussi.
+    guest = signup("g@ex.com")
+    assert len(member.get(f"/occurrences/{occ.id}/participants").json()) == 1
+    assert guest.get("/profile/matching").json()["consented"] is True
 
 
 def test_story_member_blocks_and_reports(
@@ -341,7 +292,8 @@ def test_story_match_prompt_notifies_account_and_anonymous(
     db, client, signup, actor, make_user, grant_role, published_occurrence
 ):
     """L'organisateur déclenche le prompt post-event « tu peux matcher » : le compte reçoit une
-    notif `match_prompt`, l'anonyme son magic-link ; re-déclencher ne renvoie rien (ADR-050)."""
+    notif `match_prompt`, l'invité une invitation à activer son espace ; re-déclencher ne renvoie
+    rien (ADR-050)."""
     occ = published_occurrence
     member = _subscribed_member(signup, "prompted@newhere.io")
     _attend_opted_in(member, occ)  # compte matchable
@@ -353,6 +305,7 @@ def test_story_match_prompt_notifies_account_and_anonymous(
             "name": "Guest",
             "email": "g2@ex.com",
             "match_opt_in": True,
+            "matching_consent": True,
         },
     ).json()["id"]
     admin = make_user("orga@newhere.io")
@@ -374,7 +327,8 @@ def test_story_match_prompt_notifies_account_and_anonymous(
         .all()
     )
     assert len(prompts) == 1  # compte prompté
-    assert db.execute(select(MatchAccessToken)).scalars().first() is not None  # anonyme prompté
+    # L'invité reçoit l'invitation à activer son espace, pas de lien magique (ADR-096).
+    assert db.execute(select(MatchAccessToken)).scalars().first() is None
 
     assert a.post(f"/occurrences/{occ.id}/match-invites").json()["sent"] == 0  # idempotent
 

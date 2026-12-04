@@ -208,6 +208,7 @@ services:
       args:
         VITE_API_BASE: ${PUBLIC_SCHEME:-http}://api.${DOMAIN}
         VITE_GOTRUE_URL: ${PUBLIC_SCHEME:-http}://auth.${DOMAIN}
+        VITE_GOOGLE_AUTH_ENABLED: ${GOOGLE_AUTH_ENABLED:-false}
     restart: unless-stopped
 
 volumes:

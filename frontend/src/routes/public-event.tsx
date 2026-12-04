@@ -54,6 +54,8 @@ export default function PublicEventWidget({
     parked?.occurrenceId ?? null,
   );
   const [consent, setConsent] = useState({ adult: false, terms: false });
+  const [matchOpt, setMatchOpt] = useState(parked?.match_opt_in ?? false);
+  const [matchConsent, setMatchConsent] = useState(false);
   const [freeDone, setFreeDone] = useState<{ email: string } | null>(null);
   const registerMut = usePublicRegister();
   const checkoutMut = usePublicCheckout();
@@ -75,7 +77,7 @@ export default function PublicEventWidget({
       occurrenceId: selected,
       name: String(data.get("name")),
       email: String(data.get("email")),
-      match_opt_in: data.get("match_opt_in") === "on",
+      match_opt_in: matchOpt,
     };
     track("guest_checkout_started", {
       partner_ref: ref,
@@ -85,6 +87,7 @@ export default function PublicEventWidget({
       ...input,
       adult_confirmed: consent.adult,
       terms_accepted: consent.terms,
+      matching_consent: matchOpt && matchConsent,
       locale,
       ref,
     };
@@ -260,8 +263,8 @@ export default function PublicEventWidget({
                 >
                   <Checkbox
                     id="pub-match-opt-in"
-                    name="match_opt_in"
-                    defaultChecked={parked?.match_opt_in}
+                    checked={matchOpt}
+                    onCheckedChange={(v) => setMatchOpt(v === true)}
                   />
                   {t("public.ticket.matchOptIn")}
                 </Label>
@@ -270,6 +273,16 @@ export default function PublicEventWidget({
                 {t("public.ticket.matchOptInHint")}
               </TooltipContent>
             </Tooltip>
+            {matchOpt && (
+              <Label className="flex items-start gap-2 text-sm font-normal">
+                <Checkbox
+                  checked={matchConsent}
+                  onCheckedChange={(v) => setMatchConsent(v === true)}
+                  className="mt-0.5"
+                />
+                {t("matchingB3.consent")}
+              </Label>
+            )}
             <ConsentFields
               adult={consent.adult}
               terms={consent.terms}
@@ -279,7 +292,11 @@ export default function PublicEventWidget({
             <Button
               type="submit"
               className="w-full"
-              disabled={action.isPending || !(consent.adult && consent.terms)}
+              disabled={
+                action.isPending ||
+                !(consent.adult && consent.terms) ||
+                (matchOpt && !matchConsent)
+              }
             >
               {event.is_free ? t("porteB.book") : t("public.ticket.buy")}
             </Button>

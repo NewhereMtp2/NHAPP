@@ -14,6 +14,9 @@ import { useAuth } from "@/providers/auth";
 // fallback.
 
 const CGU_URL = import.meta.env.VITE_CGU_URL ?? "https://newhere.fr/cgu";
+// Terms of sale, ticked at a guest purchase (porte B, ADR-093).
+export const CGV_URL =
+  import.meta.env.VITE_TERMS_URL ?? "https://www.newhere.fr/cgv.html";
 const PRIVACY_URL =
   import.meta.env.VITE_PRIVACY_URL ?? "https://newhere.fr/confidentialite";
 export const GOOGLE_ENABLED =
@@ -61,12 +64,12 @@ export function ConsentFields({
           <span className="whitespace-nowrap text-muted-foreground">
             (
             <a
-              href={CGU_URL}
+              href={sale ? CGV_URL : CGU_URL}
               target="_blank"
               rel="noreferrer"
               className="underline"
             >
-              {t("auth.consent.cgu")}
+              {sale ? t("porteB.cgv") : t("auth.consent.cgu")}
             </a>{" "}
             ·{" "}
             <a

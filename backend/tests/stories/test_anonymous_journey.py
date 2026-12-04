@@ -22,6 +22,7 @@ def test_story_anonymous_registers_to_free_event_via_iframe(client, published_oc
             "name": "Guest",
             "email": "guest@example.com",
             "match_opt_in": True,
+            "matching_consent": True,
         },
     )
     assert reg.status_code == 200
@@ -36,6 +37,7 @@ def test_story_anonymous_registers_to_free_event_via_iframe(client, published_oc
             "name": "Guest",
             "email": "guest@example.com",
             "match_opt_in": True,
+            "matching_consent": True,
         },
     )
     assert again.json()["id"] == reg.json()["id"]

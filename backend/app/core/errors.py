@@ -31,6 +31,7 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     # 403 — authorization
     "forbidden": (403, "Forbidden", "You do not have access to this resource."),
     "invite_email_mismatch": (403, "Forbidden", "This invitation is for another email."),
+    "invalid_unsubscribe_link": (400, "Invalid link", "This unsubscribe link is not valid."),
     "matching_consent_required": (
         422,
         "Matching consent required",

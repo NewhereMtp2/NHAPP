@@ -85,6 +85,11 @@ Body:
 - `POST /occurrences/{id}/matchable` `{opt_in, interests?, languages?, context?: friend|pro|both, consent?}` — the first turn-on needs `consent: true` (else 422 `matching_consent_required`); languages answer Q4 with source `matching_b3`.
 - `GET /profile/matching` → `{interests, languages, context, consented}` — prefills the B-5 form.
 
+### Accounts-only matching, M6 unsubscribe (ADR-096)
+
+- `POST /public/occurrences/{id}/register` and `/checkout`: `match_opt_in: true` requires `matching_consent: true` (422 `matching_consent_required`).
+- `POST /public/journey-unsubscribe` `{email, t}` → 204; bad signature → 400 `invalid_unsubscribe_link`. Stops M6 for that email.
+
 ### Arrival-journey reminders (ADR-094)
 
 - `POST /internal/journey-reminders/run` (internal key) → `{code: sent}`; M2/M3/M5/M6 + waitlist alert, one per recipient per 24 h. Hourly 09–20 h.

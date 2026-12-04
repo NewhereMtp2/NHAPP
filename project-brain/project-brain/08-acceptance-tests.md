@@ -195,6 +195,12 @@
 - A guest purchase made with an account's email lands on that account.
 - The public page shows the partner and the participant count; a sold-out occurrence offers a waiting list (one entry per email).
 
+## Accounts-only matching and M6 unsubscribe (ADR-096)
+
+- A guest never appears in a match list; after the event they are invited to activate, then appear.
+- A guest cannot opt into matching at purchase without the distinct matching consent.
+- Every M6 has an unsubscribe link; once used, M6 stops for that email; a forged link is refused.
+
 ## B3 matching (ADR-095)
 
 - Turning matching on shows interests, languages and context, prefilled with what is known.

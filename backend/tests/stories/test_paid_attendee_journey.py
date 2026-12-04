@@ -90,6 +90,7 @@ def test_story_admin_marks_paid_attendee_and_invites(
             "name": "Guest",
             "email": "guest-paid@example.com",
             "match_opt_in": True,
+            "matching_consent": True,
         },
     ).json()
     client.post("/dev/stripe/complete", json={"kind": "order", "id": order["order_id"]})
@@ -105,7 +106,7 @@ def test_story_admin_marks_paid_attendee_and_invites(
     )
     assert mk.status_code == 200 and mk.json()["attendance_status"] == "attended"
 
-    # The paid, opted-in, attended attendee is now a matchable participant → gets a match link.
+    # Paid, opted in, attended, no account yet → invited to activate their space (ADR-096).
     invites = a.post(f"/occurrences/{occ_id}/match-invites")
     assert invites.status_code == 200 and invites.json()["sent"] == 1
 

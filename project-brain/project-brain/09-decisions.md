@@ -2865,3 +2865,31 @@ distinct** at activation, and contact details are shared only on reciprocity (un
 **Open.** The spec reserves B-6 to activated accounts, while ADR-024 still lets anonymous
 participants match through a magic link; and guests can still tick `match_opt_in` at purchase
 without the distinct consent. Both kept as-is pending the product/GDPR answer.
+
+## ADR-096: Matching for accounts only, guest matching consent, M6 unsubscribe, CGV link
+
+**Context.** Product answers to ADR-095's open points (2026-12-03): « Il ne devrait pas y avoir de
+participants sans comptes » in matching; yes to the distinct matching consent at purchase; an
+unsubscribe link in M6; the CGV live at https://www.newhere.fr/cgv.html. WhatsApp for M5–M7 is
+postponed.
+
+**Decision.**
+
+- **Matching is for accounts only.** Supersedes the anonymous side of ADR-024: match lists only
+  show participants with an account, legacy match-only tokens of guests no longer open, and the
+  J+1 prompt (M7 / B-6) sends a guest « Vos mises en relation vous attendent » with a link to
+  `/activate?step=B-6`. Once the account exists, the admission follows it (ADR-092) and the guest
+  appears in the list.
+- **Guest matching consent.** On the public register/checkout, `match_opt_in` needs
+  `matching_consent: true` (else 422 `matching_consent_required`); the form shows the box only when
+  matching is ticked. At activation, an attached matchable admission carries the consent over to
+  `user_profiles.matching_consent_at`.
+- **M6 unsubscribe.** Every M6 carries a signed one-click link (`/unsubscribe?email&t`, HMAC on the
+  email). The page confirms with a button (`POST /public/journey-unsubscribe`), so link scanners
+  never unsubscribe anyone. The opt-out is a `journey_messages` row `M6_OPTOUT` and the M6
+  collector skips it. No account needed.
+- **CGV.** The sale consent box links to the CGV (`VITE_TERMS_URL`, default
+  https://www.newhere.fr/cgv.html); the footer uses the same address.
+
+**Open.** A member registering from the app with `match_opt_in` still skips the B-5 form; the
+app's own switch now goes through it.

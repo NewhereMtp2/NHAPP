@@ -162,7 +162,7 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 Arrival-journey reminders sent (ADR-094): dedup + one message per person per 24 h.
 
 - id uuid pk
-- code text                          # M2 | M3 | M5 | M6 | WAITLIST
+- code text                          # M2 | M3 | M5 | M6 | WAITLIST | M6_OPTOUT (ADR-096)
 - recipient text                     # lower-cased email
 - user_id uuid fk null
 - occurrence_id uuid fk null

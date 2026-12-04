@@ -126,3 +126,29 @@ def test_story_participants_are_invited_to_turn_matching_on_from_six(
 
     _register(client, occ, "p5@example.com")
     assert _run(client) == {"M6": 6}
+
+
+def test_story_guest_unsubscribes_from_the_matching_invitation(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    """En tant que participant, l'invitation M6 contient un lien de désinscription ; après l'avoir
+    utilisé, je ne la reçois plus. Un lien falsifié est refusé."""
+    from app.services.journey_reminders import unsubscribe_token
+
+    occ = _event(
+        client, db, make_city, make_user, grant_role, auth_headers, starts_in=timedelta(days=2)
+    )
+    for i in range(6):
+        _register(client, occ, f"u{i}@example.com")
+
+    forged = client.post(
+        "/public/journey-unsubscribe", json={"email": "u0@example.com", "t": "nope"}
+    )
+    assert forged.status_code == 400
+    ok = client.post(
+        "/public/journey-unsubscribe",
+        json={"email": "u0@example.com", "t": unsubscribe_token("u0@example.com")},
+    )
+    assert ok.status_code == 204
+
+    assert _run(client) == {"M6": 5}  # u0 opted out

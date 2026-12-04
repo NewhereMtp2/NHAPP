@@ -7,9 +7,6 @@ When two attendees match (reciprocal intent), each can see the other's filled co
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import select
-
-from app.models.match import MatchAccessToken
 
 pytestmark = pytest.mark.story
 
@@ -83,45 +80,3 @@ def test_story_never_hides_contact_even_on_match(signup, published_occurrence):
     assert open_m.get("/matches").json()[0]["contact"]["phone"] is None
     # The other member is still visible.
     assert secret.get("/matches").json()[0]["contact"]["phone"] == "+33611111111"
-
-
-def test_story_account_matched_with_anonymous_sees_email(
-    db, client, signup, actor, make_user, grant_role, published_occurrence
-):
-    """Un compte qui matche avec un participant anonyme voit son email (son seul canal)."""
-    occ = published_occurrence
-    member = _member(signup, "acct-c@newhere.io", {"phone": "+33600000000"})
-    _attend_matchable(member, occ)
-
-    # Anonymous registers (opted in), the organizer marks them present + sends the magic link.
-    anon_pid = client.post(
-        f"/public/occurrences/{occ.id}/register",
-        json={
-            "adult_confirmed": True,
-            "terms_accepted": True,
-            "name": "Guest",
-            "email": "guest-c@example.com",
-            "match_opt_in": True,
-        },
-    ).json()["id"]
-    admin = make_user("orga-c@newhere.io")
-    grant_role(admin, "super_admin")
-    a = actor(admin)
-    a.post(f"/occurrences/{occ.id}/attendance", {"participant_id": anon_pid, "status": "attended"})
-    a.post(f"/occurrences/{occ.id}/match-invites")
-
-    # Account expresses intent toward the anonymous; anonymous reciprocates via their token.
-    _intent(member, occ, anon_pid)
-    token = db.execute(select(MatchAccessToken.token)).scalar_one()
-    member_pid = client.get(f"/match/access?token={token}").json()["participants"][0][
-        "participant_id"
-    ]
-    reciprocal = client.post(
-        f"/match/access/match-intents?token={token}",
-        json={"to_participant_id": member_pid, "relationship_type": "friend"},
-    )
-    assert reciprocal.json()["matched"] is True
-
-    # The account now sees the anonymous attendee's email as the revealed contact.
-    contact = member.get("/matches").json()[0]["contact"]
-    assert contact["email"] == "guest-c@example.com"

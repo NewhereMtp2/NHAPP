@@ -6,4 +6,7 @@
 {% if cta_url %}
 <mj-button background-color="#2A67B9" color="#FFFFFF" border-radius="999px" href="{{ cta_url }}">{{ cta_label }}</mj-button>
 {% endif %}
+{% if unsubscribe_url %}
+<mj-text font-size="12px" color="#6B7280" align="center"><a href="{{ unsubscribe_url }}" style="color:#6B7280">{{ unsubscribe_label }}</a></mj-text>
+{% endif %}
 {% endblock %}
