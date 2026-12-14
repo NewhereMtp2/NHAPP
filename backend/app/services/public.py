@@ -380,29 +380,20 @@ def anonymous_register(
 def _confirm_free(
     db: Session, participant: EventParticipant, occ: EventOccurrence, event: Event
 ) -> None:
-    """M4 for a free guest registration (ADR-093): same recap + « Activer mon espace »."""
-    from app.services.notifications import notify_ticket_confirmation
+    """M4 for a free guest registration (ADR-093): same recap + « Activer mon espace », and the
+    organiser alert (ADR-101)."""
+    from app.services.event_emails import confirm_registration
     from app.services.tickets import _activation_url
 
-    try:
-        notify_ticket_confirmation(
-            db,
-            user_id=participant.user_id,
-            email=participant.email,
-            event_title=event.title,
-            event_date=occ.start_at.strftime("%d/%m/%Y %H:%M"),
-            amount_cents=None,
-            currency=None,
-            qr_code=participant.qr_code,
-            holder_name=participant.display_name,
-            locale=participant.locale,
-            activation_url=_activation_url(participant.email, participant.locale)
-            if participant.user_id is None
-            else None,
-            venue=", ".join(p for p in (event.venue_name, event.address) if p) or None,
-        )
-    except Exception:  # noqa: BLE001 - a confirmation email never fails the registration
-        logger.warning("free_confirmation_failed", exc_info=True)
+    confirm_registration(
+        db,
+        participant,
+        occ,
+        event,
+        activation_url=_activation_url(participant.email, participant.locale)
+        if participant.user_id is None
+        else None,
+    )
 
 
 def guest_order_status(db: Session, order_id: uuid.UUID) -> GuestOrderStatus:

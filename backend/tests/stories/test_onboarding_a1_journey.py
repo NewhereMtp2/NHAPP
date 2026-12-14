@@ -98,3 +98,29 @@ def test_story_answered_question_is_never_asked_again_whatever_the_door(signup):
     me.put("/profile/onboarding/arrival_month", {"value": _month(-6), "source": "profile"})
     assert me.get("/profile").json()["arrival_status"] == "settled"
     assert me.put("/profile/onboarding/situation", {"value": [], "source": "x"}).status_code == 422
+
+
+def test_story_newcomer_says_what_autre_means(signup):
+    """En tant que nouvel arrivant retraité ou dont la situation n'est pas listée, je choisis
+    « Retraité » ou « Autre » ; « Autre » me demande de préciser, en Q2 comme en Q5 (ADR-101)."""
+    me = signup("a1-other@newhere.io")
+
+    refused = me.put("/profile/onboarding/situation", {"value": ["retired", "other"]}).json()
+    assert refused["code"] == "onboarding_other_text_required"
+    me.put(
+        "/profile/onboarding/situation",
+        {"value": ["retired", "other"], "other_text": "Bénévole associatif"},
+    )
+    me.put(
+        "/profile/onboarding/priority_needs",
+        {"value": ["other"], "other_text": "Trouver un club de bridge"},
+    )
+
+    profile = me.get("/profile").json()
+    assert profile["situations"] == ["retired", "other"]
+    assert profile["situation_other"] == "Bénévole associatif"
+    assert profile["priority_needs_other"] == "Trouver un club de bridge"
+
+    # Dropping « Autre » drops its precision.
+    me.put("/profile/onboarding/situation", {"value": ["retired"], "other_text": "ignored"})
+    assert me.get("/profile").json()["situation_other"] is None

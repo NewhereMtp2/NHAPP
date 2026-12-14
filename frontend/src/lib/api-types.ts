@@ -4,9810 +4,10059 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health */
-        get: operations["health_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/dev/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dev Login
-         * @description Issue a locally-signed JWT for a seeded user. Disabled outside stub mode.
-         *
-         *     Real auth is self-hosted GoTrue (email+password / magic link, ADR-039); this exists
-         *     only so RBAC and city-scoping can be exercised locally and offline in tests.
-         */
-        post: operations["dev_login_dev_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Auth Sync
-         * @description Provision/refresh the local user from a verified identity token (ADR-039).
-         *
-         *     Called by the frontend right after a GoTrue login: GoTrue owns auth.users, FastAPI
-         *     creates the matching public.users row (+ profile + notification prefs). Idempotent.
-         *     Exempt from the subscription gate (account bootstrap).
-         */
-        post: operations["auth_sync_auth_sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Me */
-        get: operations["me_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Export My Data
-         * @description Return a full JSON dump of everything the account owns (RGPD right of access, ADR-015).
-         */
-        get: operations["export_my_data_account_export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * My Subscription
-         * @description Current subscription status for the account view (plan, period end, cancellation state).
-         */
-        get: operations["my_subscription_account_subscription_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/cancel-subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel My Subscription
-         * @description Cancel at period end (ADR-059): keep access until the paid period ends, then no renewal.
-         *
-         *     Idempotent; `no_active_subscription` (409) if there is nothing to cancel.
-         */
-        post: operations["cancel_my_subscription_account_cancel_subscription_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/resume-subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resume My Subscription
-         * @description Undo a scheduled cancellation while the paid period is still running (ADR-081).
-         *
-         *     Without this, changing your mind meant subscribing again — a second Stripe subscription
-         *     on top of the first, and two charges. Idempotent; `no_active_subscription` (409) if there
-         *     is nothing running.
-         */
-        post: operations["resume_my_subscription_account_resume_subscription_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Delete My Account
-         * @description Immediately anonymize the account (RGPD erasure, ADR-015). Irreversible.
-         */
-        post: operations["delete_my_account_account_delete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/beta-survey": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Beta Survey */
-        get: operations["get_beta_survey_account_beta_survey_get"];
-        /**
-         * Put Beta Survey
-         * @description Store the questionnaire the tester filled before creating their account (ADR-090).
-         */
-        put: operations["put_beta_survey_account_beta_survey_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/purchase-link/request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Request Purchase Link
-         * @description « Je ne trouve pas mon billet » (ADR-092): mail a 6-digit code to the purchase email.
-         */
-        post: operations["request_purchase_link_account_purchase_link_request_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/purchase-link/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm Purchase Link
-         * @description Check the code, then attach that email's guest purchases to this account (ADR-092).
-         */
-        post: operations["confirm_purchase_link_account_purchase_link_confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/create-subscription-checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Subscription Checkout Endpoint */
-        post: operations["create_subscription_checkout_endpoint_billing_create_subscription_checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ticket Checkout */
-        post: operations["ticket_checkout_occurrences__occurrence_id__checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/dev/stripe/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dev Stripe Complete
-         * @description Stub-only: simulate the Stripe webhook to activate a subscription or issue a ticket.
-         */
-        post: operations["dev_stripe_complete_dev_stripe_complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhooks/stripe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stripe Webhook
-         * @description Real Stripe events (no auth; verified by signature). Idempotent per event id.
-         *
-         *     The stub path uses /dev/stripe/complete instead; in real mode Stripe calls this endpoint.
-         */
-        post: operations["stripe_webhook_webhooks_stripe_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Public Events
-         * @description Published upcoming events of the active city, for the corporate-site embed (ADR-077).
-         */
-        get: operations["public_events_public_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Public Offers
-         * @description Published, in-window offers of the active city, for the corporate-site embed (ADR-077).
-         */
-        get: operations["public_offers_public_offers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Public Category List
-         * @description Filter vocabulary for the public event list (the app's /categories needs a session).
-         */
-        get: operations["public_category_list_public_categories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/events/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Public Event */
-        get: operations["public_event_public_events__slug__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/occurrences/{occurrence_id}/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Public Register */
-        post: operations["public_register_public_occurrences__occurrence_id__register_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/occurrences/{occurrence_id}/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Public Checkout */
-        post: operations["public_checkout_public_occurrences__occurrence_id__checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/occurrences/{occurrence_id}/waitlist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Public Waitlist
-         * @description « Prévenez-moi » when the occurrence is full (porte B, ADR-093).
-         */
-        post: operations["public_waitlist_public_occurrences__occurrence_id__waitlist_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/orders/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Public Order
-         * @description B-3 confirmation after the Stripe return (ADR-093).
-         */
-        get: operations["public_order_public_orders__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/scraped-events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Scraped Events */
-        post: operations["post_scraped_events_internal_scraped_events_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/scraped-events/raw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Raw Scraped Events
-         * @description Structure unstructured source items via the LLM seam (ADR-054), then run the normal
-         *     ingestion pipeline (dedup + review queue). For sources that can't pre-normalize (HTML).
-         */
-        post: operations["post_raw_scraped_events_internal_scraped_events_raw_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/sources/{source_id}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Run Source
-         * @description Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue.
-         */
-        post: operations["post_run_source_internal_sources__source_id__run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/sources/run-due": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Run Due Sources
-         * @description Run every active source whose cron `schedule` is due (ADR-036). Driven by a deploy-managed
-         *     systemd timer ticking daily; the weekly cadence lives in each source's `schedule`.
-         */
-        post: operations["post_run_due_sources_internal_sources_run_due_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/embeddings/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run Embeddings */
-        post: operations["run_embeddings_internal_embeddings_run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/notifications/send-pending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run Send Pending */
-        post: operations["run_send_pending_internal_notifications_send_pending_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/match-prompts/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Match Prompts
-         * @description Auto post-event match prompt sweep (ADR-050). Pinged daily by a deploy-time cron/systemd.
-         */
-        post: operations["run_match_prompts_internal_match_prompts_run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/journey-reminders/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Journey
-         * @description Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Pinged hourly, daytime.
-         */
-        post: operations["run_journey_internal_journey_reminders_run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/occurrences/extend-horizon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Extend Horizon
-         * @description Roll the recurring-occurrence horizon forward (ADR-031). Pinged weekly by a cron.
-         */
-        post: operations["run_extend_horizon_internal_occurrences_extend_horizon_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/recommendations/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Recommendation Digest
-         * @description Weekly recommendation digest (ADR-051). Pinged weekly by a deploy-time cron/systemd.
-         */
-        post: operations["run_recommendation_digest_internal_recommendations_send_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/subscriptions/lapse": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Lapse Subscriptions
-         * @description Close out subscriptions whose paid period has run out (ADR-081). Pinged daily.
-         *
-         *     In real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,
-         *     so rows accumulated reading "active" with a period end weeks in the past.
-         */
-        post: operations["run_lapse_subscriptions_internal_subscriptions_lapse_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Admin List Sources
-         * @description Configured ingestion sources + their scraped-event counts (ADR-036).
-         */
-        get: operations["admin_list_sources_admin_sources_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/sources/{source_id}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Run Source
-         * @description Trigger a source run from the back-office (ADR-036): fetch → categorize → dedup → queue.
-         *     Idempotent — already-ingested records are skipped. Returns the freshly queued candidates.
-         */
-        post: operations["admin_run_source_admin_sources__source_id__run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/scraped-events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin List Scraped */
-        get: operations["admin_list_scraped_admin_scraped_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/scraped-events/{scraped_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Approve Scraped */
-        post: operations["admin_approve_scraped_admin_scraped_events__scraped_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/scraped-events/{scraped_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Reject Scraped */
-        post: operations["admin_reject_scraped_admin_scraped_events__scraped_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dashboard */
-        get: operations["dashboard_admin_dashboard_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Members */
-        get: operations["members_admin_users_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{member_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Member Sheet
-         * @description One account, whole: profile, subscriptions, attendance, matches, reports (ADR-080).
-         *     Read-only — the actions live on their own endpoints (suspension, deletion).
-         */
-        get: operations["member_sheet_admin_users__member_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete Member
-         * @description Delete a member on their behalf — same immediate anonymization as a self-service RGPD
-         *     erasure (ADR-015): a scrubbed tombstone, accounting records retained under an anonymized
-         *     link. Irreversible, and audited. To merely cut access, suspend instead (ADR-079).
-         */
-        delete: operations["delete_member_admin_users__member_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/audit-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Audit Logs */
-        get: operations["audit_logs_admin_audit_logs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Activity Feed
-         * @description Coarse business-activity feed for admins (ADR-068), derived on read + city-scoped.
-         */
-        get: operations["activity_feed_admin_activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/payments/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Payments Summary */
-        get: operations["payments_summary_admin_payments_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/payments/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Payments Events */
-        get: operations["payments_events_admin_payments_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/payments/breakdown": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Payments Breakdown
-         * @description Ticket revenue by category / partner / month, over an optional period (ADR-087).
-         */
-        get: operations["payments_breakdown_admin_payments_breakdown_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/payments/subscriptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Payments Subscriptions */
-        get: operations["payments_subscriptions_admin_payments_subscriptions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/matching/occurrences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Matching Occurrences */
-        get: operations["matching_occurrences_admin_matching_occurrences_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/matching/matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Matching Matches */
-        get: operations["matching_matches_admin_matching_matches_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/beta-surveys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Admin Beta Surveys
-         * @description Beta intake answers, newest first, to read feedback against each tester's profile.
-         */
-        get: operations["admin_beta_surveys_admin_beta_surveys_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/cities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Cities */
-        get: operations["admin_cities_admin_cities_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/partners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin List Partners */
-        get: operations["admin_list_partners_admin_partners_get"];
-        put?: never;
-        /** Admin Create Partner */
-        post: operations["admin_create_partner_admin_partners_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/partners/{partner_id}/invite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Invite Partner */
-        post: operations["admin_invite_partner_admin_partners__partner_id__invite_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/partners/{partner_id}/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin List Invitations */
-        get: operations["admin_list_invitations_admin_partners__partner_id__invitations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/offers/{offer_id}/broadcast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Broadcast Offer */
-        post: operations["admin_broadcast_offer_admin_offers__offer_id__broadcast_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/promos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Create Promo */
-        post: operations["admin_create_promo_admin_promos_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/promos/{promo_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Admin Disable Promo */
-        delete: operations["admin_disable_promo_admin_promos__promo_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Reports */
-        get: operations["admin_reports_admin_reports_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/reports/{report_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Resolve Report
-         * @description Close a report: `dismiss` files it, `warn` emails the member, `suspend` also locks them
-         *     out. Warn and suspend always notify — a silent sanction is not a sanction (ADR-079).
-         */
-        post: operations["admin_resolve_report_admin_reports__report_id__resolve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{user_id}/suspension": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Set Suspension
-         * @description Suspend or reinstate an account outside any specific report (member sheet).
-         */
-        post: operations["admin_set_suspension_admin_users__user_id__suspension_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/recommendations/compute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Compute Recommendations
-         * @description Compute the top affinity-matched events per active member of the city (ADR-067).
-         */
-        post: operations["admin_compute_recommendations_admin_recommendations_compute_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/recommendations/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Send Recommendations
-         * @description Send the admin-selected (user, event) recommendations (ADR-067). Anti-spam skips re-sends.
-         */
-        post: operations["admin_send_recommendations_admin_recommendations_send_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Partner Context */
-        get: operations["partner_context_partner_context_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Partner Events */
-        get: operations["partner_events_partner_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/profile/{partner_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Partner Profile */
-        get: operations["get_partner_profile_partner_profile__partner_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Partner Profile */
-        patch: operations["patch_partner_profile_partner_profile__partner_id__patch"];
-        trace?: never;
-    };
-    "/partner/promo-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Partner Promo Codes */
-        get: operations["partner_promo_codes_partner_promo_codes_get"];
-        put?: never;
-        /**
-         * Create Partner Promo Code
-         * @description Create a discount the partner owns: a subscription coupon (20% by default,
-         *     ADR-025/partner.md), an event coupon, or one scoped to one of their services & produits
-         *     (ADR-085).
-         */
-        post: operations["create_partner_promo_code_partner_promo_codes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Partner Offers */
-        get: operations["partner_offers_partner_offers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/geocode": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Geocode */
-        get: operations["geocode_geocode_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/invitations/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Invitation */
-        get: operations["get_invitation_partner_invitations__token__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partner/invitations/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accept Invite */
-        post: operations["accept_invite_partner_invitations_accept_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/manage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Occurrence Manage */
-        get: operations["occurrence_manage_occurrences__occurrence_id__manage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark */
-        post: operations["mark_occurrences__occurrence_id__attendance_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/match-invites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Match Invites */
-        post: operations["match_invites_occurrences__occurrence_id__match_invites_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/match/access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Match Access */
-        get: operations["match_access_match_access_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/match/access/match-intents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Match Access Intent */
-        post: operations["match_access_intent_match_access_match_intents_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Categories */
-        get: operations["list_categories_categories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Profile */
-        get: operations["get_profile_profile_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Profile */
-        patch: operations["patch_profile_profile_patch"];
-        trace?: never;
-    };
-    "/profile/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Onboarding
-         * @description The 5-question arrival referential state (ADR-091): drives A1 resume, the progress bar and
-         *     the "il vous reste n questions" banner. Shared by both entry doors.
-         */
-        get: operations["get_onboarding_profile_onboarding_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile/onboarding/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Onboarding Answer
-         * @description Save one answer immediately (or skip `districts`), with its source (ADR-091).
-         */
-        put: operations["put_onboarding_answer_profile_onboarding__key__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile/matching": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Matching Profile
-         * @description The B-5 matching form, prefilled with what is already known (ADR-095).
-         */
-        get: operations["get_matching_profile_profile_matching_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile/districts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Districts
-         * @description Q3 vocabulary: Montpellier districts by sector + Métropole communes (ADR-091).
-         */
-        get: operations["list_districts_profile_districts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/users/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Public User
-         * @description Public show-page view of a member (ADR-024), linked from people lists.
-         */
-        get: operations["get_public_user_users__user_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/brand": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Brand
-         * @description The NewHere first-party brand identity (name/logo), for its publisher page (ADR-048).
-         */
-        get: operations["get_brand_brand_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Partners */
-        get: operations["list_partners_partners_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/partners/{partner_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Partner */
-        get: operations["get_partner_partners__partner_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Events
-         * @description The member catalogue: published events that still have a date ahead, soonest first
-         *     (ADR-078). `include_past=true` opts back into the whole catalogue (the back-office and the
-         *     "past events" tab); `status` is honoured for staff and switches to the editorial view.
-         */
-        get: operations["list_events_events_get"];
-        put?: never;
-        /** Post Event */
-        post: operations["post_event_events_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Admin List Events
-         * @description Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:
-         *     `internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);
-         *     None = all. Partner events are now visible here (the surface no longer forces first-party).
-         *
-         *     Archived events are excluded unless asked for by name (`status=archived`): "Tous" is the working
-         *     list, and an archived event is withdrawn content that would otherwise pile up in it forever
-         *     (client feedback 2026-07-25). They stay reachable through the dedicated tab.
-         */
-        get: operations["admin_list_events_admin_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Event */
-        get: operations["get_event_events__slug__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{event_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete Event Endpoint
-         * @description Delete an event with no registrations (owner or admin); otherwise archive it (ADR-073).
-         */
-        delete: operations["delete_event_endpoint_events__event_id__delete"];
-        options?: never;
-        head?: never;
-        /** Patch Event */
-        patch: operations["patch_event_events__event_id__patch"];
-        trace?: never;
-    };
-    "/events/{event_id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Duplicate Event Endpoint
-         * @description Copy an event into a new draft — same content, nothing that would make it live (ADR-086).
-         */
-        post: operations["duplicate_event_endpoint_events__event_id__duplicate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{event_id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Archive Event Endpoint
-         * @description Archive an event: hide it + cancel/refund every date; a partner archiving a paid event
-         *     alerts NewHere (ADR-073).
-         */
-        post: operations["archive_event_endpoint_events__event_id__archive_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/events/{event_id}/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Admin Event Orders
-         * @description Paid/refunded orders of an event with Stripe references — who to refund (ADR-073).
-         */
-        get: operations["admin_event_orders_admin_events__event_id__orders_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/orders/{order_id}/refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Refund Order Endpoint
-         * @description Refund one ticket order for real, through the payment provider, and free its seat
-         *     (ADR-088). Admin-only: the money sits on NewHere's account, not the partner's.
-         */
-        post: operations["refund_order_endpoint_admin_orders__order_id__refund_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/events/{event_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve Event Endpoint
-         * @description Admin approves a partner event awaiting review → published (ADR-072).
-         */
-        post: operations["approve_event_endpoint_admin_events__event_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/events/{event_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject Event Endpoint
-         * @description Admin rejects a partner event awaiting review, with a reason for the partner (ADR-072).
-         */
-        post: operations["reject_event_endpoint_admin_events__event_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{event_id}/translations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Event Translations
-         * @description The stored title/description translations of an event, for the per-language editor.
-         *     Lets an admin/partner review and correct the LLM output (ADR-022).
-         */
-        get: operations["get_event_translations_events__event_id__translations_get"];
-        /**
-         * Put Event Translations
-         * @description Save a curated (human) translation of the title and/or description for one locale; it then
-         *     survives source edits and LLM re-runs (ADR-022).
-         */
-        put: operations["put_event_translations_events__event_id__translations_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Offers Route */
-        get: operations["list_offers_route_offers_get"];
-        put?: never;
-        /** Post Offer */
-        post: operations["post_offer_offers_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Admin List Offers
-         * @description Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
-         *     NewHere-published offers (no partner) for the back-office content screen. `status=active` is a
-         *     convenience meaning "everything except archived" (the default list tab, ADR-073).
-         */
-        get: operations["admin_list_offers_admin_offers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/offers/{offer_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Offer */
-        get: operations["get_offer_offers__offer_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete Offer Endpoint
-         * @description Delete an offer never used (owner or admin); otherwise archive it (ADR-073).
-         */
-        delete: operations["delete_offer_endpoint_offers__offer_id__delete"];
-        options?: never;
-        head?: never;
-        /** Patch Offer */
-        patch: operations["patch_offer_offers__offer_id__patch"];
-        trace?: never;
-    };
-    "/offers/{offer_id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Duplicate Offer Endpoint
-         * @description Copy a service/product into a new draft (ADR-086).
-         */
-        post: operations["duplicate_offer_endpoint_offers__offer_id__duplicate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/offers/{offer_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve Offer Endpoint
-         * @description Admin approves a partner offer awaiting review → published (ADR-072).
-         */
-        post: operations["approve_offer_endpoint_admin_offers__offer_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/offers/{offer_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject Offer Endpoint
-         * @description Admin rejects a partner offer awaiting review, with a reason for the partner (ADR-072).
-         */
-        post: operations["reject_offer_endpoint_admin_offers__offer_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/offers/{offer_id}/redeem": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Redeem Offer Route */
-        post: operations["redeem_offer_route_offers__offer_id__redeem_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/images": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Image */
-        post: operations["post_image_images_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/images/{image_id}/cover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Image Cover
-         * @description Choose which image is the cover (ADR-085). Uploading order used to decide it, with no way
-         *     to change your mind afterwards (client feedback 2026-08-17).
-         */
-        post: operations["post_image_cover_images__image_id__cover_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/images/reorder": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Images Reorder
-         * @description Persist the gallery order (ADR-085).
-         */
-        post: operations["post_images_reorder_images_reorder_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/images/{image_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Image */
-        delete: operations["remove_image_images__image_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/registrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My Registrations */
-        get: operations["my_registrations_me_registrations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register */
-        post: operations["register_occurrences__occurrence_id__register_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/participants/{participant_id}/block": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Block */
-        post: operations["block_occurrences__occurrence_id__participants__participant_id__block_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/participants/{participant_id}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Report */
-        post: operations["report_occurrences__occurrence_id__participants__participant_id__report_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My Matches */
-        get: operations["my_matches_matches_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/matches/block": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Block From Matches
-         * @description Block someone straight from "Rencontres" (ADR-079). Blocking used to require going back
-         *     to the event where you met — the one place you no longer want to visit.
-         */
-        post: operations["block_from_matches_matches_block_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/matches/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Report From Matches
-         * @description Report someone from "Rencontres" — same admin queue as the participant-list flow.
-         */
-        post: operations["report_from_matches_matches_report_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/participants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Participants */
-        get: operations["participants_occurrences__occurrence_id__participants_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rate Occurrence */
-        post: operations["rate_occurrence_occurrences__occurrence_id__rate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/matchable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Matchable Route
-         * @description Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on
-         *     carries the B-5 form — interests, languages, context, explicit consent (ADR-095).
-         */
-        post: operations["set_matchable_route_occurrences__occurrence_id__matchable_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/match-intents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Match Intent */
-        post: operations["match_intent_occurrences__occurrence_id__match_intents_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/cancel-registration": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel */
-        post: operations["cancel_occurrences__occurrence_id__cancel_registration_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel Occurrence Endpoint
-         * @description Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031).
-         */
-        post: operations["cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/occurrences/{occurrence_id}/check-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check In */
-        post: operations["check_in_occurrences__occurrence_id__check_in_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/recommendations/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recommended Events */
-        get: operations["recommended_events_recommendations_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/recommendations/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Recommended Offers
-         * @description Services & produits matched to the member, shown in Discover next to events (ADR-090).
-         */
-        get: operations["recommended_offers_recommendations_offers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Notifications */
-        get: operations["get_notifications_notifications_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notification-preferences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Notification Preferences */
-        get: operations["get_notification_preferences_notification_preferences_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Notification Preferences */
-        patch: operations["patch_notification_preferences_notification_preferences_patch"];
-        trace?: never;
-    };
-    "/uploads/presign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Presign Upload */
-        post: operations["presign_upload_uploads_presign_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uploads/avatar-presign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Presign Avatar
-         * @description Any authenticated user can upload their own profile picture (object stored under
-         *     the `avatar` prefix; the URL is then saved via PATCH /profile).
-         */
-        post: operations["presign_avatar_uploads_avatar_presign_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Health */
+    get: operations["health_health_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/dev/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dev Login
+     * @description Issue a locally-signed JWT for a seeded user. Disabled outside stub mode.
+     *
+     *     Real auth is self-hosted GoTrue (email+password / magic link, ADR-039); this exists
+     *     only so RBAC and city-scoping can be exercised locally and offline in tests.
+     */
+    post: operations["dev_login_dev_login_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Auth Sync
+     * @description Provision/refresh the local user from a verified identity token (ADR-039).
+     *
+     *     Called by the frontend right after a GoTrue login: GoTrue owns auth.users, FastAPI
+     *     creates the matching public.users row (+ profile + notification prefs). Idempotent.
+     *     Exempt from the subscription gate (account bootstrap).
+     */
+    post: operations["auth_sync_auth_sync_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Me */
+    get: operations["me_me_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export My Data
+     * @description Return a full JSON dump of everything the account owns (RGPD right of access, ADR-015).
+     */
+    get: operations["export_my_data_account_export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My Subscription
+     * @description Current subscription status for the account view (plan, period end, cancellation state).
+     */
+    get: operations["my_subscription_account_subscription_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/cancel-subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel My Subscription
+     * @description Cancel at period end (ADR-059): keep access until the paid period ends, then no renewal.
+     *
+     *     Idempotent; `no_active_subscription` (409) if there is nothing to cancel.
+     */
+    post: operations["cancel_my_subscription_account_cancel_subscription_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/resume-subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resume My Subscription
+     * @description Undo a scheduled cancellation while the paid period is still running (ADR-081).
+     *
+     *     Without this, changing your mind meant subscribing again — a second Stripe subscription
+     *     on top of the first, and two charges. Idempotent; `no_active_subscription` (409) if there
+     *     is nothing running.
+     */
+    post: operations["resume_my_subscription_account_resume_subscription_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete My Account
+     * @description Immediately anonymize the account (RGPD erasure, ADR-015). Irreversible.
+     */
+    post: operations["delete_my_account_account_delete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/beta-survey": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Beta Survey */
+    get: operations["get_beta_survey_account_beta_survey_get"];
+    /**
+     * Put Beta Survey
+     * @description Store the questionnaire the tester filled before creating their account (ADR-090).
+     */
+    put: operations["put_beta_survey_account_beta_survey_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/purchase-link/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Request Purchase Link
+     * @description « Je ne trouve pas mon billet » (ADR-092): mail a 6-digit code to the purchase email.
+     */
+    post: operations["request_purchase_link_account_purchase_link_request_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/account/purchase-link/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Purchase Link
+     * @description Check the code, then attach that email's guest purchases to this account (ADR-092).
+     */
+    post: operations["confirm_purchase_link_account_purchase_link_confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing/create-subscription-checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create Subscription Checkout Endpoint */
+    post: operations["create_subscription_checkout_endpoint_billing_create_subscription_checkout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ticket Checkout */
+    post: operations["ticket_checkout_occurrences__occurrence_id__checkout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/dev/stripe/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dev Stripe Complete
+     * @description Stub-only: simulate the Stripe webhook to activate a subscription or issue a ticket.
+     */
+    post: operations["dev_stripe_complete_dev_stripe_complete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/webhooks/stripe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stripe Webhook
+     * @description Real Stripe events (no auth; verified by signature). Idempotent per event id.
+     *
+     *     The stub path uses /dev/stripe/complete instead; in real mode Stripe calls this endpoint.
+     */
+    post: operations["stripe_webhook_webhooks_stripe_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Public Events
+     * @description Published upcoming events of the active city, for the corporate-site embed (ADR-077).
+     */
+    get: operations["public_events_public_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Public Offers
+     * @description Published, in-window offers of the active city, for the corporate-site embed (ADR-077).
+     */
+    get: operations["public_offers_public_offers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/tickets/{code}/qr.png": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ticket Qr
+     * @description The QR image embedded in a registration email (ADR-101). It only encodes the code given in
+     *     the URL — no lookup, so it reveals nothing about who holds it.
+     */
+    get: operations["ticket_qr_public_tickets__code__qr_png_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Public Category List
+     * @description Filter vocabulary for the public event list (the app's /categories needs a session).
+     */
+    get: operations["public_category_list_public_categories_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Public Event */
+    get: operations["public_event_public_events__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/occurrences/{occurrence_id}/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Public Register */
+    post: operations["public_register_public_occurrences__occurrence_id__register_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/occurrences/{occurrence_id}/checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Public Checkout */
+    post: operations["public_checkout_public_occurrences__occurrence_id__checkout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/journey-unsubscribe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Public Journey Unsubscribe
+     * @description One-click opt-out of M6 « Activer le matching » (ADR-096), from the email link. A POST
+     *     behind a button, so link scanners never unsubscribe anyone.
+     */
+    post: operations["public_journey_unsubscribe_public_journey_unsubscribe_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/occurrences/{occurrence_id}/waitlist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Public Waitlist
+     * @description « Prévenez-moi » when the occurrence is full (porte B, ADR-093).
+     */
+    post: operations["public_waitlist_public_occurrences__occurrence_id__waitlist_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/orders/{order_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Public Order
+     * @description B-3 confirmation after the Stripe return (ADR-093).
+     */
+    get: operations["public_order_public_orders__order_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/scraped-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Post Scraped Events */
+    post: operations["post_scraped_events_internal_scraped_events_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/scraped-events/raw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Raw Scraped Events
+     * @description Structure unstructured source items via the LLM seam (ADR-054), then run the normal
+     *     ingestion pipeline (dedup + review queue). For sources that can't pre-normalize (HTML).
+     */
+    post: operations["post_raw_scraped_events_internal_scraped_events_raw_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/sources/{source_id}/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Run Source
+     * @description Run one ingestion source (ADR-036): adapter.fetch → LLM categorize → dedup + review queue.
+     */
+    post: operations["post_run_source_internal_sources__source_id__run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/sources/run-due": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Run Due Sources
+     * @description Run every active source whose cron `schedule` is due (ADR-036). Driven by a deploy-managed
+     *     systemd timer ticking daily; the weekly cadence lives in each source's `schedule`.
+     */
+    post: operations["post_run_due_sources_internal_sources_run_due_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/embeddings/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run Embeddings */
+    post: operations["run_embeddings_internal_embeddings_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/notifications/send-pending": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run Send Pending */
+    post: operations["run_send_pending_internal_notifications_send_pending_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/match-prompts/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Match Prompts
+     * @description Auto post-event match prompt sweep (ADR-050). Pinged daily by a deploy-time cron/systemd.
+     */
+    post: operations["run_match_prompts_internal_match_prompts_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/journey-reminders/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Journey
+     * @description Arrival-journey reminders M2/M3/M5/M6 + waitlist (ADR-094). Pinged hourly, daytime.
+     */
+    post: operations["run_journey_internal_journey_reminders_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/organiser-recaps/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Recaps
+     * @description The organisers' D-1 list of registered people (ADR-101). Pinged hourly.
+     */
+    post: operations["run_recaps_internal_organiser_recaps_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/occurrences/extend-horizon": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Extend Horizon
+     * @description Roll the recurring-occurrence horizon forward (ADR-031). Pinged weekly by a cron.
+     */
+    post: operations["run_extend_horizon_internal_occurrences_extend_horizon_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/recommendations/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Recommendation Digest
+     * @description Weekly recommendation digest (ADR-051). Pinged weekly by a deploy-time cron/systemd.
+     */
+    post: operations["run_recommendation_digest_internal_recommendations_send_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/subscriptions/lapse": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Lapse Subscriptions
+     * @description Close out subscriptions whose paid period has run out (ADR-081). Pinged daily.
+     *
+     *     In real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,
+     *     so rows accumulated reading "active" with a period end weeks in the past.
+     */
+    post: operations["run_lapse_subscriptions_internal_subscriptions_lapse_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin List Sources
+     * @description Configured ingestion sources + their scraped-event counts (ADR-036).
+     */
+    get: operations["admin_list_sources_admin_sources_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/sources/{source_id}/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Run Source
+     * @description Trigger a source run from the back-office (ADR-036): fetch → categorize → dedup → queue.
+     *     Idempotent — already-ingested records are skipped. Returns the freshly queued candidates.
+     */
+    post: operations["admin_run_source_admin_sources__source_id__run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/scraped-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin List Scraped */
+    get: operations["admin_list_scraped_admin_scraped_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/scraped-events/{scraped_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Admin Approve Scraped */
+    post: operations["admin_approve_scraped_admin_scraped_events__scraped_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/scraped-events/{scraped_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Admin Reject Scraped */
+    post: operations["admin_reject_scraped_admin_scraped_events__scraped_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Dashboard */
+    get: operations["dashboard_admin_dashboard_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Members */
+    get: operations["members_admin_users_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{member_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Member Sheet
+     * @description One account, whole: profile, subscriptions, attendance, matches, reports (ADR-080).
+     *     Read-only — the actions live on their own endpoints (suspension, deletion).
+     */
+    get: operations["member_sheet_admin_users__member_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Member
+     * @description Delete a member on their behalf — same immediate anonymization as a self-service RGPD
+     *     erasure (ADR-015): a scrubbed tombstone, accounting records retained under an anonymized
+     *     link. Irreversible, and audited. To merely cut access, suspend instead (ADR-079).
+     */
+    delete: operations["delete_member_admin_users__member_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/audit-logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Audit Logs */
+    get: operations["audit_logs_admin_audit_logs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Activity Feed
+     * @description Coarse business-activity feed for admins (ADR-068), derived on read + city-scoped.
+     */
+    get: operations["activity_feed_admin_activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/payments/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payments Summary */
+    get: operations["payments_summary_admin_payments_summary_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/payments/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payments Events */
+    get: operations["payments_events_admin_payments_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/payments/breakdown": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Payments Breakdown
+     * @description Ticket revenue by category / partner / month, over an optional period (ADR-087).
+     */
+    get: operations["payments_breakdown_admin_payments_breakdown_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/payments/subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payments Subscriptions */
+    get: operations["payments_subscriptions_admin_payments_subscriptions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/matching/occurrences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Matching Occurrences */
+    get: operations["matching_occurrences_admin_matching_occurrences_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/matching/matches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Matching Matches */
+    get: operations["matching_matches_admin_matching_matches_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/beta-surveys": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Beta Surveys
+     * @description Beta intake answers, newest first, to read feedback against each tester's profile.
+     */
+    get: operations["admin_beta_surveys_admin_beta_surveys_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/cities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin Cities */
+    get: operations["admin_cities_admin_cities_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/partners": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin List Partners */
+    get: operations["admin_list_partners_admin_partners_get"];
+    put?: never;
+    /** Admin Create Partner */
+    post: operations["admin_create_partner_admin_partners_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/partners/{partner_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Admin Remove Partner
+     * @description Remove a partner from the platform (ADR-101): its events/offers are deleted or archived
+     *     (ADR-073), coupons disabled, team access revoked. `mode` says whether the row was deleted
+     *     or kept, hidden, for the accounting records that still point at it.
+     */
+    delete: operations["admin_remove_partner_admin_partners__partner_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/partners/{partner_id}/invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Admin Invite Partner */
+    post: operations["admin_invite_partner_admin_partners__partner_id__invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/partners/{partner_id}/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin List Invitations */
+    get: operations["admin_list_invitations_admin_partners__partner_id__invitations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/offers/{offer_id}/broadcast": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Admin Broadcast Offer */
+    post: operations["admin_broadcast_offer_admin_offers__offer_id__broadcast_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/promos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Admin Create Promo */
+    post: operations["admin_create_promo_admin_promos_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/promos/{promo_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Admin Disable Promo */
+    delete: operations["admin_disable_promo_admin_promos__promo_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin Reports */
+    get: operations["admin_reports_admin_reports_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/reports/{report_id}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Resolve Report
+     * @description Close a report: `dismiss` files it, `warn` emails the member, `suspend` also locks them
+     *     out. Warn and suspend always notify — a silent sanction is not a sanction (ADR-079).
+     */
+    post: operations["admin_resolve_report_admin_reports__report_id__resolve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{user_id}/suspension": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Set Suspension
+     * @description Suspend or reinstate an account outside any specific report (member sheet).
+     */
+    post: operations["admin_set_suspension_admin_users__user_id__suspension_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/recommendations/compute": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Compute Recommendations
+     * @description Compute the top affinity-matched events per active member of the city (ADR-067).
+     */
+    post: operations["admin_compute_recommendations_admin_recommendations_compute_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/recommendations/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Send Recommendations
+     * @description Send the admin-selected (user, event) recommendations (ADR-067). Anti-spam skips re-sends.
+     */
+    post: operations["admin_send_recommendations_admin_recommendations_send_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/context": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Partner Context */
+    get: operations["partner_context_partner_context_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Partner Events */
+    get: operations["partner_events_partner_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/profile/{partner_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Partner Profile */
+    get: operations["get_partner_profile_partner_profile__partner_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Patch Partner Profile */
+    patch: operations["patch_partner_profile_partner_profile__partner_id__patch"];
+    trace?: never;
+  };
+  "/partner/promo-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Partner Promo Codes */
+    get: operations["partner_promo_codes_partner_promo_codes_get"];
+    put?: never;
+    /**
+     * Create Partner Promo Code
+     * @description Create a discount the partner owns: a subscription coupon (20% by default,
+     *     ADR-025/partner.md), an event coupon, or one scoped to one of their services & produits
+     *     (ADR-085).
+     */
+    post: operations["create_partner_promo_code_partner_promo_codes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Partner Offers */
+    get: operations["partner_offers_partner_offers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/geocode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Geocode */
+    get: operations["geocode_geocode_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/invitations/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Invitation */
+    get: operations["get_invitation_partner_invitations__token__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partner/invitations/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept Invite */
+    post: operations["accept_invite_partner_invitations_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/manage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Occurrence Manage */
+    get: operations["occurrence_manage_occurrences__occurrence_id__manage_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/attendance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark */
+    post: operations["mark_occurrences__occurrence_id__attendance_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/match-invites": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Match Invites */
+    post: operations["match_invites_occurrences__occurrence_id__match_invites_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/match/access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Match Access */
+    get: operations["match_access_match_access_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/match/access/match-intents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Match Access Intent */
+    post: operations["match_access_intent_match_access_match_intents_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Categories */
+    get: operations["list_categories_categories_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Profile */
+    get: operations["get_profile_profile_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Patch Profile */
+    patch: operations["patch_profile_profile_patch"];
+    trace?: never;
+  };
+  "/profile/onboarding": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Onboarding
+     * @description The 5-question arrival referential state (ADR-091): drives A1 resume, the progress bar and
+     *     the "il vous reste n questions" banner. Shared by both entry doors.
+     */
+    get: operations["get_onboarding_profile_onboarding_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/profile/onboarding/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put Onboarding Answer
+     * @description Save one answer immediately (or skip `districts`), with its source (ADR-091).
+     */
+    put: operations["put_onboarding_answer_profile_onboarding__key__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/profile/matching": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Matching Profile
+     * @description The B-5 matching form, prefilled with what is already known (ADR-095).
+     */
+    get: operations["get_matching_profile_profile_matching_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/profile/districts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Districts
+     * @description Q3 vocabulary: Montpellier districts by sector + Métropole communes (ADR-091).
+     */
+    get: operations["list_districts_profile_districts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/users/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Public User
+     * @description Public show-page view of a member (ADR-024), linked from people lists.
+     */
+    get: operations["get_public_user_users__user_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/brand": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Brand
+     * @description The NewHere first-party brand identity (name/logo), for its publisher page (ADR-048).
+     */
+    get: operations["get_brand_brand_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partners": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Partners */
+    get: operations["list_partners_partners_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/partners/{partner_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Partner */
+    get: operations["get_partner_partners__partner_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Events
+     * @description The member catalogue: published events that still have a date ahead, soonest first
+     *     (ADR-078). `include_past=true` opts back into the whole catalogue (the back-office and the
+     *     "past events" tab); `status` is honoured for staff and switches to the editorial view.
+     */
+    get: operations["list_events_events_get"];
+    put?: never;
+    /** Post Event */
+    post: operations["post_event_events_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin List Events
+     * @description Offset-paginated, city-scoped admin event list (ADR-064). `origin` filters by provenance:
+     *     `internal` (NewHere hand-made) | `scraped` (ingested, ADR-036) | `partner` (a partner owns it);
+     *     None = all. Partner events are now visible here (the surface no longer forces first-party).
+     *
+     *     Archived events are excluded unless asked for by name (`status=archived`): "Tous" is the working
+     *     list, and an archived event is withdrawn content that would otherwise pile up in it forever
+     *     (client feedback 2026-07-25). They stay reachable through the dedicated tab.
+     */
+    get: operations["admin_list_events_admin_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Event */
+    get: operations["get_event_events__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{event_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Event Endpoint
+     * @description Delete an event with no registrations (owner or admin); otherwise archive it (ADR-073).
+     */
+    delete: operations["delete_event_endpoint_events__event_id__delete"];
+    options?: never;
+    head?: never;
+    /** Patch Event */
+    patch: operations["patch_event_events__event_id__patch"];
+    trace?: never;
+  };
+  "/events/{event_id}/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Duplicate Event Endpoint
+     * @description Copy an event into a new draft — same content, nothing that would make it live (ADR-086).
+     */
+    post: operations["duplicate_event_endpoint_events__event_id__duplicate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{event_id}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive Event Endpoint
+     * @description Archive an event: hide it + cancel/refund every date; a partner archiving a paid event
+     *     alerts NewHere (ADR-073).
+     */
+    post: operations["archive_event_endpoint_events__event_id__archive_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/events/{event_id}/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Event Orders
+     * @description Paid/refunded orders of an event with Stripe references — who to refund (ADR-073).
+     */
+    get: operations["admin_event_orders_admin_events__event_id__orders_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/orders/{order_id}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refund Order Endpoint
+     * @description Refund one ticket order for real, through the payment provider, and free its seat
+     *     (ADR-088). Admin-only: the money sits on NewHere's account, not the partner's.
+     */
+    post: operations["refund_order_endpoint_admin_orders__order_id__refund_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/events/{event_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve Event Endpoint
+     * @description Admin approves a partner event awaiting review → published (ADR-072).
+     */
+    post: operations["approve_event_endpoint_admin_events__event_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/events/{event_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject Event Endpoint
+     * @description Admin rejects a partner event awaiting review, with a reason for the partner (ADR-072).
+     */
+    post: operations["reject_event_endpoint_admin_events__event_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{event_id}/translations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Event Translations
+     * @description The stored title/description translations of an event, for the per-language editor.
+     *     Lets an admin/partner review and correct the LLM output (ADR-022).
+     */
+    get: operations["get_event_translations_events__event_id__translations_get"];
+    /**
+     * Put Event Translations
+     * @description Save a curated (human) translation of the title and/or description for one locale; it then
+     *     survives source edits and LLM re-runs (ADR-022).
+     */
+    put: operations["put_event_translations_events__event_id__translations_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Offers Route */
+    get: operations["list_offers_route_offers_get"];
+    put?: never;
+    /** Post Offer */
+    post: operations["post_offer_offers_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin List Offers
+     * @description Offset-paginated, city-scoped admin offer list (ADR-064). `first_party=true` keeps only
+     *     NewHere-published offers (no partner) for the back-office content screen. `status=active` is a
+     *     convenience meaning "everything except archived" (the default list tab, ADR-073).
+     */
+    get: operations["admin_list_offers_admin_offers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offers/{offer_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Offer */
+    get: operations["get_offer_offers__offer_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Offer Endpoint
+     * @description Delete an offer never used (owner or admin); otherwise archive it (ADR-073).
+     */
+    delete: operations["delete_offer_endpoint_offers__offer_id__delete"];
+    options?: never;
+    head?: never;
+    /** Patch Offer */
+    patch: operations["patch_offer_offers__offer_id__patch"];
+    trace?: never;
+  };
+  "/offers/{offer_id}/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Duplicate Offer Endpoint
+     * @description Copy a service/product into a new draft (ADR-086).
+     */
+    post: operations["duplicate_offer_endpoint_offers__offer_id__duplicate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/offers/{offer_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve Offer Endpoint
+     * @description Admin approves a partner offer awaiting review → published (ADR-072).
+     */
+    post: operations["approve_offer_endpoint_admin_offers__offer_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/offers/{offer_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject Offer Endpoint
+     * @description Admin rejects a partner offer awaiting review, with a reason for the partner (ADR-072).
+     */
+    post: operations["reject_offer_endpoint_admin_offers__offer_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offers/{offer_id}/redeem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Redeem Offer Route */
+    post: operations["redeem_offer_route_offers__offer_id__redeem_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/images": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Post Image */
+    post: operations["post_image_images_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/images/{image_id}/cover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Image Cover
+     * @description Choose which image is the cover (ADR-085). Uploading order used to decide it, with no way
+     *     to change your mind afterwards (client feedback 2026-08-17).
+     */
+    post: operations["post_image_cover_images__image_id__cover_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/images/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Images Reorder
+     * @description Persist the gallery order (ADR-085).
+     */
+    post: operations["post_images_reorder_images_reorder_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/images/{image_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove Image */
+    delete: operations["remove_image_images__image_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/registrations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My Registrations */
+    get: operations["my_registrations_me_registrations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register */
+    post: operations["register_occurrences__occurrence_id__register_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/participants/{participant_id}/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Block */
+    post: operations["block_occurrences__occurrence_id__participants__participant_id__block_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/participants/{participant_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report */
+    post: operations["report_occurrences__occurrence_id__participants__participant_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/matches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My Matches */
+    get: operations["my_matches_matches_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/matches/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Block From Matches
+     * @description Block someone straight from "Rencontres" (ADR-079). Blocking used to require going back
+     *     to the event where you met — the one place you no longer want to visit.
+     */
+    post: operations["block_from_matches_matches_block_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/matches/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report From Matches
+     * @description Report someone from "Rencontres" — same admin queue as the participant-list flow.
+     */
+    post: operations["report_from_matches_matches_report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/participants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Participants */
+    get: operations["participants_occurrences__occurrence_id__participants_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/rate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rate Occurrence */
+    post: operations["rate_occurrence_occurrences__occurrence_id__rate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/matchable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set Matchable Route
+     * @description Per-event opt-in/out of matching, for a free or paid attendee (ADR-024). Turning it on
+     *     carries the B-5 form — interests, languages, context, explicit consent (ADR-095).
+     */
+    post: operations["set_matchable_route_occurrences__occurrence_id__matchable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/match-intents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Match Intent */
+    post: operations["match_intent_occurrences__occurrence_id__match_intents_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/cancel-registration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel */
+    post: operations["cancel_occurrences__occurrence_id__cancel_registration_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel Occurrence Endpoint
+     * @description Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031).
+     */
+    post: operations["cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occurrences/{occurrence_id}/check-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check In */
+    post: operations["check_in_occurrences__occurrence_id__check_in_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/recommendations/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recommended Events */
+    get: operations["recommended_events_recommendations_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/recommendations/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recommended Offers
+     * @description Services & produits matched to the member, shown in Discover next to events (ADR-090).
+     */
+    get: operations["recommended_offers_recommendations_offers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Notifications */
+    get: operations["get_notifications_notifications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notification-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Notification Preferences */
+    get: operations["get_notification_preferences_notification_preferences_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Patch Notification Preferences */
+    patch: operations["patch_notification_preferences_notification_preferences_patch"];
+    trace?: never;
+  };
+  "/uploads/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Presign Upload */
+    post: operations["presign_upload_uploads_presign_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/uploads/avatar-presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Presign Avatar
+     * @description Any authenticated user can upload their own profile picture (object stored under
+     *     the `avatar` prefix; the URL is then saved via PATCH /profile).
+     */
+    post: operations["presign_avatar_uploads_avatar_presign_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /** AcceptInviteRequest */
-        AcceptInviteRequest: {
-            /** Token */
-            token: string;
-        };
-        /** ActivityItem */
-        ActivityItem: {
-            /** Type */
-            type: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Summary */
-            summary: string;
-            /** Actor */
-            actor?: string | null;
-            /**
-             * Meta
-             * @default {}
-             */
-            meta: {
-                [key: string]: unknown;
-            };
-        };
-        /** AdminAuditRow */
-        AdminAuditRow: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Admin Email */
-            admin_email: string | null;
-            /** Action */
-            action: string;
-            /** Entity Type */
-            entity_type: string;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Summary */
-            summary: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** AdminBetaSurveyRow */
-        AdminBetaSurveyRow: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string;
-            /** Locale */
-            locale: string;
-            /** Answers */
-            answers: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /**
-         * AdminEventOrder
-         * @description A paid ticket order for an event, for the refund-list back-office view (ADR-073). Carries
-         *     the Stripe references so an operator can refund in the dashboard.
-         */
-        AdminEventOrder: {
-            /**
-             * Order Id
-             * Format: uuid
-             */
-            order_id: string;
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Holder Name */
-            holder_name: string | null;
-            /** Email */
-            email: string | null;
-            /** Amount Cents */
-            amount_cents: number;
-            /** Currency */
-            currency: string;
-            /** Status */
-            status: string;
-            /** Stripe Checkout Session Id */
-            stripe_checkout_session_id: string | null;
-            /** Stripe Payment Intent Id */
-            stripe_payment_intent_id: string | null;
-            /** Stripe Refund Id */
-            stripe_refund_id?: string | null;
-            /** Refunded At */
-            refunded_at?: string | null;
-        };
-        /**
-         * AdminMemberDetail
-         * @description Read-only member sheet (ADR-080). Everything a moderator or support needs to understand
-         *     one account in one screen: who they are, what they pay, what they attended, who they met,
-         *     and what has been reported about them.
-         */
-        AdminMemberDetail: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Email */
-            email: string;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url: string | null;
-            /** Bio */
-            bio: string | null;
-            /** Locale */
-            locale: string;
-            /** Status */
-            status: string;
-            /** City Id */
-            city_id: string | null;
-            /** City Name */
-            city_name: string | null;
-            /** Roles */
-            roles: string[];
-            /** Phone */
-            phone: string | null;
-            /** Whatsapp */
-            whatsapp: string | null;
-            /** Telegram */
-            telegram: string | null;
-            /** Instagram */
-            instagram: string | null;
-            /** Social Visibility */
-            social_visibility: string | null;
-            /** Interests */
-            interests: string[];
-            /** Spoken Languages */
-            spoken_languages: string[];
-            /** Preferred Categories */
-            preferred_categories: string[];
-            /** Created At */
-            created_at: string | null;
-            /** Deleted At */
-            deleted_at: string | null;
-            /** Subscriptions */
-            subscriptions: components["schemas"]["AdminMemberSubscription"][];
-            /** Registrations */
-            registrations: components["schemas"]["AdminMemberRegistration"][];
-            /** Matches */
-            matches: components["schemas"]["AdminMemberMatch"][];
-            /** Reports Filed */
-            reports_filed: number;
-            /** Reports Against */
-            reports_against: number;
-        };
-        /** AdminMemberMatch */
-        AdminMemberMatch: {
-            /**
-             * Match Id
-             * Format: uuid
-             */
-            match_id: string;
-            /** Other Name */
-            other_name: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Displayed Type */
-            displayed_type: string;
-            /** Real Types */
-            real_types: string;
-        };
-        /** AdminMemberRegistration */
-        AdminMemberRegistration: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Attendance Status */
-            attendance_status: string;
-            /** Is Matchable */
-            is_matchable: boolean;
-        };
-        /** AdminMemberSubscription */
-        AdminMemberSubscription: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Plan */
-            plan: string;
-            /** Status */
-            status: string;
-            /** Current Period End */
-            current_period_end: string | null;
-            /** Cancel At Period End */
-            cancel_at_period_end: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** AdminMetrics */
-        AdminMetrics: {
-            /** Members Total */
-            members_total: number;
-            /** Members With City */
-            members_with_city: number;
-            /** Members New 30D */
-            members_new_30d: number;
-            /** Subs Active */
-            subs_active: number;
-            /** Subs Active Monthly */
-            subs_active_monthly: number;
-            /** Subs Active Semiannual */
-            subs_active_semiannual: number;
-            /** Ticket Revenue Cents Total */
-            ticket_revenue_cents_total: number;
-            /** Ticket Revenue Cents 30D */
-            ticket_revenue_cents_30d: number;
-            /** Events Published */
-            events_published: number;
-            /** Occurrences Upcoming */
-            occurrences_upcoming: number;
-            /** Registrations Total */
-            registrations_total: number;
-            /** Attended Total */
-            attended_total: number;
-            /** Occurrences Sold Out */
-            occurrences_sold_out: number;
-            /** Offers Published */
-            offers_published: number;
-            /** Offer Redemptions Total */
-            offer_redemptions_total: number;
-            /** Match Intents Total */
-            match_intents_total: number;
-            /** Matches Total */
-            matches_total: number;
-            /** Ingestion Pending */
-            ingestion_pending: number;
-            /** Ingestion Duplicates */
-            ingestion_duplicates: number;
-            /** Reports Open */
-            reports_open: number;
-            /** Notifications Sent 30D */
-            notifications_sent_30d: number;
-            /** Notifications Failed 30D */
-            notifications_failed_30d: number;
-        };
-        /** AdminRecommendationItem */
-        AdminRecommendationItem: {
-            /**
-             * Event Id
-             * Format: uuid
-             */
-            event_id: string;
-            /** Title */
-            title: string;
-            /** Next Start At */
-            next_start_at?: string | null;
-            /** Score */
-            score: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Already Sent
-             * @default false
-             */
-            already_sent: boolean;
-        };
-        /**
-         * AdminReport
-         * @description A row of the moderation queue, carrying what it takes to decide (ADR-079): who is
-         *     involved by id and name, when, whether the account is already suspended, how many other
-         *     reports it has, and — once closed — how it was closed.
-         */
-        AdminReport: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Reporter Id
-             * Format: uuid
-             */
-            reporter_id: string;
-            /** Reporter Email */
-            reporter_email: string;
-            /** Reporter Name */
-            reporter_name: string;
-            /**
-             * Reported User Id
-             * Format: uuid
-             */
-            reported_user_id: string;
-            /** Reported Email */
-            reported_email: string;
-            /** Reported Name */
-            reported_name: string;
-            /** Reported Account Status */
-            reported_account_status: string;
-            /** Reason */
-            reason: string;
-            /** Details */
-            details: string | null;
-            /** Status */
-            status: string;
-            /** Resolution */
-            resolution: string | null;
-            /** Resolution Note */
-            resolution_note: string | null;
-            /** Resolved At */
-            resolved_at: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Reports Against User */
-            reports_against_user: number;
-        };
-        /** AdminUserRecommendations */
-        AdminUserRecommendations: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string;
-            /** Categories */
-            categories?: string[];
-            /** Interests */
-            interests?: string[];
-            /** Items */
-            items?: components["schemas"]["AdminRecommendationItem"][];
-        };
-        /** AdminUserRow */
-        AdminUserRow: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Email */
-            email: string;
-            /** Display Name */
-            display_name: string;
-            /** City Id */
-            city_id: string | null;
-            /** City Name */
-            city_name: string | null;
-            /** Plan */
-            plan: string | null;
-            /** Subscription Status */
-            subscription_status: string | null;
-            /** Registrations Count */
-            registrations_count: number;
-            /** Roles */
-            roles: string[];
-            /** Status */
-            status: string;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Created At */
-            created_at?: string | null;
-        };
-        /** AnonymousCheckoutRequest */
-        AnonymousCheckoutRequest: {
-            /** Name */
-            name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Match Opt In
-             * @default false
-             */
-            match_opt_in: boolean;
-            /**
-             * Adult Confirmed
-             * @default false
-             */
-            adult_confirmed: boolean;
-            /**
-             * Terms Accepted
-             * @default false
-             */
-            terms_accepted: boolean;
-            /** Locale */
-            locale?: string | null;
-            /** Ref */
-            ref?: string | null;
-            /** Promo Code */
-            promo_code?: string | null;
-        };
-        /** AnonymousRegisterRequest */
-        AnonymousRegisterRequest: {
-            /** Name */
-            name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Match Opt In
-             * @default false
-             */
-            match_opt_in: boolean;
-            /**
-             * Adult Confirmed
-             * @default false
-             */
-            adult_confirmed: boolean;
-            /**
-             * Terms Accepted
-             * @default false
-             */
-            terms_accepted: boolean;
-            /** Locale */
-            locale?: string | null;
-            /** Ref */
-            ref?: string | null;
-        };
-        /** AnonymousRegisterResponse */
-        AnonymousRegisterResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Status */
-            status: string;
-        };
-        /** AttendanceMark */
-        AttendanceMark: {
-            /**
-             * Participant Id
-             * Format: uuid
-             */
-            participant_id: string;
-            /** Status */
-            status: string;
-        };
-        /** Attendee */
-        Attendee: {
-            /**
-             * Participant Id
-             * Format: uuid
-             */
-            participant_id: string;
-            /** User Id */
-            user_id?: string | null;
-            /** Access */
-            access: string;
-            /** Name */
-            name: string | null;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Email */
-            email: string | null;
-            /** Attendance Status */
-            attendance_status: string;
-            /** Checkin Method */
-            checkin_method: string | null;
-            /** Checked In At */
-            checked_in_at: string | null;
-        };
-        /** AvatarPresignRequest */
-        AvatarPresignRequest: {
-            /** Filename */
-            filename: string;
-            /**
-             * Content Type
-             * @default application/octet-stream
-             */
-            content_type: string;
-        };
-        /** BetaSurveyIn */
-        BetaSurveyIn: {
-            /** Answers */
-            answers?: {
-                [key: string]: unknown;
-            };
-        };
-        /** BetaSurveyOut */
-        BetaSurveyOut: {
-            /** Answers */
-            answers: {
-                [key: string]: unknown;
-            };
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** BlockUserRequest */
-        BlockUserRequest: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-        };
-        /** CategoryResponse */
-        CategoryResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Label */
-            label: string;
-            /** Sort Order */
-            sort_order: number | null;
-        };
-        /** CheckInRequest */
-        CheckInRequest: {
-            /** Checkin Code */
-            checkin_code: string;
-        };
-        /** CheckoutResponse */
-        CheckoutResponse: {
-            /** Checkout Url */
-            checkout_url: string;
-            /** Session Id */
-            session_id: string;
-            /** Subscription Id */
-            subscription_id?: string | null;
-            /** Order Id */
-            order_id?: string | null;
-            /** Amount Cents */
-            amount_cents?: number | null;
-        };
-        /** CityOption */
-        CityOption: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Name */
-            name: string;
-        };
-        /** DevLoginRequest */
-        DevLoginRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-        };
-        /** DevStripeCompleteRequest */
-        DevStripeCompleteRequest: {
-            /** Kind */
-            kind: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-        };
-        /** DistrictSector */
-        DistrictSector: {
-            /** Sector */
-            sector: string;
-            /** Districts */
-            districts: string[];
-        };
-        /**
-         * DuplicateRequest
-         * @description Optional title for a copy (ADR-086); the caller supplies it so the "(copie)" suffix can be
-         *     written in the user's own language.
-         */
-        DuplicateRequest: {
-            /** Title */
-            title?: string | null;
-        };
-        /** EventCategoryResponse */
-        EventCategoryResponse: {
-            /** Slug */
-            slug: string;
-            /** Label */
-            label: string;
-            /** Is Primary */
-            is_primary: boolean;
-        };
-        /** EventCreate */
-        EventCreate: {
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /** City Id */
-            city_id?: string | null;
-            /** Partner Id */
-            partner_id?: string | null;
-            /** Category Slugs */
-            category_slugs?: string[];
-            /** Primary Category Slug */
-            primary_category_slug?: string | null;
-            /** Languages */
-            languages?: string[];
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Latitude */
-            latitude?: number | null;
-            /** Longitude */
-            longitude?: number | null;
-            /**
-             * Is Free
-             * @default true
-             */
-            is_free: boolean;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Presale Price Cents */
-            presale_price_cents?: number | null;
-            /** Presale Until */
-            presale_until?: string | null;
-            /** Member Discount Pct */
-            member_discount_pct?: number | null;
-            /** Currency */
-            currency?: string | null;
-            /**
-             * Recurrence Type
-             * @default none
-             */
-            recurrence_type: string;
-            /** Recurrence Until */
-            recurrence_until?: string | null;
-            /** Start At */
-            start_at?: string | null;
-            /** End At */
-            end_at?: string | null;
-            /** Occurrences */
-            occurrences?: components["schemas"]["OccurrenceInput"][] | null;
-            /** Capacity */
-            capacity?: number | null;
-            /**
-             * Status
-             * @default draft
-             */
-            status: string;
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-        };
-        /** EventDetail */
-        EventDetail: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description: string | null;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Partner Id */
-            partner_id: string | null;
-            publisher: components["schemas"]["PublisherInfo"];
-            /** Source Type */
-            source_type: string;
-            /** Source Url */
-            source_url?: string | null;
-            /** Source Locale */
-            source_locale: string;
-            /** Display Locale */
-            display_locale: string;
-            /** Languages */
-            languages: string[];
-            /** Venue Name */
-            venue_name: string | null;
-            /** Address */
-            address: string | null;
-            /** Is Free */
-            is_free: boolean;
-            /** Price Cents */
-            price_cents: number | null;
-            /** Effective Price Cents */
-            effective_price_cents?: number | null;
-            /** Presale Price Cents */
-            presale_price_cents?: number | null;
-            /** Presale Until */
-            presale_until?: string | null;
-            /** Member Discount Pct */
-            member_discount_pct: number | null;
-            /** Member Price Cents */
-            member_price_cents?: number | null;
-            /** Currency */
-            currency: string | null;
-            /** Recurrence Type */
-            recurrence_type: string;
-            /** Status */
-            status: string;
-            /** Moderation Note */
-            moderation_note?: string | null;
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-            /** Categories */
-            categories: components["schemas"]["EventCategoryResponse"][];
-            /** Images */
-            images: components["schemas"]["ImageResponse"][];
-            /** Occurrences */
-            occurrences: components["schemas"]["OccurrenceResponse"][];
-        };
-        /**
-         * EventPage
-         * @description Offset-paginated page of event summaries (admin lists, ADR-064).
-         */
-        EventPage: {
-            /** Items */
-            items: components["schemas"]["EventSummary"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** EventRatingRequest */
-        EventRatingRequest: {
-            /** Rating */
-            rating: number;
-            /** Comment */
-            comment?: string | null;
-        };
-        /** EventRatingResponse */
-        EventRatingResponse: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Rating */
-            rating: number;
-            /** Comment */
-            comment: string | null;
-        };
-        /** EventRevenueRow */
-        EventRevenueRow: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Orders Paid */
-            orders_paid: number;
-            /** Tickets Paid */
-            tickets_paid: number;
-            /** Tickets Refunded */
-            tickets_refunded: number;
-            /** Gross Cents */
-            gross_cents: number;
-            /** Refunded Cents */
-            refunded_cents: number;
-            /** Net Cents */
-            net_cents: number;
-            /** Currency */
-            currency: string;
-        };
-        /** EventSummary */
-        EventSummary: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Status */
-            status: string;
-            /** Moderation Note */
-            moderation_note?: string | null;
-            /** Is Free */
-            is_free: boolean;
-            /** Price Cents */
-            price_cents: number | null;
-            /** Effective Price Cents */
-            effective_price_cents?: number | null;
-            /** Presale Price Cents */
-            presale_price_cents?: number | null;
-            /** Presale Until */
-            presale_until?: string | null;
-            /** Member Discount Pct */
-            member_discount_pct?: number | null;
-            /** Member Price Cents */
-            member_price_cents?: number | null;
-            /** Primary Category Slug */
-            primary_category_slug: string | null;
-            /** Next Occurrence Start */
-            next_occurrence_start: string | null;
-            publisher: components["schemas"]["PublisherInfo"];
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-            /** Cover Url */
-            cover_url?: string | null;
-            /**
-             * Source Type
-             * @default manual
-             */
-            source_type: string;
-            /** Source Url */
-            source_url?: string | null;
-            /**
-             * Embedded
-             * @default false
-             */
-            embedded: boolean;
-        };
-        /**
-         * EventTranslation
-         * @description One stored translation of a field, for the manual-editing UI (ADR-022).
-         */
-        EventTranslation: {
-            /** Field */
-            field: string;
-            /** Locale */
-            locale: string;
-            /** Text */
-            text: string;
-            /** Source */
-            source: string;
-        };
-        /**
-         * EventTranslationUpdate
-         * @description A curated override for one non-source locale; only provided fields are set.
-         */
-        EventTranslationUpdate: {
-            /** Locale */
-            locale: string;
-            /** Title */
-            title?: string | null;
-            /** Description */
-            description?: string | null;
-        };
-        /** EventTranslations */
-        EventTranslations: {
-            /** Source Locale */
-            source_locale: string;
-            /** Source Title */
-            source_title: string;
-            /** Source Description */
-            source_description: string | null;
-            /** Items */
-            items: components["schemas"]["EventTranslation"][];
-        };
-        /** EventUpdate */
-        EventUpdate: {
-            /** Title */
-            title?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Is Free */
-            is_free?: boolean | null;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Presale Price Cents */
-            presale_price_cents?: number | null;
-            /** Presale Until */
-            presale_until?: string | null;
-            /**
-             * Clear Presale
-             * @default false
-             */
-            clear_presale: boolean;
-            /** Member Discount Pct */
-            member_discount_pct?: number | null;
-            /** Currency */
-            currency?: string | null;
-            /** Languages */
-            languages?: string[] | null;
-            /** Status */
-            status?: string | null;
-            /** Category Slugs */
-            category_slugs?: string[] | null;
-            /** Primary Category Slug */
-            primary_category_slug?: string | null;
-            /** Is Featured */
-            is_featured?: boolean | null;
-            /** Occurrences */
-            occurrences?: components["schemas"]["OccurrenceEdit"][] | null;
-        };
-        /**
-         * GeocodeResult
-         * @description One address suggestion (ADR-065). `label` is the human-readable line used to fill the
-         *     event address; lat/lon are kept for a future precise map pin.
-         */
-        GeocodeResult: {
-            /** Label */
-            label: string;
-            /** Lat */
-            lat: number;
-            /** Lon */
-            lon: number;
-        };
-        /**
-         * GuestOrderStatus
-         * @description B-3 confirmation after a guest checkout (ADR-093). Reached with the order id from the
-         *     Stripe return URL — an unguessable UUID, so the buyer's own email can be prefilled.
-         */
-        GuestOrderStatus: {
-            /** Status */
-            status: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Holder Name */
-            holder_name: string | null;
-            /** Email */
-            email: string | null;
-            /** Amount Cents */
-            amount_cents: number;
-            /** Currency */
-            currency: string;
-            /** Has Account */
-            has_account: boolean;
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** ImageAttachRequest */
-        ImageAttachRequest: {
-            /** Entity Type */
-            entity_type: string;
-            /**
-             * Entity Id
-             * Format: uuid
-             */
-            entity_id: string;
-            /** Url */
-            url: string;
-            /**
-             * Is Cover
-             * @default false
-             */
-            is_cover: boolean;
-            /**
-             * Sort Order
-             * @default 0
-             */
-            sort_order: number;
-        };
-        /**
-         * ImageReorderRequest
-         * @description The gallery order the client wants (ADR-085). Omitted ids keep their place at the end,
-         *     so a stale client can never silently drop an image.
-         */
-        ImageReorderRequest: {
-            /** Entity Type */
-            entity_type: string;
-            /**
-             * Entity Id
-             * Format: uuid
-             */
-            entity_id: string;
-            /** Image Ids */
-            image_ids: string[];
-        };
-        /** ImageResponse */
-        ImageResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Url */
-            url: string;
-            /** Is Cover */
-            is_cover: boolean;
-            /** Sort Order */
-            sort_order: number;
-            /**
-             * Is External
-             * @default false
-             */
-            is_external: boolean;
-        };
-        /** IngestRawRequest */
-        IngestRawRequest: {
-            /** Source Id */
-            source_id?: string | null;
-            /** Items */
-            items: components["schemas"]["RawCandidate"][];
-        };
-        /** IngestRequest */
-        IngestRequest: {
-            /** Source Id */
-            source_id?: string | null;
-            /** Candidates */
-            candidates: components["schemas"]["NormalizedCandidate"][];
-        };
-        /** InvitationInfo */
-        InvitationInfo: {
-            /** Token */
-            token: string;
-            /** Partner Name */
-            partner_name: string;
-            /** Email */
-            email: string | null;
-            /** Role */
-            role: string;
-            /** Status */
-            status: string;
-            /** Expired */
-            expired: boolean;
-        };
-        /** ManageOccurrence */
-        ManageOccurrence: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Occurrences */
-            occurrences: components["schemas"]["OccurrenceOption"][];
-            /** Checkin Code */
-            checkin_code: string | null;
-            /** Checkin Url */
-            checkin_url: string;
-            /** Qr Svg */
-            qr_svg: string;
-            /** Registered Count */
-            registered_count: number;
-            /** Attended Count */
-            attended_count: number;
-            /** Attendees */
-            attendees: components["schemas"]["Attendee"][];
-        };
-        /**
-         * MatchAccessView
-         * @description What an anonymous attendee sees through their match-only magic link (ADR-024).
-         */
-        MatchAccessView: {
-            /**
-             * Participant Id
-             * Format: uuid
-             */
-            participant_id: string;
-            /** Display Name */
-            display_name: string;
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Participants */
-            participants: components["schemas"]["ParticipantResponse"][];
-        };
-        /**
-         * MatchContact
-         * @description Contact channels revealed by a match (ADR-024); only filled channels are present.
-         */
-        MatchContact: {
-            /** Phone */
-            phone?: string | null;
-            /** Whatsapp */
-            whatsapp?: string | null;
-            /** Telegram */
-            telegram?: string | null;
-            /** Instagram */
-            instagram?: string | null;
-            /** Email */
-            email?: string | null;
-        };
-        /** MatchIntentRequest */
-        MatchIntentRequest: {
-            /**
-             * To Participant Id
-             * Format: uuid
-             */
-            to_participant_id: string;
-            /** Relationship Type */
-            relationship_type: string;
-        };
-        /** MatchIntentResponse */
-        MatchIntentResponse: {
-            /** Matched */
-            matched: boolean;
-            /** Match Id */
-            match_id?: string | null;
-        };
-        /** MatchInvitesResponse */
-        MatchInvitesResponse: {
-            /** Sent */
-            sent: number;
-        };
-        /** MatchSummary */
-        MatchSummary: {
-            /**
-             * Match Id
-             * Format: uuid
-             */
-            match_id: string;
-            /** User Id */
-            user_id?: string | null;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Display Type */
-            display_type: string;
-            /** @default {} */
-            contact: components["schemas"]["MatchContact"];
-        };
-        /** MatchableRequest */
-        MatchableRequest: {
-            /** Opt In */
-            opt_in: boolean;
-            /** Interests */
-            interests?: string[] | null;
-            /** Languages */
-            languages?: string[] | null;
-            /** Context */
-            context?: ("friend" | "pro" | "both") | null;
-            /**
-             * Consent
-             * @default false
-             */
-            consent: boolean;
-        };
-        /** MatchableResponse */
-        MatchableResponse: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Is Matchable */
-            is_matchable: boolean;
-        };
-        /** MatchingProfile */
-        MatchingProfile: {
-            /** Interests */
-            interests: string[];
-            /** Languages */
-            languages: string[];
-            /** Context */
-            context: ("friend" | "pro" | "both") | null;
-            /** Consented */
-            consented: boolean;
-        };
-        /** MeResponse */
-        MeResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Email */
-            email: string;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** City Id */
-            city_id: string | null;
-            /** Locale */
-            locale: string;
-            /** Roles */
-            roles: string[];
-        };
-        /** MemberMatchRow */
-        MemberMatchRow: {
-            /**
-             * Match Id
-             * Format: uuid
-             */
-            match_id: string;
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Event Title */
-            event_title: string;
-            /** A Name */
-            a_name: string;
-            /** B Name */
-            b_name: string;
-            /** A Is Account */
-            a_is_account: boolean;
-            /** B Is Account */
-            b_is_account: boolean;
-            /** Type A */
-            type_a: string;
-            /** Type B */
-            type_b: string;
-            /** Display Type */
-            display_type: string;
-            /** Status */
-            status: string;
-            /**
-             * Matched At
-             * Format: date-time
-             */
-            matched_at: string;
-        };
-        /**
-         * ModerationReject
-         * @description Admin rejection of a partner event/offer (ADR-072); the reason is shown to the partner.
-         */
-        ModerationReject: {
-            /** Reason */
-            reason: string;
-        };
-        /** MyRegistration */
-        MyRegistration: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /**
-             * Event Id
-             * Format: uuid
-             */
-            event_id: string;
-            /** Event Slug */
-            event_slug: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Status */
-            status: string;
-            /** Attendance Status */
-            attendance_status: string;
-            /** Access */
-            access: string;
-            /** Is Matchable */
-            is_matchable: boolean;
-            /** Event Rating */
-            event_rating?: number | null;
-            /** Event Rating Comment */
-            event_rating_comment?: string | null;
-        };
-        /**
-         * NormalizedCandidate
-         * @description Source-agnostic normalized candidate contract (ADR-036).
-         *
-         *     Any adapter (scraper/ics/api/manual) maps its raw input to this single shape; the
-         *     downstream pipeline is identical regardless of source.
-         */
-        NormalizedCandidate: {
-            /** Source Url */
-            source_url: string;
-            /** Raw Title */
-            raw_title: string;
-            /** Raw Content */
-            raw_content?: string | null;
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /** City Slug */
-            city_slug: string;
-            /** Category Slugs */
-            category_slugs?: string[];
-            /** Tags */
-            tags?: string[];
-            /** Start At */
-            start_at?: string | null;
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-        };
-        /** NotificationPreferenceResponse */
-        NotificationPreferenceResponse: {
-            /** Whatsapp Enabled */
-            whatsapp_enabled: boolean;
-            /** Email Enabled */
-            email_enabled: boolean;
-            /** Push Enabled */
-            push_enabled: boolean;
-            /** In App Enabled */
-            in_app_enabled: boolean;
-        };
-        /** NotificationPreferenceUpdate */
-        NotificationPreferenceUpdate: {
-            /** Whatsapp Enabled */
-            whatsapp_enabled?: boolean | null;
-            /** Email Enabled */
-            email_enabled?: boolean | null;
-            /** Push Enabled */
-            push_enabled?: boolean | null;
-            /** In App Enabled */
-            in_app_enabled?: boolean | null;
-        };
-        /** NotificationResponse */
-        NotificationResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Type */
-            type: string;
-            /** Channel */
-            channel: string;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-            /** Body */
-            body: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /**
-         * OccurrenceEdit
-         * @description One desired occurrence in an edit (ADR-031). `id` set → keep an existing occurrence; `id`
-         *     null → add a new date. Existing occurrences omitted from the list are removed (only if they
-         *     have no registered participants — else 409, use the cancel-occurrence flow).
-         */
-        OccurrenceEdit: {
-            /** Id */
-            id?: string | null;
-            /** Start At */
-            start_at?: string | null;
-            /** End At */
-            end_at?: string | null;
-        };
-        /**
-         * OccurrenceInput
-         * @description One explicit occurrence date for the custom-dates mode (ADR-031).
-         */
-        OccurrenceInput: {
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** End At */
-            end_at?: string | null;
-        };
-        /** OccurrenceMatchStats */
-        OccurrenceMatchStats: {
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Event Title */
-            event_title: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Participants */
-            participants: number;
-            /** Matchable */
-            matchable: number;
-            /** Intents */
-            intents: number;
-            /** Matches */
-            matches: number;
-            /** Conversion */
-            conversion: number;
-            /** Matchable Attended */
-            matchable_attended: number;
-            /** Prompted */
-            prompted: number;
-            /** Last Prompted At */
-            last_prompted_at?: string | null;
-            /** Is Past */
-            is_past: boolean;
-        };
-        /** OccurrenceOption */
-        OccurrenceOption: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** Registered Count */
-            registered_count: number;
-        };
-        /** OccurrenceResponse */
-        OccurrenceResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** End At */
-            end_at: string | null;
-            /** Capacity */
-            capacity: number | null;
-            /** Seats Remaining */
-            seats_remaining: number | null;
-            /** Is Sold Out */
-            is_sold_out: boolean;
-            /** Status */
-            status: string;
-            /**
-             * Participant Count
-             * @default 0
-             */
-            participant_count: number;
-        };
-        /**
-         * OfferBroadcastAudience
-         * @description Audience selector (ADR-026): all users, a manual subset, or filtered.
-         */
-        OfferBroadcastAudience: {
-            /**
-             * Scope
-             * @default all
-             */
-            scope: string;
-            /** User Ids */
-            user_ids?: string[] | null;
-            /** City Id */
-            city_id?: string | null;
-            /** Categories */
-            categories?: string[] | null;
-            /** Locale */
-            locale?: string | null;
-        };
-        /** OfferBroadcastRequest */
-        OfferBroadcastRequest: {
-            /** Channel */
-            channel: string;
-            /** Email Body */
-            email_body?: string | null;
-            /**
-             * Email Body Locale
-             * @default fr
-             */
-            email_body_locale: string;
-            /** Template Id */
-            template_id?: string | null;
-            /**
-             * @default {
-             *       "scope": "all"
-             *     }
-             */
-            audience: components["schemas"]["OfferBroadcastAudience"];
-        };
-        /** OfferBroadcastResponse */
-        OfferBroadcastResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Offer Id
-             * Format: uuid
-             */
-            offer_id: string;
-            /** Channel */
-            channel: string;
-            /** Recipient Count */
-            recipient_count: number;
-            /** Status */
-            status: string;
-        };
-        /** OfferCreate */
-        OfferCreate: {
-            /** Partner Id */
-            partner_id?: string | null;
-            /** City Id */
-            city_id?: string | null;
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /**
-             * Source Locale
-             * @default fr
-             */
-            source_locale: string;
-            /**
-             * Offer Type
-             * @default local_promotion
-             */
-            offer_type: string;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Discount Pct */
-            discount_pct?: number | null;
-            /** Gift Text */
-            gift_text?: string | null;
-            /** Affiliate Url */
-            affiliate_url?: string | null;
-            /** Starts At */
-            starts_at?: string | null;
-            /** Ends At */
-            ends_at?: string | null;
-            /**
-             * Status
-             * @default draft
-             */
-            status: string;
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-        };
-        /** OfferDetail */
-        OfferDetail: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Partner Id */
-            partner_id: string | null;
-            /** Partner Name */
-            partner_name: string;
-            publisher: components["schemas"]["PublisherInfo"];
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description: string | null;
-            /** Source Locale */
-            source_locale: string;
-            /** Offer Type */
-            offer_type: string;
-            /** Status */
-            status: string;
-            /** Moderation Note */
-            moderation_note?: string | null;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Discount Pct */
-            discount_pct?: number | null;
-            /**
-             * Requires Premium
-             * @default false
-             */
-            requires_premium: boolean;
-            /** Gift Text */
-            gift_text?: string | null;
-            /** Affiliate Url */
-            affiliate_url?: string | null;
-            /** Starts At */
-            starts_at: string | null;
-            /** Ends At */
-            ends_at: string | null;
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-            /**
-             * Images
-             * @default []
-             */
-            images: components["schemas"]["ImageResponse"][];
-            /**
-             * Redemption Count
-             * @default 0
-             */
-            redemption_count: number;
-            /**
-             * Redeemed By Me
-             * @default false
-             */
-            redeemed_by_me: boolean;
-            /**
-             * My Times Used
-             * @default 0
-             */
-            my_times_used: number;
-        };
-        /**
-         * OfferPage
-         * @description Offset-paginated page of offer summaries (admin lists, ADR-064).
-         */
-        OfferPage: {
-            /** Items */
-            items: components["schemas"]["OfferSummary"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /**
-         * OfferRecommendationItem
-         * @description A Service & Produit matched to the member, for Discover (ADR-090).
-         */
-        OfferRecommendationItem: {
-            /**
-             * Offer Id
-             * Format: uuid
-             */
-            offer_id: string;
-            /** Score */
-            score: number;
-            /** Reason */
-            reason: string;
-            summary: components["schemas"]["OfferSummary"];
-        };
-        /** OfferRecommendationsResponse */
-        OfferRecommendationsResponse: {
-            /** Items */
-            items: components["schemas"]["OfferRecommendationItem"][];
-        };
-        /** OfferRedeemRequest */
-        OfferRedeemRequest: {
-            /** Rating */
-            rating?: number | null;
-            /** Comment */
-            comment?: string | null;
-            /** Promo Code */
-            promo_code?: string | null;
-        };
-        /** OfferRedemptionResponse */
-        OfferRedemptionResponse: {
-            /**
-             * Offer Id
-             * Format: uuid
-             */
-            offer_id: string;
-            /** Status */
-            status: string;
-            /** Times Used */
-            times_used: number;
-            /** Redeemed At */
-            redeemed_at: string | null;
-            /** Rating */
-            rating: number | null;
-            /** Comment */
-            comment: string | null;
-            /** Promo Code */
-            promo_code?: string | null;
-        };
-        /** OfferSummary */
-        OfferSummary: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Partner Id */
-            partner_id: string | null;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /** Offer Type */
-            offer_type: string;
-            /** Status */
-            status: string;
-            /** Moderation Note */
-            moderation_note?: string | null;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Discount Pct */
-            discount_pct?: number | null;
-            /**
-             * Requires Premium
-             * @default false
-             */
-            requires_premium: boolean;
-            /** Gift Text */
-            gift_text?: string | null;
-            /** Affiliate Url */
-            affiliate_url?: string | null;
-            /** Starts At */
-            starts_at: string | null;
-            /** Ends At */
-            ends_at: string | null;
-            publisher: components["schemas"]["PublisherInfo"];
-            /**
-             * Is Featured
-             * @default false
-             */
-            is_featured: boolean;
-            /** Cover Url */
-            cover_url?: string | null;
-            /**
-             * Redeemed By Me
-             * @default false
-             */
-            redeemed_by_me: boolean;
-            /**
-             * My Times Used
-             * @default 0
-             */
-            my_times_used: number;
-            /** Redemption Count */
-            redemption_count?: number | null;
-        };
-        /** OfferUpdate */
-        OfferUpdate: {
-            /** Title */
-            title?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Offer Type */
-            offer_type?: string | null;
-            /** Price Cents */
-            price_cents?: number | null;
-            /**
-             * Clear Price Cents
-             * @default false
-             */
-            clear_price_cents: boolean;
-            /** Discount Pct */
-            discount_pct?: number | null;
-            /** Gift Text */
-            gift_text?: string | null;
-            /** Affiliate Url */
-            affiliate_url?: string | null;
-            /** Starts At */
-            starts_at?: string | null;
-            /** Ends At */
-            ends_at?: string | null;
-            /**
-             * Clear Ends At
-             * @default false
-             */
-            clear_ends_at: boolean;
-            /** Status */
-            status?: string | null;
-            /** Is Featured */
-            is_featured?: boolean | null;
-        };
-        /** OnboardingAnswer */
-        OnboardingAnswer: {
-            /** Value */
-            value?: unknown;
-            /**
-             * Skipped
-             * @default false
-             */
-            skipped: boolean;
-            /**
-             * Source
-             * @default onboarding_a1
-             */
-            source: string;
-        };
-        /** OnboardingQuestion */
-        OnboardingQuestion: {
-            /** Key */
-            key: string;
-            /** Required */
-            required: boolean;
-            /** Answered */
-            answered: boolean;
-            /** Skipped */
-            skipped: boolean;
-        };
-        /**
-         * OnboardingState
-         * @description Where the member stands in the 5-question referential (ADR-091). `next_key` is the first
-         *     unanswered question — resuming is just showing it.
-         */
-        OnboardingState: {
-            /** Questions */
-            questions: components["schemas"]["OnboardingQuestion"][];
-            /** Next Key */
-            next_key: string | null;
-            /** Answered Count */
-            answered_count: number;
-            /** Total */
-            total: number;
-            /** Remaining */
-            remaining: number;
-            /** Completed */
-            completed: boolean;
-            /** Completed At */
-            completed_at: string | null;
-            /** Arrival Status */
-            arrival_status: string | null;
-        };
-        /** ParticipantResponse */
-        ParticipantResponse: {
-            /**
-             * Participant Id
-             * Format: uuid
-             */
-            participant_id: string;
-            /** User Id */
-            user_id?: string | null;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** My Intent */
-            my_intent?: string | null;
-            /**
-             * Matched
-             * @default false
-             */
-            matched: boolean;
-            /**
-             * Already Matched
-             * @default false
-             */
-            already_matched: boolean;
-        };
-        /**
-         * PartnerAdminView
-         * @description Partner row for the back-office: who has joined + pending invitations.
-         */
-        PartnerAdminView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Status */
-            status: string;
-            /** Members */
-            members: components["schemas"]["PartnerMember"][];
-            /** Pending Invites */
-            pending_invites: number;
-            /**
-             * Account Created
-             * @default false
-             */
-            account_created: boolean;
-        };
-        /**
-         * PartnerContext
-         * @description A partner the current user can manage (via organization membership).
-         */
-        PartnerContext: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /**
-             * Organization Id
-             * Format: uuid
-             */
-            organization_id: string;
-            /** Role */
-            role: string;
-        };
-        /** PartnerCreate */
-        PartnerCreate: {
-            /** Name */
-            name: string;
-            /** City Id */
-            city_id?: string | null;
-            /** Organization Name */
-            organization_name?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Website Url */
-            website_url?: string | null;
-        };
-        /** PartnerInviteRequest */
-        PartnerInviteRequest: {
-            /** Email */
-            email?: string | null;
-            /**
-             * Role
-             * @default partner_admin
-             */
-            role: string;
-        };
-        /** PartnerInviteResponse */
-        PartnerInviteResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Token */
-            token: string;
-            /** Url */
-            url: string;
-            /** Email */
-            email: string | null;
-            /** Role */
-            role: string;
-            /** Status */
-            status: string;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Emailed */
-            emailed: boolean;
-        };
-        /** PartnerMember */
-        PartnerMember: {
-            /** Email */
-            email: string;
-            /** Display Name */
-            display_name: string;
-            /** Role */
-            role: string;
-            /**
-             * Joined At
-             * Format: date-time
-             */
-            joined_at: string;
-        };
-        /**
-         * PartnerProfile
-         * @description The full editable partner profile (partner.md): logo, description, address, social links.
-         */
-        PartnerProfile: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Description */
-            description: string | null;
-            /** Logo Url */
-            logo_url: string | null;
-            /** Website Url */
-            website_url: string | null;
-            /** Address */
-            address: string | null;
-            /** Instagram */
-            instagram: string | null;
-            /** Facebook */
-            facebook: string | null;
-            /** Linkedin */
-            linkedin: string | null;
-            /** Tiktok */
-            tiktok?: string | null;
-            /** Youtube */
-            youtube?: string | null;
-            /** Whatsapp */
-            whatsapp?: string | null;
-            /**
-             * Keywords
-             * @default []
-             */
-            keywords: string[];
-            /** Terms */
-            terms?: string | null;
-            /**
-             * Languages
-             * @default []
-             */
-            languages: string[];
-            /** Contact Email */
-            contact_email?: string | null;
-            /** Contact Phone */
-            contact_phone?: string | null;
-            /** Status */
-            status: string;
-        };
-        /** PartnerProfileUpdate */
-        PartnerProfileUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Logo Url */
-            logo_url?: string | null;
-            /** Website Url */
-            website_url?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Instagram */
-            instagram?: string | null;
-            /** Facebook */
-            facebook?: string | null;
-            /** Linkedin */
-            linkedin?: string | null;
-            /** Tiktok */
-            tiktok?: string | null;
-            /** Youtube */
-            youtube?: string | null;
-            /** Whatsapp */
-            whatsapp?: string | null;
-            /** Keywords */
-            keywords?: string[] | null;
-            /** Terms */
-            terms?: string | null;
-            /** Languages */
-            languages?: string[] | null;
-            /** Contact Email */
-            contact_email?: string | null;
-            /** Contact Phone */
-            contact_phone?: string | null;
-        };
-        /**
-         * PartnerPromoCreate
-         * @description A partner-created discount (partner.md): a single-use subscription coupon, or a %/fixed
-         *     coupon scoped to one of the partner's paid events with a manageable redeem count.
-         */
-        PartnerPromoCreate: {
-            /**
-             * Partner Id
-             * Format: uuid
-             */
-            partner_id: string;
-            /** Code */
-            code: string;
-            /**
-             * Kind
-             * @default account_signup
-             */
-            kind: string;
-            /**
-             * Discount Type
-             * @default percent
-             */
-            discount_type: string;
-            /**
-             * Discount Value
-             * @default 20
-             */
-            discount_value: number;
-            /** Currency */
-            currency?: string | null;
-            /** Event Id */
-            event_id?: string | null;
-            /** Offer Id */
-            offer_id?: string | null;
-            /** Max Uses */
-            max_uses?: number | null;
-            /** Valid Until */
-            valid_until?: string | null;
-        };
-        /** PartnerResponse */
-        PartnerResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * City Id
-             * Format: uuid
-             */
-            city_id: string;
-            /** Description */
-            description: string | null;
-            /** Website Url */
-            website_url: string | null;
-            /** Logo Url */
-            logo_url: string | null;
-            /** Address */
-            address?: string | null;
-            /** Instagram */
-            instagram?: string | null;
-            /** Facebook */
-            facebook?: string | null;
-            /** Linkedin */
-            linkedin?: string | null;
-            /** Tiktok */
-            tiktok?: string | null;
-            /** Youtube */
-            youtube?: string | null;
-            /** Whatsapp */
-            whatsapp?: string | null;
-            /**
-             * Keywords
-             * @default []
-             */
-            keywords: string[];
-            /** Terms */
-            terms?: string | null;
-            /**
-             * Languages
-             * @default []
-             */
-            languages: string[];
-            /** Contact Email */
-            contact_email?: string | null;
-            /** Contact Phone */
-            contact_phone?: string | null;
-            /** Status */
-            status: string;
-        };
-        /** PaymentSummary */
-        PaymentSummary: {
-            /** Orders Paid */
-            orders_paid: number;
-            /** Gross Cents */
-            gross_cents: number;
-            /** Refunded Cents */
-            refunded_cents: number;
-            /** Net Cents */
-            net_cents: number;
-            /** Gross Cents 30D */
-            gross_cents_30d: number;
-            /** Subscriptions */
-            subscriptions: components["schemas"]["SubPlanStatusCount"][];
-        };
-        /** PresignRequest */
-        PresignRequest: {
-            /** Entity Type */
-            entity_type: string;
-            /** Filename */
-            filename: string;
-            /**
-             * Content Type
-             * @default application/octet-stream
-             */
-            content_type: string;
-        };
-        /** PresignResponse */
-        PresignResponse: {
-            /** Key */
-            key: string;
-            /** Upload Url */
-            upload_url: string;
-            /** Object Url */
-            object_url: string;
-        };
-        /** ProfileResponse */
-        ProfileResponse: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url: string | null;
-            /** Bio */
-            bio: string | null;
-            /** Locale */
-            locale: string;
-            /** City Id */
-            city_id: string | null;
-            /** Interests */
-            interests: string[];
-            /** Spoken Languages */
-            spoken_languages: string[];
-            /** Preferred Category Slugs */
-            preferred_category_slugs: string[];
-            /** Allow Contact Requests */
-            allow_contact_requests: boolean;
-            /** Social Visibility */
-            social_visibility: string;
-            /** Arrival Situation */
-            arrival_situation?: string | null;
-            /**
-             * Shared Contact Channels
-             * @default []
-             */
-            shared_contact_channels: string[];
-            /** Arrival Month */
-            arrival_month?: string | null;
-            /** Arrival Status */
-            arrival_status?: string | null;
-            /**
-             * Situations
-             * @default []
-             */
-            situations: string[];
-            /**
-             * Districts
-             * @default []
-             */
-            districts: string[];
-            /**
-             * Priority Needs
-             * @default []
-             */
-            priority_needs: string[];
-            /** Phone */
-            phone: string | null;
-            /** Whatsapp */
-            whatsapp: string | null;
-            /** Telegram */
-            telegram: string | null;
-            /** Instagram */
-            instagram: string | null;
-        };
-        /** ProfileUpdate */
-        ProfileUpdate: {
-            /** Display Name */
-            display_name?: string | null;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Bio */
-            bio?: string | null;
-            /** Locale */
-            locale?: string | null;
-            /** Interests */
-            interests?: string[] | null;
-            /** Spoken Languages */
-            spoken_languages?: string[] | null;
-            /** Preferred Category Slugs */
-            preferred_category_slugs?: string[] | null;
-            /** Allow Contact Requests */
-            allow_contact_requests?: boolean | null;
-            /** Social Visibility */
-            social_visibility?: string | null;
-            /** Arrival Situation */
-            arrival_situation?: string | null;
-            /** Shared Contact Channels */
-            shared_contact_channels?: string[] | null;
-            /** City Slug */
-            city_slug?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Whatsapp */
-            whatsapp?: string | null;
-            /** Telegram */
-            telegram?: string | null;
-            /** Instagram */
-            instagram?: string | null;
-        };
-        /** PromoCreate */
-        PromoCreate: {
-            /** Code */
-            code: string;
-            /** Kind */
-            kind: string;
-            /** Discount Type */
-            discount_type: string;
-            /** Discount Value */
-            discount_value: number;
-            /** Currency */
-            currency?: string | null;
-            /** City Id */
-            city_id?: string | null;
-            /** Event Id */
-            event_id?: string | null;
-            /** Max Uses */
-            max_uses?: number | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid Until */
-            valid_until?: string | null;
-        };
-        /** PromoResponse */
-        PromoResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Code */
-            code: string;
-            /** Kind */
-            kind: string;
-            /** Discount Type */
-            discount_type: string;
-            /** Discount Value */
-            discount_value: number;
-            /** Currency */
-            currency?: string | null;
-            /** Owner Partner Id */
-            owner_partner_id?: string | null;
-            /** Event Id */
-            event_id?: string | null;
-            /** Offer Id */
-            offer_id?: string | null;
-            /** Max Uses */
-            max_uses?: number | null;
-            /**
-             * Used Count
-             * @default 0
-             */
-            used_count: number;
-            /** Status */
-            status: string;
-            /** Stripe Coupon Id */
-            stripe_coupon_id: string | null;
-        };
-        /**
-         * PublicCategory
-         * @description Filter vocabulary for the public event list; the app's taxonomy needs auth (ADR-019).
-         */
-        PublicCategory: {
-            /** Slug */
-            slug: string;
-            /** Label */
-            label: string;
-        };
-        /**
-         * PublicEventCard
-         * @description One event in the public embeddable list (ADR-077). Facial price + the member discount, so
-         *     an outside visitor sees what a membership would save them.
-         */
-        PublicEventCard: {
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /** Cover Url */
-            cover_url?: string | null;
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Primary Category Slug */
-            primary_category_slug?: string | null;
-            /** Next Occurrence Start */
-            next_occurrence_start?: string | null;
-            /** Is Free */
-            is_free: boolean;
-            /** Price Cents */
-            price_cents: number | null;
-            /** Member Discount Pct */
-            member_discount_pct?: number | null;
-            /** Currency */
-            currency?: string | null;
-            /**
-             * Is Registerable
-             * @default true
-             */
-            is_registerable: boolean;
-            /** Publisher Name */
-            publisher_name?: string | null;
-        };
-        /** PublicEventDetail */
-        PublicEventDetail: {
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
-            /** Cover Url */
-            cover_url?: string | null;
-            /** Description */
-            description: string | null;
-            /** Venue Name */
-            venue_name: string | null;
-            /** Address */
-            address: string | null;
-            /** Is Free */
-            is_free: boolean;
-            /** Price Cents */
-            price_cents: number | null;
-            /** Currency */
-            currency: string | null;
-            /**
-             * Is Registerable
-             * @default true
-             */
-            is_registerable: boolean;
-            /** Source Url */
-            source_url?: string | null;
-            /** Partner Name */
-            partner_name?: string | null;
-            /** Partner Logo Url */
-            partner_logo_url?: string | null;
-            /** Occurrences */
-            occurrences: components["schemas"]["PublicOccurrence"][];
-        };
-        /** PublicEventPage */
-        PublicEventPage: {
-            /** Items */
-            items: components["schemas"]["PublicEventCard"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** PublicOccurrence */
-        PublicOccurrence: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            /** End At */
-            end_at: string | null;
-            /** Seats Remaining */
-            seats_remaining: number | null;
-            /** Is Sold Out */
-            is_sold_out: boolean;
-            /**
-             * Participant Count
-             * @default 0
-             */
-            participant_count: number;
-        };
-        /**
-         * PublicOfferCard
-         * @description One offer in the public embeddable list (ADR-077).
-         */
-        PublicOfferCard: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description?: string | null;
-            /** Cover Url */
-            cover_url?: string | null;
-            /** Offer Type */
-            offer_type: string;
-            /** Price Cents */
-            price_cents?: number | null;
-            /** Discount Pct */
-            discount_pct?: number | null;
-            /** Gift Text */
-            gift_text?: string | null;
-            /** Affiliate Url */
-            affiliate_url?: string | null;
-            /** Ends At */
-            ends_at?: string | null;
-            /** Publisher Name */
-            publisher_name?: string | null;
-        };
-        /** PublicOfferPage */
-        PublicOfferPage: {
-            /** Items */
-            items: components["schemas"]["PublicOfferCard"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /**
-         * PublicUserProfile
-         * @description Public view of a member, shown on their show page + linked from people lists. Only
-         *     low-sensitivity fields — no contact channels, email or locale (ADR-024 privacy).
-         */
-        PublicUserProfile: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url: string | null;
-            /** Bio */
-            bio: string | null;
-            /** Interests */
-            interests: string[];
-            /** Preferred Category Slugs */
-            preferred_category_slugs: string[];
-        };
-        /**
-         * PublisherInfo
-         * @description Display identity of whoever published an event/offer (ADR-048).
-         *
-         *     Resolved from the owning partner, or from the NewHere brand when the row is first-party
-         *     (partner_id NULL). The frontend renders both cases identically (name + logo) and links to
-         *     the publisher's profile page.
-         */
-        PublisherInfo: {
-            /** Name */
-            name: string;
-            /** Logo Url */
-            logo_url?: string | null;
-            /** Website Url */
-            website_url?: string | null;
-            /**
-             * Is First Party
-             * @default false
-             */
-            is_first_party: boolean;
-            /** Partner Id */
-            partner_id?: string | null;
-            /**
-             * Languages
-             * @default []
-             */
-            languages: string[];
-            /** Contact Email */
-            contact_email?: string | null;
-            /** Contact Phone */
-            contact_phone?: string | null;
-            /** Terms */
-            terms?: string | null;
-            /**
-             * Keywords
-             * @default []
-             */
-            keywords: string[];
-        };
-        /** PurchaseLinkConfirm */
-        PurchaseLinkConfirm: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** Code */
-            code: string;
-        };
-        /** PurchaseLinkRequest */
-        PurchaseLinkRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-        };
-        /** PurchaseLinkResult */
-        PurchaseLinkResult: {
-            /** Linked */
-            linked: number;
-        };
-        /**
-         * RawCandidate
-         * @description Unstructured source item (ADR-054): raw text the LLM must structure into normalized fields.
-         *     The `structure()` step derives title/description; the rest of the pipeline is unchanged.
-         */
-        RawCandidate: {
-            /** Source Url */
-            source_url: string;
-            /** Raw Title */
-            raw_title: string;
-            /** Raw Content */
-            raw_content?: string | null;
-            /** City Slug */
-            city_slug: string;
-            /** Category Slugs */
-            category_slugs?: string[];
-            /** Tags */
-            tags?: string[];
-            /** Start At */
-            start_at?: string | null;
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-        };
-        /** RecommendationItem */
-        RecommendationItem: {
-            /**
-             * Event Id
-             * Format: uuid
-             */
-            event_id: string;
-            /** Score */
-            score: number;
-            /** Reason */
-            reason: string;
-            summary: components["schemas"]["EventSummary"];
-        };
-        /** RecommendationPair */
-        RecommendationPair: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Event Id
-             * Format: uuid
-             */
-            event_id: string;
-        };
-        /** RecommendationsResponse */
-        RecommendationsResponse: {
-            /** Items */
-            items: components["schemas"]["RecommendationItem"][];
-        };
-        /**
-         * RefundRequest
-         * @description Why the refund was issued — stored on the audit entry (ADR-088).
-         */
-        RefundRequest: {
-            /** Reason */
-            reason?: string | null;
-        };
-        /** RegisterRequest */
-        RegisterRequest: {
-            /**
-             * Match Opt In
-             * @default false
-             */
-            match_opt_in: boolean;
-        };
-        /** RegistrationResponse */
-        RegistrationResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Occurrence Id
-             * Format: uuid
-             */
-            occurrence_id: string;
-            /** Status */
-            status: string;
-            /** Attendance Status */
-            attendance_status: string;
-            /** Checked In At */
-            checked_in_at: string | null;
-            /** Checkin Method */
-            checkin_method: string | null;
-        };
-        /** ReportFromMatchesRequest */
-        ReportFromMatchesRequest: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Reason */
-            reason: string;
-            /** Details */
-            details?: string | null;
-        };
-        /** ReportRequest */
-        ReportRequest: {
-            /** Reason */
-            reason: string;
-            /** Details */
-            details?: string | null;
-        };
-        /** ResolveReportRequest */
-        ResolveReportRequest: {
-            /** Action */
-            action: string;
-            /** Note */
-            note?: string | null;
-        };
-        /**
-         * RevenueBreakdownRow
-         * @description One line of the ticket-revenue breakdown (ADR-087). `key` is a stable machine value
-         *     (category slug, partner id, `YYYY-MM`); `label` is what the back-office prints.
-         */
-        RevenueBreakdownRow: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Orders Paid */
-            orders_paid: number;
-            /** Gross Cents */
-            gross_cents: number;
-            /** Refunded Cents */
-            refunded_cents: number;
-            /** Net Cents */
-            net_cents: number;
-        };
-        /**
-         * ScrapedCandidate
-         * @description The extracted/normalized fields of a scraped event, for the admin review detail view.
-         */
-        ScrapedCandidate: {
-            /** Title */
-            title?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Category Slugs */
-            category_slugs?: string[];
-            /** Tags */
-            tags?: string[];
-            /** Start At */
-            start_at?: string | null;
-            /** Venue Name */
-            venue_name?: string | null;
-            /** Address */
-            address?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-        };
-        /** ScrapedEventResponse */
-        ScrapedEventResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Raw Title */
-            raw_title: string;
-            /** Review Status */
-            review_status: string;
-            /** Duplicate Status */
-            duplicate_status: string;
-            /** Similarity Score */
-            similarity_score: number | null;
-            /** Candidate Event Id */
-            candidate_event_id: string | null;
-            /** Duplicate Of Event Id */
-            duplicate_of_event_id?: string | null;
-            /** Duplicate Of Title */
-            duplicate_of_title?: string | null;
-            /** Duplicate Of Slug */
-            duplicate_of_slug?: string | null;
-            /**
-             * Source Url
-             * @default
-             */
-            source_url: string;
-            /** Source Name */
-            source_name?: string | null;
-            /** Created At */
-            created_at?: string | null;
-            /** Raw Content */
-            raw_content?: string | null;
-            extracted?: components["schemas"]["ScrapedCandidate"];
-        };
-        /** SendRecommendationsRequest */
-        SendRecommendationsRequest: {
-            /** Pairs */
-            pairs: components["schemas"]["RecommendationPair"][];
-            /**
-             * Respect Antispam
-             * @default true
-             */
-            respect_antispam: boolean;
-        };
-        /** SendRecommendationsResponse */
-        SendRecommendationsResponse: {
-            /** Sent */
-            sent: number;
-            /** Skipped */
-            skipped?: components["schemas"]["SkippedPair"][];
-        };
-        /** SkippedPair */
-        SkippedPair: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Event Id
-             * Format: uuid
-             */
-            event_id: string;
-            /** Reason */
-            reason: string;
-        };
-        /**
-         * SourceResponse
-         * @description A configured ingestion source for the admin sources view (ADR-036).
-         */
-        SourceResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Type */
-            type: string;
-            /** Adapter Key */
-            adapter_key: string;
-            /** Is Active */
-            is_active: boolean;
-            /** Schedule */
-            schedule?: string | null;
-            /** Last Run At */
-            last_run_at?: string | null;
-            /** Dataset Id */
-            dataset_id?: string | null;
-            /** Where */
-            where?: string | null;
-            /** City Slug */
-            city_slug?: string | null;
-            /**
-             * Total Scraped
-             * @default 0
-             */
-            total_scraped: number;
-            /**
-             * Pending Scraped
-             * @default 0
-             */
-            pending_scraped: number;
-        };
-        /** SubPlanStatusCount */
-        SubPlanStatusCount: {
-            /** Plan */
-            plan: string;
-            /** Status */
-            status: string;
-            /** Count */
-            count: number;
-        };
-        /** SubscriptionCheckoutRequest */
-        SubscriptionCheckoutRequest: {
-            /** Plan */
-            plan: string;
-            /** Promo Code */
-            promo_code?: string | null;
-        };
-        /** SubscriptionRow */
-        SubscriptionRow: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Email */
-            email: string;
-            /** Plan */
-            plan: string;
-            /** Status */
-            status: string;
-            /** Stored Status */
-            stored_status: string;
-            /** Current Period End */
-            current_period_end: string | null;
-            /**
-             * Cancel At Period End
-             * @default false
-             */
-            cancel_at_period_end: boolean;
-            /** Promo Code */
-            promo_code: string | null;
-        };
-        /** SubscriptionStatusResponse */
-        SubscriptionStatusResponse: {
-            /** Status */
-            status: string;
-            /** Is Active */
-            is_active: boolean;
-            /**
-             * Tier
-             * @default free
-             */
-            tier: string;
-            /** Plan */
-            plan?: string | null;
-            /** Current Period End */
-            current_period_end?: string | null;
-            /**
-             * Cancel At Period End
-             * @default false
-             */
-            cancel_at_period_end: boolean;
-            /** Canceled At */
-            canceled_at?: string | null;
-        };
-        /** SuspendUserRequest */
-        SuspendUserRequest: {
-            /** Suspended */
-            suspended: boolean;
-        };
-        /**
-         * SyncRequest
-         * @description Consent given on the sign-up screen (ADR-092). Required only when /auth/sync creates the
-         *     account; ignored for an existing one.
-         */
-        SyncRequest: {
-            /**
-             * Adult Confirmed
-             * @default false
-             */
-            adult_confirmed: boolean;
-            /**
-             * Terms Accepted
-             * @default false
-             */
-            terms_accepted: boolean;
-            /** Locale */
-            locale?: string | null;
-            /** Activation Step */
-            activation_step?: ("B-3" | "M4" | "M5" | "B-5" | "B-6") | null;
-        };
-        /** TicketCheckoutRequest */
-        TicketCheckoutRequest: {
-            /** Promo Code */
-            promo_code?: string | null;
-            /**
-             * Match Opt In
-             * @default false
-             */
-            match_opt_in: boolean;
-        };
-        /** TokenResponse */
-        TokenResponse: {
-            /** Access Token */
-            access_token: string;
-            /**
-             * Token Type
-             * @default bearer
-             */
-            token_type: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
-        /** WaitlistRequest */
-        WaitlistRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** Locale */
-            locale?: string | null;
-            /** Ref */
-            ref?: string | null;
-        };
+  schemas: {
+    /** AcceptInviteRequest */
+    AcceptInviteRequest: {
+      /** Token */
+      token: string;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    /** ActivityItem */
+    ActivityItem: {
+      /** Type */
+      type: string;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Summary */
+      summary: string;
+      /** Actor */
+      actor?: string | null;
+      /**
+       * Meta
+       * @default {}
+       */
+      meta: {
+        [key: string]: unknown;
+      };
+    };
+    /** AdminAuditRow */
+    AdminAuditRow: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Admin Email */
+      admin_email: string | null;
+      /** Action */
+      action: string;
+      /** Entity Type */
+      entity_type: string;
+      /** Entity Id */
+      entity_id: string | null;
+      /** Summary */
+      summary: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AdminBetaSurveyRow */
+    AdminBetaSurveyRow: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /** Locale */
+      locale: string;
+      /** Answers */
+      answers: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * AdminEventOrder
+     * @description A paid ticket order for an event, for the refund-list back-office view (ADR-073). Carries
+     *     the Stripe references so an operator can refund in the dashboard.
+     */
+    AdminEventOrder: {
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Holder Name */
+      holder_name: string | null;
+      /** Email */
+      email: string | null;
+      /** Amount Cents */
+      amount_cents: number;
+      /** Currency */
+      currency: string;
+      /** Status */
+      status: string;
+      /** Stripe Checkout Session Id */
+      stripe_checkout_session_id: string | null;
+      /** Stripe Payment Intent Id */
+      stripe_payment_intent_id: string | null;
+      /** Stripe Refund Id */
+      stripe_refund_id?: string | null;
+      /** Refunded At */
+      refunded_at?: string | null;
+    };
+    /**
+     * AdminMemberDetail
+     * @description Read-only member sheet (ADR-080). Everything a moderator or support needs to understand
+     *     one account in one screen: who they are, what they pay, what they attended, who they met,
+     *     and what has been reported about them.
+     */
+    AdminMemberDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Bio */
+      bio: string | null;
+      /** Locale */
+      locale: string;
+      /** Status */
+      status: string;
+      /** City Id */
+      city_id: string | null;
+      /** City Name */
+      city_name: string | null;
+      /** Roles */
+      roles: string[];
+      /** Phone */
+      phone: string | null;
+      /** Whatsapp */
+      whatsapp: string | null;
+      /** Telegram */
+      telegram: string | null;
+      /** Instagram */
+      instagram: string | null;
+      /** Social Visibility */
+      social_visibility: string | null;
+      /** Interests */
+      interests: string[];
+      /** Spoken Languages */
+      spoken_languages: string[];
+      /** Preferred Categories */
+      preferred_categories: string[];
+      /** Created At */
+      created_at: string | null;
+      /** Deleted At */
+      deleted_at: string | null;
+      /** Subscriptions */
+      subscriptions: components["schemas"]["AdminMemberSubscription"][];
+      /** Registrations */
+      registrations: components["schemas"]["AdminMemberRegistration"][];
+      /** Matches */
+      matches: components["schemas"]["AdminMemberMatch"][];
+      /** Reports Filed */
+      reports_filed: number;
+      /** Reports Against */
+      reports_against: number;
+    };
+    /** AdminMemberMatch */
+    AdminMemberMatch: {
+      /**
+       * Match Id
+       * Format: uuid
+       */
+      match_id: string;
+      /** Other Name */
+      other_name: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Displayed Type */
+      displayed_type: string;
+      /** Real Types */
+      real_types: string;
+    };
+    /** AdminMemberRegistration */
+    AdminMemberRegistration: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Attendance Status */
+      attendance_status: string;
+      /** Is Matchable */
+      is_matchable: boolean;
+    };
+    /** AdminMemberSubscription */
+    AdminMemberSubscription: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Plan */
+      plan: string;
+      /** Status */
+      status: string;
+      /** Current Period End */
+      current_period_end: string | null;
+      /** Cancel At Period End */
+      cancel_at_period_end: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AdminMetrics */
+    AdminMetrics: {
+      /** Members Total */
+      members_total: number;
+      /** Members With City */
+      members_with_city: number;
+      /** Members New 30D */
+      members_new_30d: number;
+      /** Subs Active */
+      subs_active: number;
+      /** Subs Active Monthly */
+      subs_active_monthly: number;
+      /** Subs Active Semiannual */
+      subs_active_semiannual: number;
+      /** Ticket Revenue Cents Total */
+      ticket_revenue_cents_total: number;
+      /** Ticket Revenue Cents 30D */
+      ticket_revenue_cents_30d: number;
+      /** Events Published */
+      events_published: number;
+      /** Occurrences Upcoming */
+      occurrences_upcoming: number;
+      /** Registrations Total */
+      registrations_total: number;
+      /** Attended Total */
+      attended_total: number;
+      /** Occurrences Sold Out */
+      occurrences_sold_out: number;
+      /** Offers Published */
+      offers_published: number;
+      /** Offer Redemptions Total */
+      offer_redemptions_total: number;
+      /** Match Intents Total */
+      match_intents_total: number;
+      /** Matches Total */
+      matches_total: number;
+      /** Ingestion Pending */
+      ingestion_pending: number;
+      /** Ingestion Duplicates */
+      ingestion_duplicates: number;
+      /** Reports Open */
+      reports_open: number;
+      /** Notifications Sent 30D */
+      notifications_sent_30d: number;
+      /** Notifications Failed 30D */
+      notifications_failed_30d: number;
+    };
+    /** AdminRecommendationItem */
+    AdminRecommendationItem: {
+      /**
+       * Event Id
+       * Format: uuid
+       */
+      event_id: string;
+      /** Title */
+      title: string;
+      /** Next Start At */
+      next_start_at?: string | null;
+      /** Score */
+      score: number;
+      /** Reason */
+      reason: string;
+      /**
+       * Already Sent
+       * @default false
+       */
+      already_sent: boolean;
+    };
+    /**
+     * AdminReport
+     * @description A row of the moderation queue, carrying what it takes to decide (ADR-079): who is
+     *     involved by id and name, when, whether the account is already suspended, how many other
+     *     reports it has, and — once closed — how it was closed.
+     */
+    AdminReport: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Reporter Id
+       * Format: uuid
+       */
+      reporter_id: string;
+      /** Reporter Email */
+      reporter_email: string;
+      /** Reporter Name */
+      reporter_name: string;
+      /**
+       * Reported User Id
+       * Format: uuid
+       */
+      reported_user_id: string;
+      /** Reported Email */
+      reported_email: string;
+      /** Reported Name */
+      reported_name: string;
+      /** Reported Account Status */
+      reported_account_status: string;
+      /** Reason */
+      reason: string;
+      /** Details */
+      details: string | null;
+      /** Status */
+      status: string;
+      /** Resolution */
+      resolution: string | null;
+      /** Resolution Note */
+      resolution_note: string | null;
+      /** Resolved At */
+      resolved_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Reports Against User */
+      reports_against_user: number;
+    };
+    /** AdminUserRecommendations */
+    AdminUserRecommendations: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /** Categories */
+      categories?: string[];
+      /** Interests */
+      interests?: string[];
+      /** Items */
+      items?: components["schemas"]["AdminRecommendationItem"][];
+    };
+    /** AdminUserRow */
+    AdminUserRow: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string;
+      /** City Id */
+      city_id: string | null;
+      /** City Name */
+      city_name: string | null;
+      /** Plan */
+      plan: string | null;
+      /** Subscription Status */
+      subscription_status: string | null;
+      /** Registrations Count */
+      registrations_count: number;
+      /** Roles */
+      roles: string[];
+      /** Status */
+      status: string;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** Created At */
+      created_at?: string | null;
+    };
+    /** AnonymousCheckoutRequest */
+    AnonymousCheckoutRequest: {
+      /** Name */
+      name: string;
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /**
+       * Match Opt In
+       * @default false
+       */
+      match_opt_in: boolean;
+      /**
+       * Matching Consent
+       * @default false
+       */
+      matching_consent: boolean;
+      /**
+       * Adult Confirmed
+       * @default false
+       */
+      adult_confirmed: boolean;
+      /**
+       * Terms Accepted
+       * @default false
+       */
+      terms_accepted: boolean;
+      /** Locale */
+      locale?: string | null;
+      /** Ref */
+      ref?: string | null;
+      /** Promo Code */
+      promo_code?: string | null;
+    };
+    /** AnonymousRegisterRequest */
+    AnonymousRegisterRequest: {
+      /** Name */
+      name: string;
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /**
+       * Match Opt In
+       * @default false
+       */
+      match_opt_in: boolean;
+      /**
+       * Matching Consent
+       * @default false
+       */
+      matching_consent: boolean;
+      /**
+       * Adult Confirmed
+       * @default false
+       */
+      adult_confirmed: boolean;
+      /**
+       * Terms Accepted
+       * @default false
+       */
+      terms_accepted: boolean;
+      /** Locale */
+      locale?: string | null;
+      /** Ref */
+      ref?: string | null;
+    };
+    /** AnonymousRegisterResponse */
+    AnonymousRegisterResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Status */
+      status: string;
+    };
+    /** AttendanceMark */
+    AttendanceMark: {
+      /**
+       * Participant Id
+       * Format: uuid
+       */
+      participant_id: string;
+      /** Status */
+      status: string;
+    };
+    /** Attendee */
+    Attendee: {
+      /**
+       * Participant Id
+       * Format: uuid
+       */
+      participant_id: string;
+      /** User Id */
+      user_id?: string | null;
+      /** Access */
+      access: string;
+      /** Name */
+      name: string | null;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** Email */
+      email: string | null;
+      /** Attendance Status */
+      attendance_status: string;
+      /** Checkin Method */
+      checkin_method: string | null;
+      /** Checked In At */
+      checked_in_at: string | null;
+    };
+    /** AvatarPresignRequest */
+    AvatarPresignRequest: {
+      /** Filename */
+      filename: string;
+      /**
+       * Content Type
+       * @default application/octet-stream
+       */
+      content_type: string;
+    };
+    /** BetaSurveyIn */
+    BetaSurveyIn: {
+      /** Answers */
+      answers?: {
+        [key: string]: unknown;
+      };
+    };
+    /** BetaSurveyOut */
+    BetaSurveyOut: {
+      /** Answers */
+      answers: {
+        [key: string]: unknown;
+      };
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** BlockUserRequest */
+    BlockUserRequest: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** CategoryResponse */
+    CategoryResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Label */
+      label: string;
+      /** Sort Order */
+      sort_order: number | null;
+    };
+    /** CheckInRequest */
+    CheckInRequest: {
+      /** Checkin Code */
+      checkin_code: string;
+    };
+    /** CheckoutResponse */
+    CheckoutResponse: {
+      /** Checkout Url */
+      checkout_url: string;
+      /** Session Id */
+      session_id: string;
+      /** Subscription Id */
+      subscription_id?: string | null;
+      /** Order Id */
+      order_id?: string | null;
+      /** Amount Cents */
+      amount_cents?: number | null;
+    };
+    /** CityOption */
+    CityOption: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+    };
+    /** DevLoginRequest */
+    DevLoginRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** DevStripeCompleteRequest */
+    DevStripeCompleteRequest: {
+      /** Kind */
+      kind: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+    };
+    /** DistrictSector */
+    DistrictSector: {
+      /** Sector */
+      sector: string;
+      /** Districts */
+      districts: string[];
+    };
+    /**
+     * DuplicateRequest
+     * @description Optional title for a copy (ADR-086); the caller supplies it so the "(copie)" suffix can be
+     *     written in the user's own language.
+     */
+    DuplicateRequest: {
+      /** Title */
+      title?: string | null;
+    };
+    /** EventCategoryResponse */
+    EventCategoryResponse: {
+      /** Slug */
+      slug: string;
+      /** Label */
+      label: string;
+      /** Is Primary */
+      is_primary: boolean;
+    };
+    /** EventCreate */
+    EventCreate: {
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /** City Id */
+      city_id?: string | null;
+      /** Partner Id */
+      partner_id?: string | null;
+      /** Category Slugs */
+      category_slugs?: string[];
+      /** Primary Category Slug */
+      primary_category_slug?: string | null;
+      /** Tags */
+      tags?: string[];
+      /** Languages */
+      languages?: string[];
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Latitude */
+      latitude?: number | null;
+      /** Longitude */
+      longitude?: number | null;
+      /**
+       * Is Free
+       * @default true
+       */
+      is_free: boolean;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Presale Price Cents */
+      presale_price_cents?: number | null;
+      /** Presale Until */
+      presale_until?: string | null;
+      /** Member Discount Pct */
+      member_discount_pct?: number | null;
+      /** Currency */
+      currency?: string | null;
+      /**
+       * Recurrence Type
+       * @default none
+       */
+      recurrence_type: string;
+      /** Recurrence Until */
+      recurrence_until?: string | null;
+      /** Start At */
+      start_at?: string | null;
+      /** End At */
+      end_at?: string | null;
+      /** Occurrences */
+      occurrences?: components["schemas"]["OccurrenceInput"][] | null;
+      /** Capacity */
+      capacity?: number | null;
+      /**
+       * Status
+       * @default draft
+       */
+      status: string;
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+    };
+    /** EventDetail */
+    EventDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string | null;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Partner Id */
+      partner_id: string | null;
+      publisher: components["schemas"]["PublisherInfo"];
+      /** Source Type */
+      source_type: string;
+      /** Source Url */
+      source_url?: string | null;
+      /** Source Locale */
+      source_locale: string;
+      /** Display Locale */
+      display_locale: string;
+      /** Languages */
+      languages: string[];
+      /** Venue Name */
+      venue_name: string | null;
+      /** Address */
+      address: string | null;
+      /** Is Free */
+      is_free: boolean;
+      /** Price Cents */
+      price_cents: number | null;
+      /** Effective Price Cents */
+      effective_price_cents?: number | null;
+      /** Presale Price Cents */
+      presale_price_cents?: number | null;
+      /** Presale Until */
+      presale_until?: string | null;
+      /** Member Discount Pct */
+      member_discount_pct: number | null;
+      /** Member Price Cents */
+      member_price_cents?: number | null;
+      /** Currency */
+      currency: string | null;
+      /** Recurrence Type */
+      recurrence_type: string;
+      /** Status */
+      status: string;
+      /** Moderation Note */
+      moderation_note?: string | null;
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+      /** Categories */
+      categories: components["schemas"]["EventCategoryResponse"][];
+      /**
+       * Tags
+       * @default []
+       */
+      tags: string[];
+      /** Images */
+      images: components["schemas"]["ImageResponse"][];
+      /** Occurrences */
+      occurrences: components["schemas"]["OccurrenceResponse"][];
+    };
+    /**
+     * EventPage
+     * @description Offset-paginated page of event summaries (admin lists, ADR-064).
+     */
+    EventPage: {
+      /** Items */
+      items: components["schemas"]["EventSummary"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
+    /** EventRatingRequest */
+    EventRatingRequest: {
+      /** Rating */
+      rating: number;
+      /** Comment */
+      comment?: string | null;
+    };
+    /** EventRatingResponse */
+    EventRatingResponse: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Rating */
+      rating: number;
+      /** Comment */
+      comment: string | null;
+    };
+    /** EventRevenueRow */
+    EventRevenueRow: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Orders Paid */
+      orders_paid: number;
+      /** Tickets Paid */
+      tickets_paid: number;
+      /** Tickets Refunded */
+      tickets_refunded: number;
+      /** Gross Cents */
+      gross_cents: number;
+      /** Refunded Cents */
+      refunded_cents: number;
+      /** Net Cents */
+      net_cents: number;
+      /** Currency */
+      currency: string;
+    };
+    /** EventSummary */
+    EventSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Status */
+      status: string;
+      /** Moderation Note */
+      moderation_note?: string | null;
+      /** Is Free */
+      is_free: boolean;
+      /** Price Cents */
+      price_cents: number | null;
+      /** Effective Price Cents */
+      effective_price_cents?: number | null;
+      /** Presale Price Cents */
+      presale_price_cents?: number | null;
+      /** Presale Until */
+      presale_until?: string | null;
+      /** Member Discount Pct */
+      member_discount_pct?: number | null;
+      /** Member Price Cents */
+      member_price_cents?: number | null;
+      /** Primary Category Slug */
+      primary_category_slug: string | null;
+      /** Next Occurrence Start */
+      next_occurrence_start: string | null;
+      publisher: components["schemas"]["PublisherInfo"];
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+      /** Cover Url */
+      cover_url?: string | null;
+      /**
+       * Source Type
+       * @default manual
+       */
+      source_type: string;
+      /** Source Url */
+      source_url?: string | null;
+      /**
+       * Embedded
+       * @default false
+       */
+      embedded: boolean;
+    };
+    /**
+     * EventTranslation
+     * @description One stored translation of a field, for the manual-editing UI (ADR-022).
+     */
+    EventTranslation: {
+      /** Field */
+      field: string;
+      /** Locale */
+      locale: string;
+      /** Text */
+      text: string;
+      /** Source */
+      source: string;
+    };
+    /**
+     * EventTranslationUpdate
+     * @description A curated override for one non-source locale; only provided fields are set.
+     */
+    EventTranslationUpdate: {
+      /** Locale */
+      locale: string;
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+    };
+    /** EventTranslations */
+    EventTranslations: {
+      /** Source Locale */
+      source_locale: string;
+      /** Source Title */
+      source_title: string;
+      /** Source Description */
+      source_description: string | null;
+      /** Items */
+      items: components["schemas"]["EventTranslation"][];
+    };
+    /** EventUpdate */
+    EventUpdate: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Is Free */
+      is_free?: boolean | null;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Presale Price Cents */
+      presale_price_cents?: number | null;
+      /** Presale Until */
+      presale_until?: string | null;
+      /**
+       * Clear Presale
+       * @default false
+       */
+      clear_presale: boolean;
+      /** Member Discount Pct */
+      member_discount_pct?: number | null;
+      /** Currency */
+      currency?: string | null;
+      /** Languages */
+      languages?: string[] | null;
+      /** Status */
+      status?: string | null;
+      /** Category Slugs */
+      category_slugs?: string[] | null;
+      /** Primary Category Slug */
+      primary_category_slug?: string | null;
+      /** Tags */
+      tags?: string[] | null;
+      /** Is Featured */
+      is_featured?: boolean | null;
+      /** Occurrences */
+      occurrences?: components["schemas"]["OccurrenceEdit"][] | null;
+    };
+    /**
+     * GeocodeResult
+     * @description One address suggestion (ADR-065). `label` is the human-readable line used to fill the
+     *     event address; lat/lon are kept for a future precise map pin.
+     */
+    GeocodeResult: {
+      /** Label */
+      label: string;
+      /** Lat */
+      lat: number;
+      /** Lon */
+      lon: number;
+    };
+    /**
+     * GuestOrderStatus
+     * @description B-3 confirmation after a guest checkout (ADR-093). Reached with the order id from the
+     *     Stripe return URL — an unguessable UUID, so the buyer's own email can be prefilled.
+     */
+    GuestOrderStatus: {
+      /** Status */
+      status: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Holder Name */
+      holder_name: string | null;
+      /** Email */
+      email: string | null;
+      /** Amount Cents */
+      amount_cents: number;
+      /** Currency */
+      currency: string;
+      /** Has Account */
+      has_account: boolean;
+    };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
+    };
+    /** ImageAttachRequest */
+    ImageAttachRequest: {
+      /** Entity Type */
+      entity_type: string;
+      /**
+       * Entity Id
+       * Format: uuid
+       */
+      entity_id: string;
+      /** Url */
+      url: string;
+      /**
+       * Is Cover
+       * @default false
+       */
+      is_cover: boolean;
+      /**
+       * Sort Order
+       * @default 0
+       */
+      sort_order: number;
+    };
+    /**
+     * ImageReorderRequest
+     * @description The gallery order the client wants (ADR-085). Omitted ids keep their place at the end,
+     *     so a stale client can never silently drop an image.
+     */
+    ImageReorderRequest: {
+      /** Entity Type */
+      entity_type: string;
+      /**
+       * Entity Id
+       * Format: uuid
+       */
+      entity_id: string;
+      /** Image Ids */
+      image_ids: string[];
+    };
+    /** ImageResponse */
+    ImageResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Url */
+      url: string;
+      /** Is Cover */
+      is_cover: boolean;
+      /** Sort Order */
+      sort_order: number;
+      /**
+       * Is External
+       * @default false
+       */
+      is_external: boolean;
+    };
+    /** IngestRawRequest */
+    IngestRawRequest: {
+      /** Source Id */
+      source_id?: string | null;
+      /** Items */
+      items: components["schemas"]["RawCandidate"][];
+    };
+    /** IngestRequest */
+    IngestRequest: {
+      /** Source Id */
+      source_id?: string | null;
+      /** Candidates */
+      candidates: components["schemas"]["NormalizedCandidate"][];
+    };
+    /** InvitationInfo */
+    InvitationInfo: {
+      /** Token */
+      token: string;
+      /** Partner Name */
+      partner_name: string;
+      /** Email */
+      email: string | null;
+      /** Role */
+      role: string;
+      /** Status */
+      status: string;
+      /** Expired */
+      expired: boolean;
+    };
+    /** ManageOccurrence */
+    ManageOccurrence: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Occurrences */
+      occurrences: components["schemas"]["OccurrenceOption"][];
+      /** Checkin Code */
+      checkin_code: string | null;
+      /** Checkin Url */
+      checkin_url: string;
+      /** Qr Svg */
+      qr_svg: string;
+      /** Registered Count */
+      registered_count: number;
+      /** Attended Count */
+      attended_count: number;
+      /** Attendees */
+      attendees: components["schemas"]["Attendee"][];
+    };
+    /**
+     * MatchAccessView
+     * @description What an anonymous attendee sees through their match-only magic link (ADR-024).
+     */
+    MatchAccessView: {
+      /**
+       * Participant Id
+       * Format: uuid
+       */
+      participant_id: string;
+      /** Display Name */
+      display_name: string;
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Participants */
+      participants: components["schemas"]["ParticipantResponse"][];
+    };
+    /**
+     * MatchContact
+     * @description Contact channels revealed by a match (ADR-024); only filled channels are present.
+     */
+    MatchContact: {
+      /** Phone */
+      phone?: string | null;
+      /** Whatsapp */
+      whatsapp?: string | null;
+      /** Telegram */
+      telegram?: string | null;
+      /** Instagram */
+      instagram?: string | null;
+      /** Email */
+      email?: string | null;
+    };
+    /** MatchIntentRequest */
+    MatchIntentRequest: {
+      /**
+       * To Participant Id
+       * Format: uuid
+       */
+      to_participant_id: string;
+      /** Relationship Type */
+      relationship_type: string;
+    };
+    /** MatchIntentResponse */
+    MatchIntentResponse: {
+      /** Matched */
+      matched: boolean;
+      /** Match Id */
+      match_id?: string | null;
+    };
+    /** MatchInvitesResponse */
+    MatchInvitesResponse: {
+      /** Sent */
+      sent: number;
+    };
+    /** MatchSummary */
+    MatchSummary: {
+      /**
+       * Match Id
+       * Format: uuid
+       */
+      match_id: string;
+      /** User Id */
+      user_id?: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Display Type */
+      display_type: string;
+      /** @default {} */
+      contact: components["schemas"]["MatchContact"];
+    };
+    /** MatchableRequest */
+    MatchableRequest: {
+      /** Opt In */
+      opt_in: boolean;
+      /** Interests */
+      interests?: string[] | null;
+      /** Languages */
+      languages?: string[] | null;
+      /** Context */
+      context?: ("friend" | "pro" | "both") | null;
+      /**
+       * Consent
+       * @default false
+       */
+      consent: boolean;
+    };
+    /** MatchableResponse */
+    MatchableResponse: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Is Matchable */
+      is_matchable: boolean;
+    };
+    /** MatchingProfile */
+    MatchingProfile: {
+      /** Interests */
+      interests: string[];
+      /** Languages */
+      languages: string[];
+      /** Context */
+      context: ("friend" | "pro" | "both") | null;
+      /** Consented */
+      consented: boolean;
+    };
+    /** MeResponse */
+    MeResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** City Id */
+      city_id: string | null;
+      /** Locale */
+      locale: string;
+      /** Roles */
+      roles: string[];
+    };
+    /** MemberMatchRow */
+    MemberMatchRow: {
+      /**
+       * Match Id
+       * Format: uuid
+       */
+      match_id: string;
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Event Title */
+      event_title: string;
+      /** A Name */
+      a_name: string;
+      /** B Name */
+      b_name: string;
+      /** A Is Account */
+      a_is_account: boolean;
+      /** B Is Account */
+      b_is_account: boolean;
+      /** Type A */
+      type_a: string;
+      /** Type B */
+      type_b: string;
+      /** Display Type */
+      display_type: string;
+      /** Status */
+      status: string;
+      /**
+       * Matched At
+       * Format: date-time
+       */
+      matched_at: string;
+    };
+    /**
+     * ModerationReject
+     * @description Admin rejection of a partner event/offer (ADR-072); the reason is shown to the partner.
+     */
+    ModerationReject: {
+      /** Reason */
+      reason: string;
+    };
+    /** MyRegistration */
+    MyRegistration: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /**
+       * Event Id
+       * Format: uuid
+       */
+      event_id: string;
+      /** Event Slug */
+      event_slug: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Status */
+      status: string;
+      /** Attendance Status */
+      attendance_status: string;
+      /** Access */
+      access: string;
+      /** Is Matchable */
+      is_matchable: boolean;
+      /** Event Rating */
+      event_rating?: number | null;
+      /** Event Rating Comment */
+      event_rating_comment?: string | null;
+    };
+    /**
+     * NormalizedCandidate
+     * @description Source-agnostic normalized candidate contract (ADR-036).
+     *
+     *     Any adapter (scraper/ics/api/manual) maps its raw input to this single shape; the
+     *     downstream pipeline is identical regardless of source.
+     */
+    NormalizedCandidate: {
+      /** Source Url */
+      source_url: string;
+      /** Raw Title */
+      raw_title: string;
+      /** Raw Content */
+      raw_content?: string | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /** City Slug */
+      city_slug: string;
+      /** Category Slugs */
+      category_slugs?: string[];
+      /** Tags */
+      tags?: string[];
+      /** Start At */
+      start_at?: string | null;
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Image Url */
+      image_url?: string | null;
+    };
+    /** NotificationPreferenceResponse */
+    NotificationPreferenceResponse: {
+      /** Whatsapp Enabled */
+      whatsapp_enabled: boolean;
+      /** Email Enabled */
+      email_enabled: boolean;
+      /** Push Enabled */
+      push_enabled: boolean;
+      /** In App Enabled */
+      in_app_enabled: boolean;
+    };
+    /** NotificationPreferenceUpdate */
+    NotificationPreferenceUpdate: {
+      /** Whatsapp Enabled */
+      whatsapp_enabled?: boolean | null;
+      /** Email Enabled */
+      email_enabled?: boolean | null;
+      /** Push Enabled */
+      push_enabled?: boolean | null;
+      /** In App Enabled */
+      in_app_enabled?: boolean | null;
+    };
+    /** NotificationResponse */
+    NotificationResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Type */
+      type: string;
+      /** Channel */
+      channel: string;
+      /** Status */
+      status: string;
+      /** Title */
+      title: string;
+      /** Body */
+      body: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * OccurrenceEdit
+     * @description One desired occurrence in an edit (ADR-031). `id` set → keep an existing occurrence; `id`
+     *     null → add a new date. Existing occurrences omitted from the list are removed (only if they
+     *     have no registered participants — else 409, use the cancel-occurrence flow).
+     */
+    OccurrenceEdit: {
+      /** Id */
+      id?: string | null;
+      /** Start At */
+      start_at?: string | null;
+      /** End At */
+      end_at?: string | null;
+    };
+    /**
+     * OccurrenceInput
+     * @description One explicit occurrence date for the custom-dates mode (ADR-031).
+     */
+    OccurrenceInput: {
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** End At */
+      end_at?: string | null;
+    };
+    /** OccurrenceMatchStats */
+    OccurrenceMatchStats: {
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Event Title */
+      event_title: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Participants */
+      participants: number;
+      /** Matchable */
+      matchable: number;
+      /** Intents */
+      intents: number;
+      /** Matches */
+      matches: number;
+      /** Conversion */
+      conversion: number;
+      /** Matchable Attended */
+      matchable_attended: number;
+      /** Prompted */
+      prompted: number;
+      /** Last Prompted At */
+      last_prompted_at?: string | null;
+      /** Is Past */
+      is_past: boolean;
+    };
+    /** OccurrenceOption */
+    OccurrenceOption: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Registered Count */
+      registered_count: number;
+    };
+    /** OccurrenceResponse */
+    OccurrenceResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** End At */
+      end_at: string | null;
+      /** Capacity */
+      capacity: number | null;
+      /** Seats Remaining */
+      seats_remaining: number | null;
+      /** Is Sold Out */
+      is_sold_out: boolean;
+      /** Status */
+      status: string;
+      /**
+       * Participant Count
+       * @default 0
+       */
+      participant_count: number;
+    };
+    /**
+     * OfferBroadcastAudience
+     * @description Audience selector (ADR-026): all users, a manual subset, or filtered.
+     */
+    OfferBroadcastAudience: {
+      /**
+       * Scope
+       * @default all
+       */
+      scope: string;
+      /** User Ids */
+      user_ids?: string[] | null;
+      /** City Id */
+      city_id?: string | null;
+      /** Categories */
+      categories?: string[] | null;
+      /** Locale */
+      locale?: string | null;
+    };
+    /** OfferBroadcastRequest */
+    OfferBroadcastRequest: {
+      /** Channel */
+      channel: string;
+      /** Email Body */
+      email_body?: string | null;
+      /**
+       * Email Body Locale
+       * @default fr
+       */
+      email_body_locale: string;
+      /** Template Id */
+      template_id?: string | null;
+      /**
+       * @default {
+       *       "scope": "all"
+       *     }
+       */
+      audience: components["schemas"]["OfferBroadcastAudience"];
+    };
+    /** OfferBroadcastResponse */
+    OfferBroadcastResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Channel */
+      channel: string;
+      /** Recipient Count */
+      recipient_count: number;
+      /** Status */
+      status: string;
+    };
+    /** OfferCreate */
+    OfferCreate: {
+      /** Partner Id */
+      partner_id?: string | null;
+      /** City Id */
+      city_id?: string | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Source Locale
+       * @default fr
+       */
+      source_locale: string;
+      /**
+       * Offer Type
+       * @default local_promotion
+       */
+      offer_type: string;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Discount Pct */
+      discount_pct?: number | null;
+      /** Gift Text */
+      gift_text?: string | null;
+      /** Affiliate Url */
+      affiliate_url?: string | null;
+      /** Starts At */
+      starts_at?: string | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /**
+       * Status
+       * @default draft
+       */
+      status: string;
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+    };
+    /** OfferDetail */
+    OfferDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Partner Id */
+      partner_id: string | null;
+      /** Partner Name */
+      partner_name: string;
+      publisher: components["schemas"]["PublisherInfo"];
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string | null;
+      /** Source Locale */
+      source_locale: string;
+      /** Offer Type */
+      offer_type: string;
+      /** Status */
+      status: string;
+      /** Moderation Note */
+      moderation_note?: string | null;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Discount Pct */
+      discount_pct?: number | null;
+      /**
+       * Requires Premium
+       * @default false
+       */
+      requires_premium: boolean;
+      /** Gift Text */
+      gift_text?: string | null;
+      /** Affiliate Url */
+      affiliate_url?: string | null;
+      /** Starts At */
+      starts_at: string | null;
+      /** Ends At */
+      ends_at: string | null;
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+      /**
+       * Images
+       * @default []
+       */
+      images: components["schemas"]["ImageResponse"][];
+      /**
+       * Redemption Count
+       * @default 0
+       */
+      redemption_count: number;
+      /**
+       * Redeemed By Me
+       * @default false
+       */
+      redeemed_by_me: boolean;
+      /**
+       * My Times Used
+       * @default 0
+       */
+      my_times_used: number;
+    };
+    /**
+     * OfferPage
+     * @description Offset-paginated page of offer summaries (admin lists, ADR-064).
+     */
+    OfferPage: {
+      /** Items */
+      items: components["schemas"]["OfferSummary"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
+    /**
+     * OfferRecommendationItem
+     * @description A Service & Produit matched to the member, for Discover (ADR-090).
+     */
+    OfferRecommendationItem: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Score */
+      score: number;
+      /** Reason */
+      reason: string;
+      summary: components["schemas"]["OfferSummary"];
+    };
+    /** OfferRecommendationsResponse */
+    OfferRecommendationsResponse: {
+      /** Items */
+      items: components["schemas"]["OfferRecommendationItem"][];
+    };
+    /** OfferRedeemRequest */
+    OfferRedeemRequest: {
+      /** Rating */
+      rating?: number | null;
+      /** Comment */
+      comment?: string | null;
+      /** Promo Code */
+      promo_code?: string | null;
+    };
+    /** OfferRedemptionResponse */
+    OfferRedemptionResponse: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Status */
+      status: string;
+      /** Times Used */
+      times_used: number;
+      /** Redeemed At */
+      redeemed_at: string | null;
+      /** Rating */
+      rating: number | null;
+      /** Comment */
+      comment: string | null;
+      /** Promo Code */
+      promo_code?: string | null;
+    };
+    /** OfferSummary */
+    OfferSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Partner Id */
+      partner_id: string | null;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /** Offer Type */
+      offer_type: string;
+      /** Status */
+      status: string;
+      /** Moderation Note */
+      moderation_note?: string | null;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Discount Pct */
+      discount_pct?: number | null;
+      /**
+       * Requires Premium
+       * @default false
+       */
+      requires_premium: boolean;
+      /** Gift Text */
+      gift_text?: string | null;
+      /** Affiliate Url */
+      affiliate_url?: string | null;
+      /** Starts At */
+      starts_at: string | null;
+      /** Ends At */
+      ends_at: string | null;
+      publisher: components["schemas"]["PublisherInfo"];
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+      /** Cover Url */
+      cover_url?: string | null;
+      /**
+       * Redeemed By Me
+       * @default false
+       */
+      redeemed_by_me: boolean;
+      /**
+       * My Times Used
+       * @default 0
+       */
+      my_times_used: number;
+      /** Redemption Count */
+      redemption_count?: number | null;
+    };
+    /** OfferUpdate */
+    OfferUpdate: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Offer Type */
+      offer_type?: string | null;
+      /** Price Cents */
+      price_cents?: number | null;
+      /**
+       * Clear Price Cents
+       * @default false
+       */
+      clear_price_cents: boolean;
+      /** Discount Pct */
+      discount_pct?: number | null;
+      /** Gift Text */
+      gift_text?: string | null;
+      /** Affiliate Url */
+      affiliate_url?: string | null;
+      /** Starts At */
+      starts_at?: string | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /**
+       * Clear Ends At
+       * @default false
+       */
+      clear_ends_at: boolean;
+      /** Status */
+      status?: string | null;
+      /** Is Featured */
+      is_featured?: boolean | null;
+    };
+    /** OnboardingAnswer */
+    OnboardingAnswer: {
+      /** Value */
+      value?: unknown;
+      /** Other Text */
+      other_text?: string | null;
+      /**
+       * Skipped
+       * @default false
+       */
+      skipped: boolean;
+      /**
+       * Source
+       * @default onboarding_a1
+       */
+      source: string;
+    };
+    /** OnboardingQuestion */
+    OnboardingQuestion: {
+      /** Key */
+      key: string;
+      /** Required */
+      required: boolean;
+      /** Answered */
+      answered: boolean;
+      /** Skipped */
+      skipped: boolean;
+    };
+    /**
+     * OnboardingState
+     * @description Where the member stands in the 5-question referential (ADR-091). `next_key` is the first
+     *     unanswered question — resuming is just showing it.
+     */
+    OnboardingState: {
+      /** Questions */
+      questions: components["schemas"]["OnboardingQuestion"][];
+      /** Next Key */
+      next_key: string | null;
+      /** Answered Count */
+      answered_count: number;
+      /** Total */
+      total: number;
+      /** Remaining */
+      remaining: number;
+      /** Completed */
+      completed: boolean;
+      /** Completed At */
+      completed_at: string | null;
+      /** Arrival Status */
+      arrival_status: string | null;
+    };
+    /** ParticipantResponse */
+    ParticipantResponse: {
+      /**
+       * Participant Id
+       * Format: uuid
+       */
+      participant_id: string;
+      /** User Id */
+      user_id?: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** My Intent */
+      my_intent?: string | null;
+      /**
+       * Matched
+       * @default false
+       */
+      matched: boolean;
+      /**
+       * Already Matched
+       * @default false
+       */
+      already_matched: boolean;
+    };
+    /**
+     * PartnerAdminView
+     * @description Partner row for the back-office: who has joined + pending invitations.
+     */
+    PartnerAdminView: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Status */
+      status: string;
+      /** Members */
+      members: components["schemas"]["PartnerMember"][];
+      /** Pending Invites */
+      pending_invites: number;
+      /**
+       * Account Created
+       * @default false
+       */
+      account_created: boolean;
+    };
+    /**
+     * PartnerContext
+     * @description A partner the current user can manage (via organization membership).
+     */
+    PartnerContext: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /**
+       * Organization Id
+       * Format: uuid
+       */
+      organization_id: string;
+      /** Role */
+      role: string;
+    };
+    /** PartnerCreate */
+    PartnerCreate: {
+      /** Name */
+      name: string;
+      /** City Id */
+      city_id?: string | null;
+      /** Organization Name */
+      organization_name?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Website Url */
+      website_url?: string | null;
+    };
+    /** PartnerInviteRequest */
+    PartnerInviteRequest: {
+      /** Email */
+      email?: string | null;
+      /**
+       * Role
+       * @default partner_admin
+       */
+      role: string;
+    };
+    /** PartnerInviteResponse */
+    PartnerInviteResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Token */
+      token: string;
+      /** Url */
+      url: string;
+      /** Email */
+      email: string | null;
+      /** Role */
+      role: string;
+      /** Status */
+      status: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Emailed */
+      emailed: boolean;
+    };
+    /** PartnerMember */
+    PartnerMember: {
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string;
+      /** Role */
+      role: string;
+      /**
+       * Joined At
+       * Format: date-time
+       */
+      joined_at: string;
+    };
+    /**
+     * PartnerProfile
+     * @description The full editable partner profile (partner.md): logo, description, address, social links.
+     */
+    PartnerProfile: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Description */
+      description: string | null;
+      /** Logo Url */
+      logo_url: string | null;
+      /** Website Url */
+      website_url: string | null;
+      /** Address */
+      address: string | null;
+      /** Instagram */
+      instagram: string | null;
+      /** Facebook */
+      facebook: string | null;
+      /** Linkedin */
+      linkedin: string | null;
+      /** Tiktok */
+      tiktok?: string | null;
+      /** Youtube */
+      youtube?: string | null;
+      /** Whatsapp */
+      whatsapp?: string | null;
+      /**
+       * Keywords
+       * @default []
+       */
+      keywords: string[];
+      /** Terms */
+      terms?: string | null;
+      /**
+       * Languages
+       * @default []
+       */
+      languages: string[];
+      /** Contact Email */
+      contact_email?: string | null;
+      /** Contact Phone */
+      contact_phone?: string | null;
+      /** Status */
+      status: string;
+    };
+    /** PartnerProfileUpdate */
+    PartnerProfileUpdate: {
+      /** Name */
+      name?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Logo Url */
+      logo_url?: string | null;
+      /** Website Url */
+      website_url?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Instagram */
+      instagram?: string | null;
+      /** Facebook */
+      facebook?: string | null;
+      /** Linkedin */
+      linkedin?: string | null;
+      /** Tiktok */
+      tiktok?: string | null;
+      /** Youtube */
+      youtube?: string | null;
+      /** Whatsapp */
+      whatsapp?: string | null;
+      /** Keywords */
+      keywords?: string[] | null;
+      /** Terms */
+      terms?: string | null;
+      /** Languages */
+      languages?: string[] | null;
+      /** Contact Email */
+      contact_email?: string | null;
+      /** Contact Phone */
+      contact_phone?: string | null;
+    };
+    /**
+     * PartnerPromoCreate
+     * @description A partner-created discount (partner.md): a single-use subscription coupon, or a %/fixed
+     *     coupon scoped to one of the partner's paid events with a manageable redeem count.
+     */
+    PartnerPromoCreate: {
+      /**
+       * Partner Id
+       * Format: uuid
+       */
+      partner_id: string;
+      /** Code */
+      code: string;
+      /**
+       * Kind
+       * @default account_signup
+       */
+      kind: string;
+      /**
+       * Discount Type
+       * @default percent
+       */
+      discount_type: string;
+      /**
+       * Discount Value
+       * @default 20
+       */
+      discount_value: number;
+      /** Currency */
+      currency?: string | null;
+      /** Event Id */
+      event_id?: string | null;
+      /** Offer Id */
+      offer_id?: string | null;
+      /** Max Uses */
+      max_uses?: number | null;
+      /** Valid Until */
+      valid_until?: string | null;
+    };
+    /** PartnerResponse */
+    PartnerResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Description */
+      description: string | null;
+      /** Website Url */
+      website_url: string | null;
+      /** Logo Url */
+      logo_url: string | null;
+      /** Address */
+      address?: string | null;
+      /** Instagram */
+      instagram?: string | null;
+      /** Facebook */
+      facebook?: string | null;
+      /** Linkedin */
+      linkedin?: string | null;
+      /** Tiktok */
+      tiktok?: string | null;
+      /** Youtube */
+      youtube?: string | null;
+      /** Whatsapp */
+      whatsapp?: string | null;
+      /**
+       * Keywords
+       * @default []
+       */
+      keywords: string[];
+      /** Terms */
+      terms?: string | null;
+      /**
+       * Languages
+       * @default []
+       */
+      languages: string[];
+      /** Contact Email */
+      contact_email?: string | null;
+      /** Contact Phone */
+      contact_phone?: string | null;
+      /** Status */
+      status: string;
+    };
+    /** PaymentSummary */
+    PaymentSummary: {
+      /** Orders Paid */
+      orders_paid: number;
+      /** Gross Cents */
+      gross_cents: number;
+      /** Refunded Cents */
+      refunded_cents: number;
+      /** Net Cents */
+      net_cents: number;
+      /** Gross Cents 30D */
+      gross_cents_30d: number;
+      /** Subscriptions */
+      subscriptions: components["schemas"]["SubPlanStatusCount"][];
+    };
+    /** PresignRequest */
+    PresignRequest: {
+      /** Entity Type */
+      entity_type: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Content Type
+       * @default application/octet-stream
+       */
+      content_type: string;
+    };
+    /** PresignResponse */
+    PresignResponse: {
+      /** Key */
+      key: string;
+      /** Upload Url */
+      upload_url: string;
+      /** Object Url */
+      object_url: string;
+    };
+    /** ProfileResponse */
+    ProfileResponse: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Bio */
+      bio: string | null;
+      /** Locale */
+      locale: string;
+      /** City Id */
+      city_id: string | null;
+      /** Interests */
+      interests: string[];
+      /** Spoken Languages */
+      spoken_languages: string[];
+      /** Preferred Category Slugs */
+      preferred_category_slugs: string[];
+      /** Allow Contact Requests */
+      allow_contact_requests: boolean;
+      /** Social Visibility */
+      social_visibility: string;
+      /** Arrival Situation */
+      arrival_situation?: string | null;
+      /**
+       * Shared Contact Channels
+       * @default []
+       */
+      shared_contact_channels: string[];
+      /** Arrival Month */
+      arrival_month?: string | null;
+      /** Arrival Status */
+      arrival_status?: string | null;
+      /**
+       * Situations
+       * @default []
+       */
+      situations: string[];
+      /** Situation Other */
+      situation_other?: string | null;
+      /**
+       * Districts
+       * @default []
+       */
+      districts: string[];
+      /**
+       * Priority Needs
+       * @default []
+       */
+      priority_needs: string[];
+      /** Priority Needs Other */
+      priority_needs_other?: string | null;
+      /** Phone */
+      phone: string | null;
+      /** Whatsapp */
+      whatsapp: string | null;
+      /** Telegram */
+      telegram: string | null;
+      /** Instagram */
+      instagram: string | null;
+    };
+    /** ProfileUpdate */
+    ProfileUpdate: {
+      /** Display Name */
+      display_name?: string | null;
+      /** Avatar Url */
+      avatar_url?: string | null;
+      /** Bio */
+      bio?: string | null;
+      /** Locale */
+      locale?: string | null;
+      /** Interests */
+      interests?: string[] | null;
+      /** Spoken Languages */
+      spoken_languages?: string[] | null;
+      /** Preferred Category Slugs */
+      preferred_category_slugs?: string[] | null;
+      /** Allow Contact Requests */
+      allow_contact_requests?: boolean | null;
+      /** Social Visibility */
+      social_visibility?: string | null;
+      /** Arrival Situation */
+      arrival_situation?: string | null;
+      /** Shared Contact Channels */
+      shared_contact_channels?: string[] | null;
+      /** City Slug */
+      city_slug?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Whatsapp */
+      whatsapp?: string | null;
+      /** Telegram */
+      telegram?: string | null;
+      /** Instagram */
+      instagram?: string | null;
+    };
+    /** PromoCreate */
+    PromoCreate: {
+      /** Code */
+      code: string;
+      /** Kind */
+      kind: string;
+      /** Discount Type */
+      discount_type: string;
+      /** Discount Value */
+      discount_value: number;
+      /** Currency */
+      currency?: string | null;
+      /** City Id */
+      city_id?: string | null;
+      /** Event Id */
+      event_id?: string | null;
+      /** Max Uses */
+      max_uses?: number | null;
+      /** Valid From */
+      valid_from?: string | null;
+      /** Valid Until */
+      valid_until?: string | null;
+    };
+    /** PromoResponse */
+    PromoResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Code */
+      code: string;
+      /** Kind */
+      kind: string;
+      /** Discount Type */
+      discount_type: string;
+      /** Discount Value */
+      discount_value: number;
+      /** Currency */
+      currency?: string | null;
+      /** Owner Partner Id */
+      owner_partner_id?: string | null;
+      /** Event Id */
+      event_id?: string | null;
+      /** Offer Id */
+      offer_id?: string | null;
+      /** Max Uses */
+      max_uses?: number | null;
+      /**
+       * Used Count
+       * @default 0
+       */
+      used_count: number;
+      /** Status */
+      status: string;
+      /** Stripe Coupon Id */
+      stripe_coupon_id: string | null;
+    };
+    /**
+     * PublicCategory
+     * @description Filter vocabulary for the public event list; the app's taxonomy needs auth (ADR-019).
+     */
+    PublicCategory: {
+      /** Slug */
+      slug: string;
+      /** Label */
+      label: string;
+    };
+    /**
+     * PublicEventCard
+     * @description One event in the public embeddable list (ADR-077). Facial price + the member discount, so
+     *     an outside visitor sees what a membership would save them.
+     */
+    PublicEventCard: {
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /** Cover Url */
+      cover_url?: string | null;
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Primary Category Slug */
+      primary_category_slug?: string | null;
+      /** Next Occurrence Start */
+      next_occurrence_start?: string | null;
+      /** Is Free */
+      is_free: boolean;
+      /** Price Cents */
+      price_cents: number | null;
+      /** Member Discount Pct */
+      member_discount_pct?: number | null;
+      /** Currency */
+      currency?: string | null;
+      /**
+       * Is Registerable
+       * @default true
+       */
+      is_registerable: boolean;
+      /** Publisher Name */
+      publisher_name?: string | null;
+    };
+    /** PublicEventDetail */
+    PublicEventDetail: {
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Cover Url */
+      cover_url?: string | null;
+      /** Description */
+      description: string | null;
+      /** Venue Name */
+      venue_name: string | null;
+      /** Address */
+      address: string | null;
+      /** Is Free */
+      is_free: boolean;
+      /** Price Cents */
+      price_cents: number | null;
+      /** Currency */
+      currency: string | null;
+      /**
+       * Is Registerable
+       * @default true
+       */
+      is_registerable: boolean;
+      /** Source Url */
+      source_url?: string | null;
+      /** Partner Name */
+      partner_name?: string | null;
+      /** Partner Logo Url */
+      partner_logo_url?: string | null;
+      /** Occurrences */
+      occurrences: components["schemas"]["PublicOccurrence"][];
+    };
+    /** PublicEventPage */
+    PublicEventPage: {
+      /** Items */
+      items: components["schemas"]["PublicEventCard"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
+    /** PublicOccurrence */
+    PublicOccurrence: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** End At */
+      end_at: string | null;
+      /** Seats Remaining */
+      seats_remaining: number | null;
+      /** Is Sold Out */
+      is_sold_out: boolean;
+      /**
+       * Participant Count
+       * @default 0
+       */
+      participant_count: number;
+    };
+    /**
+     * PublicOfferCard
+     * @description One offer in the public embeddable list (ADR-077).
+     */
+    PublicOfferCard: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description?: string | null;
+      /** Cover Url */
+      cover_url?: string | null;
+      /** Offer Type */
+      offer_type: string;
+      /** Price Cents */
+      price_cents?: number | null;
+      /** Discount Pct */
+      discount_pct?: number | null;
+      /** Gift Text */
+      gift_text?: string | null;
+      /** Affiliate Url */
+      affiliate_url?: string | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /** Publisher Name */
+      publisher_name?: string | null;
+    };
+    /** PublicOfferPage */
+    PublicOfferPage: {
+      /** Items */
+      items: components["schemas"]["PublicOfferCard"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
+    /**
+     * PublicUserProfile
+     * @description Public view of a member, shown on their show page + linked from people lists. Only
+     *     low-sensitivity fields — no contact channels, email or locale (ADR-024 privacy).
+     */
+    PublicUserProfile: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Bio */
+      bio: string | null;
+      /** Interests */
+      interests: string[];
+      /** Preferred Category Slugs */
+      preferred_category_slugs: string[];
+    };
+    /**
+     * PublisherInfo
+     * @description Display identity of whoever published an event/offer (ADR-048).
+     *
+     *     Resolved from the owning partner, or from the NewHere brand when the row is first-party
+     *     (partner_id NULL). The frontend renders both cases identically (name + logo) and links to
+     *     the publisher's profile page.
+     */
+    PublisherInfo: {
+      /** Name */
+      name: string;
+      /** Logo Url */
+      logo_url?: string | null;
+      /** Website Url */
+      website_url?: string | null;
+      /**
+       * Is First Party
+       * @default false
+       */
+      is_first_party: boolean;
+      /** Partner Id */
+      partner_id?: string | null;
+      /**
+       * Languages
+       * @default []
+       */
+      languages: string[];
+      /** Contact Email */
+      contact_email?: string | null;
+      /** Contact Phone */
+      contact_phone?: string | null;
+      /** Terms */
+      terms?: string | null;
+      /**
+       * Keywords
+       * @default []
+       */
+      keywords: string[];
+    };
+    /** PurchaseLinkConfirm */
+    PurchaseLinkConfirm: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /** Code */
+      code: string;
+    };
+    /** PurchaseLinkRequest */
+    PurchaseLinkRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** PurchaseLinkResult */
+    PurchaseLinkResult: {
+      /** Linked */
+      linked: number;
+    };
+    /**
+     * RawCandidate
+     * @description Unstructured source item (ADR-054): raw text the LLM must structure into normalized fields.
+     *     The `structure()` step derives title/description; the rest of the pipeline is unchanged.
+     */
+    RawCandidate: {
+      /** Source Url */
+      source_url: string;
+      /** Raw Title */
+      raw_title: string;
+      /** Raw Content */
+      raw_content?: string | null;
+      /** City Slug */
+      city_slug: string;
+      /** Category Slugs */
+      category_slugs?: string[];
+      /** Tags */
+      tags?: string[];
+      /** Start At */
+      start_at?: string | null;
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Image Url */
+      image_url?: string | null;
+    };
+    /** RecommendationItem */
+    RecommendationItem: {
+      /**
+       * Event Id
+       * Format: uuid
+       */
+      event_id: string;
+      /** Score */
+      score: number;
+      /** Reason */
+      reason: string;
+      summary: components["schemas"]["EventSummary"];
+    };
+    /** RecommendationPair */
+    RecommendationPair: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /**
+       * Event Id
+       * Format: uuid
+       */
+      event_id: string;
+    };
+    /** RecommendationsResponse */
+    RecommendationsResponse: {
+      /** Items */
+      items: components["schemas"]["RecommendationItem"][];
+    };
+    /**
+     * RefundRequest
+     * @description Why the refund was issued — stored on the audit entry (ADR-088).
+     */
+    RefundRequest: {
+      /** Reason */
+      reason?: string | null;
+    };
+    /** RegisterRequest */
+    RegisterRequest: {
+      /**
+       * Match Opt In
+       * @default false
+       */
+      match_opt_in: boolean;
+    };
+    /** RegistrationResponse */
+    RegistrationResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Occurrence Id
+       * Format: uuid
+       */
+      occurrence_id: string;
+      /** Status */
+      status: string;
+      /** Attendance Status */
+      attendance_status: string;
+      /** Checked In At */
+      checked_in_at: string | null;
+      /** Checkin Method */
+      checkin_method: string | null;
+    };
+    /** ReportFromMatchesRequest */
+    ReportFromMatchesRequest: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Reason */
+      reason: string;
+      /** Details */
+      details?: string | null;
+    };
+    /** ReportRequest */
+    ReportRequest: {
+      /** Reason */
+      reason: string;
+      /** Details */
+      details?: string | null;
+    };
+    /** ResolveReportRequest */
+    ResolveReportRequest: {
+      /** Action */
+      action: string;
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * RevenueBreakdownRow
+     * @description One line of the ticket-revenue breakdown (ADR-087). `key` is a stable machine value
+     *     (category slug, partner id, `YYYY-MM`); `label` is what the back-office prints.
+     */
+    RevenueBreakdownRow: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Orders Paid */
+      orders_paid: number;
+      /** Gross Cents */
+      gross_cents: number;
+      /** Refunded Cents */
+      refunded_cents: number;
+      /** Net Cents */
+      net_cents: number;
+    };
+    /**
+     * ScrapedCandidate
+     * @description The extracted/normalized fields of a scraped event, for the admin review detail view.
+     */
+    ScrapedCandidate: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Category Slugs */
+      category_slugs?: string[];
+      /** Tags */
+      tags?: string[];
+      /** Start At */
+      start_at?: string | null;
+      /** Venue Name */
+      venue_name?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Image Url */
+      image_url?: string | null;
+    };
+    /** ScrapedEventResponse */
+    ScrapedEventResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Raw Title */
+      raw_title: string;
+      /** Review Status */
+      review_status: string;
+      /** Duplicate Status */
+      duplicate_status: string;
+      /** Similarity Score */
+      similarity_score: number | null;
+      /** Candidate Event Id */
+      candidate_event_id: string | null;
+      /** Duplicate Of Event Id */
+      duplicate_of_event_id?: string | null;
+      /** Duplicate Of Title */
+      duplicate_of_title?: string | null;
+      /** Duplicate Of Slug */
+      duplicate_of_slug?: string | null;
+      /**
+       * Source Url
+       * @default
+       */
+      source_url: string;
+      /** Source Name */
+      source_name?: string | null;
+      /** Created At */
+      created_at?: string | null;
+      /** Raw Content */
+      raw_content?: string | null;
+      extracted?: components["schemas"]["ScrapedCandidate"];
+    };
+    /** SendRecommendationsRequest */
+    SendRecommendationsRequest: {
+      /** Pairs */
+      pairs: components["schemas"]["RecommendationPair"][];
+      /**
+       * Respect Antispam
+       * @default true
+       */
+      respect_antispam: boolean;
+    };
+    /** SendRecommendationsResponse */
+    SendRecommendationsResponse: {
+      /** Sent */
+      sent: number;
+      /** Skipped */
+      skipped?: components["schemas"]["SkippedPair"][];
+    };
+    /** SkippedPair */
+    SkippedPair: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /**
+       * Event Id
+       * Format: uuid
+       */
+      event_id: string;
+      /** Reason */
+      reason: string;
+    };
+    /**
+     * SourceResponse
+     * @description A configured ingestion source for the admin sources view (ADR-036).
+     */
+    SourceResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Type */
+      type: string;
+      /** Adapter Key */
+      adapter_key: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Schedule */
+      schedule?: string | null;
+      /** Last Run At */
+      last_run_at?: string | null;
+      /** Dataset Id */
+      dataset_id?: string | null;
+      /** Where */
+      where?: string | null;
+      /** City Slug */
+      city_slug?: string | null;
+      /**
+       * Total Scraped
+       * @default 0
+       */
+      total_scraped: number;
+      /**
+       * Pending Scraped
+       * @default 0
+       */
+      pending_scraped: number;
+    };
+    /** SubPlanStatusCount */
+    SubPlanStatusCount: {
+      /** Plan */
+      plan: string;
+      /** Status */
+      status: string;
+      /** Count */
+      count: number;
+    };
+    /** SubscriptionCheckoutRequest */
+    SubscriptionCheckoutRequest: {
+      /** Plan */
+      plan: string;
+      /** Promo Code */
+      promo_code?: string | null;
+    };
+    /** SubscriptionRow */
+    SubscriptionRow: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Email */
+      email: string;
+      /** Plan */
+      plan: string;
+      /** Status */
+      status: string;
+      /** Stored Status */
+      stored_status: string;
+      /** Current Period End */
+      current_period_end: string | null;
+      /**
+       * Cancel At Period End
+       * @default false
+       */
+      cancel_at_period_end: boolean;
+      /** Promo Code */
+      promo_code: string | null;
+    };
+    /** SubscriptionStatusResponse */
+    SubscriptionStatusResponse: {
+      /** Status */
+      status: string;
+      /** Is Active */
+      is_active: boolean;
+      /**
+       * Tier
+       * @default free
+       */
+      tier: string;
+      /** Plan */
+      plan?: string | null;
+      /** Current Period End */
+      current_period_end?: string | null;
+      /**
+       * Cancel At Period End
+       * @default false
+       */
+      cancel_at_period_end: boolean;
+      /** Canceled At */
+      canceled_at?: string | null;
+    };
+    /** SuspendUserRequest */
+    SuspendUserRequest: {
+      /** Suspended */
+      suspended: boolean;
+    };
+    /**
+     * SyncRequest
+     * @description Consent given on the sign-up screen (ADR-092). Required only when /auth/sync creates the
+     *     account; ignored for an existing one.
+     */
+    SyncRequest: {
+      /**
+       * Adult Confirmed
+       * @default false
+       */
+      adult_confirmed: boolean;
+      /**
+       * Terms Accepted
+       * @default false
+       */
+      terms_accepted: boolean;
+      /** Locale */
+      locale?: string | null;
+      /** Activation Step */
+      activation_step?: ("B-3" | "M4" | "M5" | "B-5" | "B-6") | null;
+    };
+    /** TicketCheckoutRequest */
+    TicketCheckoutRequest: {
+      /** Promo Code */
+      promo_code?: string | null;
+      /**
+       * Match Opt In
+       * @default false
+       */
+      match_opt_in: boolean;
+    };
+    /** TokenResponse */
+    TokenResponse: {
+      /** Access Token */
+      access_token: string;
+      /**
+       * Token Type
+       * @default bearer
+       */
+      token_type: string;
+    };
+    /** UnsubscribeRequest */
+    UnsubscribeRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /** T */
+      t: string;
+    };
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+      /** Input */
+      input?: unknown;
+      /** Context */
+      ctx?: Record<string, never>;
+    };
+    /** WaitlistRequest */
+    WaitlistRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /** Locale */
+      locale?: string | null;
+      /** Ref */
+      ref?: string | null;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    health_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    dev_login_dev_login_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DevLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TokenResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    auth_sync_auth_sync_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SyncRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    me_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-        };
-    };
-    export_my_data_account_export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    my_subscription_account_subscription_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
-                };
-            };
-        };
-    };
-    cancel_my_subscription_account_cancel_subscription_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
-                };
-            };
-        };
-    };
-    resume_my_subscription_account_resume_subscription_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
-                };
-            };
-        };
-    };
-    delete_my_account_account_delete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    get_beta_survey_account_beta_survey_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BetaSurveyOut"] | null;
-                };
-            };
-        };
-    };
-    put_beta_survey_account_beta_survey_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BetaSurveyIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BetaSurveyOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    request_purchase_link_account_purchase_link_request_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseLinkRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    confirm_purchase_link_account_purchase_link_confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseLinkConfirm"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PurchaseLinkResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_subscription_checkout_endpoint_billing_create_subscription_checkout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubscriptionCheckoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ticket_checkout_occurrences__occurrence_id__checkout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TicketCheckoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dev_stripe_complete_dev_stripe_complete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DevStripeCompleteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stripe_webhook_webhooks_stripe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    public_events_public_events_get: {
-        parameters: {
-            query?: {
-                category?: string | null;
-                is_free?: boolean | null;
-                q?: string | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicEventPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_offers_public_offers_get: {
-        parameters: {
-            query?: {
-                offer_type?: string | null;
-                q?: string | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicOfferPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_category_list_public_categories_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicCategory"][];
-                };
-            };
-        };
-    };
-    public_event_public_events__slug__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicEventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_register_public_occurrences__occurrence_id__register_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnonymousRegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnonymousRegisterResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_checkout_public_occurrences__occurrence_id__checkout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnonymousCheckoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_waitlist_public_occurrences__occurrence_id__waitlist_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WaitlistRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    public_order_public_orders__order_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GuestOrderStatus"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_scraped_events_internal_scraped_events_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IngestRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_raw_scraped_events_internal_scraped_events_raw_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IngestRawRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_run_source_internal_sources__source_id__run_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_run_due_sources_internal_sources_run_due_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: {
-                            [key: string]: unknown;
-                        }[];
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_embeddings_internal_embeddings_run_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_send_pending_internal_notifications_send_pending_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_match_prompts_internal_match_prompts_run_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_journey_internal_journey_reminders_run_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_extend_horizon_internal_occurrences_extend_horizon_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_recommendation_digest_internal_recommendations_send_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_lapse_subscriptions_internal_subscriptions_lapse_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Internal-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_list_sources_admin_sources_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceResponse"][];
-                };
-            };
-        };
-    };
-    admin_run_source_admin_sources__source_id__run_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_list_scraped_admin_scraped_events_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"][];
-                };
-            };
-        };
-    };
-    admin_approve_scraped_admin_scraped_events__scraped_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scraped_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_reject_scraped_admin_scraped_events__scraped_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scraped_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrapedEventResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dashboard_admin_dashboard_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminMetrics"];
-                };
-            };
-        };
-    };
-    members_admin_users_get: {
-        parameters: {
-            query?: {
-                q?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminUserRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    member_sheet_admin_users__member_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                member_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminMemberDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_member_admin_users__member_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                member_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    audit_logs_admin_audit_logs_get: {
-        parameters: {
-            query?: {
-                action?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminAuditRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    activity_feed_admin_activity_get: {
-        parameters: {
-            query?: {
-                /** @description CSV of activity types to keep */
-                types?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    payments_summary_admin_payments_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentSummary"];
-                };
-            };
-        };
-    };
-    payments_events_admin_payments_events_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventRevenueRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    payments_breakdown_admin_payments_breakdown_get: {
-        parameters: {
-            query?: {
-                by?: string;
-                since?: string | null;
-                until?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RevenueBreakdownRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    payments_subscriptions_admin_payments_subscriptions_get: {
-        parameters: {
-            query?: {
-                plan?: string | null;
-                status?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SubscriptionRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    matching_occurrences_admin_matching_occurrences_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OccurrenceMatchStats"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    matching_matches_admin_matching_matches_get: {
-        parameters: {
-            query?: {
-                type?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberMatchRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_beta_surveys_admin_beta_surveys_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminBetaSurveyRow"][];
-                };
-            };
-        };
-    };
-    admin_cities_admin_cities_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CityOption"][];
-                };
-            };
-        };
-    };
-    admin_list_partners_admin_partners_get: {
-        parameters: {
-            query?: {
-                /** @description search by name / member or invite email */
-                q?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerAdminView"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_create_partner_admin_partners_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_invite_partner_admin_partners__partner_id__invite_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                partner_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerInviteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerInviteResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_list_invitations_admin_partners__partner_id__invitations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                partner_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerInviteResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_broadcast_offer_admin_offers__offer_id__broadcast_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OfferBroadcastRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferBroadcastResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_create_promo_admin_promos_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromoResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_disable_promo_admin_promos__promo_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                promo_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromoResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_reports_admin_reports_get: {
-        parameters: {
-            query?: {
-                /** @description open | reviewed; omit for both */
-                status?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminReport"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_resolve_report_admin_reports__report_id__resolve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                report_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolveReportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminReport"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_set_suspension_admin_users__user_id__suspension_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SuspendUserRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_compute_recommendations_admin_recommendations_compute_post: {
-        parameters: {
-            query?: {
-                per_user?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminUserRecommendations"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_send_recommendations_admin_recommendations_send_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendRecommendationsRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SendRecommendationsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    partner_context_partner_context_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerContext"][];
-                };
-            };
-        };
-    };
-    partner_events_partner_events_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventSummary"][];
-                };
-            };
-        };
-    };
-    get_partner_profile_partner_profile__partner_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                partner_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerProfile"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_partner_profile_partner_profile__partner_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                partner_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerProfileUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerProfile"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    partner_promo_codes_partner_promo_codes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromoResponse"][];
-                };
-            };
-        };
-    };
-    create_partner_promo_code_partner_promo_codes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerPromoCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromoResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    partner_offers_partner_offers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferSummary"][];
-                };
-            };
-        };
-    };
-    geocode_geocode_get: {
-        parameters: {
-            query?: {
-                q?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeocodeResult"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_invitation_partner_invitations__token__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvitationInfo"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    accept_invite_partner_invitations_accept_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcceptInviteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerContext"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    occurrence_manage_occurrences__occurrence_id__manage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManageOccurrence"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mark_occurrences__occurrence_id__attendance_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttendanceMark"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    match_invites_occurrences__occurrence_id__match_invites_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchInvitesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    match_access_match_access_get: {
-        parameters: {
-            query: {
-                token: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchAccessView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    match_access_intent_match_access_match_intents_post: {
-        parameters: {
-            query: {
-                token: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchIntentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchIntentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_categories_categories_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CategoryResponse"][];
-                };
-            };
-        };
-    };
-    get_profile_profile_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-        };
-    };
-    patch_profile_profile_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfileUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_onboarding_profile_onboarding_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OnboardingState"];
-                };
-            };
-        };
-    };
-    put_onboarding_answer_profile_onboarding__key__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OnboardingAnswer"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OnboardingState"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_matching_profile_profile_matching_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchingProfile"];
-                };
-            };
-        };
-    };
-    list_districts_profile_districts_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistrictSector"][];
-                };
-            };
-        };
-    };
-    get_public_user_users__user_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicUserProfile"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_brand_brand_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublisherInfo"];
-                };
-            };
-        };
-    };
-    list_partners_partners_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerResponse"][];
-                };
-            };
-        };
-    };
-    get_partner_partners__partner_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                partner_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PartnerResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_events_events_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                category?: string | null;
-                start_after?: string | null;
-                is_free?: boolean | null;
-                partner_id?: string | null;
-                first_party?: boolean;
-                include_past?: boolean;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventSummary"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_event_events_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_list_events_admin_events_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                origin?: string | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_event_events__slug__get: {
-        parameters: {
-            query?: {
-                locale?: string | null;
-            };
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_event_endpoint_events__event_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_event_events__event_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    duplicate_event_endpoint_events__event_id__duplicate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DuplicateRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    archive_event_endpoint_events__event_id__archive_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_event_orders_admin_events__event_id__orders_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminEventOrder"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    refund_order_endpoint_admin_orders__order_id__refund_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RefundRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminEventOrder"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_event_endpoint_admin_events__event_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_event_endpoint_admin_events__event_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModerationReject"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_event_translations_events__event_id__translations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventTranslations"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_event_translations_events__event_id__translations_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventTranslationUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventTranslations"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_offers_route_offers_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                offer_type?: string | null;
-                partner_id?: string | null;
-                first_party?: boolean;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferSummary"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_offer_offers_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OfferCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_list_offers_admin_offers_get: {
-        parameters: {
-            query?: {
-                first_party?: boolean;
-                status?: string | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_offer_offers__offer_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_offer_endpoint_offers__offer_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_offer_offers__offer_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OfferUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    duplicate_offer_endpoint_offers__offer_id__duplicate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DuplicateRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_offer_endpoint_admin_offers__offer_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_offer_endpoint_admin_offers__offer_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModerationReject"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    redeem_offer_route_offers__offer_id__redeem_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OfferRedeemRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferRedemptionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_image_images_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImageAttachRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_image_cover_images__image_id__cover_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                image_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_images_reorder_images_reorder_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImageReorderRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImageResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_image_images__image_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                image_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    my_registrations_me_registrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyRegistration"][];
-                };
-            };
-        };
-    };
-    register_occurrences__occurrence_id__register_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    block_occurrences__occurrence_id__participants__participant_id__block_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-                participant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    report_occurrences__occurrence_id__participants__participant_id__report_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-                participant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    my_matches_matches_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchSummary"][];
-                };
-            };
-        };
-    };
-    block_from_matches_matches_block_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BlockUserRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    report_from_matches_matches_report_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReportFromMatchesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    participants_occurrences__occurrence_id__participants_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ParticipantResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rate_occurrence_occurrences__occurrence_id__rate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventRatingRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventRatingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_matchable_route_occurrences__occurrence_id__matchable_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchableRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchableResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    match_intent_occurrences__occurrence_id__match_intents_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchIntentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchIntentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cancel_occurrences__occurrence_id__cancel_registration_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_in_occurrences__occurrence_id__check_in_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                occurrence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckInRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    recommended_events_recommendations_events_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecommendationsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    recommended_offers_recommendations_offers_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferRecommendationsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_notifications_notifications_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationResponse"][];
-                };
-            };
-        };
-    };
-    get_notification_preferences_notification_preferences_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferenceResponse"];
-                };
-            };
-        };
-    };
-    patch_notification_preferences_notification_preferences_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NotificationPreferenceUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferenceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    presign_upload_uploads_presign_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PresignRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PresignResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    presign_avatar_uploads_avatar_presign_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AvatarPresignRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PresignResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
+  health_health_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+    };
+  };
+  dev_login_dev_login_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DevLoginRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  auth_sync_auth_sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SyncRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  me_me_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  export_my_data_account_export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  my_subscription_account_subscription_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubscriptionStatusResponse"];
+        };
+      };
+    };
+  };
+  cancel_my_subscription_account_cancel_subscription_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubscriptionStatusResponse"];
+        };
+      };
+    };
+  };
+  resume_my_subscription_account_resume_subscription_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubscriptionStatusResponse"];
+        };
+      };
+    };
+  };
+  delete_my_account_account_delete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+    };
+  };
+  get_beta_survey_account_beta_survey_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BetaSurveyOut"] | null;
+        };
+      };
+    };
+  };
+  put_beta_survey_account_beta_survey_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BetaSurveyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BetaSurveyOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  request_purchase_link_account_purchase_link_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PurchaseLinkRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  confirm_purchase_link_account_purchase_link_confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PurchaseLinkConfirm"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PurchaseLinkResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_subscription_checkout_endpoint_billing_create_subscription_checkout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubscriptionCheckoutRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckoutResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ticket_checkout_occurrences__occurrence_id__checkout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketCheckoutRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckoutResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  dev_stripe_complete_dev_stripe_complete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DevStripeCompleteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stripe_webhook_webhooks_stripe_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+    };
+  };
+  public_events_public_events_get: {
+    parameters: {
+      query?: {
+        category?: string | null;
+        is_free?: boolean | null;
+        q?: string | null;
+        limit?: number;
+        offset?: number;
+        lang?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicEventPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_offers_public_offers_get: {
+    parameters: {
+      query?: {
+        offer_type?: string | null;
+        q?: string | null;
+        limit?: number;
+        offset?: number;
+        lang?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicOfferPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ticket_qr_public_tickets__code__qr_png_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_category_list_public_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicCategory"][];
+        };
+      };
+    };
+  };
+  public_event_public_events__slug__get: {
+    parameters: {
+      query?: {
+        lang?: string | null;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicEventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_register_public_occurrences__occurrence_id__register_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnonymousRegisterRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnonymousRegisterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_checkout_public_occurrences__occurrence_id__checkout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnonymousCheckoutRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckoutResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_journey_unsubscribe_public_journey_unsubscribe_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UnsubscribeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_waitlist_public_occurrences__occurrence_id__waitlist_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WaitlistRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  public_order_public_orders__order_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GuestOrderStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_scraped_events_internal_scraped_events_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IngestRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_raw_scraped_events_internal_scraped_events_raw_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IngestRawRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_run_source_internal_sources__source_id__run_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_run_due_sources_internal_sources_run_due_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: {
+              [key: string]: unknown;
+            }[];
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_embeddings_internal_embeddings_run_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_send_pending_internal_notifications_send_pending_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_match_prompts_internal_match_prompts_run_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_journey_internal_journey_reminders_run_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_recaps_internal_organiser_recaps_run_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_extend_horizon_internal_occurrences_extend_horizon_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_recommendation_digest_internal_recommendations_send_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_lapse_subscriptions_internal_subscriptions_lapse_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Internal-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_list_sources_admin_sources_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SourceResponse"][];
+        };
+      };
+    };
+  };
+  admin_run_source_admin_sources__source_id__run_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_list_scraped_admin_scraped_events_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"][];
+        };
+      };
+    };
+  };
+  admin_approve_scraped_admin_scraped_events__scraped_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        scraped_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_reject_scraped_admin_scraped_events__scraped_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        scraped_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScrapedEventResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  dashboard_admin_dashboard_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMetrics"];
+        };
+      };
+    };
+  };
+  members_admin_users_get: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  member_sheet_admin_users__member_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        member_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMemberDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_member_admin_users__member_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        member_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  audit_logs_admin_audit_logs_get: {
+    parameters: {
+      query?: {
+        action?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminAuditRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  activity_feed_admin_activity_get: {
+    parameters: {
+      query?: {
+        /** @description CSV of activity types to keep */
+        types?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActivityItem"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  payments_summary_admin_payments_summary_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentSummary"];
+        };
+      };
+    };
+  };
+  payments_events_admin_payments_events_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventRevenueRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  payments_breakdown_admin_payments_breakdown_get: {
+    parameters: {
+      query?: {
+        by?: string;
+        since?: string | null;
+        until?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RevenueBreakdownRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  payments_subscriptions_admin_payments_subscriptions_get: {
+    parameters: {
+      query?: {
+        plan?: string | null;
+        status?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubscriptionRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  matching_occurrences_admin_matching_occurrences_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OccurrenceMatchStats"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  matching_matches_admin_matching_matches_get: {
+    parameters: {
+      query?: {
+        type?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MemberMatchRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_beta_surveys_admin_beta_surveys_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminBetaSurveyRow"][];
+        };
+      };
+    };
+  };
+  admin_cities_admin_cities_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CityOption"][];
+        };
+      };
+    };
+  };
+  admin_list_partners_admin_partners_get: {
+    parameters: {
+      query?: {
+        /** @description search by name / member or invite email */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerAdminView"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_create_partner_admin_partners_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_remove_partner_admin_partners__partner_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_invite_partner_admin_partners__partner_id__invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerInviteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerInviteResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_list_invitations_admin_partners__partner_id__invitations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerInviteResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_broadcast_offer_admin_offers__offer_id__broadcast_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferBroadcastRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferBroadcastResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_create_promo_admin_promos_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PromoCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PromoResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_disable_promo_admin_promos__promo_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        promo_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PromoResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_reports_admin_reports_get: {
+    parameters: {
+      query?: {
+        /** @description open | reviewed; omit for both */
+        status?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminReport"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_resolve_report_admin_reports__report_id__resolve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        report_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolveReportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_set_suspension_admin_users__user_id__suspension_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SuspendUserRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_compute_recommendations_admin_recommendations_compute_post: {
+    parameters: {
+      query?: {
+        per_user?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserRecommendations"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_send_recommendations_admin_recommendations_send_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SendRecommendationsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SendRecommendationsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  partner_context_partner_context_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerContext"][];
+        };
+      };
+    };
+  };
+  partner_events_partner_events_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventSummary"][];
+        };
+      };
+    };
+  };
+  get_partner_profile_partner_profile__partner_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerProfile"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  patch_partner_profile_partner_profile__partner_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerProfileUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerProfile"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  partner_promo_codes_partner_promo_codes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PromoResponse"][];
+        };
+      };
+    };
+  };
+  create_partner_promo_code_partner_promo_codes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerPromoCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PromoResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  partner_offers_partner_offers_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferSummary"][];
+        };
+      };
+    };
+  };
+  geocode_geocode_get: {
+    parameters: {
+      query?: {
+        q?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeocodeResult"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_invitation_partner_invitations__token__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvitationInfo"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  accept_invite_partner_invitations_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptInviteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerContext"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  occurrence_manage_occurrences__occurrence_id__manage_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ManageOccurrence"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_occurrences__occurrence_id__attendance_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttendanceMark"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  match_invites_occurrences__occurrence_id__match_invites_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchInvitesResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  match_access_match_access_get: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchAccessView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  match_access_intent_match_access_match_intents_post: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MatchIntentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchIntentResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_categories_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponse"][];
+        };
+      };
+    };
+  };
+  get_profile_profile_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProfileResponse"];
+        };
+      };
+    };
+  };
+  patch_profile_profile_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProfileResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_onboarding_profile_onboarding_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingState"];
+        };
+      };
+    };
+  };
+  put_onboarding_answer_profile_onboarding__key__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OnboardingAnswer"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_matching_profile_profile_matching_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchingProfile"];
+        };
+      };
+    };
+  };
+  list_districts_profile_districts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DistrictSector"][];
+        };
+      };
+    };
+  };
+  get_public_user_users__user_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicUserProfile"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_brand_brand_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublisherInfo"];
+        };
+      };
+    };
+  };
+  list_partners_partners_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerResponse"][];
+        };
+      };
+    };
+  };
+  get_partner_partners__partner_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_events_events_get: {
+    parameters: {
+      query?: {
+        status?: string | null;
+        category?: string | null;
+        start_after?: string | null;
+        is_free?: boolean | null;
+        partner_id?: string | null;
+        first_party?: boolean;
+        include_past?: boolean;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventSummary"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_event_events_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EventCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_list_events_admin_events_get: {
+    parameters: {
+      query?: {
+        status?: string | null;
+        origin?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_event_events__slug__get: {
+    parameters: {
+      query?: {
+        locale?: string | null;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_event_endpoint_events__event_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  patch_event_events__event_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EventUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duplicate_event_endpoint_events__event_id__duplicate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DuplicateRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  archive_event_endpoint_events__event_id__archive_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_event_orders_admin_events__event_id__orders_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminEventOrder"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  refund_order_endpoint_admin_orders__order_id__refund_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RefundRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminEventOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_event_endpoint_admin_events__event_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_event_endpoint_admin_events__event_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ModerationReject"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_event_translations_events__event_id__translations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventTranslations"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  put_event_translations_events__event_id__translations_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EventTranslationUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventTranslations"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_offers_route_offers_get: {
+    parameters: {
+      query?: {
+        status?: string | null;
+        offer_type?: string | null;
+        partner_id?: string | null;
+        first_party?: boolean;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferSummary"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_offer_offers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_list_offers_admin_offers_get: {
+    parameters: {
+      query?: {
+        first_party?: boolean;
+        status?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_offer_offers__offer_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_offer_endpoint_offers__offer_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  patch_offer_offers__offer_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duplicate_offer_endpoint_offers__offer_id__duplicate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DuplicateRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_offer_endpoint_admin_offers__offer_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_offer_endpoint_admin_offers__offer_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ModerationReject"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  redeem_offer_route_offers__offer_id__redeem_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["OfferRedeemRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferRedemptionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_image_images_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImageAttachRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImageResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_image_cover_images__image_id__cover_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        image_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImageResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_images_reorder_images_reorder_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImageReorderRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImageResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_image_images__image_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        image_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_registrations_me_registrations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyRegistration"][];
+        };
+      };
+    };
+  };
+  register_occurrences__occurrence_id__register_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RegisterRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  block_occurrences__occurrence_id__participants__participant_id__block_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+        participant_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_occurrences__occurrence_id__participants__participant_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+        participant_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_matches_matches_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchSummary"][];
+        };
+      };
+    };
+  };
+  block_from_matches_matches_block_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BlockUserRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_from_matches_matches_report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportFromMatchesRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  participants_occurrences__occurrence_id__participants_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParticipantResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rate_occurrence_occurrences__occurrence_id__rate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EventRatingRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventRatingResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_matchable_route_occurrences__occurrence_id__matchable_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MatchableRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchableResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  match_intent_occurrences__occurrence_id__match_intents_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MatchIntentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchIntentResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_occurrences__occurrence_id__cancel_registration_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  check_in_occurrences__occurrence_id__check_in_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occurrence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckInRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  recommended_events_recommendations_events_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecommendationsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  recommended_offers_recommendations_offers_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferRecommendationsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_notifications_notifications_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationResponse"][];
+        };
+      };
+    };
+  };
+  get_notification_preferences_notification_preferences_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferenceResponse"];
+        };
+      };
+    };
+  };
+  patch_notification_preferences_notification_preferences_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationPreferenceUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferenceResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  presign_upload_uploads_presign_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PresignRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresignResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  presign_avatar_uploads_avatar_presign_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AvatarPresignRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresignResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
 }

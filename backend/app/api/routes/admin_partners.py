@@ -22,7 +22,7 @@ from app.schemas.invitation import CityOption, PartnerInviteRequest, PartnerInvi
 from app.schemas.partner import PartnerAdminView, PartnerCreate, PartnerResponse
 from app.services.email_render import render_email
 from app.services.invitations import _invite_url, create_invitation
-from app.services.partner import admin_partner_overview, create_partner
+from app.services.partner import admin_partner_overview, create_partner, remove_partner
 
 router = APIRouter(tags=["admin"])
 
@@ -57,6 +57,20 @@ def admin_create_partner(
     partner = create_partner(db, current_user, body)
     track("partner_created", {"partner_id": str(partner.id)})
     return PartnerResponse.model_validate(partner, from_attributes=True)
+
+
+@router.delete("/admin/partners/{partner_id}")
+def admin_remove_partner(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Remove a partner from the platform (ADR-101): its events/offers are deleted or archived
+    (ADR-073), coupons disabled, team access revoked. `mode` says whether the row was deleted
+    or kept, hidden, for the accounting records that still point at it."""
+    mode = remove_partner(db, current_user, partner_id)
+    track("partner_removed", {"partner_id": str(partner_id), "mode": mode})
+    return {"mode": mode}
 
 
 @router.post("/admin/partners/{partner_id}/invite", response_model=PartnerInviteResponse)

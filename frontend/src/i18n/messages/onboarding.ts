@@ -151,6 +151,24 @@ export const onboarding = {
     es: "Vida social",
   },
   "onboarding.need.other": { fr: "Autre", en: "Other", es: "Otro" },
+  "onboarding.situation.retired": {
+    fr: "Retraité·e",
+    en: "Retired",
+    es: "Jubilado/a",
+  },
+  "onboarding.situation.other": { fr: "Autre", en: "Other", es: "Otra" },
+  "onboarding.other.label": {
+    fr: "Précisez ce que vous entendez par « Autre »",
+    en: "Tell us what you mean by “Other”",
+    es: "Precise qué quiere decir con «Otro»",
+  },
+  "onboarding.other.placeholder": {
+    fr: "En quelques mots…",
+    en: "In a few words…",
+    es: "En pocas palabras…",
+  },
+  "onboarding.arrival.month": { fr: "Mois", en: "Month", es: "Mes" },
+  "onboarding.arrival.year": { fr: "Année", en: "Year", es: "Año" },
   "onboarding.status.not_arrived": {
     fr: "Pas encore arrivé·e",
     en: "Not arrived yet",

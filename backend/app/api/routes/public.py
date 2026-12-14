@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.analytics import track
@@ -73,6 +73,19 @@ def public_offers(
 ) -> PublicOfferPage:
     """Published, in-window offers of the active city, for the corporate-site embed (ADR-077)."""
     return public_offer_list(db, offer_type=offer_type, q=q, limit=limit, offset=offset, lang=lang)
+
+
+@router.get("/public/tickets/{code}/qr.png", response_class=Response)
+def ticket_qr(code: str = Path(pattern=r"^tkt_[A-Za-z0-9_-]{6,40}$")) -> Response:
+    """The QR image embedded in a registration email (ADR-101). It only encodes the code given in
+    the URL — no lookup, so it reveals nothing about who holds it."""
+    from app.services.event_emails import qr_png
+
+    return Response(
+        qr_png(code),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.get("/public/categories", response_model=list[PublicCategory])

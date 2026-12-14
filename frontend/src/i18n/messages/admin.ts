@@ -500,6 +500,26 @@ export const admin = {
     en: "Edit the page",
     es: "Editar la ficha",
   },
+  "admin.partners.remove": {
+    fr: "Supprimer",
+    en: "Remove",
+    es: "Eliminar",
+  },
+  "admin.partners.removeTitle": {
+    fr: "Supprimer {name} ?",
+    en: "Remove {name}?",
+    es: "¿Eliminar {name}?",
+  },
+  "admin.partners.removeDetail": {
+    fr: "Ses événements et services sont supprimés, ou archivés et remboursés s'ils ont déjà des inscrits. Ses coupons sont désactivés et son équipe perd l'accès. Cette action est définitive.",
+    en: "Its events and services are deleted, or archived and refunded if people already signed up. Its coupons are disabled and its team loses access. This cannot be undone.",
+    es: "Sus eventos y servicios se eliminan, o se archivan y reembolsan si ya tienen inscritos. Sus cupones se desactivan y su equipo pierde el acceso. Esta acción es definitiva.",
+  },
+  "admin.partners.removed": {
+    fr: "{name} a été supprimé.",
+    en: "{name} was removed.",
+    es: "{name} ha sido eliminado.",
+  },
   "admin.partners.viewProfile": {
     fr: "Voir la fiche →",
     en: "View the page →",

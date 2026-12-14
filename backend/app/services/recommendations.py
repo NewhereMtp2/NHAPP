@@ -52,6 +52,8 @@ def _user_signals(db: Session, user_id: uuid.UUID) -> tuple[list[str], list[str]
     if profile:  # the arrival referential is a ranking signal too (ADR-091)
         interests += [_NEED_TERMS.get(n, n) for n in profile.priority_needs or []]
         interests += list(profile.situations or [])
+        # « Autre » precisions are the member's own words — the best signal there is (ADR-101).
+        interests += [t for t in (profile.situation_other, profile.priority_needs_other) if t]
     return slugs, interests
 
 

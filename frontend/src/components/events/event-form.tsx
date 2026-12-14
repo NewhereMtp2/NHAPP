@@ -25,6 +25,7 @@ export interface EventFormValues {
   address: string | null;
   category_slugs: string[];
   primary_category_slug: string;
+  tags: string[]; // free keywords beyond the categories (ADR-101)
   start_at?: string; // ISO — single-date mode (with optional recurrence)
   end_at?: string; // ISO — optional end of the single date; recurrence reuses its duration
   // create: arbitrary dates (custom-dates mode); edit: kept (with id) + new (id-less) dates (ADR-031).
@@ -218,6 +219,10 @@ export function EventForm({
         address: String(data.get("address") || "") || null,
         category_slugs: slugs,
         primary_category_slug: slugs[0],
+        tags: String(data.get("tags") || "")
+          .split(",")
+          .map((k) => k.trim())
+          .filter(Boolean),
         start_at,
         end_at,
         occurrences,
@@ -350,6 +355,18 @@ export function EventForm({
             </Label>
           ))}
         </div>
+      </Field>
+
+      <Field label={t("event.form.tags")} htmlFor="ev-tags">
+        <Input
+          id="ev-tags"
+          name="tags"
+          defaultValue={initialValues?.tags?.join(", ")}
+          placeholder={t("event.form.tagsPlaceholder")}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("event.form.tagsHint")}
+        </p>
       </Field>
 
       <div className="flex flex-wrap items-end gap-4">

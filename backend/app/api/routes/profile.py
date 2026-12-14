@@ -71,7 +71,13 @@ def put_onboarding_answer(
     user = _load_user(db, current_user)
     profile = _ensure_profile(db, user.id)
     result = onboarding.answer(
-        profile, user, key, body.value, skipped=body.skipped, source=body.source
+        profile,
+        user,
+        key,
+        body.value,
+        skipped=body.skipped,
+        source=body.source,
+        other_text=body.other_text,
     )
     db.flush()
     return OnboardingState(**result)

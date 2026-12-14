@@ -22,7 +22,7 @@ export function SelectField({
   onValueChange,
 }: {
   name: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; disabled?: boolean }[];
   defaultValue?: string;
   placeholder?: string;
   ariaLabel?: string;
@@ -48,7 +48,7 @@ export function SelectField({
         <SelectContent>
           <SelectGroup>
             {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
+              <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
                 {o.label}
               </SelectItem>
             ))}

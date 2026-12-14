@@ -11,6 +11,7 @@ export interface VocabItem {
   value: string;
   labelKey: TranslationKey;
   staffOnly?: boolean;
+  emoji?: string; // shown before the label on the onboarding chips (ADR-101)
 }
 
 export const OFFER_TYPES: VocabItem[] = [
@@ -57,9 +58,9 @@ export const REPORT_REASONS: VocabItem[] = [
 // Supported content/spoken languages (ADR-022). Used for the partner's spoken-languages
 // picker and its read-only display on events. Endonyms — a language names itself.
 export const LANGUAGES: VocabItem[] = [
-  { value: "fr", labelKey: "lang.fr" },
-  { value: "en", labelKey: "lang.en" },
-  { value: "es", labelKey: "lang.es" },
+  { value: "fr", labelKey: "lang.fr", emoji: "🇫🇷" },
+  { value: "en", labelKey: "lang.en", emoji: "🇬🇧" },
+  { value: "es", labelKey: "lang.es", emoji: "🇪🇸" },
 ];
 
 // Where a member stands in their move (ADR-090). Wire values = backend ARRIVAL_SITUATIONS.
@@ -71,21 +72,31 @@ export const ARRIVAL_SITUATIONS: VocabItem[] = [
 
 // Arrival referential (ADR-091). Wire values = backend services/onboarding.py.
 export const SITUATIONS: VocabItem[] = [
-  { value: "student", labelKey: "onboarding.situation.student" },
-  { value: "employee", labelKey: "onboarding.situation.employee" },
-  { value: "self_employed", labelKey: "onboarding.situation.self_employed" },
-  { value: "job_seeker", labelKey: "onboarding.situation.job_seeker" },
-  { value: "family", labelKey: "onboarding.situation.family" },
+  { value: "student", labelKey: "onboarding.situation.student", emoji: "🎓" },
+  { value: "employee", labelKey: "onboarding.situation.employee", emoji: "💼" },
+  {
+    value: "self_employed",
+    labelKey: "onboarding.situation.self_employed",
+    emoji: "🚀",
+  },
+  {
+    value: "job_seeker",
+    labelKey: "onboarding.situation.job_seeker",
+    emoji: "🔎",
+  },
+  { value: "family", labelKey: "onboarding.situation.family", emoji: "👨‍👩‍👧" },
+  { value: "retired", labelKey: "onboarding.situation.retired", emoji: "🌴" },
+  { value: "other", labelKey: "onboarding.situation.other", emoji: "✏️" },
 ];
 
 export const PRIORITY_NEEDS: VocabItem[] = [
-  { value: "housing", labelKey: "onboarding.need.housing" },
-  { value: "paperwork", labelKey: "onboarding.need.paperwork" },
-  { value: "health", labelKey: "onboarding.need.health" },
-  { value: "mobility", labelKey: "onboarding.need.mobility" },
-  { value: "employment", labelKey: "onboarding.need.employment" },
-  { value: "social", labelKey: "onboarding.need.social" },
-  { value: "other", labelKey: "onboarding.need.other" },
+  { value: "housing", labelKey: "onboarding.need.housing", emoji: "🏠" },
+  { value: "paperwork", labelKey: "onboarding.need.paperwork", emoji: "📄" },
+  { value: "health", labelKey: "onboarding.need.health", emoji: "🩺" },
+  { value: "mobility", labelKey: "onboarding.need.mobility", emoji: "🚲" },
+  { value: "employment", labelKey: "onboarding.need.employment", emoji: "💼" },
+  { value: "social", labelKey: "onboarding.need.social", emoji: "🤝" },
+  { value: "other", labelKey: "onboarding.need.other", emoji: "✏️" },
 ];
 
 // Contact channels a member may share with their connections (ADR-090). Wire values = backend

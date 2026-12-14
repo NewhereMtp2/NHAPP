@@ -1,0 +1,18 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+{# Sent to the organiser (partner or New Here) at each registration (ADR-101). #}
+<mj-text font-size="19px" font-weight="bold">Nouvelle inscription</mj-text>
+<mj-text font-size="16px" font-weight="bold" color="#2A67B9">{{ event_title }}</mj-text>
+<mj-text>{{ event_date }}</mj-text>
+<mj-table font-size="14px" cellpadding="4">
+  <tr><td width="150" style="color:#6B6257;">Nom</td><td><strong>{{ name }}</strong></td></tr>
+  {% if email %}<tr><td style="color:#6B6257;">Email</td><td><a href="mailto:{{ email }}">{{ email }}</a></td></tr>{% endif %}
+  {% if phone %}<tr><td style="color:#6B6257;">Téléphone</td><td>{{ phone }}</td></tr>{% endif %}
+  {% if entry_code %}<tr><td style="color:#6B6257;">Code d'entrée</td><td style="font-family:monospace;">{{ entry_code }}</td></tr>{% endif %}
+  <tr><td style="color:#6B6257;">Accès</td><td>{% if access == 'paid' %}Payant{% if amount %} — {{ amount }}{% endif %}{% else %}Gratuit{% endif %}</td></tr>
+  <tr><td style="color:#6B6257;">Rencontres</td><td>{% if matching %}Souhaite rencontrer d'autres participants{% else %}Non{% endif %}</td></tr>
+  <tr><td style="color:#6B6257;">Inscrits</td><td><strong>{{ registered_count }}</strong>{% if capacity %} / {{ capacity }}{% endif %}</td></tr>
+</mj-table>
+<mj-button background-color="#2A67B9" color="#FFFFFF" border-radius="999px" href="{{ manage_url }}">Voir la liste des inscrits</mj-button>
+{% endblock %}
+{% block footer %}Vous recevez cet email car vous organisez cet événement sur New Here.{% endblock %}

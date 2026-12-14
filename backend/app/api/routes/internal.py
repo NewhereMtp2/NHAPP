@@ -101,6 +101,14 @@ def run_journey(db: Session = Depends(get_db)) -> dict[str, int]:
     return run_journey_reminders(db)
 
 
+@router.post("/internal/organiser-recaps/run")
+def run_recaps(db: Session = Depends(get_db)) -> dict[str, int]:
+    """The organisers' D-1 list of registered people (ADR-101). Pinged hourly."""
+    from app.services.event_emails import run_organiser_recaps
+
+    return run_organiser_recaps(db)
+
+
 @router.post("/internal/occurrences/extend-horizon")
 def run_extend_horizon(db: Session = Depends(get_db)) -> dict[str, int]:
     """Roll the recurring-occurrence horizon forward (ADR-031). Pinged weekly by a cron."""

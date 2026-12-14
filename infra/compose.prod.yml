@@ -193,6 +193,8 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
       CORS_ORIGINS: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}
       APP_URL: ${PUBLIC_SCHEME:-http}://${APP_HOST:-${DOMAIN}}
+      API_PUBLIC_URL: ${PUBLIC_SCHEME:-http}://api.${DOMAIN}
+      NEWHERE_CONTACT_EMAIL: ${MAIL_FROM_EMAIL:-contact@newhere.fr}
       MINIO_ENDPOINT: http://minio:9000
       MINIO_PUBLIC_URL: ${PUBLIC_SCHEME:-http}://s3.${DOMAIN}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}

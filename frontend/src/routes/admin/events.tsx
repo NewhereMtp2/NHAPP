@@ -333,6 +333,7 @@ function EditEventDialog({
     venue_name: event.venue_name,
     address: event.address,
     category_slugs: event.categories.map((c) => c.slug),
+    tags: event.tags ?? [],
     primary_category_slug:
       event.categories.find((c) => c.is_primary)?.slug ?? "",
     is_free: event.is_free,
@@ -387,6 +388,7 @@ function EditEventDialog({
                         venue_name: values.venue_name,
                         address: values.address,
                         category_slugs: values.category_slugs,
+                        tags: values.tags,
                         primary_category_slug: values.primary_category_slug,
                         is_free: values.is_free,
                         price_cents: values.price_cents,

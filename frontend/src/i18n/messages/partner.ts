@@ -107,14 +107,14 @@ export const partner = {
 
   // --- Coupons ---
   "partner.coupons.title": {
-    fr: "Créer un coupon d'abonnement",
-    en: "Create a subscription coupon",
-    es: "Crear un cupón de suscripción",
+    fr: "Coupons de réduction",
+    en: "Discount coupons",
+    es: "Cupones de descuento",
   },
   "partner.coupons.detail": {
-    fr: "Une réduction sur l'abonnement NewHere, à partager avec votre communauté. Le code s'applique au paiement de l'abonnement.",
-    en: "A discount on the NewHere subscription, to share with your community. The code applies at subscription checkout.",
-    es: "Un descuento en la suscripción a NewHere para compartir con tu comunidad. El código se aplica al pagar la suscripción.",
+    fr: "Une réduction sur vos propres événements, services ou abonnements à vos services, à partager avec votre communauté. Le code s'applique à ce que vous vendez, pas à l'abonnement New Here.",
+    en: "A discount on your own events, services or subscriptions to your services, to share with your community. The code applies to what you sell, not to the New Here subscription.",
+    es: "Un descuento en tus propios eventos, servicios o suscripciones a tus servicios, para compartir con tu comunidad. El código se aplica a lo que vendes, no a la suscripción de New Here.",
   },
   "partner.coupons.code": { fr: "Code", en: "Code", es: "Código" },
   "partner.coupons.discount": {
@@ -175,9 +175,9 @@ export const partner = {
     es: "Un descuento (en % o en euros) en la entrada de uno de tus eventos de pago, con un máximo de usos.",
   },
   "partner.coupons.offerTitle": {
-    fr: "Créer un coupon Service & Produit",
-    en: "Create a service & product coupon",
-    es: "Crear un cupón de servicio o producto",
+    fr: "Créer un coupon sur un service ou un abonnement",
+    en: "Create a coupon for a service or subscription",
+    es: "Crear un cupón para un servicio o suscripción",
   },
   "partner.coupons.offerDetail": {
     fr: "Un code que vous distribuez pour un de vos services ou produits : le membre le saisit en l'échangeant, et le nombre d'utilisations est plafonné.",

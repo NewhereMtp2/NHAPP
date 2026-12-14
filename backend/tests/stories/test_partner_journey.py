@@ -395,3 +395,49 @@ def test_story_admin_edits_a_partners_public_page(db, actor, make_city, make_use
 
     # And it is what the fiche returns afterwards.
     assert a.get(f"/partner/profile/{pid}").json()["description"] == "Torréfacteur depuis 1998."
+
+
+def _partner_with_event(a, signup, city, name, email):
+    pid = a.post("/admin/partners", {"name": name, "city_id": str(city.id)}).json()["id"]
+    token = a.post(f"/admin/partners/{pid}/invite", {}).json()["token"]
+    owner = signup(email)
+    owner.post("/partner/invitations/accept", {"token": token})
+    event = owner.post(
+        "/events",
+        {
+            "title": f"Balade {name}",
+            "partner_id": pid,
+            "category_slugs": ["walks"],
+            "primary_category_slug": "walks",
+            "tags": ["  #Coucher de soleil ", "pique-nique", "coucher de soleil"],
+            "recurrence_type": "none",
+            "start_at": "2027-09-01T19:00:00+00:00",
+        },
+    ).json()
+    return pid, owner, event
+
+
+def test_story_admin_removes_a_partner_from_the_platform(
+    db, signup, actor, make_city, make_user, grant_role
+):
+    """En tant qu'admin je supprime un partenaire : ses contenus disparaissent, son équipe perd
+    l'accès, et il est effacé — ou gardé masqué si des inscriptions y renvoient (ADR-101)."""
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("admin-rm@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    a = actor(admin)
+
+    pid, owner, event = _partner_with_event(a, signup, city, "Rando Club", "owner@rando.io")
+    # Organiser keywords (ADR-101): trimmed, lower-cased, '#' dropped, deduplicated.
+    assert event["tags"] == ["coucher de soleil", "pique-nique"]
+    assert [c["slug"] for c in event["categories"]] == ["walks"]
+
+    # A partner cannot remove itself — admin only.
+    assert owner.delete(f"/admin/partners/{pid}").status_code == 403
+
+    assert a.delete(f"/admin/partners/{pid}").json() == {"mode": "deleted"}
+    assert owner.get("/partner/context").status_code == 403  # no partner left to manage
+    assert all(p["id"] != pid for p in a.get("/admin/partners").json())
+    assert a.get(f"/events/{event['slug']}").status_code == 404
+    assert a.delete(f"/admin/partners/{pid}").status_code == 404

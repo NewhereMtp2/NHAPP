@@ -18,6 +18,7 @@ from app.core.errors import problem
 from app.core.logging import get_logger
 from app.models.event import Event, EventOccurrence
 from app.models.participant import EventParticipant
+from app.models.user import User
 from app.services.capacity import is_sold_out
 from app.services.events import assert_registerable
 
@@ -103,6 +104,7 @@ def register_account(
         if match_opt_in is not None:
             existing.is_matchable = match_opt_in
         db.flush()
+        _confirm(db, existing, occ, event, current_user)
         return existing
 
     participant = EventParticipant(
@@ -117,6 +119,7 @@ def register_account(
     )
     db.add(participant)
     db.flush()
+    _confirm(db, participant, occ, event, current_user)
     logger.info(
         "occurrence_registered",
         extra={
@@ -128,6 +131,23 @@ def register_account(
         },
     )
     return participant
+
+
+def _confirm(
+    db: Session,
+    participant: EventParticipant,
+    occ: EventOccurrence,
+    event: Event,
+    current_user: CurrentUser,
+) -> None:
+    """A member's free registration gets the same confirmation as a ticket (QR, code, recap)
+    and the organiser is alerted (ADR-101). It used to send nothing."""
+    from app.services.event_emails import confirm_registration
+
+    user = db.get(User, current_user.id)
+    if user is not None and user.locale:
+        participant.locale = user.locale
+    confirm_registration(db, participant, occ, event)
 
 
 def cancel_registration(

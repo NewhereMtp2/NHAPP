@@ -33,14 +33,14 @@ import {
 import { useFormat } from "@/lib/use-format";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
-// Partner-owned coupons (ADR-025, partner.md): single-use % off the subscription, and %/fixed
-// coupons scoped to a paid event with a redeem cap. All listed with a copyable code.
+// Partner-owned coupons (ADR-025, partner.md): %/fixed coupons scoped to one of the partner's paid
+// events or services (incl. a subscription to their service), with a redeem cap. A partner no
+// longer discounts the New Here subscription itself (ADR-101). All listed with a copyable code.
 export default function PartnerCouponsRoute() {
   const { t } = useTranslation();
   const f = useFormat();
   const { partner } = useOutletContext<PartnerOutletContext>();
   const promos = usePartnerPromos();
-  const create = useCreatePartnerPromo();
   const [copied, setCopied] = useState<string | null>(null);
   const list = promos.data ?? [];
 
@@ -52,67 +52,9 @@ export default function PartnerCouponsRoute() {
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-3 p-4 shadow-sm">
-        <div>
-          <h2 className="font-serif text-2xl">{t("partner.coupons.title")}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t("partner.coupons.detail")}
-          </p>
-        </div>
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const d = new FormData(e.currentTarget);
-            const code = String(d.get("code") || "")
-              .trim()
-              .toUpperCase();
-            if (!code) return;
-            create.mutate(
-              {
-                partner_id: partner.id,
-                code,
-                kind: "account_signup",
-                discount_type: "percent",
-                discount_value: Number(d.get("discount_value") || 20),
-              },
-              {
-                onSuccess: () =>
-                  toast.success(t("partner.coupons.createdToast", { code })),
-                onError: (err) => toast.error(errorMessage(err)),
-              },
-            );
-            e.currentTarget.reset();
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="code">{t("partner.coupons.code")}</Label>
-            <Input
-              id="code"
-              name="code"
-              placeholder="ACME20"
-              className="w-44 uppercase"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="discount_value">
-              {t("partner.coupons.discount")}
-            </Label>
-            <Input
-              id="discount_value"
-              name="discount_value"
-              type="number"
-              min="0"
-              max="100"
-              defaultValue={20}
-              className="w-28"
-            />
-          </div>
-          <Button type="submit" disabled={create.isPending}>
-            {t("partner.coupons.create")}
-          </Button>
-        </form>
-      </Card>
+      <p className="text-sm text-muted-foreground">
+        {t("partner.coupons.detail")}
+      </p>
 
       <EventCouponForm partnerId={partner.id} />
 

@@ -10,9 +10,9 @@ import type { Messages } from "../types";
 export const vocab = {
   // Offer types (ADR-075) — displayed as "Service & Produit", stored as `offer`.
   "offerType.local_promotion": {
-    fr: "Promo locale",
-    en: "Local promotion",
-    es: "Promoción local",
+    fr: "Service / produit New Here",
+    en: "New Here service / product",
+    es: "Servicio / producto New Here",
   },
   "offerType.partner_service": {
     fr: "Service partenaire",

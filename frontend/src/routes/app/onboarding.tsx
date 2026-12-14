@@ -7,6 +7,7 @@ import {
   QuestionField,
   hasAnswer,
   initialAnswer,
+  initialOtherText,
 } from "@/components/onboarding/question-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -189,6 +190,9 @@ function QuestionStep({
   const [value, setValue] = useState<AnswerValue>(() =>
     initialAnswer(questionKey, profile.data),
   );
+  const [otherText, setOtherText] = useState(() =>
+    initialOtherText(questionKey, profile.data),
+  );
   const index = KEYS.indexOf(questionKey);
   const optional = questionKey === "districts";
 
@@ -197,6 +201,7 @@ function QuestionStep({
       {
         key: questionKey,
         value: skipped ? undefined : value,
+        otherText: skipped ? undefined : otherText,
         skipped,
         source:
           mode === "edit"
@@ -255,6 +260,8 @@ function QuestionStep({
         questionKey={questionKey}
         value={value}
         onChange={setValue}
+        otherText={otherText}
+        onOtherText={setOtherText}
       />
       <div className="flex flex-wrap items-center gap-2 pt-2">
         {mode === "flow" && onBack && (
@@ -286,7 +293,7 @@ function QuestionStep({
           <Button
             type="button"
             onClick={() => save(false)}
-            disabled={!hasAnswer(value) || answer.isPending}
+            disabled={!hasAnswer(value, otherText) || answer.isPending}
           >
             {mode === "edit" ? t("onboarding.save") : t("onboarding.next")}
           </Button>

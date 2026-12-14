@@ -70,6 +70,14 @@
         on_calendar: "*-*-* 09..20:00:00"
         jitter: 300
         timeout: 900
+      # Organisers' D-1 registration recap (ADR-101): hourly, sent once per occurrence as soon
+      # as it starts within 24 h.
+      - name: organiser-recaps
+        description: organisers' day-before registration recaps
+        endpoint: /internal/organiser-recaps/run
+        on_calendar: "*-*-* 07..21:30:00"
+        jitter: 300
+        timeout: 900
       # Ingestion: ticks daily, but each source's own weekly cron `schedule` decides (ADR-036).
       - name: scrape
         description: run due ingestion sources

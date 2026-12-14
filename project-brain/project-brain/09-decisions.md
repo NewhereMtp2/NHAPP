@@ -2944,7 +2944,7 @@ transport was a `NotImplementedError` stub.
 ## ADR-100: Public events in date order; embeds follow the site's language
 
 **Context.** Client feedback (2026-12-14): the events iframe should list events from the soonest to
-the latest, and both iframes should follow the language chosen on the WordPress site.
+the latest, and both iframes should follow the language chosen on the New Here site (a static HTML site).
 
 **Decision.**
 
@@ -2955,6 +2955,48 @@ the latest, and both iframes should follow the language chosen on the WordPress 
   fallback. Another value is a 422.
 - The embed pages read `?lang=` from their own URL, switch the interface to it before painting,
   send it to the API and keep it when going from the list to an event.
-- `/public/embed.js` adds `lang=` from the host page's `<html lang>` (set by WordPress, Polylang or
-  WPML) to every New Here iframe that has none, so one snippet works on every language version of
+- `/public/embed.js` adds `lang=` from the host page's `<html lang>` (one HTML page per
+  language on newhere.fr) to every New Here iframe that has none, so one snippet works on every language version of
   the site. An explicit `lang=` in the iframe URL always wins.
+
+
+## ADR-101: Client batch 2026-12-14 — onboarding « Autre », keywords, partner removal, event emails
+
+**Context.** Client feedback (2026-12-14), lots A and B of the batch (the payment / booking /
+legal lots come later).
+
+**Decision.**
+
+- **Onboarding.** Q1 asks month and year in two selects (same 24-back / 12-ahead window). Q2 gains
+  `retired` and `other`; Q5 already had `other`. Choosing `other` requires a free-text precision
+  (`other_text` on `PUT /profile/onboarding/{key}`, 200 chars max, error
+  `onboarding_other_text_required`), stored on `user_profiles.situation_other` /
+  `priority_needs_other` and cleared when `other` is unticked. The precisions feed the
+  recommendation interests. Each answer chip shows an emoji (UI only).
+- **Wording.** The `local_promotion` offer type is labelled « Service / produit New Here » / « New
+  Here service / product » / « Servicio / producto New Here » (wire value unchanged). Partners no
+  longer create coupons on the New Here subscription: their coupons are on their own events and
+  services (incl. a subscription to their service).
+- **Categories.** `walks` (Balades) and `hikes` (Randonnées) join the taxonomy (data migration).
+  Organisers add free **keywords** on an event (`tags`, existing column, ADR-019 split kept):
+  trimmed, lower-cased, `#` dropped, deduplicated, 10 × 30 chars max; shown as `#tags` on the event.
+- **Partner removal.** `DELETE /admin/partners/{id}` (admin only): every event/offer goes the
+  ADR-073 way (deleted if untouched, else archived + refunds), coupons disabled or deleted,
+  invitations deleted, team memberships removed. The partner row is hard-deleted when nothing
+  references it; otherwise it is kept as `status='deleted'`, hidden from every list and lookup, so
+  orders/participants/attribution stay readable (ADR-015 spirit). Deleting/archiving any event or
+  offer was already possible for admins (ADR-073).
+- **Event emails** (`services/event_emails.py`).
+  - Every admission — including a member's free registration, which used to send nothing — gets the
+    full recap: unique entry code (now on free admissions too) + its **QR image** (PNG served by
+    `GET /public/tickets/{code}/qr.png`, hand-written PNG, no imaging dependency; it encodes only the
+    code), date/time in the city timezone, exact address + map link, the event description as
+    « informations importantes », the partner's terms as conditions, and the organiser's contact
+    (partner public contact, ADR-084; New Here's `NEWHERE_CONTACT_EMAIL` for first-party events).
+  - Each registration is emailed to the organiser (partner contact email, else its team's emails;
+    New Here's contact for first-party events) with what the person entered.
+  - **D-1 recap**: `POST /internal/organiser-recaps/run`, hourly 07–21h, sends each organiser the
+    list of registered people (name, email, entry code, access) once per occurrence as soon as it
+    starts within 24 h, deduplicated in `journey_messages` (code `ORG_RECAP`). Scraped events are
+    skipped (ADR-036).
+  - `API_PUBLIC_URL` (new setting) builds the QR image link.

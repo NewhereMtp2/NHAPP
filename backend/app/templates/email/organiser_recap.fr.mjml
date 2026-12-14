@@ -1,0 +1,27 @@
+{% extends "_layout.mjml" %}
+{% block content %}
+{# D-1 recap of registered people, sent to the organiser (ADR-101). #}
+<mj-text font-size="19px" font-weight="bold">C'est demain : {{ event_title }}</mj-text>
+<mj-text>{{ event_date }}{% if venue %}<br/>{{ venue }}{% endif %}</mj-text>
+<mj-text font-size="16px"><strong>{{ count }}</strong> personne{% if count > 1 %}s{% endif %} inscrite{% if count > 1 %}s{% endif %}</mj-text>
+{% if people %}
+<mj-table font-size="13px" cellpadding="5">
+  <tr style="border-bottom:1px solid #E7DFD3;text-align:left;">
+    <th>Nom</th><th>Email</th><th>Code</th><th>Accès</th>
+  </tr>
+  {% for p in people %}
+  <tr style="border-bottom:1px solid #F2ECE2;">
+    <td>{{ p.name }}</td>
+    <td>{{ p.email or "—" }}</td>
+    <td style="font-family:monospace;">{{ p.code or "—" }}</td>
+    <td>{% if p.access == 'paid' %}Payant{% else %}Gratuit{% endif %}</td>
+  </tr>
+  {% endfor %}
+</mj-table>
+{% else %}
+<mj-text color="#6B6257">Personne n'est encore inscrit.</mj-text>
+{% endif %}
+<mj-text font-size="13px" color="#6B6257">À l'entrée, comparez le code présenté par chaque participant à celui de cette liste.</mj-text>
+<mj-button background-color="#2A67B9" color="#FFFFFF" border-radius="999px" href="{{ manage_url }}">Ouvrir le pointage</mj-button>
+{% endblock %}
+{% block footer %}Vous recevez cet email car vous organisez cet événement sur New Here.{% endblock %}

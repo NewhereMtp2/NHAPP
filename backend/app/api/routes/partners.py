@@ -38,7 +38,11 @@ def list_partners(
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Partner]:
-    stmt = filter_by_city(select(Partner), Partner, current_user).order_by(Partner.name)
+    stmt = (
+        filter_by_city(select(Partner), Partner, current_user)
+        .where(Partner.status != "deleted")
+        .order_by(Partner.name)
+    )
     return list(db.execute(stmt).scalars())
 
 
@@ -50,7 +54,11 @@ def get_partner(
 ) -> Partner:
     partner = db.get(Partner, partner_id)
     # Return 404 (not 403) for another city's row so existence isn't leaked.
-    if partner is None or not _visible(current_user, partner.city_id):
+    if (
+        partner is None
+        or partner.status == "deleted"
+        or not _visible(current_user, partner.city_id)
+    ):
         raise problem("partner_not_found")
     return partner
 

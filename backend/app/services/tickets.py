@@ -230,40 +230,28 @@ def _holds(db: Session, user_id: uuid.UUID, occurrence_id: uuid.UUID) -> bool:
 
 
 def _send_confirmation(db: Session, order: EventOrder, participant: EventParticipant) -> None:
-    """Email the buyer their ticket confirmation (ADR-066). Best-effort: a delivery failure must
-    never fail the webhook (Stripe would retry the whole event)."""
-    from app.services.notifications import notify_ticket_confirmation
+    """Email the buyer their ticket confirmation (ADR-066, full recap ADR-101) and alert the
+    organiser. Best-effort: a delivery failure must never fail the webhook (Stripe would retry
+    the whole event)."""
+    from app.services.event_emails import confirm_registration
 
-    try:
-        occ = db.get(EventOccurrence, order.occurrence_id)
-        event = db.get(Event, occ.event_id) if occ is not None else None
-        notify_ticket_confirmation(
-            db,
-            user_id=order.user_id,
-            email=order.email,
-            event_title=event.title if event is not None else "NewHere",
-            event_date=occ.start_at.strftime("%d/%m/%Y %H:%M") if occ is not None else None,
-            amount_cents=order.amount_cents,
-            currency=order.currency,
-            qr_code=participant.qr_code,
-            holder_name=order.holder_name,
-            locale=order.locale,
-            activation_url=_activation_url(order.email, order.locale)
-            if order.user_id is None
-            else None,
-            venue=", ".join(
-                p
-                for p in ((event.venue_name if event else None), (event.address if event else None))
-                if p
-            )
-            or None,
-        )
-    except Exception:  # noqa: BLE001 - never let a confirmation email break order completion
-        logger.warning(
-            "ticket_confirmation_failed",
-            extra={"extra_fields": {"order_id": str(order.id)}},
-            exc_info=True,
-        )
+    occ = db.get(EventOccurrence, order.occurrence_id)
+    event = db.get(Event, occ.event_id) if occ is not None else None
+    if occ is None or event is None:
+        return
+    confirm_registration(
+        db,
+        participant,
+        occ,
+        event,
+        amount_cents=order.amount_cents,
+        currency=order.currency,
+        holder_name=order.holder_name,
+        locale=order.locale,
+        activation_url=_activation_url(order.email, order.locale)
+        if order.user_id is None
+        else None,
+    )
 
 
 def _activation_url(email: str | None, locale: str) -> str | None:

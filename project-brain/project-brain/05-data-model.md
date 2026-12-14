@@ -128,6 +128,7 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - districts text[]                   # Q3: Montpellier districts / Métropole communes, or {unknown} (ADR-091)
 - districts_skipped boolean          # Q3 « Passer » (ADR-091)
 - priority_needs text[]              # Q5, ≤3, unordered: housing|paperwork|health|mobility|employment|social|other (ADR-091)
+- situation_other / priority_needs_other text NULL   # free text behind « Autre » (ADR-101)
 - answer_sources jsonb               # {question_key: onboarding_a1|activation_b1|matching_b3|profile} (ADR-091)
 - onboarding_completed_at timestamp null  # first time all 5 questions answered/skipped (ADR-091)
 - shared_contact_channels text[]     # subset of email|phone|whatsapp|telegram|instagram revealed to matches; default {phone,whatsapp,telegram,instagram} (ADR-090)

@@ -716,6 +716,23 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(fr|en|es)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
           }
         ],
         "responses": {
@@ -806,6 +823,23 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(fr|en|es)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
           }
         ],
         "responses": {
@@ -818,6 +852,43 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/tickets/{code}/qr.png": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Ticket Qr",
+        "description": "The QR image embedded in a registration email (ADR-101). It only encodes the code given in\nthe URL \u2014 no lookup, so it reveals nothing about who holds it.",
+        "operationId": "ticket_qr_public_tickets__code__qr_png_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^tkt_[A-Za-z0-9_-]{6,40}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -873,6 +944,23 @@
             "schema": {
               "type": "string",
               "title": "Slug"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(fr|en|es)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
             }
           }
         ],
@@ -992,6 +1080,41 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/journey-unsubscribe": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Public Journey Unsubscribe",
+        "description": "One-click opt-out of M6 \u00ab Activer le matching \u00bb (ADR-096), from the email link. A POST\nbehind a button, so link scanners never unsubscribe anyone.",
+        "operationId": "public_journey_unsubscribe_public_journey_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1543,6 +1666,60 @@
                     "type": "integer"
                   },
                   "title": "Response Run Journey Internal Journey Reminders Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/organiser-recaps/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run Recaps",
+        "description": "The organisers' D-1 list of registered people (ADR-101). Pinged hourly.",
+        "operationId": "run_recaps_internal_organiser_recaps_run_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Run Recaps Internal Organiser Recaps Run Post"
                 }
               }
             }
@@ -2797,6 +2974,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Remove Partner",
+        "description": "Remove a partner from the platform (ADR-101): its events/offers are deleted or archived\n(ADR-073), coupons disabled, team access revoked. `mode` says whether the row was deleted\nor kept, hidden, for the accounting records that still point at it.",
+        "operationId": "admin_remove_partner_admin_partners__partner_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Admin Remove Partner Admin Partners  Partner Id  Delete"
                 }
               }
             }
@@ -8229,6 +8459,11 @@
             "title": "Match Opt In",
             "default": false
           },
+          "matching_consent": {
+            "type": "boolean",
+            "title": "Matching Consent",
+            "default": false
+          },
           "adult_confirmed": {
             "type": "boolean",
             "title": "Adult Confirmed",
@@ -8295,6 +8530,11 @@
           "match_opt_in": {
             "type": "boolean",
             "title": "Match Opt In",
+            "default": false
+          },
+          "matching_consent": {
+            "type": "boolean",
+            "title": "Matching Consent",
             "default": false
           },
           "adult_confirmed": {
@@ -8815,6 +9055,13 @@
             ],
             "title": "Primary Category Slug"
           },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
           "languages": {
             "items": {
               "type": "string"
@@ -9223,6 +9470,14 @@
             },
             "type": "array",
             "title": "Categories"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
           },
           "images": {
             "items": {
@@ -9873,6 +10128,20 @@
               }
             ],
             "title": "Primary Category Slug"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
           },
           "is_featured": {
             "anyOf": [
@@ -12318,6 +12587,17 @@
           "value": {
             "title": "Value"
           },
+          "other_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Text"
+          },
           "skipped": {
             "type": "boolean",
             "title": "Skipped",
@@ -13636,6 +13916,17 @@
             "title": "Situations",
             "default": []
           },
+          "situation_other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situation Other"
+          },
           "districts": {
             "items": {
               "type": "string"
@@ -13651,6 +13942,17 @@
             "type": "array",
             "title": "Priority Needs",
             "default": []
+          },
+          "priority_needs_other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Needs Other"
           },
           "phone": {
             "anyOf": [
@@ -15868,6 +16170,26 @@
           "access_token"
         ],
         "title": "TokenResponse"
+      },
+      "UnsubscribeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "t": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "T"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "t"
+        ],
+        "title": "UnsubscribeRequest"
       },
       "ValidationError": {
         "properties": {

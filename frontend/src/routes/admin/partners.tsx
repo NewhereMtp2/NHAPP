@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { PartnerProfileForm } from "@/components/partners/partner-profile-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
   useCreatePartner,
   useInvitePartner,
   usePartnerProfile,
+  useRemovePartner,
   useUpdatePartnerProfile,
   useUploadPartnerLogo,
 } from "@/lib/queries";
@@ -35,6 +37,7 @@ export default function AdminPartnersRoute() {
   const partners = useAdminPartners(search);
   const createPartner = useCreatePartner();
   const invite = useInvitePartner();
+  const remove = useRemovePartner();
   const [invites, setInvites] = useState<Record<string, Invite>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const busy = createPartner.isPending || invite.isPending;
@@ -131,6 +134,31 @@ export default function AdminPartnersRoute() {
                   {t("admin.partners.viewProfile")}
                 </Link>
               </Button>
+              <ConfirmDialog
+                destructive
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive"
+                    disabled={remove.isPending}
+                  >
+                    {t("admin.partners.remove")}
+                  </Button>
+                }
+                title={t("admin.partners.removeTitle", { name: p.name })}
+                description={t("admin.partners.removeDetail")}
+                confirmLabel={t("admin.partners.remove")}
+                onConfirm={() =>
+                  remove.mutate(p.id, {
+                    onSuccess: () =>
+                      toast.success(
+                        t("admin.partners.removed", { name: p.name }),
+                      ),
+                    onError: (err) => toast.error(errorMessage(err)),
+                  })
+                }
+              />
             </div>
           </div>
 

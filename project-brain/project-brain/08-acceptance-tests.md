@@ -265,6 +265,14 @@
 - Daily n8n backup exists.
 - Restore to staging has been tested.
 
+## Client batch 2026-12-14 (ADR-101)
+
+- Choosing « Autre » in Q2 or Q5 requires a precision, kept until « Autre » is unticked; Q2 offers « Retraité ».
+- An event accepts free keywords (normalized, ≤10) and the `walks` / `hikes` categories.
+- An admin removes a partner: its untouched content is deleted, the rest archived, its team loses access, and it disappears from every list.
+- Every registration emails the participant a QR code + unique code, exact time and place, important information, conditions and the organiser's contact, and emails the organiser.
+- The organiser receives the list of registered people once, within the 24 h before the occurrence.
+
 ## Scheduled jobs
 
 - Every `/internal/*` job ships with a systemd timer generated from the `newhere_jobs` list — notifications every 15 min, match prompts hourly, ingestion/embeddings/lapse daily, digest and horizon weekly (ADR-082).

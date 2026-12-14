@@ -7,7 +7,6 @@ import { useTranslation } from "@/i18n";
 import { LANGUAGES, PRIORITY_NEEDS, SITUATIONS } from "@/lib/constants";
 import type { OnboardingKey, Profile } from "@/lib/queries";
 import { useDistricts } from "@/lib/queries";
-import { useFormat } from "@/lib/use-format";
 import { cn } from "@/lib/utils";
 
 // One question of the arrival referential (ADR-091), shared by the A1 onboarding and « Mon
@@ -41,18 +40,38 @@ export function initialAnswer(
   }
 }
 
-export function hasAnswer(value: AnswerValue): boolean {
-  return Array.isArray(value) ? value.length > 0 : Boolean(value);
+export const OTHER = "other";
+
+/** Q2 / Q5 « Autre » comes with a free-text precision (ADR-101). */
+export function initialOtherText(
+  key: OnboardingKey,
+  profile: Profile | undefined,
+): string {
+  if (key === "situation") return profile?.situation_other ?? "";
+  if (key === "priority_needs") return profile?.priority_needs_other ?? "";
+  return "";
+}
+
+export function hasAnswer(value: AnswerValue, otherText = ""): boolean {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return false;
+    return !value.includes(OTHER) || otherText.trim().length > 0;
+  }
+  return Boolean(value);
 }
 
 export function QuestionField({
   questionKey,
   value,
   onChange,
+  otherText = "",
+  onOtherText,
 }: {
   questionKey: OnboardingKey;
   value: AnswerValue;
   onChange: (value: AnswerValue) => void;
+  otherText?: string;
+  onOtherText?: (text: string) => void;
 }) {
   const list = Array.isArray(value) ? value : [];
   switch (questionKey) {
@@ -64,7 +83,15 @@ export function QuestionField({
         />
       );
     case "situation":
-      return <Chips items={SITUATIONS} selected={list} onChange={onChange} />;
+      return (
+        <Chips
+          items={SITUATIONS}
+          selected={list}
+          onChange={onChange}
+          otherText={otherText}
+          onOtherText={onOtherText}
+        />
+      );
     case "priority_needs":
       return (
         <Chips
@@ -72,6 +99,8 @@ export function QuestionField({
           selected={list}
           onChange={onChange}
           max={MAX_NEEDS}
+          otherText={otherText}
+          onOtherText={onOtherText}
         />
       );
     case "languages":
@@ -81,6 +110,8 @@ export function QuestionField({
   }
 }
 
+// Q1 (ADR-101): month and year picked separately — one long list of 37 « mois année » was slow
+// to scan. The answer is emitted only once both are set and inside the 24-back / 12-ahead window.
 function MonthField({
   value,
   onChange,
@@ -88,33 +119,68 @@ function MonthField({
   value: string | null;
   onChange: (v: AnswerValue) => void;
 }) {
-  const { t } = useTranslation();
-  const f = useFormat();
-  const options = useMemo(() => {
+  const { t, locale } = useTranslation();
+  const [year, setYear] = useState(value ? value.slice(0, 4) : "");
+  const [month, setMonth] = useState(value ? value.slice(5, 7) : "");
+  const { years, months, inWindow } = useMemo(() => {
     const now = new Date();
     const base = now.getFullYear() * 12 + now.getMonth();
-    const out = [];
-    for (let i = MONTHS_AHEAD; i >= -MONTHS_BACK; i--) {
-      const idx = base + i;
-      const year = Math.floor(idx / 12);
-      const month = (idx % 12) + 1;
-      out.push({
-        value: `${year}-${String(month).padStart(2, "0")}`,
-        label: f.monthYear(year, month),
-      });
-    }
-    return out;
-  }, [f]);
+    const lo = base - MONTHS_BACK;
+    const hi = base + MONTHS_AHEAD;
+    const fmt = new Intl.DateTimeFormat(locale, {
+      month: "long",
+      timeZone: "UTC",
+    });
+    const ys = [];
+    for (let y = Math.floor(hi / 12); y >= Math.floor(lo / 12); y--)
+      ys.push({ value: String(y), label: String(y) });
+    const ms = Array.from({ length: 12 }, (_, i) => {
+      const label = fmt.format(new Date(Date.UTC(2000, i, 1)));
+      return {
+        value: String(i + 1).padStart(2, "0"),
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+      };
+    });
+    return {
+      years: ys,
+      months: ms,
+      inWindow: (y: string, m: string) => {
+        const idx = Number(y) * 12 + Number(m) - 1;
+        return idx >= lo && idx <= hi;
+      },
+    };
+  }, [locale]);
+
+  function emit(y: string, m: string) {
+    setYear(y);
+    setMonth(m);
+    onChange(y && m && inWindow(y, m) ? `${y}-${m}` : null);
+  }
+
   return (
-    <SelectField
-      key={value ?? "empty"}
-      name="arrival_month"
-      ariaLabel={t("onboarding.arrival.label")}
-      placeholder={t("onboarding.arrival.label")}
-      options={options}
-      defaultValue={value ?? undefined}
-      onValueChange={(v) => onChange(v)}
-    />
+    <div className="grid grid-cols-2 gap-2">
+      <SelectField
+        className="w-full"
+        name="arrival_month_month"
+        ariaLabel={t("onboarding.arrival.month")}
+        placeholder={t("onboarding.arrival.month")}
+        options={months.map((m) => ({
+          ...m,
+          disabled: year ? !inWindow(year, m.value) : false,
+        }))}
+        defaultValue={month || undefined}
+        onValueChange={(m) => emit(year, m)}
+      />
+      <SelectField
+        className="w-full"
+        name="arrival_month_year"
+        ariaLabel={t("onboarding.arrival.year")}
+        placeholder={t("onboarding.arrival.year")}
+        options={years}
+        defaultValue={year || undefined}
+        onValueChange={(y) => emit(y, month)}
+      />
+    </div>
   );
 }
 
@@ -148,6 +214,25 @@ function Chip({
   );
 }
 
+function Labelled({
+  emoji,
+  children,
+}: {
+  emoji?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      {emoji && (
+        <span aria-hidden className="mr-2">
+          {emoji}
+        </span>
+      )}
+      {children}
+    </>
+  );
+}
+
 function toggle(list: string[], v: string): string[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
@@ -157,14 +242,19 @@ function Chips({
   selected,
   onChange,
   max,
+  otherText = "",
+  onOtherText,
 }: {
   items: {
     value: string;
     labelKey: Parameters<ReturnType<typeof useTranslation>["t"]>[0];
+    emoji?: string;
   }[];
   selected: string[];
   onChange: (v: AnswerValue) => void;
   max?: number;
+  otherText?: string;
+  onOtherText?: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const full = max !== undefined && selected.length >= max;
@@ -183,11 +273,26 @@ function Chips({
               disabled={full && !active}
               onClick={() => onChange(toggle(selected, i.value))}
             >
-              {t(i.labelKey)}
+              <Labelled emoji={i.emoji}>{t(i.labelKey)}</Labelled>
             </Chip>
           );
         })}
       </div>
+      {onOtherText && selected.includes(OTHER) && (
+        <div className="space-y-1">
+          <Label htmlFor="onboarding-other-text">
+            {t("onboarding.other.label")}
+          </Label>
+          <Input
+            id="onboarding-other-text"
+            value={otherText}
+            maxLength={200}
+            autoFocus
+            placeholder={t("onboarding.other.placeholder")}
+            onChange={(e) => onOtherText(e.target.value)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -224,7 +329,7 @@ function LanguagesField({
             active={selected.includes(l.value)}
             onClick={() => emit(toggle(selected, l.value), other)}
           >
-            {t(l.labelKey)}
+            <Labelled emoji={l.emoji}>{t(l.labelKey)}</Labelled>
           </Chip>
         ))}
       </div>

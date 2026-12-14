@@ -37,17 +37,24 @@ export function useAnswerOnboarding() {
     mutationFn: ({
       key,
       value,
+      otherText,
       skipped = false,
       source = "onboarding_a1",
     }: {
       key: OnboardingKey;
       value?: unknown;
+      otherText?: string;
       skipped?: boolean;
       source?: "onboarding_a1" | "activation_b1" | "profile";
     }) =>
       apiFetch<OnboardingState>(`/profile/onboarding/${key}`, {
         method: "PUT",
-        body: JSON.stringify({ value, skipped, source }),
+        body: JSON.stringify({
+          value,
+          other_text: otherText || null,
+          skipped,
+          source,
+        }),
       }),
     onSuccess: (state) => {
       qc.setQueryData(qk.onboarding, state);

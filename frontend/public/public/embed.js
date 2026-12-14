@@ -1,9 +1,9 @@
 /*
  * New Here — embedded iframes helper (ADR-097/100).
- * Paste once on the host page (WordPress), after the iframes:
+ * Paste once on the host page (newhere.fr, plain HTML), after the iframes:
  *   <script src="https://<app-host>/public/embed.js" async></script>
  * 1. Language: an iframe whose URL has no `lang=` gets the host page's language (`<html lang>`,
- *    set by WordPress / Polylang / WPML), so the embed follows the language chosen on the site.
+ *    one HTML page per language on the site), so the embed follows the language chosen on the site.
  * 2. Auto-height: each New Here iframe posts its content height; the matching iframe is resized.
  *    Only messages from the iframe's own window and origin are trusted.
  */
@@ -13,7 +13,7 @@
   var scriptOrigin = (function () {
     try {
       return new URL(document.currentScript.src).origin;
-    } catch (_) {
+    } catch {
       return null;
     }
   })();
@@ -34,7 +34,9 @@
         if (url.searchParams.has("lang")) continue;
         url.searchParams.set("lang", lang);
         frames[i].src = url.toString();
-      } catch (_) {}
+      } catch {
+        // not a valid URL: leave this iframe untouched
+      }
     }
   }
 
@@ -47,7 +49,7 @@
       if (f.contentWindow !== e.source) continue;
       try {
         if (new URL(f.src, location.href).origin !== e.origin) return;
-      } catch (_) {
+      } catch {
         return;
       }
       f.style.height = Math.ceil(data.height) + "px";

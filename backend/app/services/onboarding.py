@@ -24,7 +24,9 @@ QUESTION_KEYS = ("arrival_month", "situation", "districts", "languages", "priori
 OPTIONAL_KEYS = frozenset({"districts"})  # the only one with "Passer"
 ANSWER_SOURCES = ("onboarding_a1", "activation_b1", "matching_b3", "profile")
 
-SITUATIONS = ("student", "employee", "self_employed", "job_seeker", "family")
+SITUATIONS = ("student", "employee", "self_employed", "job_seeker", "family", "retired", "other")
+OTHER = "other"  # « Autre »: needs a free-text precision (ADR-101)
+MAX_OTHER_TEXT = 200
 LANGUAGES = ("fr", "en", "es")  # + free text ("Autre")
 PRIORITY_NEEDS = ("housing", "paperwork", "health", "mobility", "employment", "social", "other")
 MAX_PRIORITY_NEEDS = 3
@@ -138,7 +140,21 @@ def _validate_subset(values: list[str], allowed) -> list[str]:
     return values
 
 
-def apply_answer(profile: UserProfile, key: str, value: Any, *, skipped: bool) -> None:
+def _other_text(values: list[str], other_text: str | None) -> str | None:
+    """« Autre » must come with what the member means by it; the text is dropped otherwise."""
+    if OTHER not in values:
+        return None
+    text = (other_text or "").strip()
+    if not text:
+        raise problem("onboarding_other_text_required", "Please say what « Autre » means.")
+    if len(text) > MAX_OTHER_TEXT:
+        raise problem("invalid_onboarding_answer", "Free text is 200 characters max.")
+    return text
+
+
+def apply_answer(
+    profile: UserProfile, key: str, value: Any, *, skipped: bool, other_text: str | None = None
+) -> None:
     if key not in QUESTION_KEYS:
         raise problem("invalid_onboarding_question")
     if skipped:
@@ -149,7 +165,9 @@ def apply_answer(profile: UserProfile, key: str, value: Any, *, skipped: bool) -
     if key == "arrival_month":
         profile.arrival_month = _parse_month(value)
     elif key == "situation":
-        profile.situations = _validate_subset(_strings(value), SITUATIONS)
+        values = _validate_subset(_strings(value), SITUATIONS)
+        profile.situation_other = _other_text(values, other_text)
+        profile.situations = values
     elif key == "districts":
         values = _validate_subset(_strings(value), ALL_DISTRICTS | {UNKNOWN_DISTRICT})
         if UNKNOWN_DISTRICT in values:
@@ -164,17 +182,25 @@ def apply_answer(profile: UserProfile, key: str, value: Any, *, skipped: bool) -
         values = _validate_subset(_strings(value), PRIORITY_NEEDS)
         if len(values) > MAX_PRIORITY_NEEDS:
             raise problem("invalid_onboarding_answer", "At most 3 priority needs.")
+        profile.priority_needs_other = _other_text(values, other_text)
         profile.priority_needs = values
 
 
 def answer(
-    profile: UserProfile, user: User, key: str, value: Any, *, skipped: bool, source: str
+    profile: UserProfile,
+    user: User,
+    key: str,
+    value: Any,
+    *,
+    skipped: bool,
+    source: str,
+    other_text: str | None = None,
 ) -> dict:
     """Save one answer immediately (resume is free), record its source, and stamp completion
     the first time every question is answered or skipped."""
     if source not in ANSWER_SOURCES:
         raise problem("invalid_onboarding_source")
-    apply_answer(profile, key, value, skipped=skipped)
+    apply_answer(profile, key, value, skipped=skipped, other_text=other_text)
     profile.answer_sources = {**(profile.answer_sources or {}), key: source}
     track(
         "onboarding_question_skipped" if skipped else "onboarding_question_answered",

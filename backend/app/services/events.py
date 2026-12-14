@@ -53,6 +53,26 @@ from app.workers.embedding import index_event_best_effort
 logger = get_logger("app.events")
 
 
+MAX_TAGS, MAX_TAG_LENGTH = 10, 30
+
+
+def normalize_tags(tags: list[str]) -> list[str]:
+    """Organiser keywords beyond the controlled categories (ADR-101): trimmed, lower-cased,
+    deduplicated, a leading '#' dropped; at most 10 of 30 characters."""
+    out: list[str] = []
+    for raw in tags:
+        tag = " ".join(raw.strip().lstrip("#").split()).lower()
+        if not tag:
+            continue
+        if len(tag) > MAX_TAG_LENGTH:
+            raise problem("invalid_tag", "Keywords are 30 characters max.")
+        if tag not in out:
+            out.append(tag)
+    if len(out) > MAX_TAGS:
+        raise problem("invalid_tag", "At most 10 keywords.")
+    return out
+
+
 def _slugify(title: str) -> str:
     """URL slug for an event title. Accents are transliterated, never dropped: stripping them
     turned "Saint-Guilhem-le-Désert" into `saint-guilhem-le-d-sert`, which reads as a broken
@@ -195,6 +215,7 @@ def create_event(
         slug=_unique_slug(db, body.title),
         description=body.description,
         languages=body.languages,
+        tags=normalize_tags(body.tags),
         venue_name=body.venue_name,
         address=body.address,
         latitude=body.latitude,
@@ -394,6 +415,8 @@ def update_event(
             if field in ("title", "description") and value != getattr(event, field):
                 retranslate[field] = value or ""
             setattr(event, field, value)
+    if body.tags is not None:
+        event.tags = normalize_tags(body.tags)
     if body.clear_presale:  # an omitted field means "unchanged", so clearing is explicit
         event.presale_price_cents = None
         event.presale_until = None
@@ -810,6 +833,7 @@ def build_detail(
         source_locale=event.source_locale,
         display_locale=display_locale,
         languages=list(event.languages or []),
+        tags=list(event.tags or []),
         venue_name=event.venue_name,
         address=event.address,
         is_free=event.is_free,

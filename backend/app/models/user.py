@@ -106,6 +106,9 @@ class UserProfile(Base, TimestampMixin):
     priority_needs: Mapped[list[str]] = mapped_column(
         ARRAY(String), default=list, server_default="{}"
     )
+    # Free text behind « Autre » on Q2 and Q5 (ADR-101); set only while 'other' is chosen.
+    situation_other: Mapped[str | None] = mapped_column(String, nullable=True)
+    priority_needs_other: Mapped[str | None] = mapped_column(String, nullable=True)
     # {question_key: source} — 'onboarding_a1' | 'activation_b1' | 'matching_b3' | 'profile'.
     answer_sources: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(

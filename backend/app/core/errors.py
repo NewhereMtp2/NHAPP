@@ -122,6 +122,8 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "code_resend_too_soon": (429, "Too Many Requests", "Wait 30 seconds before resending."),
     "invalid_onboarding_question": (422, "Unprocessable Entity", "Unknown onboarding question."),
     "invalid_onboarding_answer": (422, "Unprocessable Entity", "Invalid onboarding answer."),
+    "onboarding_other_text_required": (422, "Unprocessable Entity", "Say what « Autre » means."),
+    "invalid_tag": (422, "Unprocessable Entity", "Invalid keyword."),
     "invalid_onboarding_source": (422, "Unprocessable Entity", "Unknown answer source."),
     "onboarding_question_required": (
         422,

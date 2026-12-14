@@ -170,6 +170,21 @@ export const events = {
     en: "Cover image",
     es: "Imagen de portada",
   },
+  "event.form.tags": {
+    fr: "Mots-clés",
+    en: "Keywords",
+    es: "Palabras clave",
+  },
+  "event.form.tagsPlaceholder": {
+    fr: "Ex. : coucher de soleil, pique-nique, chiens acceptés",
+    en: "E.g. sunset, picnic, dogs welcome",
+    es: "Ej.: atardecer, pícnic, perros bienvenidos",
+  },
+  "event.form.tagsHint": {
+    fr: "Séparés par des virgules, 10 maximum. Ils aident les membres à trouver votre événement.",
+    en: "Comma-separated, 10 at most. They help members find your event.",
+    es: "Separadas por comas, 10 como máximo. Ayudan a los miembros a encontrar tu evento.",
+  },
   "event.form.categories": {
     fr: "Catégories",
     en: "Categories",

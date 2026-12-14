@@ -45,6 +45,37 @@
   </tr>
   {% endif %}
 </mj-table>
+{% if map_url %}
+<mj-text font-size="13px" padding-top="0">
+  <a href="{{ map_url }}" style="color:#2A67B9;">{% if locale == 'en' %}Open in Maps{% elif locale == 'es' %}Abrir en Maps{% else %}Voir sur la carte{% endif %}</a>
+</mj-text>
+{% endif %}
+{% if qr_image_url %}
+{# The QR encodes the unique entry code (ADR-101): the organiser can scan or read it at the door. #}
+<mj-image src="{{ qr_image_url }}" alt="{{ qr_code }}" width="180px" padding-top="8px" />
+{% endif %}
+{% if important_info %}
+<mj-text font-size="13px" font-weight="bold" text-transform="uppercase" letter-spacing="1px" color="#6B6257" padding-bottom="4px" padding-top="16px">
+  {% if locale == 'en' %}Important information{% elif locale == 'es' %}Información importante{% else %}Informations importantes{% endif %}
+</mj-text>
+<mj-text font-size="14px"><div style="white-space:pre-line;">{{ important_info | truncate(1500) }}</div></mj-text>
+{% endif %}
+{% if conditions %}
+<mj-text font-size="13px" font-weight="bold" text-transform="uppercase" letter-spacing="1px" color="#6B6257" padding-bottom="4px" padding-top="16px">
+  {% if locale == 'en' %}Conditions{% elif locale == 'es' %}Condiciones{% else %}Conditions{% endif %}
+</mj-text>
+<mj-text font-size="13px" color="#3D3830"><div style="white-space:pre-line;">{{ conditions | truncate(3000) }}</div></mj-text>
+{% endif %}
+{% if organiser_name %}
+<mj-text font-size="13px" font-weight="bold" text-transform="uppercase" letter-spacing="1px" color="#6B6257" padding-bottom="4px" padding-top="16px">
+  {% if locale == 'en' %}A problem? Contact the organiser{% elif locale == 'es' %}¿Un problema? Contacta al organizador{% else %}Un souci ? Contactez l'organisateur{% endif %}
+</mj-text>
+<mj-text font-size="14px">
+  <strong>{{ organiser_name }}</strong>
+  {% if organiser_email %}<br/><a href="mailto:{{ organiser_email }}" style="color:#2A67B9;">{{ organiser_email }}</a>{% endif %}
+  {% if organiser_phone %}<br/><a href="tel:{{ organiser_phone | replace(' ', '') }}" style="color:#2A67B9;">{{ organiser_phone }}</a>{% endif %}
+</mj-text>
+{% endif %}
 <mj-text font-size="13px" color="#6B6257">
   {% if locale == 'en' %}This email is your proof of registration — show it at the door.{% elif locale == 'es' %}Este correo es tu comprobante de inscripción: muéstralo en la entrada.{% else %}Cet email fait office de justificatif d'inscription — présentez-le à l'entrée.{% endif %}
 </mj-text>

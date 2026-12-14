@@ -118,6 +118,7 @@ class EventDetail(BaseModel):
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     is_featured: bool = False
     categories: list[EventCategoryResponse]
+    tags: list[str] = []  # free keywords set by the organiser (ADR-101)
     images: list[ImageResponse]
     occurrences: list[OccurrenceResponse]
 
@@ -193,6 +194,7 @@ class EventCreate(BaseModel):
     partner_id: uuid.UUID | None = None
     category_slugs: list[str] = Field(default_factory=list)
     primary_category_slug: str | None = None
+    tags: list[str] = Field(default_factory=list)  # free keywords (ADR-101)
     languages: list[str] = Field(default_factory=list)
     venue_name: str | None = None
     address: str | None = None
@@ -250,6 +252,7 @@ class EventUpdate(BaseModel):
     status: str | None = None
     category_slugs: list[str] | None = None
     primary_category_slug: str | None = None
+    tags: list[str] | None = None  # free keywords (ADR-101)
     is_featured: bool | None = None  # privileged (ADR-048): staff-only, guarded in the service
     # Add/remove occurrences (ADR-031). Reconciled by id; must keep ≥1; a removed occurrence with
     # registered participants is rejected (409 → cancel-occurrence flow).

@@ -119,6 +119,23 @@ export function useCreatePartner() {
   });
 }
 
+/** Remove a partner from the platform (ADR-101). */
+export function useRemovePartner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (partnerId: string) =>
+      apiFetch<{ mode: "deleted" | "archived" }>(
+        `/admin/partners/${partnerId}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.adminPartners });
+      void qc.invalidateQueries({ queryKey: ["events"] });
+      void qc.invalidateQueries({ queryKey: ["offers"] });
+    },
+  });
+}
+
 export function useInvitePartner() {
   const qc = useQueryClient();
   return useMutation({

@@ -20,6 +20,8 @@ export const categories = {
   },
   "category.sport": { fr: "Sport", en: "Sport", es: "Deporte" },
   "category.outdoor": { fr: "Plein air", en: "Outdoors", es: "Aire libre" },
+  "category.walks": { fr: "Balades", en: "Walks", es: "Paseos" },
+  "category.hikes": { fr: "Randonnées", en: "Hikes", es: "Senderismo" },
   "category.food": {
     fr: "Food & drink",
     en: "Food & drink",

@@ -27,8 +27,10 @@ class ProfileResponse(BaseModel):
     arrival_month: date | None = None
     arrival_status: str | None = None  # computed: not_arrived | recent | settled
     situations: list[str] = []
+    situation_other: str | None = None  # free text behind « Autre » (ADR-101)
     districts: list[str] = []
     priority_needs: list[str] = []
+    priority_needs_other: str | None = None
     # Contact channels revealed to a match (ADR-024).
     phone: str | None
     whatsapp: str | None
@@ -90,6 +92,7 @@ class OnboardingState(BaseModel):
 
 class OnboardingAnswer(BaseModel):
     value: Any = None  # 'YYYY-MM' for arrival_month, list[str] otherwise
+    other_text: str | None = None  # required with 'other' on situation / priority_needs (ADR-101)
     skipped: bool = False  # districts only (« Passer »)
     source: str = "onboarding_a1"  # onboarding_a1 | activation_b1 | matching_b3 | profile
 

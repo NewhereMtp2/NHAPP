@@ -36,6 +36,8 @@ CATEGORY_SEED: list[tuple[str, str]] = [
     ("networking", "Networking"),
     ("sport", "Sport"),
     ("outdoor", "Plein air"),
+    ("walks", "Balades"),
+    ("hikes", "Randonnées"),
     ("food", "Food & drink"),
     ("art", "Art & culture"),
     ("tech", "Tech"),

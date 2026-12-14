@@ -288,6 +288,7 @@ def notify_ticket_confirmation(
     venue: str | None = None,
     locale: str = "fr",
     activation_url: str | None = None,
+    extra: dict | None = None,
 ) -> None:
     """Confirm a paid ticket purchase (ADR-066). A member gets a localized notification via the
     standard layer (opt-in aware); an anonymous buyer (no account, public iframe) gets a direct
@@ -305,6 +306,8 @@ def notify_ticket_confirmation(
         "venue": venue,
         # Porte B M4 (ADR-093): a guest buyer gets « Activer mon espace » in their language.
         "activation_url": activation_url,
+        # ADR-101: QR image, map link, important info, conditions, organiser contact.
+        **(extra or {}),
     }
     if user_id is not None:
         user = db.get(User, user_id)

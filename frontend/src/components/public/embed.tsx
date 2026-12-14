@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 
 // Shared chrome for the two embeddable lists (ADR-077). These render inside an iframe on the
-// WordPress corporate site: no AppShell, no nav, no account menu — the host page provides all of
+// New Here corporate site (static HTML): no AppShell, no nav, no account menu — the host page provides all of
 // that. Kept deliberately narrow (frame + pager + empty) rather than a generic list abstraction.
 
 // The content's own height, not the viewport's: `documentElement.scrollHeight` never drops below
@@ -39,7 +39,7 @@ export function useEmbedAutoHeight() {
 
 /**
  * Language of the embed (ADR-100): `?lang=fr|en|es` on the iframe URL — set by the host page, or
- * added automatically by `/public/embed.js` from the WordPress page's `<html lang>`. Applied
+ * added automatically by `/public/embed.js` from the host page's `<html lang>`. Applied
  * before the first paint so the frame never flashes in another language.
  */
 export function embedLang(

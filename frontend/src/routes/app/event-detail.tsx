@@ -306,6 +306,18 @@ export default function EventDetailRoute() {
               {t("event.detail.noDescription")}
             </p>
           )}
+          {e.tags && e.tags.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Keywords">
+              {e.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground"
+                >
+                  #{tag}
+                </li>
+              ))}
+            </ul>
+          )}
           {(e.venue_name || e.address) && (
             <a
               href={googleMapsUrl(e.address || e.venue_name || "")}
