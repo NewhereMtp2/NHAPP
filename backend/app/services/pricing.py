@@ -13,6 +13,17 @@ from app.models.event import Event
 from app.models.promo import PromoCode
 
 
+def open_tariff(event: Event, *, now: datetime | None = None):  # -> EventTariff | None
+    """The cheapest named tariff whose sale window contains `now` (ADR-102), or None."""
+    now = now or datetime.now(UTC)
+    open_ = [
+        t
+        for t in (event.tariffs or [])
+        if (t.starts_at is None or t.starts_at <= now) and (t.ends_at is None or now < t.ends_at)
+    ]
+    return min(open_, key=lambda t: t.price_cents) if open_ else None
+
+
 def facial_price_cents(event: Event, *, now: datetime | None = None) -> int:
     """The public price right now, early-bird included (ADR-085).
 
@@ -20,6 +31,9 @@ def facial_price_cents(event: Event, *, now: datetime | None = None) -> int:
     discount — a presale dearer than the standard price is a data-entry mistake, and honouring it
     would silently overcharge the people who booked earliest.
     """
+    tariff = open_tariff(event, now=now)
+    if tariff is not None:  # named tariffs (ADR-102) supersede the single early-bird
+        return tariff.price_cents
     facial = event.price_cents or 0
     presale = event.presale_price_cents
     until = event.presale_until

@@ -63,6 +63,8 @@ class PartnerProfile(BaseModel):
     # Public contact for member questions about an event (ADR-084).
     contact_email: str | None = None
     contact_phone: str | None = None
+    legal_form: str | None = None  # ADR-102
+    vat_regime: str | None = None  # assujetti | franchise | exonere (ADR-102)
     status: str
 
 
@@ -83,6 +85,8 @@ class PartnerProfileUpdate(BaseModel):
     languages: list[str] | None = None
     contact_email: str | None = None
     contact_phone: str | None = None
+    legal_form: str | None = None
+    vat_regime: str | None = None
 
 
 class PartnerContext(BaseModel):

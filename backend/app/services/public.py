@@ -261,6 +261,8 @@ def public_offer_list(
                 cover_url=covers.get(o.id),
                 offer_type=o.offer_type,
                 price_cents=o.price_cents,
+                price_max_cents=o.price_max_cents,
+                payment_mode=o.payment_mode,
                 discount_pct=o.discount_pct,
                 gift_text=o.gift_text,
                 affiliate_url=o.affiliate_url,

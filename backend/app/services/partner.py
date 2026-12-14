@@ -87,7 +87,13 @@ def update_partner_profile(
 ) -> Partner:
     """Update the partner's public profile (partner.md). Only set keys are applied; '' clears
     an optional field."""
+    from app.core.errors import problem
+    from app.services.offer_wizard import LEGAL_FORMS, VAT_REGIMES
+
     partner = get_managed_partner(db, current_user, partner_id)
+    for key, allowed in (("legal_form", LEGAL_FORMS), ("vat_regime", VAT_REGIMES)):
+        if fields.get(key) and fields[key] not in allowed:
+            raise problem("invalid_partner_profile", f"Unknown {key}.")
     for key, value in fields.items():
         if value is None:
             continue

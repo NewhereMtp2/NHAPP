@@ -22,3 +22,4 @@ export * from "./matching";
 export * from "./match-access";
 export * from "./admin-backoffice";
 export * from "./public";
+export * from "./offer-wizard";

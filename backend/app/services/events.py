@@ -32,6 +32,7 @@ from app.schemas.event import (
     ImageResponse,
     OccurrenceEdit,
     OccurrenceResponse,
+    TariffResponse,
 )
 from app.services.audit import record_audit
 from app.services.capacity import is_sold_out, seats_remaining
@@ -834,6 +835,11 @@ def build_detail(
         display_locale=display_locale,
         languages=list(event.languages or []),
         tags=list(event.tags or []),
+        kind=event.kind,
+        payment_mode=event.payment_mode,
+        tariffs=_tariff_responses(event),
+        current_tariff_name=_open_tariff_name(event),
+        details=dict(event.details or {}),
         venue_name=event.venue_name,
         address=event.address,
         is_free=event.is_free,
@@ -866,6 +872,29 @@ def build_detail(
     )
 
 
+def _open_tariff_name(event: Event) -> str | None:
+    from app.services.pricing import open_tariff
+
+    tariff = open_tariff(event)
+    return tariff.name if tariff else None
+
+
+def _tariff_responses(event: Event) -> list[TariffResponse]:
+    from app.services.pricing import open_tariff
+
+    current = open_tariff(event)
+    return [
+        TariffResponse(
+            name=t.name,
+            price_cents=t.price_cents,
+            starts_at=t.starts_at,
+            ends_at=t.ends_at,
+            is_open=current is not None and t.id == current.id,
+        )
+        for t in event.tariffs or []
+    ]
+
+
 def build_summary(db: Session, event: Event) -> EventSummary:
     next_occ = db.execute(
         select(EventOccurrence.start_at)
@@ -891,6 +920,8 @@ def build_summary(db: Session, event: Event) -> EventSummary:
         presale_until=event.presale_until,
         member_discount_pct=event.member_discount_pct,
         member_price_cents=member_price_cents(event),
+        payment_mode=event.payment_mode,
+        current_tariff_name=_open_tariff_name(event),
         primary_category_slug=_primary_slug(db, event.id),
         next_occurrence_start=next_occ,
         publisher=resolve_publisher(db, event.partner_id),

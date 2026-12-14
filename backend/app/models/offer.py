@@ -50,6 +50,16 @@ class Offer(Base, TimestampMixin):
     # Destination of an `affiliate_link` offer, supplied by the partner but entered by NewHere:
     # partners cannot pick that type themselves (staff-only, see services/offers).
     affiliate_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Upper bound of an indicative price range (« de 40 à 80 € », ADR-102); null = single price.
+    price_max_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Offer wizard (ADR-102): 'service' | 'product' | 'deal' (null = legacy offer); payment mode
+    # 'free' | 'app' | 'onsite'; VAT override (None = the partner's regime); attestation; and the
+    # kind-specific fields (service: mode/duration; product: variants/delivery; deal: conditions).
+    kind: Mapped[str | None] = mapped_column(String, nullable=True)
+    payment_mode: Mapped[str | None] = mapped_column(String, nullable=True)
+    vat_rate: Mapped[str | None] = mapped_column(String, nullable=True)
+    attested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
     # Rejection reason from partner-content review (ADR-072); null unless rejected.
     moderation_note: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -101,3 +111,23 @@ class OfferBroadcast(Base, TimestampMixin):
     audience_filter: Mapped[dict] = mapped_column(JSONB, default=dict)
     recipient_count: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String, default="draft")  # draft|sending|sent|failed
+
+
+class OfferDraft(Base, TimestampMixin):
+    """The offer wizard's work in progress, saved server-side so it resumes on any device
+    (ADR-102). `state` is the wizard's own JSON; submitting turns it into an Event (event,
+    course) or an Offer (service, product, deal) and records which in `result_*`."""
+
+    __tablename__ = "offer_drafts"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"), index=True)  # tenant
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(  # null = New Here (admin)
+        ForeignKey("partners.id"), nullable=True, index=True
+    )
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    state: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    status: Mapped[str] = mapped_column(String, default="draft")  # draft | submitted
+    result_type: Mapped[str | None] = mapped_column(String, nullable=True)  # event | offer
+    result_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

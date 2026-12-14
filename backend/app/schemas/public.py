@@ -72,6 +72,8 @@ class PublicOfferCard(BaseModel):
     cover_url: str | None = None
     offer_type: str
     price_cents: int | None = None
+    price_max_cents: int | None = None  # indicative range (ADR-102)
+    payment_mode: str | None = None  # free | app | onsite (ADR-102)
     discount_pct: int | None = None
     gift_text: str | None = None
     affiliate_url: str | None = None

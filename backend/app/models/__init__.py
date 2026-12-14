@@ -11,7 +11,7 @@ from app.models.audit import AdminAuditLog
 from app.models.category import Category, UserCategoryPreference
 from app.models.city import City
 from app.models.embedding import EmbeddingJob, IndexedEntity
-from app.models.event import Event, EventCategory, EventOccurrence, Image
+from app.models.event import Event, EventCategory, EventOccurrence, EventTariff, Image
 from app.models.invitation import PartnerInvitation
 from app.models.job_log import JobLog
 from app.models.journey import JourneyMessage
@@ -23,7 +23,7 @@ from app.models.notification import (
     NotificationDelivery,
     NotificationPreference,
 )
-from app.models.offer import Offer, OfferBroadcast, OfferRedemption
+from app.models.offer import Offer, OfferBroadcast, OfferDraft, OfferRedemption
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.participant import EventParticipant, EventWaitlistEntry
 from app.models.payment import EventOrder, PaymentEvent
@@ -45,6 +45,7 @@ __all__ = [
     "EventOccurrence",
     "EventOrder",
     "EventParticipant",
+    "EventTariff",
     "EventWaitlistEntry",
     "Image",
     "IndexedEntity",
@@ -58,6 +59,7 @@ __all__ = [
     "NotificationDelivery",
     "NotificationPreference",
     "Offer",
+    "OfferDraft",
     "OfferBroadcast",
     "OfferRedemption",
     "Organization",

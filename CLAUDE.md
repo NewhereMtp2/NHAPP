@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-101). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-102). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -59,7 +59,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-101)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-102)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack

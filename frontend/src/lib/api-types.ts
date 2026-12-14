@@ -1404,6 +1404,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/offer-wizard/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Settings */
+    get: operations["settings_offer_wizard_settings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-drafts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Drafts */
+    get: operations["list_drafts_offer_drafts_get"];
+    put?: never;
+    /** Create Draft */
+    post: operations["create_draft_offer_drafts_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-drafts/{draft_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Draft */
+    get: operations["get_draft_offer_drafts__draft_id__get"];
+    /**
+     * Save Draft
+     * @description Autosave: the wizard PUTs its whole state after each change.
+     */
+    put: operations["save_draft_offer_drafts__draft_id__put"];
+    post?: never;
+    /** Delete Draft */
+    delete: operations["delete_draft_offer_drafts__draft_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-drafts/{draft_id}/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Duplicate Draft */
+    post: operations["duplicate_draft_offer_drafts__draft_id__duplicate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-drafts/{draft_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit Draft */
+    post: operations["submit_draft_offer_drafts__draft_id__submit_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-wizard/describe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Describe
+     * @description Writing aid: keywords → FR description + EN/ES drafts the partner reviews.
+     */
+    post: operations["describe_offer_wizard_describe_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/offer-wizard/translate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Translate */
+    post: operations["translate_offer_wizard_translate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/geocode": {
     parameters: {
       query?: never;
@@ -3142,6 +3270,31 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** DescribeRequest */
+    DescribeRequest: {
+      /** Kind */
+      kind: string;
+      /** Keywords */
+      keywords: string;
+    };
+    /** Descriptions */
+    Descriptions: {
+      /**
+       * Fr
+       * @default
+       */
+      fr: string;
+      /**
+       * En
+       * @default
+       */
+      en: string;
+      /**
+       * Es
+       * @default
+       */
+      es: string;
+    };
     /** DevLoginRequest */
     DevLoginRequest: {
       /**
@@ -3321,6 +3474,24 @@ export interface components {
        * @default []
        */
       tags: string[];
+      /** Kind */
+      kind?: string | null;
+      /** Payment Mode */
+      payment_mode?: string | null;
+      /**
+       * Tariffs
+       * @default []
+       */
+      tariffs: components["schemas"]["TariffResponse"][];
+      /** Current Tariff Name */
+      current_tariff_name?: string | null;
+      /**
+       * Details
+       * @default {}
+       */
+      details: {
+        [key: string]: unknown;
+      };
       /** Images */
       images: components["schemas"]["ImageResponse"][];
       /** Occurrences */
@@ -3422,6 +3593,10 @@ export interface components {
       member_discount_pct?: number | null;
       /** Member Price Cents */
       member_price_cents?: number | null;
+      /** Payment Mode */
+      payment_mode?: string | null;
+      /** Current Tariff Name */
+      current_tariff_name?: string | null;
       /** Primary Category Slug */
       primary_category_slug: string | null;
       /** Next Occurrence Start */
@@ -4214,6 +4389,19 @@ export interface components {
       status: string;
       /** Moderation Note */
       moderation_note?: string | null;
+      /** Price Max Cents */
+      price_max_cents?: number | null;
+      /** Kind */
+      kind?: string | null;
+      /** Payment Mode */
+      payment_mode?: string | null;
+      /**
+       * Details
+       * @default {}
+       */
+      details: {
+        [key: string]: unknown;
+      };
       /** Price Cents */
       price_cents?: number | null;
       /** Discount Pct */
@@ -4256,6 +4444,64 @@ export interface components {
        * @default 0
        */
       my_times_used: number;
+    };
+    /** OfferDraftIn */
+    OfferDraftIn: {
+      /** Partner Id */
+      partner_id?: string | null;
+      /**
+       * State
+       * @default {}
+       */
+      state: {
+        [key: string]: unknown;
+      };
+    };
+    /** OfferDraftOut */
+    OfferDraftOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Partner Id */
+      partner_id: string | null;
+      /** State */
+      state: {
+        [key: string]: unknown;
+      };
+      /** Status */
+      status: string;
+      /** Result Type */
+      result_type?: string | null;
+      /** Result Id */
+      result_id?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** OfferDraftSave */
+    OfferDraftSave: {
+      /** State */
+      state: {
+        [key: string]: unknown;
+      };
+    };
+    /** OfferDraftSubmitted */
+    OfferDraftSubmitted: {
+      /** Entity Type */
+      entity_type: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug?: string | null;
+      /** Status */
+      status: string;
     };
     /**
      * OfferPage
@@ -4347,6 +4593,19 @@ export interface components {
       moderation_note?: string | null;
       /** Price Cents */
       price_cents?: number | null;
+      /** Price Max Cents */
+      price_max_cents?: number | null;
+      /** Kind */
+      kind?: string | null;
+      /** Payment Mode */
+      payment_mode?: string | null;
+      /**
+       * Details
+       * @default {}
+       */
+      details: {
+        [key: string]: unknown;
+      };
       /** Discount Pct */
       discount_pct?: number | null;
       /**
@@ -4664,6 +4923,10 @@ export interface components {
       contact_email?: string | null;
       /** Contact Phone */
       contact_phone?: string | null;
+      /** Legal Form */
+      legal_form?: string | null;
+      /** Vat Regime */
+      vat_regime?: string | null;
       /** Status */
       status: string;
     };
@@ -4701,6 +4964,10 @@ export interface components {
       contact_email?: string | null;
       /** Contact Phone */
       contact_phone?: string | null;
+      /** Legal Form */
+      legal_form?: string | null;
+      /** Vat Regime */
+      vat_regime?: string | null;
     };
     /**
      * PartnerPromoCreate
@@ -5124,6 +5391,10 @@ export interface components {
       offer_type: string;
       /** Price Cents */
       price_cents?: number | null;
+      /** Price Max Cents */
+      price_max_cents?: number | null;
+      /** Payment Mode */
+      payment_mode?: string | null;
       /** Discount Pct */
       discount_pct?: number | null;
       /** Gift Text */
@@ -5589,6 +5860,25 @@ export interface components {
       /** Activation Step */
       activation_step?: ("B-3" | "M4" | "M5" | "B-5" | "B-6") | null;
     };
+    /**
+     * TariffResponse
+     * @description A named price with its sale window (ADR-102).
+     */
+    TariffResponse: {
+      /** Name */
+      name: string;
+      /** Price Cents */
+      price_cents: number;
+      /** Starts At */
+      starts_at?: string | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /**
+       * Is Open
+       * @default false
+       */
+      is_open: boolean;
+    };
     /** TicketCheckoutRequest */
     TicketCheckoutRequest: {
       /** Promo Code */
@@ -5608,6 +5898,11 @@ export interface components {
        * @default bearer
        */
       token_type: string;
+    };
+    /** TranslateRequest */
+    TranslateRequest: {
+      /** Text */
+      text: string;
     };
     /** UnsubscribeRequest */
     UnsubscribeRequest: {
@@ -5643,6 +5938,25 @@ export interface components {
       locale?: string | null;
       /** Ref */
       ref?: string | null;
+    };
+    /** WizardSettings */
+    WizardSettings: {
+      /** Commission Rate Pct */
+      commission_rate_pct: number;
+      /** Commission Vat Pct */
+      commission_vat_pct: number;
+      /** Vat Regime */
+      vat_regime: string | null;
+      /** Legal Form */
+      legal_form: string | null;
+      /** Default Address */
+      default_address: string | null;
+      /** Languages */
+      languages: string[];
+      /** Contact Email */
+      contact_email: string | null;
+      /** Partner Name */
+      partner_name: string;
     };
   };
   responses: never;
@@ -7963,6 +8277,324 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OfferSummary"][];
+        };
+      };
+    };
+  };
+  settings_offer_wizard_settings_get: {
+    parameters: {
+      query?: {
+        partner_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WizardSettings"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_drafts_offer_drafts_get: {
+    parameters: {
+      query?: {
+        partner_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_draft_offer_drafts_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferDraftIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_draft_offer_drafts__draft_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  save_draft_offer_drafts__draft_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferDraftSave"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_draft_offer_drafts__draft_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duplicate_draft_offer_drafts__draft_id__duplicate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  submit_draft_offer_drafts__draft_id__submit_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfferDraftSubmitted"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  describe_offer_wizard_describe_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DescribeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Descriptions"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  translate_offer_wizard_translate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TranslateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Descriptions"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

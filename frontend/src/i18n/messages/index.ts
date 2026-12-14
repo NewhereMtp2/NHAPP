@@ -16,6 +16,7 @@ import { matchingB3 } from "./matching-b3";
 import { porteB } from "./porte-b";
 import { publicPages } from "./public";
 import { vocab } from "./vocab";
+import { wizard } from "./wizard";
 
 /**
  * The whole UI vocabulary, one entry per key, each carrying fr/en/es (ADR-083).
@@ -41,6 +42,7 @@ export const messages = {
   ...onboarding,
   ...porteB,
   ...matchingB3,
+  ...wizard,
 } satisfies Messages;
 
 export type TranslationKey = keyof typeof messages;

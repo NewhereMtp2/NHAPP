@@ -3000,3 +3000,49 @@ legal lots come later).
     starts within 24 h, deduplicated in `journey_messages` (code `ORG_RECAP`). Scraped events are
     skipped (ADR-036).
   - `API_PUBLIC_URL` (new setting) builds the QR image link.
+
+
+## ADR-102: The offer wizard — one five-step path for every kind of offer, partners and admins
+
+**Context.** Client spec « création d'offre partenaire » + mock-up (2026-12-14): very different
+partners (associations, micro-entrepreneurs, companies, City Connectors) must publish very
+different offers (event, class, service, product, deal) through one short path, first offer in
+under 10 minutes on mobile. The same model applies to the admin account. Lot C also asked for
+several named tariffs per event and an indicative price range.
+
+**Decision.**
+
+- **One wizard, existing tables.** Five steps — Type → Essentiel → Prix → Détails → Publier — with
+  only the fields the kind needs and a live preview. `event` and `course` become an **Event** (a
+  course's N weekly sessions are its occurrences, ADR-031); `service`, `product`, `deal` become an
+  **Offer**. No new "offer" super-entity: registration, check-in, matching, moderation and the
+  public embeds keep working unchanged. New columns on both: `kind`, `payment_mode`
+  (`free|app|onsite`), `vat_rate` (null = the partner's regime), `attested_at`, `details` (JSONB,
+  kind-specific: course level/sessions/language, service mode/duration, product variants/delivery,
+  deal conditions). Offers gain `price_max_cents` (indicative range).
+- **Profile fills the rest.** `partners.legal_form` and `partners.vat_regime`
+  (`assujetti|franchise|exonere`) are entered once on the profile; the address, languages, contact
+  and VAT regime prefill every offer. A per-offer VAT override is a deliberate action.
+- **Server-side drafts.** `offer_drafts` stores the wizard's JSON `state` (autosaved, debounced),
+  so a draft resumes on any device; `?draft=<id>` in the URL. Submit validates only the essentials
+  (type, title, price when paid, date + category for events, attestation) and records the result.
+  « Dupliquer » copies into a new draft (« (copie) », dates emptied, attestation again).
+- **Review unchanged (ADR-072).** A partner's submission is `pending_review`; an admin's is
+  published. Admins use the same wizard at `/admin/create`, for New Here (no partner) or on a
+  partner's behalf.
+- **Named tariffs.** `event_tariffs (name, price_cents, starts_at, ends_at)`: the buyer pays the
+  cheapest tariff open now, else the standard price; supersedes the single early-bird when present.
+  The open tariff's name is shown on the event.
+- **Commission** is configuration (`COMMISSION_RATE_PCT=15`, `COMMISSION_VAT_PCT=20`), shown in the
+  price step as client price / commission TTC / amount received.
+- **Writing aid + translation** reuse the LLM port (ADR-028): `describe_offer` (new) and
+  `translate`; the partner always reviews. Reviewed EN/ES descriptions are stored as human
+  translations (ADR-022).
+- **UI.** The wizard is a controlled component (exception to the uncontrolled-form rule, ADR-062):
+  the live preview and the autosave need every keystroke. It follows the New Here design tokens
+  (ADR-090), not the mock-up's Poppins/Google Fonts (fonts stay self-hosted).
+
+**Not yet.** « Payant dans l'app » for a service/product/deal is stored but not purchasable until
+Stripe Connect (lot D): events keep the current checkout until then. The spec's open points —
+receipts/invoicing mandate, DAC7 fields — belong to lot D. The rest of lot C (partner PDF
+documents, CGV/CGU versioning, CSV/PDF exports) is a separate step.

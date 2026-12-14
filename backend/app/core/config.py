@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     app_url: str = "http://localhost:5273"  # SPA dev port (keep in sync with vite.config)
     # Public base URL of this API, for links inside emails (the ticket QR image, ADR-101).
     api_public_url: str = "http://localhost:8000"
+    # New Here's commission on in-app partner sales (ADR-102), excl. VAT, and the VAT applied to
+    # it. Configuration, never a literal in the UI (spec §5).
+    commission_rate_pct: float = 15.0
+    commission_vat_pct: float = 20.0
     # Where New Here's own organiser emails go (first-party events, ADR-101).
     newhere_contact_email: str = "contact@newhere.fr"
     smtp_host: str = "localhost"

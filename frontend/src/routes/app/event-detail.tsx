@@ -231,9 +231,10 @@ export default function EventDetailRoute() {
                     })}
                   </span>
                 )}
-                {presale && (
+                {(presale || e.current_tariff_name) && (
                   <span className="rounded-full bg-accent px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-accent-foreground">
-                    {t("price.presale")}
+                    {/* A named tariff (ADR-102) says which price applies now. */}
+                    {e.current_tariff_name ?? t("price.presale")}
                   </span>
                 )}
               </>

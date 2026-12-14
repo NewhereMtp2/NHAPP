@@ -163,7 +163,15 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
               </>
             ) : (
               <strong className="font-serif text-lg">
-                {f.price(offer.price_cents)}
+                {/* An indicative range (ADR-102): « 40 € à 80 € ». */}
+                {offer.price_max_cents
+                  ? t("wizard.preview.range", {
+                      min: f.price(offer.price_cents),
+                      max: f.price(offer.price_max_cents),
+                    })
+                  : f.price(offer.price_cents)}
+                {offer.payment_mode === "onsite" &&
+                  ` ${t("wizard.preview.onsite")}`}
               </strong>
             )}
           </p>

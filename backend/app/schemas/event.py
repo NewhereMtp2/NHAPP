@@ -69,6 +69,8 @@ class EventSummary(BaseModel):
     member_discount_pct: int | None = None
     # Premium price right now (ADR-090); None when the event carries no member benefit.
     member_price_cents: int | None = None
+    payment_mode: str | None = None  # free | app | onsite (ADR-102)
+    current_tariff_name: str | None = None  # the open named tariff, if any (ADR-102)
     primary_category_slug: str | None
     next_occurrence_start: datetime | None
     publisher: PublisherInfo
@@ -88,6 +90,16 @@ class EventPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class TariffResponse(BaseModel):
+    """A named price with its sale window (ADR-102)."""
+
+    name: str
+    price_cents: int
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    is_open: bool = False
 
 
 class EventDetail(BaseModel):
@@ -119,6 +131,12 @@ class EventDetail(BaseModel):
     is_featured: bool = False
     categories: list[EventCategoryResponse]
     tags: list[str] = []  # free keywords set by the organiser (ADR-101)
+    # Offer wizard (ADR-102): event | course, how it is paid, named tariffs, course details.
+    kind: str | None = None
+    payment_mode: str | None = None  # free | app | onsite
+    tariffs: list[TariffResponse] = []
+    current_tariff_name: str | None = None
+    details: dict = {}
     images: list[ImageResponse]
     occurrences: list[OccurrenceResponse]
 

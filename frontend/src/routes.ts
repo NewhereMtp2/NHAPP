@@ -41,6 +41,7 @@ export default [
   // partner context and shares it via Outlet context.
   route("partner", "routes/partner/layout.tsx", [
     index("routes/partner/dashboard.tsx"),
+    route("create", "routes/partner/create.tsx"),
     route("events", "routes/partner/events.tsx"),
     route("offers", "routes/partner/offers.tsx"),
     route("coupons", "routes/partner/coupons.tsx"),
@@ -51,6 +52,7 @@ export default [
   // shared AppShell; ADMIN_NAV drives the sidebar.
   route("admin", "routes/admin/layout.tsx", [
     index("routes/admin/dashboard.tsx"),
+    route("create", "routes/admin/create.tsx"),
     route("payments", "routes/admin/payments.tsx"),
     route("matching", "routes/admin/matching.tsx"),
     route("members", "routes/admin/members.tsx"),

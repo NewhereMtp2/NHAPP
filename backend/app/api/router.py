@@ -26,6 +26,7 @@ from app.api.routes import (
     match_access,
     notifications,
     occurrences,
+    offer_wizard,
     offers,
     partner,
     partners,
@@ -54,6 +55,8 @@ api_router.include_router(admin_promos.router)
 api_router.include_router(admin_moderation.router)
 api_router.include_router(admin_recommendations.router)
 api_router.include_router(partner.router)
+# Offer wizard (ADR-102): partners + admins, own access checks, not subscription-gated.
+api_router.include_router(offer_wizard.router)
 # Address autocomplete proxy — editor-only role guard, not subscription-gated (ADR-065).
 api_router.include_router(geocoding.router)
 api_router.include_router(invitations.router)

@@ -273,6 +273,15 @@
 - Every registration emails the participant a QR code + unique code, exact time and place, important information, conditions and the organiser's contact, and emails the organiser.
 - The organiser receives the list of registered people once, within the 24 h before the occurrence.
 
+## Offer wizard (ADR-102)
+
+- The first step asks what to offer; the details step shows only the fields of that kind.
+- A draft is saved server-side and resumes on another device.
+- Nothing is published without the attestation; a partner's offer goes to review, an admin's is published.
+- A course with N sessions becomes an event with N weekly occurrences.
+- The open named tariff (cheapest in its window) is the price a buyer pays.
+- A service or product can carry an indicative price range.
+
 ## Scheduled jobs
 
 - Every `/internal/*` job ships with a systemd timer generated from the `newhere_jobs` list — notifications every 15 min, match prompts hourly, ingestion/embeddings/lapse daily, digest and horizon weekly (ADR-082).

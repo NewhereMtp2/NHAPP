@@ -2,6 +2,11 @@ import type { Messages } from "../types";
 
 /** Shell chrome: navigation, account menu, landing, role gate. */
 export const nav = {
+  "nav.create": {
+    fr: "Créer une offre",
+    en: "Create an offer",
+    es: "Crear una oferta",
+  },
   "home.tagline": {
     fr: "Découvrez les événements près de chez vous, rencontrez du monde, profitez des services et produits partenaires.",
     en: "Discover events near you, meet people around them, and enjoy partner services and products.",

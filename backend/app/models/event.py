@@ -20,8 +20,8 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, uuid_pk
 
@@ -66,6 +66,20 @@ class Event(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String, default="draft", index=True)
     # Rejection reason from partner-content review (ADR-072); null unless rejected.
     moderation_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Offer wizard (ADR-102): 'event' | 'course'; how it is paid ('free' | 'app' | 'onsite');
+    # a per-event VAT override (None = the partner's regime); the partner's accuracy attestation;
+    # kind-specific fields (course: sessions, level, course_language).
+    kind: Mapped[str | None] = mapped_column(String, nullable=True)
+    payment_mode: Mapped[str | None] = mapped_column(String, nullable=True)
+    vat_rate: Mapped[str | None] = mapped_column(String, nullable=True)
+    attested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    tariffs: Mapped[list[EventTariff]] = relationship(
+        "EventTariff",
+        order_by="EventTariff.sort_order",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
     # Privileged first-party prominence (ADR-048); only platform staff may set it.
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     source_type: Mapped[str] = mapped_column(String, default="manual")
@@ -117,3 +131,18 @@ class Image(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class EventTariff(Base, TimestampMixin):
+    """A named price with its own sale window — « Prévente », « Last minute »… (ADR-102). The
+    buyer pays the cheapest tariff open right now; with none open, the event's standard price."""
+
+    __tablename__ = "event_tariffs"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id"), index=True)
+    name: Mapped[str] = mapped_column(String)
+    price_cents: Mapped[int] = mapped_column(Integer)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

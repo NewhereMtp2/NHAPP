@@ -75,4 +75,9 @@ class Partner(Base, TimestampMixin):
     # events so they know whether they'll be understood (client request; distinct from ADR-030's
     # per-event `languages` recommendation signal).
     languages: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # Offer wizard (ADR-102): legal form (association | micro_entreprise | societe | collectivite
+    # | particulier_connector) and VAT regime (assujetti | franchise | exonere), entered once on
+    # the profile and applied to every offer unless overridden on that offer.
+    legal_form: Mapped[str | None] = mapped_column(String, nullable=True)
+    vat_regime: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, default="active")

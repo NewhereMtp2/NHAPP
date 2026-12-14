@@ -6,11 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { useTranslation } from "@/i18n";
+import { type TranslationKey, useTranslation } from "@/i18n";
 import type { Schemas } from "@/lib/api-schemas";
 import { LANGUAGES } from "@/lib/constants";
+
+const LEGAL_FORMS = [
+  "association",
+  "micro_entreprise",
+  "societe",
+  "collectivite",
+  "particulier_connector",
+] as const;
+const VAT_REGIMES = ["assujetti", "franchise", "exonere"] as const;
 
 export type PartnerProfileValues = {
   name: string;
@@ -28,6 +38,8 @@ export type PartnerProfileValues = {
   languages: string[];
   contact_email: string;
   contact_phone: string;
+  legal_form: string;
+  vat_regime: string;
 };
 
 // Uncontrolled, presentational partner profile form. Shared by the partner's own "Profil
@@ -117,6 +129,8 @@ export function PartnerProfileForm({
             languages: d.getAll("languages").map(String),
             contact_email: String(d.get("contact_email") || ""),
             contact_phone: String(d.get("contact_phone") || ""),
+            legal_form: String(d.get("legal_form") || ""),
+            vat_regime: String(d.get("vat_regime") || ""),
           });
         }}
       >
@@ -304,6 +318,33 @@ export function PartnerProfileForm({
             ))}
           </div>
         </Field>
+        {/* Entered once, reused by every offer (offer wizard, ADR-102). */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("wizard.legalForm")} htmlFor="pp-legal">
+            <SelectField
+              name="legal_form"
+              ariaLabel={t("wizard.legalForm")}
+              className="w-full"
+              defaultValue={p.legal_form ?? undefined}
+              options={LEGAL_FORMS.map((v) => ({
+                value: v,
+                label: t(`wizard.form.${v}` as TranslationKey),
+              }))}
+            />
+          </Field>
+          <Field label={t("wizard.vatRegime")} htmlFor="pp-vat">
+            <SelectField
+              name="vat_regime"
+              ariaLabel={t("wizard.vatRegime")}
+              className="w-full"
+              defaultValue={p.vat_regime ?? undefined}
+              options={VAT_REGIMES.map((v) => ({
+                value: v,
+                label: t(`wizard.regime.${v}` as TranslationKey),
+              }))}
+            />
+          </Field>
+        </div>
         <Button type="submit" size="sm" disabled={submitting}>
           {submitLabel ?? t("action.save")}
         </Button>

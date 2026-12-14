@@ -21,6 +21,10 @@ class OfferSummary(BaseModel):
     status: str
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
     price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
+    price_max_cents: int | None = None  # top of an indicative range (ADR-102)
+    kind: str | None = None  # service | product | deal; null = legacy (ADR-102)
+    payment_mode: str | None = None  # free | app | onsite (ADR-102)
+    details: dict = {}  # kind-specific fields (ADR-102)
     discount_pct: int | None = None  # member discount % (local_promotion)
     # Beta tiers (ADR-090): a discount-only benefit is Premium; a welcome gift stays free.
     requires_premium: bool = False
@@ -57,6 +61,10 @@ class OfferDetail(BaseModel):
     offer_type: str
     status: str
     moderation_note: str | None = None  # rejection reason, shown to the partner (ADR-072)
+    price_max_cents: int | None = None  # top of an indicative range (ADR-102)
+    kind: str | None = None
+    payment_mode: str | None = None
+    details: dict = {}
     price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None
     requires_premium: bool = False  # ADR-090

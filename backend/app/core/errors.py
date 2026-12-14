@@ -124,6 +124,12 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_onboarding_answer": (422, "Unprocessable Entity", "Invalid onboarding answer."),
     "onboarding_other_text_required": (422, "Unprocessable Entity", "Say what « Autre » means."),
     "invalid_tag": (422, "Unprocessable Entity", "Invalid keyword."),
+    "draft_not_found": (404, "Not Found", "Draft not found."),
+    "draft_already_submitted": (409, "Conflict", "This draft was already submitted."),
+    "offer_draft_incomplete": (422, "Unprocessable Entity", "The offer is missing information."),
+    "invalid_offer_draft": (422, "Unprocessable Entity", "Invalid offer."),
+    "invalid_offer_kind": (422, "Unprocessable Entity", "Unknown offer type."),
+    "invalid_partner_profile": (422, "Unprocessable Entity", "Invalid partner profile."),
     "invalid_onboarding_source": (422, "Unprocessable Entity", "Unknown answer source."),
     "onboarding_question_required": (
         422,

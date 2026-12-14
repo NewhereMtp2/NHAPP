@@ -25,6 +25,9 @@ class LLMProvider(Protocol):
     # Returns {"categories": [official slugs ⊆ allowed], "tags": [free-form themes]} (ADR-019).
     def classify(self, text: str, allowed_slugs: list[str]) -> dict: ...
 
+    # Offer wizard writing aid (ADR-102): a short French description from a few keywords.
+    def describe_offer(self, kind: str, keywords: str) -> str: ...
+
 
 class StubLLMProvider:
     model = "stub-llm"
@@ -46,6 +49,22 @@ class StubLLMProvider:
         low = text.lower()
         cats = [s for s in allowed_slugs if re.search(rf"\b{re.escape(s.lower())}\b", low)]
         return {"categories": cats, "tags": []}
+
+    def describe_offer(self, kind: str, keywords: str) -> str:
+        # Deterministic, offline templates — the same ones the client's mock-up used.
+        templates = {
+            "event": "Rejoignez-nous pour {k} ! Un moment convivial pour rencontrer d'autres "
+            "nouveaux arrivants et des habitants. Aucune connaissance préalable requise.",
+            "course": "Progressez en {k} dans un petit groupe bienveillant. Chaque séance part de "
+            "situations du quotidien : démarches, commerces, voisinage.",
+            "service": "Nous vous accompagnons pour {k}. Un interlocuteur unique, des explications "
+            "claires et un suivi jusqu'à ce que tout soit réglé.",
+            "product": "{K}, vendu au profit de nos actions. Chaque achat soutient directement "
+            "l'accueil des nouveaux arrivants.",
+            "deal": "Profitez de {k} sur présentation de votre app New Here. Une façon simple de "
+            "nous découvrir dès votre arrivée.",
+        }
+        return templates[kind].format(k=keywords, K=keywords[:1].upper() + keywords[1:])
 
 
 class MistralProvider:
@@ -82,6 +101,15 @@ class MistralProvider:
         return self._chat(
             f"Translate the text into locale '{target_locale}'. Return only the translation.",
             text,
+        )
+
+    def describe_offer(self, kind: str, keywords: str) -> str:  # pragma: no cover - real mode
+        return self._chat(
+            "You write offer descriptions for New Here, an app welcoming newcomers to a French "
+            f"city. Write 2-3 warm, concrete sentences in French for an offer of type '{kind}', "
+            "from the partner's keywords. No invented facts (no prices, dates, places). Return "
+            "only the description.",
+            keywords,
         )
 
     def structure(self, raw_text: str) -> dict:  # pragma: no cover - real mode (needs API key)

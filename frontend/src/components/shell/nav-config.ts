@@ -9,6 +9,7 @@ import {
   Handshake,
   Inbox,
   LayoutDashboard,
+  PlusCircle,
   type LucideIcon,
   Rss,
   ShieldAlert,
@@ -61,6 +62,7 @@ export const PARTNER_NAV: NavItem[] = [
     icon: LayoutDashboard,
     end: true,
   },
+  { to: "create", labelKey: "nav.create", icon: PlusCircle },
   { to: "events", labelKey: "nav.partner.events", icon: Calendar },
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
@@ -72,6 +74,7 @@ export const PARTNER_NAV: NavItem[] = [
 // the `gestion` block (ADR-062). `promos` arrives once its screen exists.
 export const ADMIN_NAV: NavItem[] = [
   { to: "", labelKey: "nav.admin.dashboard", icon: Gauge, end: true },
+  { to: "create", labelKey: "nav.create", icon: PlusCircle },
   { to: "payments", labelKey: "nav.admin.payments", icon: Wallet },
   { to: "matching", labelKey: "nav.admin.matching", icon: Users },
   {

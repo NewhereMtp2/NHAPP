@@ -758,3 +758,12 @@ Audit trail of erasure requests. Deletion is immediate anonymization (ADR-015), 
 - requested_at timestamp
 - completed_at timestamp nullable
 - reason text nullable
+
+
+## Offer wizard (ADR-102)
+
+- partners: + legal_form text NULL, vat_regime text NULL (assujetti | franchise | exonere)
+- events, offers: + kind, payment_mode (free | app | onsite), vat_rate NULL (override), attested_at, details JSONB
+- offers: + price_max_cents int NULL (indicative range)
+- event_tariffs: id, event_id → events, name, price_cents, starts_at NULL, ends_at NULL, sort_order
+- offer_drafts: id, city_id, partner_id NULL (NULL = New Here), author_id, state JSONB, status (draft | submitted), result_type, result_id, submitted_at
