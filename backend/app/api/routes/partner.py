@@ -15,7 +15,13 @@ from app.core.authz import require_roles
 from app.db.session import get_db
 from app.schemas.event import EventSummary
 from app.schemas.offer import OfferSummary
-from app.schemas.partner import PartnerContext, PartnerProfile, PartnerProfileUpdate
+from app.schemas.partner import (
+    OnboardingLink,
+    PartnerContext,
+    PartnerPayments,
+    PartnerProfile,
+    PartnerProfileUpdate,
+)
 from app.schemas.promo import PartnerPromoCreate, PromoResponse
 from app.services.events import build_summary
 from app.services.images import cover_urls
@@ -153,3 +159,45 @@ def partner_offers(
     for s in summaries:
         s.cover_url = covers.get(s.id)
     return summaries
+
+
+# ---- Stripe Connect (ADR-105) --------------------------------------------------------------
+
+
+@router.get("/partner/payments/{partner_id}", response_model=PartnerPayments)
+def partner_payments(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> PartnerPayments:
+    from app.services import stripe_connect
+
+    return PartnerPayments(
+        **stripe_connect.summary(stripe_connect.get_status(db, current_user, partner_id))
+    )
+
+
+@router.post("/partner/payments/{partner_id}/onboarding", response_model=OnboardingLink)
+def partner_payments_onboarding(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> OnboardingLink:
+    """Open (or resume) the partner's Stripe onboarding: returns a one-time Stripe link."""
+    from app.services import stripe_connect
+
+    url = stripe_connect.start_onboarding(db, current_user, partner_id)
+    track("partner_stripe_onboarding_started", {"partner_id": str(partner_id)})
+    return OnboardingLink(url=url)
+
+
+@router.post("/partner/payments/{partner_id}/refresh", response_model=PartnerPayments)
+def partner_payments_refresh(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> PartnerPayments:
+    from app.services import stripe_connect
+
+    partner = stripe_connect.refresh(db, current_user, partner_id)
+    return PartnerPayments(**stripe_connect.summary(partner))

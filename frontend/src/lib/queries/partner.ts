@@ -114,3 +114,35 @@ export function useCreatePartnerPromo() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.partnerPromos }),
   });
 }
+
+// Stripe Connect (ADR-105): the partner's account status and onboarding.
+export type PartnerPayments = Schemas["PartnerPayments"];
+
+export function usePartnerPayments(partnerId: string) {
+  return useQuery({
+    queryKey: ["partner", "payments", partnerId],
+    queryFn: () => apiFetch<PartnerPayments>(`/partner/payments/${partnerId}`),
+  });
+}
+
+export function useStartStripeOnboarding(partnerId: string) {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<Schemas["OnboardingLink"]>(
+        `/partner/payments/${partnerId}/onboarding`,
+        { method: "POST" },
+      ),
+  });
+}
+
+export function useRefreshPartnerPayments(partnerId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<PartnerPayments>(`/partner/payments/${partnerId}/refresh`, {
+        method: "POST",
+      }),
+    onSuccess: (data) =>
+      qc.setQueryData(["partner", "payments", partnerId], data),
+  });
+}

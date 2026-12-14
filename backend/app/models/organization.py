@@ -10,7 +10,7 @@ import secrets
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ARRAY, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import ARRAY, Boolean, DateTime, Float, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, uuid_pk
@@ -81,3 +81,21 @@ class Partner(Base, TimestampMixin):
     legal_form: Mapped[str | None] = mapped_column(String, nullable=True)
     vat_regime: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, default="active")
+    # Stripe Connect (ADR-105): the partner's Express account and its capability flags, mirrored
+    # from Stripe (account.updated webhook / manual refresh). Who bears the Stripe fees sets the
+    # default commission (ADR-104); commission_rate_pct overrides it for this partner.
+    stripe_account_id: Mapped[str | None] = mapped_column(String, nullable=True, unique=True)
+    stripe_charges_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    stripe_payouts_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    stripe_details_submitted: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    stripe_disabled_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    stripe_fees_payer: Mapped[str] = mapped_column(
+        String, default="partner", server_default="partner"
+    )
+    commission_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)

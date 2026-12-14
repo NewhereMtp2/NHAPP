@@ -125,6 +125,11 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "onboarding_other_text_required": (422, "Unprocessable Entity", "Say what « Autre » means."),
     "invalid_tag": (422, "Unprocessable Entity", "Invalid keyword."),
     "draft_not_found": (404, "Not Found", "Draft not found."),
+    "partner_payments_not_ready": (
+        409,
+        "Conflict",
+        "The partner's Stripe account can't take payments yet.",
+    ),
     "legal_document_outdated": (409, "Conflict", "A newer version of this document exists."),
     "invalid_legal_document": (422, "Unprocessable Entity", "Invalid legal document."),
     "invalid_export": (422, "Unprocessable Entity", "Invalid export."),

@@ -100,3 +100,20 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)) -> dic
     event = verify_event(payload, request.headers.get("Stripe-Signature", ""))
     handle_event(db, event)
     return {"status": "ok"}
+
+
+@router.post("/webhooks/stripe/connect")
+async def stripe_connect_webhook(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Events from partners' connected accounts (ADR-105): `account.updated` mirrors the
+    partner's onboarding status. Verified with the Connect endpoint's own secret."""
+    from app.core.config import get_settings
+    from app.services.stripe_connect import handle_connect_event
+
+    payload = await request.body()
+    event = verify_event(
+        payload,
+        request.headers.get("Stripe-Signature", ""),
+        get_settings().stripe_connect_webhook_secret or None,
+    )
+    handle_connect_event(db, event)
+    return {"status": "ok"}

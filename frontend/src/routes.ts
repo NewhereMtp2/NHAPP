@@ -43,6 +43,7 @@ export default [
     index("routes/partner/dashboard.tsx"),
     route("create", "routes/partner/create.tsx"),
     route("exports", "routes/partner/exports.tsx"),
+    route("payments", "routes/partner/payments.tsx"),
     route("events", "routes/partner/events.tsx"),
     route("offers", "routes/partner/offers.tsx"),
     route("coupons", "routes/partner/coupons.tsx"),

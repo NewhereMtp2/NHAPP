@@ -69,6 +69,7 @@ export const PARTNER_NAV: NavItem[] = [
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
   { to: "partnership", labelKey: "nav.partner.partnership", icon: BookOpen },
+  { to: "payments", labelKey: "nav.partner.payments", icon: Wallet },
   { to: "exports", labelKey: "nav.exports", icon: Download },
   { to: "profile", labelKey: "nav.partner.profile", icon: User },
 ];

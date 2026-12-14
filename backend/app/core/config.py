@@ -178,6 +178,10 @@ class Settings(BaseSettings):
     stripe_price_monthly: str = ""  # static Stripe Price id (monthly plan)
     stripe_price_semiannual: str = ""  # static Stripe Price id (6-month plan)
     stripe_webhook_secret: str = ""  # signs /webhooks/stripe payloads
+    # Connect (ADR-105): events from connected accounts come on their own endpoint and secret.
+    stripe_connect_webhook_secret: str = ""  # signs /webhooks/stripe/connect payloads
+    # On (lot D2): a paid partner event can't be published until the partner can take payments.
+    stripe_connect_required: bool = False
     # Manual VAT TaxRate id (inclusive/TTC, ADR-058) attached to checkout line items. A reduced
     # rate (e.g. cultural events 5.5%) can be added later as a per-product selection.
     stripe_tax_rate_id: str = ""

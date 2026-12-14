@@ -19,7 +19,13 @@ from app.models.city import City
 from app.models.invitation import PartnerInvitation
 from app.providers.notifications import get_notification_provider
 from app.schemas.invitation import CityOption, PartnerInviteRequest, PartnerInviteResponse
-from app.schemas.partner import PartnerAdminView, PartnerCreate, PartnerResponse
+from app.schemas.partner import (
+    PartnerAdminView,
+    PartnerCreate,
+    PartnerPayments,
+    PartnerPaymentTerms,
+    PartnerResponse,
+)
 from app.services.email_render import render_email
 from app.services.invitations import _invite_url, create_invitation
 from app.services.partner import admin_partner_overview, create_partner, remove_partner
@@ -153,3 +159,24 @@ def admin_list_invitations(
         )
         for i in rows
     ]
+
+
+@router.put("/admin/partners/{partner_id}/payment-terms", response_model=PartnerPayments)
+def admin_partner_payment_terms(
+    partner_id: uuid.UUID,
+    body: PartnerPaymentTerms,
+    current_user: CurrentUser = Depends(require_roles(*_ADMIN)),
+    db: Session = Depends(get_db),
+) -> PartnerPayments:
+    """Who bears the Stripe fees for this partner (sets the 10 % / 15 % default commission,
+    ADR-104) and an optional per-partner rate override."""
+    from app.services import stripe_connect
+
+    partner = stripe_connect.set_terms(
+        db,
+        current_user,
+        partner_id,
+        fees_payer=body.fees_payer,
+        commission_rate_pct=body.commission_rate_pct,
+    )
+    return PartnerPayments(**stripe_connect.summary(partner))

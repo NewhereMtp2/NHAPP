@@ -27,11 +27,12 @@ from app.services.tickets import complete_order
 logger = get_logger("app.stripe_webhook")
 
 
-def verify_event(payload: bytes, signature: str) -> Any:
-    """Verify and parse a Stripe webhook payload; raise a 400 problem on a bad signature."""
+def verify_event(payload: bytes, signature: str, secret: str | None = None) -> Any:
+    """Verify and parse a Stripe webhook payload; raise a 400 problem on a bad signature.
+    `secret` defaults to the platform endpoint's; Connect events use their own (ADR-105)."""
     import stripe
 
-    secret = get_settings().stripe_webhook_secret
+    secret = secret or get_settings().stripe_webhook_secret
     try:
         return stripe.Webhook.construct_event(payload, signature, secret)
     except (ValueError, stripe.SignatureVerificationError) as exc:

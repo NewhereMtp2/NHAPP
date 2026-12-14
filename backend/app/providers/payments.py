@@ -43,6 +43,17 @@ class CheckoutIntent:
 
 
 @dataclass
+class ConnectedAccount:
+    """What we mirror of a partner's Stripe Express account (ADR-105)."""
+
+    account_id: str
+    charges_enabled: bool
+    payouts_enabled: bool
+    details_submitted: bool
+    disabled_reason: str | None = None
+
+
+@dataclass
 class PriceSpec:
     lookup_key: str  # stable key → idempotent find-or-create
     unit_amount: int  # TTC (VAT inclusive via a manual Tax Rate at checkout, ADR-058)
@@ -90,6 +101,16 @@ class PaymentProvider(Protocol):
         refund (ADR-088)."""
         ...
 
+    def create_connected_account(self, *, email: str | None, partner_id: str) -> str:
+        """Create a Stripe Express account for a partner (France); returns its id (ADR-105)."""
+        ...
+
+    def create_account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        """A one-time Stripe-hosted onboarding link for that account."""
+        ...
+
+    def retrieve_account(self, account_id: str) -> ConnectedAccount: ...
+
 
 class StubPaymentProvider:
     def create_checkout_session(self, intent: CheckoutIntent) -> CheckoutSession:
@@ -123,6 +144,16 @@ class StubPaymentProvider:
 
     def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
         return f"re_stub_{secrets.token_hex(6)}"
+
+    def create_connected_account(self, *, email: str | None, partner_id: str) -> str:
+        return f"acct_stub_{secrets.token_hex(6)}"
+
+    def create_account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        # No Stripe form in stub mode: straight back to the app, as if onboarding succeeded.
+        return return_url
+
+    def retrieve_account(self, account_id: str) -> ConnectedAccount:
+        return ConnectedAccount(account_id, True, True, True, None)
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Deterministic fake ids so stub-mode dev/tests are offline and idempotent.
@@ -248,6 +279,47 @@ class StripePaymentProvider:
             raise problem("payment_provider_error", str(exc)) from exc
         return str(refund.id)
 
+    def create_connected_account(self, *, email: str | None, partner_id: str) -> str:
+        stripe = self._stripe()
+        try:
+            account = stripe.Account.create(
+                type="express",
+                country="FR",
+                **({"email": email} if email else {}),
+                capabilities={
+                    "card_payments": {"requested": True},
+                    "transfers": {"requested": True},
+                },
+                # Funds stay on the partner's balance until NewHere releases them, 7 days after
+                # the event (ADR-104): manual payouts.
+                settings={"payouts": {"schedule": {"interval": "manual"}}},
+                metadata={"newhere_partner_id": partner_id},
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return str(account.id)
+
+    def create_account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        stripe = self._stripe()
+        try:
+            link = stripe.AccountLink.create(
+                account=account_id,
+                refresh_url=refresh_url,
+                return_url=return_url,
+                type="account_onboarding",
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return str(link.url)
+
+    def retrieve_account(self, account_id: str) -> ConnectedAccount:
+        stripe = self._stripe()
+        try:
+            a = stripe.Account.retrieve(account_id)
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return account_from_stripe(a)
+
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Idempotent: a Price is matched by its lookup_key; the shared Product is found by a
         # metadata marker, else created. Only re-creates Prices that don't already exist (ADR-066).
@@ -284,6 +356,20 @@ class StripePaymentProvider:
             name=product_name, metadata={"newhere_product": "subscription"}
         )
         return product.id
+
+
+def account_from_stripe(a) -> ConnectedAccount:  # type: ignore[no-untyped-def]
+    """Map a Stripe Account (object or webhook dict) to what we mirror."""
+    get = a.get if hasattr(a, "get") else lambda k, d=None: getattr(a, k, d)
+    req = get("requirements") or {}
+    reason = req.get("disabled_reason") if hasattr(req, "get") else None
+    return ConnectedAccount(
+        account_id=str(get("id")),
+        charges_enabled=bool(get("charges_enabled")),
+        payouts_enabled=bool(get("payouts_enabled")),
+        details_submitted=bool(get("details_submitted")),
+        disabled_reason=reason,
+    )
 
 
 def get_payment_provider() -> PaymentProvider:

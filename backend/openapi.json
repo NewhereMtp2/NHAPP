@@ -636,6 +636,32 @@
         }
       }
     },
+    "/webhooks/stripe/connect": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Stripe Connect Webhook",
+        "description": "Events from partners' connected accounts (ADR-105): `account.updated` mirrors the\npartner's onboarding status. Verified with the Connect endpoint's own secret.",
+        "operationId": "stripe_connect_webhook_webhooks_stripe_connect_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Stripe Connect Webhook Webhooks Stripe Connect Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/events": {
       "get": {
         "tags": [
@@ -3154,6 +3180,65 @@
         }
       }
     },
+    "/admin/partners/{partner_id}/payment-terms": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Partner Payment Terms",
+        "description": "Who bears the Stripe fees for this partner (sets the 10 % / 15 % default commission,\nADR-104) and an optional per-partner rate override.",
+        "operationId": "admin_partner_payment_terms_admin_partners__partner_id__payment_terms_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerPaymentTerms"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/offers/{offer_id}/broadcast": {
       "post": {
         "tags": [
@@ -3844,6 +3929,151 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/partner/payments/{partner_id}": {
+      "get": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Payments",
+        "operationId": "partner_payments_partner_payments__partner_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/payments/{partner_id}/onboarding": {
+      "post": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Payments Onboarding",
+        "description": "Open (or resume) the partner's Stripe onboarding: returns a one-time Stripe link.",
+        "operationId": "partner_payments_onboarding_partner_payments__partner_id__onboarding_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/payments/{partner_id}/refresh": {
+      "post": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Payments Refresh",
+        "operationId": "partner_payments_refresh_partner_payments__partner_id__refresh_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/offer-wizard/settings": {
@@ -14052,6 +14282,19 @@
         "type": "object",
         "title": "OnboardingAnswer"
       },
+      "OnboardingLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "OnboardingLink"
+      },
       "OnboardingQuestion": {
         "properties": {
           "key": {
@@ -14587,6 +14830,81 @@
           "joined_at"
         ],
         "title": "PartnerMember"
+      },
+      "PartnerPaymentTerms": {
+        "properties": {
+          "fees_payer": {
+            "type": "string",
+            "title": "Fees Payer"
+          },
+          "commission_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Rate Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fees_payer"
+        ],
+        "title": "PartnerPaymentTerms"
+      },
+      "PartnerPayments": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "charges_enabled": {
+            "type": "boolean",
+            "title": "Charges Enabled"
+          },
+          "payouts_enabled": {
+            "type": "boolean",
+            "title": "Payouts Enabled"
+          },
+          "disabled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled Reason"
+          },
+          "fees_payer": {
+            "type": "string",
+            "title": "Fees Payer"
+          },
+          "commission_rate_pct": {
+            "type": "number",
+            "title": "Commission Rate Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "status",
+          "charges_enabled",
+          "payouts_enabled",
+          "fees_payer",
+          "commission_rate_pct"
+        ],
+        "title": "PartnerPayments",
+        "description": "A partner's Stripe Connect status and commission terms (ADR-105)."
       },
       "PartnerProfile": {
         "properties": {

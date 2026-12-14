@@ -490,6 +490,9 @@ def approve_event(
 ) -> Event:
     """Admin approves a partner event (pending_review → published) + notifies (ADR-072)."""
     event = _load_reviewable_event(db, current_user, event_id)
+    from app.services.stripe_connect import require_payments_ready
+
+    require_payments_ready(db, event)
     event.status = "published"
     event.moderation_note = None
     if event.published_at is None:

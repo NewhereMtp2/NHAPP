@@ -118,3 +118,24 @@ class PartnerAdminView(BaseModel):
     members: list[PartnerMember]
     pending_invites: int
     account_created: bool = False  # a member has joined (invitation finalized)
+
+
+class PartnerPayments(BaseModel):
+    """A partner's Stripe Connect status and commission terms (ADR-105)."""
+
+    partner_id: uuid.UUID
+    status: str  # none | pending | active | restricted
+    charges_enabled: bool
+    payouts_enabled: bool
+    disabled_reason: str | None = None
+    fees_payer: str  # partner | newhere
+    commission_rate_pct: float
+
+
+class OnboardingLink(BaseModel):
+    url: str
+
+
+class PartnerPaymentTerms(BaseModel):
+    fees_payer: str
+    commission_rate_pct: float | None = None
