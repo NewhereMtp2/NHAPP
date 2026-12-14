@@ -209,3 +209,11 @@ Commit code
   -> Validate migrations
   -> Deploy to production with Ansible
 ```
+
+## Embedding on the corporate site (ADR-077/097)
+
+```html
+<iframe src="https://<app-host>/public/events" title="Événements New Here" width="100%" height="900" style="border:0"></iframe>
+<iframe src="https://<app-host>/public/offers" title="Services et produits New Here" width="100%" height="900" style="border:0"></iframe>
+<script src="https://<app-host>/public/embed.js" async></script>
+```

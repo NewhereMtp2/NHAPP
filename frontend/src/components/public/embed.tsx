@@ -1,9 +1,41 @@
+import { useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 
 // Shared chrome for the two embeddable lists (ADR-077). These render inside an iframe on the
 // WordPress corporate site: no AppShell, no nav, no account menu — the host page provides all of
 // that. Kept deliberately narrow (frame + pager + empty) rather than a generic list abstraction.
+
+// The content's own height, not the viewport's: `documentElement.scrollHeight` never drops below
+// the frame height, so a frame could grow but never shrink back.
+function contentHeight(): number {
+  const main = document.querySelector("main");
+  return main ? main.getBoundingClientRect().bottom + window.scrollY : 0;
+}
+
+/**
+ * Auto-height (ADR-097): inside an iframe, post the content height to the host page whenever it
+ * changes; `/public/embed.js` on the host resizes the frame. No-op when not embedded.
+ */
+export function useEmbedAutoHeight() {
+  useEffect(() => {
+    if (window.parent === window) return;
+    const post = () =>
+      window.parent.postMessage(
+        {
+          type: "newhere:height",
+          height: contentHeight(),
+        },
+        "*",
+      );
+    const observer = new ResizeObserver(post);
+    const main = document.querySelector("main");
+    observer.observe(main ?? document.body);
+    post();
+    return () => observer.disconnect();
+  }, []);
+}
 
 export function EmbedFrame({
   title,
@@ -14,6 +46,7 @@ export function EmbedFrame({
   intro?: string;
   children: React.ReactNode;
 }) {
+  useEmbedAutoHeight();
   return (
     // No min-h-screen: the iframe is sized by the host page, and a forced viewport height would
     // leave a large blank band under short content.

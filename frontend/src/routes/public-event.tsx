@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { ConsentFields } from "@/components/auth/passwordless";
 import { ActivationBlock } from "@/components/public/activation-block";
+import { useEmbedAutoHeight } from "@/components/public/embed";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,6 +44,7 @@ export default function PublicEventWidget({
 }: Route.ComponentProps) {
   const { t, locale } = useTranslation();
   const f = useFormat();
+  useEmbedAutoHeight();
   const event = loaderData;
   const [params] = useSearchParams();
   const checkoutState = params.get("checkout");

@@ -2893,3 +2893,16 @@ postponed.
 
 **Open.** A member registering from the app with `match_opt_in` still skips the B-5 form; the
 app's own switch now goes through it.
+
+## ADR-097: Auto-height for the embedded iframes
+
+**Context.** The two public lists and the per-event page (ADR-017/077/093) are embedded on the
+WordPress site with a fixed iframe height: either an inner scrollbar or a blank band, and the
+height changes with filters, pages and the purchase form.
+
+**Decision.** Inside an iframe, the public pages post `{type: "newhere:height", height}` to the
+host whenever their `<main>` resizes (`useEmbedAutoHeight`, ResizeObserver; content height, not
+viewport, so the frame can shrink too). The host page includes `/public/embed.js` once; it resizes
+the iframe whose window sent the message, only if the message origin matches that iframe's `src`.
+The script sits under `/public` so it passes the staging basicAuth bypass (ADR-077). Without the
+script the iframes behave as before (fixed height).
