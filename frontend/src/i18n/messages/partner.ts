@@ -2,6 +2,67 @@ import type { Messages } from "../types";
 
 /** The partner surface: dashboard, their events and services, coupons, team, public page. */
 export const partner = {
+  // --- Home (dashboard) ---
+  "partner.home.hello": {
+    fr: "Bonjour {name}",
+    en: "Hello {name}",
+    es: "Hola {name}",
+  },
+  "partner.home.lead": {
+    fr: "Que voulez-vous faire aujourd'hui ?",
+    en: "What would you like to do today?",
+    es: "¿Qué quieres hacer hoy?",
+  },
+  "partner.home.createHint": {
+    fr: "Un événement, un cours, un service, un produit ou un bon plan, en 5 étapes.",
+    en: "An event, a class, a service, a product or a deal, in 5 steps.",
+    es: "Un evento, un curso, un servicio, un producto o un chollo, en 5 pasos.",
+  },
+  "partner.home.createEventsHint": {
+    fr: "Un événement ou un atelier / cours, en 5 étapes.",
+    en: "An event or a workshop / class, in 5 steps.",
+    es: "Un evento o un taller / curso, en 5 pasos.",
+  },
+  "partner.home.createOffersHint": {
+    fr: "Un service, un produit ou un bon plan, en 5 étapes.",
+    en: "A service, a product or a deal, in 5 steps.",
+    es: "Un servicio, un producto o un chollo, en 5 pasos.",
+  },
+  "partner.home.eventsHint": {
+    fr: "Vos dates, vos inscrits et le pointage.",
+    en: "Your dates, registrations and check-in.",
+    es: "Tus fechas, inscritos y control de acceso.",
+  },
+  "partner.home.offersHint": {
+    fr: "Ce que vous proposez aux nouveaux arrivants.",
+    en: "What you offer newcomers.",
+    es: "Lo que ofreces a los recién llegados.",
+  },
+  "partner.home.coupons": {
+    fr: "Mes coupons et réductions",
+    en: "My coupons and discounts",
+    es: "Mis cupones y descuentos",
+  },
+  "partner.home.couponsHint": {
+    fr: "Des codes à partager avec votre communauté.",
+    en: "Codes to share with your community.",
+    es: "Códigos para compartir con tu comunidad.",
+  },
+  "partner.home.profileHint": {
+    fr: "Logo, présentation, contact, CGV et documents.",
+    en: "Logo, description, contact, terms and documents.",
+    es: "Logo, presentación, contacto, condiciones y documentos.",
+  },
+  "partner.home.partnershipHint": {
+    fr: "Comment fonctionne notre partenariat.",
+    en: "How our partnership works.",
+    es: "Cómo funciona nuestra colaboración.",
+  },
+  "partner.home.exportsHint": {
+    fr: "Vos données en CSV ou en PDF.",
+    en: "Your data as CSV or PDF.",
+    es: "Tus datos en CSV o PDF.",
+  },
   // --- Access ---
   "partner.noPartner.title": {
     fr: "Aucun espace partenaire lié à ce compte",

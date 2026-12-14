@@ -1,6 +1,6 @@
 import { Calendar } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import {
@@ -21,9 +21,9 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventDangerActions } from "@/components/events/event-danger-actions";
+import { CreateOfferCta } from "@/components/offers/wizard/create-offer-cta";
 import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
-import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCategories,
@@ -36,20 +36,20 @@ import {
 } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
 import { useVocabulary } from "@/lib/use-vocabulary";
-import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 export default function PartnerEventsRoute() {
   const { t } = useTranslation();
   const f = useFormat();
   const vocab = useVocabulary();
-  const { partner } = useOutletContext<PartnerOutletContext>();
   const navigate = useNavigate();
   const events = usePartnerEvents(true);
-  const categories = useCategories();
   const createEvent = useCreateEvent();
   const setEventStatus = useSetEventStatus();
-  const uploadCover = useUploadImage();
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [tab, setTab] = useState<"active" | "archived">("active");
+  const shown = (events.data ?? []).filter((e) =>
+    tab === "archived" ? e.status === "archived" : e.status !== "archived",
+  );
   const busy = createEvent.isPending || setEventStatus.isPending;
 
   // Create outcomes are toasted by `saveThenUploadImages`; this banner covers the rest.
@@ -72,49 +72,32 @@ export default function PartnerEventsRoute() {
         </p>
       )}
 
-      <section className="space-y-3 rounded-md border p-4">
-        <h2 className="font-serif text-2xl">{t("partner.events.create")}</h2>
-        <EventForm
-          categories={categories.data ?? []}
-          withRecurrence
-          withCover
-          moderated
-          submitting={createEvent.isPending || uploadCover.isPending}
-          onSubmit={(values, reset) => {
-            // `imageFiles` are Files: they must not reach the JSON body (they serialize to {}).
-            const { imageFiles, ...body } = values;
-            return saveThenUploadImages({
-              save: () =>
-                createEvent.mutateAsync({
-                  ...body,
-                  city_id: partner.city_id,
-                  partner_id: partner.id,
-                }) as Promise<{ id: string }>,
-              imageFiles,
-              upload: (entityId, file, isCover) =>
-                uploadCover.mutateAsync({
-                  entityType: "event",
-                  entityId,
-                  file,
-                  isCover,
-                }),
-              onSaved: reset,
-              savedMessage: t("event.form.created"),
-            });
-          }}
-        />
-      </section>
+      <CreateOfferCta scope="events" hint="partner.home.createEventsHint" />
 
       <section className="space-y-2">
         <h2 className="font-serif text-2xl">{t("partner.events.title")}</h2>
-        {(events.data ?? []).length === 0 && (
+        <div className="flex gap-1">
+          {(["active", "archived"] as const).map((k) => (
+            <Button
+              key={k}
+              size="sm"
+              variant={tab === k ? "secondary" : "ghost"}
+              onClick={() => setTab(k)}
+            >
+              {k === "archived"
+                ? t("partner.tab.archived")
+                : t("partner.tab.active")}
+            </Button>
+          ))}
+        </div>
+        {shown.length === 0 && (
           <EmptyState
             icon={Calendar}
             title={t("finder.empty.title")}
             description={t("partner.events.emptyHint")}
           />
         )}
-        {(events.data ?? []).map((e) => (
+        {shown.map((e) => (
           <div
             key={e.id}
             className="flex items-center justify-between gap-2 rounded-md border p-2"

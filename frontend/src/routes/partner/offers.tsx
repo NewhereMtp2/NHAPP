@@ -1,14 +1,13 @@
 import { Tag } from "lucide-react";
 import { useState } from "react";
-import { useOutletContext } from "react-router";
 
 import { ImageUpload } from "@/components/images/image-upload";
+import { EditOfferDialog } from "@/components/offers/edit-offer-dialog";
 import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
-import { OfferForm } from "@/components/offers/offer-form";
+import { CreateOfferCta } from "@/components/offers/wizard/create-offer-cta";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/i18n";
-import { saveThenUploadImages } from "@/lib/cover-upload";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateOffer,
@@ -17,14 +16,13 @@ import {
   useUploadImage,
 } from "@/lib/queries";
 import { useVocabulary } from "@/lib/use-vocabulary";
-import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 const STATUS_TABS = ["active", "archived"] as const;
 
 export default function PartnerOffersRoute() {
   const { t } = useTranslation();
   const vocab = useVocabulary();
-  const { partner } = useOutletContext<PartnerOutletContext>();
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [statusTab, setStatusTab] = useState<"active" | "archived">("active");
   const offers = usePartnerOffers(true);
   const createOffer = useCreateOffer();
@@ -48,35 +46,7 @@ export default function PartnerOffersRoute() {
         </p>
       )}
 
-      <div className="space-y-3 rounded-md border p-4">
-        <h2 className="font-serif text-2xl">{t("partner.offers.create")}</h2>
-        <OfferForm
-          withCover
-          moderated
-          submitting={busy}
-          onSubmit={(values, reset) => {
-            // `imageFiles` are Files: they must not reach the JSON body (they serialize to {}).
-            const { imageFiles, ...body } = values;
-            return saveThenUploadImages({
-              save: () =>
-                createOffer.mutateAsync({
-                  partner_id: partner.id,
-                  ...body,
-                }) as Promise<{ id: string }>,
-              imageFiles,
-              upload: (entityId, file, isCover) =>
-                uploadCover.mutateAsync({
-                  entityType: "offer",
-                  entityId,
-                  file,
-                  isCover,
-                }),
-              onSaved: reset,
-              savedMessage: t("offer.form.created"),
-            });
-          }}
-        />
-      </div>
+      <CreateOfferCta scope="offers" hint="partner.home.createOffersHint" />
 
       <section className="space-y-2">
         <h2 className="font-serif text-2xl">{t("partner.offers.title")}</h2>
@@ -132,6 +102,14 @@ export default function PartnerOffersRoute() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <ImageUpload entityType="offer" entityId={o.id} />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setEditingId(o.id)}
+              >
+                {t("action.edit")}
+              </Button>
               {/* A partner can't self-publish (ADR-072): "publishing" submits for review.
                   Archive/delete live in the ⋯ menu (OfferDangerActions). */}
               {o.status === "pending_review" ? (
@@ -159,6 +137,8 @@ export default function PartnerOffersRoute() {
           </div>
         ))}
       </section>
+
+      <EditOfferDialog id={editingId} onClose={() => setEditingId(null)} />
     </div>
   );
 }

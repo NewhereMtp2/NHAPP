@@ -17,7 +17,14 @@ import {
 import { useFormat } from "@/lib/use-format";
 
 import { ControlledSelect, OfferWizard, StepType } from "./offer-wizard";
-import { blankState, fromSaved, switchKind } from "./wizard-state";
+import {
+  SCOPE_KINDS,
+  type Scope,
+  blankState,
+  fromSaved,
+  scopeOf,
+  switchKind,
+} from "./wizard-state";
 
 // The wizard's page (ADR-102), shared by /partner/create and /admin/create. The draft id lives
 // in the URL (`?draft=`), so a reload or another device lands on the same draft. An admin first
@@ -37,6 +44,10 @@ export function WizardPage({
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const draftId = params.get("draft");
+  // ?scope=events | offers: the page the partner came from decides which kinds are offered.
+  const scopeParam = params.get("scope");
+  const scope: Scope | null =
+    scopeParam === "events" || scopeParam === "offers" ? scopeParam : null;
   const chosen = partners ? params.get("for") : null;
   const owner = partners
     ? chosen && chosen !== NEWHERE
@@ -50,7 +61,11 @@ export function WizardPage({
     effectiveOwner,
     !draftId || draft.isSuccess,
   );
-  const drafts = useOfferDrafts(owner, !draftId);
+  const allDrafts = useOfferDrafts(owner, !draftId);
+  const scopedDrafts = (allDrafts.data ?? []).filter((d) => {
+    const kindScope = scopeOf(fromSaved(d.state).type);
+    return !scope || !kindScope || kindScope === scope;
+  });
   const create = useCreateOfferDraft();
   const remove = useDeleteOfferDraft();
   const f = useFormat();
@@ -127,11 +142,11 @@ export function WizardPage({
         </div>
       )}
 
-      {(drafts.data ?? []).length > 0 && (
+      {scopedDrafts.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-semibold">{t("wizard.drafts")}</h2>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {(drafts.data ?? []).map((d) => {
+            {scopedDrafts.map((d) => {
               const st = fromSaved(d.state);
               return (
                 <li key={d.id}>
@@ -174,6 +189,7 @@ export function WizardPage({
       <Card className="space-y-5 p-5 shadow-sm sm:p-7">
         <StepType
           value=""
+          kinds={scope ? SCOPE_KINDS[scope] : undefined}
           onPick={(kind) => {
             if (create.isPending) return;
             const state = {

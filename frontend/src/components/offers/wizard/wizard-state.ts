@@ -93,6 +93,19 @@ export const KINDS: {
   },
 ];
 
+/** Which kinds a wizard entry point offers (client feedback 2026-12-14): « Événements » creates
+ * events and classes; « Services & Produits » creates services, products and deals. */
+export type Scope = "events" | "offers";
+export const SCOPE_KINDS: Record<Scope, Kind[]> = {
+  events: ["event", "course"],
+  offers: ["service", "product", "deal"],
+};
+
+export function scopeOf(kind: Kind | ""): Scope | null {
+  if (!kind) return null;
+  return SCOPE_KINDS.events.includes(kind) ? "events" : "offers";
+}
+
 export const STEPS: TranslationKey[] = [
   "wizard.step.type",
   "wizard.step.essentials",

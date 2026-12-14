@@ -36,12 +36,14 @@ import { WizardPreview } from "./wizard-preview";
 import {
   KINDS,
   type Kind,
+  SCOPE_KINDS,
   type Lang,
   STEPS,
   type WizardState,
   blockers,
   checklist,
   parsePrice,
+  scopeOf,
   switchKind,
 } from "./wizard-state";
 
@@ -174,6 +176,7 @@ export function OfferWizard({
               {s.step === 0 && (
                 <StepType
                   value={s.type}
+                  kinds={kindsFor(s.type)}
                   onPick={(kind) =>
                     setS((prev) =>
                       prev.type === kind
@@ -263,21 +266,30 @@ function SaveStatus({ pending, at }: { pending: boolean; at: Date | null }) {
   );
 }
 
+// Once a draft has a kind, it stays within its group: an event can become a class and back,
+// a service a product or a deal — never an event into a product (they are different entities).
+function kindsFor(kind: Kind | ""): Kind[] | undefined {
+  const scope = scopeOf(kind);
+  return scope ? SCOPE_KINDS[scope] : undefined;
+}
+
 // ---- step 1 --------------------------------------------------------------------------------
 
 export function StepType({
   value,
   onPick,
+  kinds,
 }: {
   value: Kind | "";
   onPick: (kind: Kind) => void;
+  kinds?: Kind[]; // restrict to one entry point's kinds (events vs services)
 }) {
   const { t } = useTranslation();
   return (
     <>
       <Heading title="wizard.type.heading" lead="wizard.type.lead" />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {KINDS.map((k) => {
+        {KINDS.filter((k) => !kinds || kinds.includes(k.id)).map((k) => {
           const Icon = k.icon;
           const on = value === k.id;
           return (

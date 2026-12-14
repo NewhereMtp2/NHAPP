@@ -2,11 +2,9 @@ import { Tag } from "lucide-react";
 import { useState } from "react";
 
 import { ModerationActions } from "@/components/admin/moderation-actions";
+import { EditOfferDialog } from "@/components/offers/edit-offer-dialog";
 import { OfferDangerActions } from "@/components/offers/offer-danger-actions";
-import {
-  OfferForm,
-  type OfferFormValues,
-} from "@/components/offers/offer-form";
+import { OfferForm } from "@/components/offers/offer-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,9 +26,7 @@ import {
   useCreateNewhereOffer,
   useModerateOffer,
   useNewhereOffersPage,
-  useOfferDetail,
   useOffersPendingReview,
-  useUpdateNewhereOffer,
   useUploadImage,
 } from "@/lib/queries";
 import { useVocabulary } from "@/lib/use-vocabulary";
@@ -261,104 +257,11 @@ export default function AdminOffersRoute() {
         </div>
       )}
 
-      <EditOfferDialog id={editingId} onClose={() => setEditingId(null)} />
+      <EditOfferDialog
+        id={editingId}
+        onClose={() => setEditingId(null)}
+        staff
+      />
     </section>
-  );
-}
-
-function EditOfferDialog({
-  id,
-  onClose,
-}: {
-  id: string | null;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const detail = useOfferDetail(id);
-  const updateOffer = useUpdateNewhereOffer();
-  const uploadCover = useUploadImage();
-
-  const offer = detail.data;
-  const coverUrl =
-    offer?.images.find((i) => i.is_cover)?.url ?? offer?.images[0]?.url ?? null;
-  const initial: Partial<OfferFormValues> | undefined = offer && {
-    title: offer.title,
-    description: offer.description,
-    offer_type: offer.offer_type,
-    price_cents: offer.price_cents,
-    discount_pct: offer.discount_pct,
-    gift_text: offer.gift_text,
-    affiliate_url: offer.affiliate_url,
-    ends_at: offer.ends_at,
-    status: offer.status === "published" ? "published" : "draft",
-    is_featured: offer.is_featured,
-  };
-
-  return (
-    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">
-            {t("admin.offers.editTitle")}
-          </DialogTitle>
-          <DialogDescription>{t("admin.offers.editDetail")}</DialogDescription>
-        </DialogHeader>
-        {detail.isLoading || !offer || !initial ? (
-          <div className="space-y-2">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-9 w-2/3" />
-          </div>
-        ) : (
-          <OfferForm
-            withFeatured
-            withCover
-            withStaffTypes
-            initialCoverUrl={coverUrl}
-            initialValues={initial}
-            submitting={updateOffer.isPending || uploadCover.isPending}
-            submitLabel={t("action.save")}
-            onSubmit={(values, reset) =>
-              saveThenUploadImages({
-                save: async () => {
-                  await updateOffer.mutateAsync({
-                    id: offer.id,
-                    body: {
-                      title: values.title,
-                      description: values.description,
-                      offer_type: values.offer_type,
-                      // The benefit fields were missing here: editing an offer silently kept
-                      // the old price/discount/gift whatever the form said.
-                      price_cents: values.price_cents,
-                      clear_price_cents: values.clear_price_cents,
-                      discount_pct: values.discount_pct,
-                      gift_text: values.gift_text,
-                      affiliate_url: values.affiliate_url,
-                      ends_at: values.ends_at,
-                      status: values.status,
-                      is_featured: values.is_featured,
-                    },
-                  });
-                  return { id: offer.id };
-                },
-                imageFiles: values.imageFiles,
-                upload: (entityId, file, isCover) =>
-                  uploadCover.mutateAsync({
-                    entityType: "offer",
-                    entityId,
-                    file,
-                    isCover,
-                  }),
-                onSaved: () => {
-                  reset();
-                  onClose();
-                },
-                savedMessage: t("offer.form.updated"),
-              })
-            }
-          />
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
