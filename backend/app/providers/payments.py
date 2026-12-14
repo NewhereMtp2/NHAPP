@@ -162,7 +162,15 @@ class StripePaymentProvider:
             "client_reference_id": intent.reference,
             "success_url": intent.success_url,
             "cancel_url": intent.cancel_url,
+            # Checkout Studio settings (hosted page kept, ADR-058). Tax stays manual Tax Rates.
+            "billing_address_collection": "auto",
+            "phone_number_collection": {"enabled": False},
+            "automatic_tax": {"enabled": False},
         }
+        if intent.mode == "subscription":
+            params["payment_method_collection"] = "always"
+        else:
+            params["submit_type"] = "auto"
         if intent.customer_email:
             params["customer_email"] = intent.customer_email
         if intent.stripe_coupon_id:
