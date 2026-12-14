@@ -91,7 +91,9 @@ class Settings(BaseSettings):
     api_public_url: str = "http://localhost:8000"
     # New Here's commission on in-app partner sales (ADR-102), excl. VAT, and the VAT applied to
     # it. Configuration, never a literal in the UI (spec §5).
-    commission_rate_pct: float = 15.0
+    commission_rate_pct: float = 10.0  # ADR-104: partner bears Stripe fees
+    commission_rate_newhere_fees_pct: float = 15.0  # ADR-104: NewHere bears Stripe fees
+    payout_delay_days: int = 7  # ADR-104: partner payout after the event
     commission_vat_pct: float = 20.0
     # Where New Here's own organiser emails go (first-party events, ADR-101).
     newhere_contact_email: str = "contact@newhere.fr"

@@ -51,7 +51,7 @@ def test_story_partner_creates_a_course_in_five_steps_and_resumes_on_another_dev
     settings = p.get(f"/offer-wizard/settings?partner_id={pid}").json()
     assert settings["vat_regime"] == "franchise"  # from the profile (spec principle 2)
     assert settings["default_address"].startswith("12 rue")
-    assert settings["commission_rate_pct"] == 15.0  # configuration, not a literal
+    assert settings["commission_rate_pct"] == 10.0  # configuration, not a literal
 
     draft = p.post(
         "/offer-drafts", {"partner_id": pid, "state": {"type": "course", "step": 1}}
