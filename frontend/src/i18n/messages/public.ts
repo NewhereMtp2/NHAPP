@@ -17,6 +17,11 @@ export const publicPages = {
     en: "The next outings in Montpellier, curated by NewHere.",
     es: "Los próximos planes en Montpellier, seleccionados por NewHere.",
   },
+  "public.offers.claim": {
+    fr: "Profiter de l'offre",
+    en: "Get this offer",
+    es: "Aprovechar la oferta",
+  },
   "public.offers.intro": {
     fr: "Les avantages négociés chez nos partenaires locaux, réservés aux abonné·es.",
     en: "Benefits negotiated with our local partners, for members only.",

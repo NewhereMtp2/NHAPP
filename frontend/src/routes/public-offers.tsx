@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/i18n";
+import { track } from "@/lib/analytics";
 import { OFFER_TYPES } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { memberPriceCents } from "@/lib/pricing";
@@ -177,6 +178,25 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
           <p className="text-xs text-muted-foreground">
             {t("public.by", { name: offer.publisher_name })}
           </p>
+        )}
+        {/* A partner perk is redeemed by members in the app (ADR-098): the visitor's action is to
+            join, in a new tab — signing in inside an iframe is unreliable (cookies, Google). */}
+        {!offer.affiliate_url && (
+          <Button asChild size="sm" className="mt-1">
+            <a
+              href={`/register?utm_source=iframe_offers&offer=${offer.id}`}
+              target="_blank"
+              rel="noopener"
+              onClick={() =>
+                track("offer_signup_clicked", {
+                  offer_id: offer.id,
+                  offer_type: offer.offer_type,
+                })
+              }
+            >
+              {t("public.offers.claim")}
+            </a>
+          </Button>
         )}
         {offer.affiliate_url && (
           <Button asChild size="sm" variant="outline" className="mt-1">

@@ -2906,3 +2906,17 @@ viewport, so the frame can shrink too). The host page includes `/public/embed.js
 the iframe whose window sent the message, only if the message origin matches that iframe's `src`.
 The script sits under `/public` so it passes the staging basicAuth bypass (ADR-077). Without the
 script the iframes behave as before (fixed height).
+
+## ADR-098: « Profiter de l'offre » on the public offers iframe
+
+**Context.** The offers iframe (ADR-077) showed partner perks with the member price but no action
+for a visitor: only affiliate offers had a « Y aller » link. Services and products are not sold by
+New Here (sale/affiliation is lot 6, pending legal), so the visitor's only path is to join.
+
+**Decision.** Every non-affiliate offer card gets « Profiter de l'offre », opening
+`/register?utm_source=iframe_offers&offer=<id>` in a new tab (signing in inside an iframe is
+unreliable: third-party cookies, Google). Tracked as `offer_signup_clicked`; the sign-up's existing
+`utm_source` capture attributes the account to the iframe. After sign-up the member follows the A1
+onboarding, then finds the offer in « Offres ». Affiliate offers keep their « Y aller » link.
+
+**Deferred.** Landing straight on the offer after onboarding.
