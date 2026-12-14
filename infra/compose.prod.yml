@@ -125,10 +125,13 @@ services:
       GOTRUE_DISABLE_SIGNUP: "false"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
-      GOTRUE_SMTP_HOST: mailpit
-      GOTRUE_SMTP_PORT: "1025"
-      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@newhere.local
-      GOTRUE_SMTP_SENDER_NAME: NewHere
+      # Sign-in emails (ADR-099): Mailpit by default; Brevo's SMTP relay once BREVO_SMTP_* are set.
+      GOTRUE_SMTP_HOST: ${GOTRUE_SMTP_HOST:-mailpit}
+      GOTRUE_SMTP_PORT: ${GOTRUE_SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${BREVO_SMTP_LOGIN:-}
+      GOTRUE_SMTP_PASS: ${BREVO_SMTP_KEY:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${MAIL_FROM_EMAIL:-no-reply@newhere.local}
+      GOTRUE_SMTP_SENDER_NAME: New Here
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
       # Passwordless (ADR-092): one email carries the magic link AND a 6-digit code, 15 min,
       # resend throttled to 30 s. The template is served by the SPA (public/auth-templates).
@@ -179,7 +182,10 @@ services:
       STRIPE_TAX_RATE_ID: ${STRIPE_TAX_RATE_ID:-}
       AUTH_MODE: real                  # GoTrue (ADR-039)
       STORAGE_MODE: real               # MinIO
-      NOTIFICATION_TRANSPORT: dev_email
+      # App emails (ADR-099): 'real' = Brevo transactional API; 'dev_email' = Mailpit capture.
+      NOTIFICATION_TRANSPORT: ${NOTIFICATION_TRANSPORT:-dev_email}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      SMTP_FROM: New Here <${MAIL_FROM_EMAIL:-no-reply@newhere.local}>
       QDRANT_URL: http://qdrant:6333
       GOTRUE_URL: http://auth:9999
       GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:-dev-only-change-me}

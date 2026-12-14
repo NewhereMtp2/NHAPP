@@ -89,3 +89,52 @@ def test_dev_email_provider_failed_when_smtp_unreachable(monkeypatch):
     )
     assert result.status == "failed"
     assert result.provider == "dev_email"
+
+
+def _brevo(monkeypatch, response):
+    """Capture the Brevo call instead of hitting the network (ADR-099)."""
+    import httpx
+
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "brevo_api_key", "xkeysib-test")
+    monkeypatch.setattr(settings, "smtp_from", "New Here <bonjour@newhere.fr>")
+    calls = []
+
+    def fake_post(url, json, headers, timeout):
+        calls.append({"url": url, "json": json, "headers": headers})
+        return httpx.Response(response[0], json=response[1], request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    return calls
+
+
+def test_brevo_provider_sends_html_email(monkeypatch):
+    from app.providers.notifications import BrevoTwilioProvider
+
+    calls = _brevo(monkeypatch, (201, {"messageId": "<abc@brevo>"}))
+    result = BrevoTwilioProvider().send(
+        channel="email", to="u@example.com", title="Votre billet", body="b", html="<p>b</p>"
+    )
+    assert result.status == "sent" and result.provider_message_id == "<abc@brevo>"
+    sent = calls[0]["json"]
+    assert sent["sender"] == {"name": "New Here", "email": "bonjour@newhere.fr"}
+    assert sent["to"] == [{"email": "u@example.com"}] and sent["htmlContent"] == "<p>b</p>"
+    assert calls[0]["headers"]["api-key"] == "xkeysib-test"
+
+
+def test_brevo_provider_reports_a_refusal_without_raising(monkeypatch):
+    from app.providers.notifications import BrevoTwilioProvider
+
+    _brevo(monkeypatch, (401, {"message": "Key not found"}))
+    result = BrevoTwilioProvider().send(channel="email", to="u@example.com", title="t", body="b")
+    assert result.status == "failed" and "Key not found" in result.rendered["error"]
+
+
+def test_brevo_provider_skips_channels_not_built(monkeypatch):
+    from app.providers.notifications import BrevoTwilioProvider
+
+    calls = _brevo(monkeypatch, (201, {}))
+    result = BrevoTwilioProvider().send(channel="whatsapp", to="+33600000000", title="t", body="b")
+    assert result.status == "skipped" and calls == []

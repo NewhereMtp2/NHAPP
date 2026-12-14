@@ -2920,3 +2920,23 @@ unreliable: third-party cookies, Google). Tracked as `offer_signup_clicked`; the
 onboarding, then finds the offer in « Offres ». Affiliate offers keep their « Y aller » link.
 
 **Deferred.** Landing straight on the offer after onboarding.
+
+## ADR-099: Real email delivery through Brevo
+
+**Context.** Every environment sent email to Mailpit (`NOTIFICATION_TRANSPORT=dev_email`): ticket
+confirmations, journey reminders and sign-in links were captured, never delivered. The `real`
+transport was a `NotImplementedError` stub.
+
+**Decision.**
+
+- **App emails** (MJML, ADR-040) go through Brevo's transactional API (`POST /v3/smtp/email`) when
+  `NOTIFICATION_TRANSPORT=real`, with `BREVO_API_KEY` and a sender validated in Brevo
+  (`MAIL_FROM_EMAIL`). A refusal is logged and recorded as a `failed` delivery, never raised.
+  WhatsApp/push are `skipped` until Twilio is built — no longer simulated as email.
+- **Sign-in emails** (GoTrue magic link + code, ADR-092) use Brevo's SMTP relay
+  (`smtp-relay.brevo.com:587`) — this needs Brevo's SMTP login and SMTP key, distinct from the API
+  key.
+- Everything is driven from the vault: without `brevo_api_key` the deployment stays on Mailpit;
+  without `brevo_smtp_key` sign-in emails stay on Mailpit.
+
+**Consequence.** On staging with Brevo on, tests send real emails to real addresses.
