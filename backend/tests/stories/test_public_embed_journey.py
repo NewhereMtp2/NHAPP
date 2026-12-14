@@ -158,3 +158,49 @@ def test_story_public_lists_cannot_be_used_to_dump_the_catalogue(client, db):
     """La surface publique reste bornée : une page démesurée est refusée plutôt que servie."""
     assert client.get("/public/events?limit=500").status_code == 422
     assert client.get("/public/offers?limit=500").status_code == 422
+
+
+def test_story_visitor_sees_events_in_date_order_and_in_their_language(
+    client, db, make_city, make_user, grant_role, auth_headers
+):
+    """En tant que visiteur, les événements de l'iframe sont classés du plus proche au plus
+    lointain, et s'affichent dans la langue choisie sur le site (repli sur le texte source)."""
+    from sqlalchemy import select
+
+    from app.models.event import Event
+    from app.models.translation import ContentTranslation
+
+    seed_categories(db)
+    city = make_city()
+    admin = make_user("order-admin@newhere.io", city_id=city.id)
+    grant_role(admin, "super_admin")
+    h = auth_headers(admin)
+    # Created in reverse date order: the list must not follow creation order.
+    _event(client, h, city.id, "Dans dix jours", days=10)
+    _event(client, h, city.id, "Dans cinq jours", days=5)
+    _event(client, h, city.id, "Demain", days=1)
+
+    titles = [i["title"] for i in client.get("/public/events").json()["items"]]
+    assert titles == ["Demain", "Dans cinq jours", "Dans dix jours"]
+
+    tomorrow = db.execute(select(Event).where(Event.title == "Demain")).scalar_one()
+    # Translations are generated at creation (ADR-022); pin the English title of « Demain ».
+    row = db.execute(
+        select(ContentTranslation).where(
+            ContentTranslation.entity_type == "event",
+            ContentTranslation.entity_id == tomorrow.id,
+            ContentTranslation.field == "title",
+            ContentTranslation.locale == "en",
+        )
+    ).scalar_one()
+    row.text, row.status = "Tomorrow", "done"
+    db.flush()
+
+    english = client.get("/public/events?lang=en").json()["items"]
+    assert english[0]["title"] == "Tomorrow"  # same date order, English text
+    assert [i["slug"] for i in english] == [
+        i["slug"] for i in client.get("/public/events").json()["items"]
+    ]
+    assert client.get(f"/public/events/{tomorrow.slug}?lang=en").json()["title"] == "Tomorrow"
+    assert client.get("/public/events?lang=fr").json()["items"][0]["title"] == "Demain"
+    assert client.get("/public/events?lang=de").status_code == 422

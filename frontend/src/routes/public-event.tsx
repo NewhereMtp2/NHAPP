@@ -3,7 +3,11 @@ import { Link, useSearchParams } from "react-router";
 
 import { ConsentFields } from "@/components/auth/passwordless";
 import { ActivationBlock } from "@/components/public/activation-block";
-import { useEmbedAutoHeight } from "@/components/public/embed";
+import {
+  embedLang,
+  useEmbedAutoHeight,
+  useEmbedLanguage,
+} from "@/components/public/embed";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,8 +39,13 @@ import type { Route } from "./+types/public-event";
 // activation offer after the Stripe return (`?checkout=success&order=…`).
 type PublicEvent = Schemas["PublicEventDetail"];
 
-export async function clientLoader({ params }: Route.ClientLoaderArgs) {
-  return apiFetch<PublicEvent>(`/public/events/${params.slug}`);
+export async function clientLoader({
+  params,
+  request,
+}: Route.ClientLoaderArgs) {
+  const lang = embedLang(new URL(request.url).search);
+  const qs = lang ? `?lang=${lang}` : "";
+  return apiFetch<PublicEvent>(`/public/events/${params.slug}${qs}`);
 }
 
 export default function PublicEventWidget({
@@ -45,6 +54,7 @@ export default function PublicEventWidget({
   const { t, locale } = useTranslation();
   const f = useFormat();
   useEmbedAutoHeight();
+  useEmbedLanguage();
   const event = loaderData;
   const [params] = useSearchParams();
   const checkoutState = params.get("checkout");

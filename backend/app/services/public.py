@@ -47,7 +47,22 @@ def _load_published(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurre
     return occ, event
 
 
-def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
+def _loc(db: Session, entity_type: str, row, lang: str | None) -> dict:
+    """Title/description in the visitor's language (ADR-100), source text as fallback (ADR-022)."""
+    from app.services.translations import localized_fields
+
+    lang = lang if lang in ("fr", "en", "es") else None
+    return localized_fields(
+        db,
+        entity_type,
+        row.id,
+        {"title": row.title, "description": row.description},
+        row.source_locale,
+        lang,
+    )
+
+
+def public_event_detail(db: Session, slug: str, lang: str | None = None) -> PublicEventDetail:
     event = db.execute(
         select(Event).where(Event.slug == slug, Event.status == "published")
     ).scalar_one_or_none()
@@ -75,11 +90,12 @@ def public_event_detail(db: Session, slug: str) -> PublicEventDetail:
         )
         .order_by(EventOccurrence.start_at)
     ).scalars()
+    text = _loc(db, "event", event, lang)
     return PublicEventDetail(
         slug=event.slug,
-        title=event.title,
+        title=text["title"],
         cover_url=cover_urls(db, "event", [event.id]).get(event.id),
-        description=event.description,
+        description=text["description"],
         venue_name=event.venue_name,
         address=event.address,
         is_free=event.is_free,
@@ -122,6 +138,7 @@ def public_event_list(
     q: str | None = None,
     limit: int = 12,
     offset: int = 0,
+    lang: str | None = None,
 ) -> PublicEventPage:
     """Published, upcoming events of the active city, offset-paginated (ADR-077).
 
@@ -154,20 +171,30 @@ def public_event_list(
         )
 
     total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
+    # Chronological (ADR-100): the soonest next date first, then the latest.
+    next_start = (
+        select(func.min(EventOccurrence.start_at))
+        .where(
+            EventOccurrence.event_id == Event.id,
+            EventOccurrence.start_at >= now,
+            EventOccurrence.status == "scheduled",
+        )
+        .correlate(Event)
+        .scalar_subquery()
+    )
     events = list(
         db.execute(
-            base.order_by(Event.is_featured.desc(), Event.created_at.desc())
-            .limit(limit)
-            .offset(offset)
+            base.order_by(next_start.asc(), Event.created_at.desc()).limit(limit).offset(offset)
         ).scalars()
     )
+    texts = {e.id: _loc(db, "event", e, lang) for e in events}
     covers = cover_urls(db, "event", [e.id for e in events])
     return PublicEventPage(
         items=[
             PublicEventCard(
                 slug=e.slug,
-                title=e.title,
-                description=e.description,
+                title=texts[e.id]["title"],
+                description=texts[e.id]["description"],
                 cover_url=covers.get(e.id),
                 venue_name=e.venue_name,
                 primary_category_slug=_primary_category_slug(db, e.id),
@@ -194,6 +221,7 @@ def public_offer_list(
     q: str | None = None,
     limit: int = 12,
     offset: int = 0,
+    lang: str | None = None,
 ) -> PublicOfferPage:
     """Published, in-window offers of the active city, offset-paginated (ADR-077). Same active
     window as the member list — published and between starts_at/ends_at, nulls open-ended."""
@@ -223,12 +251,13 @@ def public_offer_list(
         ).scalars()
     )
     covers = cover_urls(db, "offer", [o.id for o in offers])
+    texts = {o.id: _loc(db, "offer", o, lang) for o in offers}
     return PublicOfferPage(
         items=[
             PublicOfferCard(
                 id=o.id,
-                title=o.title,
-                description=o.description,
+                title=texts[o.id]["title"],
+                description=texts[o.id]["description"],
                 cover_url=covers.get(o.id),
                 offer_type=o.offer_type,
                 price_cents=o.price_cents,

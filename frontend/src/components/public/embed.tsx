@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
@@ -37,6 +37,29 @@ export function useEmbedAutoHeight() {
   }, []);
 }
 
+/**
+ * Language of the embed (ADR-100): `?lang=fr|en|es` on the iframe URL — set by the host page, or
+ * added automatically by `/public/embed.js` from the WordPress page's `<html lang>`. Applied
+ * before the first paint so the frame never flashes in another language.
+ */
+export function embedLang(
+  search: string = window.location.search,
+): "fr" | "en" | "es" | null {
+  const lang = new URLSearchParams(search)
+    .get("lang")
+    ?.slice(0, 2)
+    .toLowerCase();
+  return lang === "fr" || lang === "en" || lang === "es" ? lang : null;
+}
+
+export function useEmbedLanguage() {
+  const { locale, setLocale } = useTranslation();
+  const lang = embedLang();
+  useLayoutEffect(() => {
+    if (lang && lang !== locale) setLocale(lang);
+  }, [lang, locale, setLocale]);
+}
+
 export function EmbedFrame({
   title,
   intro,
@@ -47,6 +70,7 @@ export function EmbedFrame({
   children: React.ReactNode;
 }) {
   useEmbedAutoHeight();
+  useEmbedLanguage();
   return (
     // No min-h-screen: the iframe is sized by the host page, and a forced viewport height would
     // leave a large blank band under short content.

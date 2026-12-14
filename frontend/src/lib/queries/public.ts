@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
+import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import type { Schemas } from "@/lib/api-schemas";
 
@@ -21,6 +22,7 @@ export function usePublicEvents(
   limit: number,
   offset: number,
 ) {
+  const { locale } = useTranslation();
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -28,6 +30,7 @@ export function usePublicEvents(
   if (filters.category) params.set("category", filters.category);
   if (filters.isFree != null) params.set("is_free", String(filters.isFree));
   if (filters.q?.trim()) params.set("q", filters.q.trim());
+  params.set("lang", locale); // titles/descriptions in the visitor's language (ADR-100)
   const qs = params.toString();
   return useQuery({
     queryKey: ["public", "events", qs],
@@ -41,12 +44,14 @@ export function usePublicOffers(
   limit: number,
   offset: number,
 ) {
+  const { locale } = useTranslation();
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
   });
   if (filters.offerType) params.set("offer_type", filters.offerType);
   if (filters.q?.trim()) params.set("q", filters.q.trim());
+  params.set("lang", locale);
   const qs = params.toString();
   return useQuery({
     queryKey: ["public", "offers", qs],

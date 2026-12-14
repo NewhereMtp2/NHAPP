@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { EmbedEmpty, EmbedFrame, EmbedPager } from "@/components/public/embed";
+import {
+  EmbedEmpty,
+  EmbedFrame,
+  EmbedPager,
+  embedLang,
+} from "@/components/public/embed";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
@@ -137,7 +142,7 @@ function PublicEventTile({ event }: { event: PublicEventCard }) {
   return (
     <Card className="overflow-hidden shadow-sm transition hover:shadow-md">
       <Link
-        to={`/public/events/${event.slug}`}
+        to={eventHref(event.slug)}
         className="relative block h-40 w-full"
         aria-label={t("event.card.viewAria", { title: event.title })}
       >
@@ -167,7 +172,7 @@ function PublicEventTile({ event }: { event: PublicEventCard }) {
           {[date, event.venue_name].filter(Boolean).join(" · ")}
         </p>
         <Link
-          to={`/public/events/${event.slug}`}
+          to={eventHref(event.slug)}
           className="block font-serif text-xl leading-tight tracking-tight hover:underline"
         >
           {event.title}
@@ -198,4 +203,10 @@ function PublicEventTile({ event }: { event: PublicEventCard }) {
       </div>
     </Card>
   );
+}
+
+/** The per-event widget keeps the embed's language (ADR-100). */
+function eventHref(slug: string): string {
+  const lang = embedLang();
+  return `/public/events/${slug}${lang ? `?lang=${lang}` : ""}`;
 }

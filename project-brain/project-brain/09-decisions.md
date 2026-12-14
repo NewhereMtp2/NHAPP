@@ -2940,3 +2940,21 @@ transport was a `NotImplementedError` stub.
   without `brevo_smtp_key` sign-in emails stay on Mailpit.
 
 **Consequence.** On staging with Brevo on, tests send real emails to real addresses.
+
+## ADR-100: Public events in date order; embeds follow the site's language
+
+**Context.** Client feedback (2026-12-14): the events iframe should list events from the soonest to
+the latest, and both iframes should follow the language chosen on the WordPress site.
+
+**Decision.**
+
+- `GET /public/events` is ordered by each event's **next scheduled date**, ascending (then newest
+  first on a tie). It replaces « featured first, then newest ».
+- `GET /public/events`, `/public/events/{slug}` and `/public/offers` accept `lang=fr|en|es` and
+  return title/description through the existing content translations (ADR-022), source text as
+  fallback. Another value is a 422.
+- The embed pages read `?lang=` from their own URL, switch the interface to it before painting,
+  send it to the API and keep it when going from the list to an event.
+- `/public/embed.js` adds `lang=` from the host page's `<html lang>` (set by WordPress, Polylang or
+  WPML) to every New Here iframe that has none, so one snippet works on every language version of
+  the site. An explicit `lang=` in the iframe URL always wins.
