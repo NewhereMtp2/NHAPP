@@ -156,6 +156,8 @@ def registration_extras(
     db: Session, participant: EventParticipant, occ: EventOccurrence, event: Event
 ) -> dict:
     """What the participant confirmation adds on top of the ticket recap (ADR-101)."""
+    from app.services.legal import documents_for
+
     code = ensure_entry_code(participant)
     org = organiser(db, event)
     where = ", ".join(p for p in (event.venue_name, event.address) if p) or None
@@ -174,6 +176,11 @@ def registration_extras(
         "organiser_name": org["name"],
         "organiser_email": org["email"],
         "organiser_phone": org["phone"],
+        # The partner's PDFs that apply (CGV, image rights…, ADR-103).
+        "documents": [
+            {"title": d.title, "url": d.url}
+            for d in documents_for(db, event.partner_id, event_id=event.id)
+        ],
     }
 
 

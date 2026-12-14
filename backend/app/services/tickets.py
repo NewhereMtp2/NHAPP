@@ -100,6 +100,10 @@ def create_ticket_order(
         order.terms_accepted_at = guest.consent_at
     db.add(order)
     db.flush()
+    if guest is not None:  # the versions the guest accepted (ADR-103)
+        from app.services.legal import record_acceptance
+
+        record_acceptance(db, context="guest", email=order.email)
 
     settings = get_settings()
     session = get_payment_provider().create_checkout_session(

@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   Compass,
   Database,
+  Download,
   FileSearch,
   Gauge,
   Handshake,
@@ -12,6 +13,7 @@ import {
   PlusCircle,
   type LucideIcon,
   Rss,
+  Scale,
   ShieldAlert,
   Sparkles,
   Tag,
@@ -67,6 +69,7 @@ export const PARTNER_NAV: NavItem[] = [
   { to: "offers", labelKey: "nav.partner.offers", icon: Tag },
   { to: "coupons", labelKey: "nav.partner.coupons", icon: Ticket },
   { to: "partnership", labelKey: "nav.partner.partnership", icon: BookOpen },
+  { to: "exports", labelKey: "nav.exports", icon: Download },
   { to: "profile", labelKey: "nav.partner.profile", icon: User },
 ];
 
@@ -87,6 +90,8 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "events", labelKey: "nav.admin.events", icon: Calendar },
   { to: "offers", labelKey: "nav.admin.offers", icon: Tag },
   { to: "partners", labelKey: "nav.admin.partners", icon: Handshake },
+  { to: "legal", labelKey: "nav.legal", icon: Scale },
+  { to: "exports", labelKey: "nav.exports", icon: Download },
   {
     to: "scraping",
     labelKey: "nav.admin.scraping",

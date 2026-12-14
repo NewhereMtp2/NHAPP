@@ -24,6 +24,7 @@ from app.models.organization import OrganizationMember, Partner
 from app.models.participant import EventParticipant
 from app.providers.vectors import VectorIndex
 from app.schemas.event import (
+    DocumentLink,
     EventCategoryResponse,
     EventCreate,
     EventDetail,
@@ -840,6 +841,7 @@ def build_detail(
         tariffs=_tariff_responses(event),
         current_tariff_name=_open_tariff_name(event),
         details=dict(event.details or {}),
+        documents=_document_links(db, event.partner_id, event_id=event.id),
         venue_name=event.venue_name,
         address=event.address,
         is_free=event.is_free,
@@ -870,6 +872,15 @@ def build_detail(
         ],
         occurrences=_occurrence_responses(db, event.id, upcoming_only=upcoming_only),
     )
+
+
+def _document_links(db: Session, partner_id, **target) -> list[DocumentLink]:  # type: ignore[no-untyped-def]
+    from app.services.legal import documents_for
+
+    return [
+        DocumentLink(kind=d.kind, title=d.title, url=d.url)
+        for d in documents_for(db, partner_id, **target)
+    ]
 
 
 def _open_tariff_name(event: Event) -> str | None:

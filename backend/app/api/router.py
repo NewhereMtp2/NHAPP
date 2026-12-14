@@ -18,11 +18,13 @@ from app.api.routes import (
     categories,
     checkin,
     events,
+    exports,
     geocoding,
     health,
     images,
     internal,
     invitations,
+    legal,
     match_access,
     notifications,
     occurrences,
@@ -57,6 +59,9 @@ api_router.include_router(admin_recommendations.router)
 api_router.include_router(partner.router)
 # Offer wizard (ADR-102): partners + admins, own access checks, not subscription-gated.
 api_router.include_router(offer_wizard.router)
+# Legal versions + partner PDFs (ADR-103): own guards; /public/legal is anonymous.
+api_router.include_router(legal.router)
+api_router.include_router(exports.router)
 # Address autocomplete proxy — editor-only role guard, not subscription-gated (ADR-065).
 api_router.include_router(geocoding.router)
 api_router.include_router(invitations.router)

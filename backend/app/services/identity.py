@@ -106,6 +106,10 @@ def provision_user(db: Session, claims: dict, consent=None) -> User:
         now = datetime.now(UTC)
         user.adult_confirmed_at = now
         user.terms_accepted_at = now
+        # Which CGU/CGV versions were accepted, as proof (ADR-103).
+        from app.services.legal import record_acceptance
+
+        record_acceptance(db, context="signup", user_id=user.id, email=email)
         # Guest purchases made with this email follow the new account (ADR-092).
         if email:
             from app.services.purchase_linking import attach_guest_purchases

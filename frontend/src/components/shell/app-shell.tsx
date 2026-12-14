@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { AccountMenu } from "@/components/shell/account-menu";
 import type { NavItem, Surface } from "@/components/shell/nav-config";
+import { LegalGate } from "@/components/legal/legal-gate";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +44,8 @@ export function AppShell({
 
   return (
     <div data-testid="app-root" className="flex min-h-screen flex-col">
+      {/* A new CGU/CGV version to accept blocks every surface until accepted (ADR-103). */}
+      <LegalGate />
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="container flex h-14 items-center justify-between gap-3">
           <div className="flex items-center gap-2">

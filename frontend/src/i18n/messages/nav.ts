@@ -2,6 +2,12 @@ import type { Messages } from "../types";
 
 /** Shell chrome: navigation, account menu, landing, role gate. */
 export const nav = {
+  "nav.exports": { fr: "Exports", en: "Exports", es: "Exportaciones" },
+  "nav.legal": {
+    fr: "Documents légaux",
+    en: "Legal documents",
+    es: "Documentos legales",
+  },
   "nav.create": {
     fr: "Créer une offre",
     en: "Create an offer",

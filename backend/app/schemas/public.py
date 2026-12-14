@@ -5,6 +5,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.event import DocumentLink
+
 
 class PublicOccurrence(BaseModel):
     id: uuid.UUID
@@ -34,6 +36,8 @@ class PublicEventDetail(BaseModel):
     # Null for NewHere's own events.
     partner_name: str | None = None
     partner_logo_url: str | None = None
+    # The partner's CGV / image-rights PDFs that apply to this event (ADR-103).
+    documents: list[DocumentLink] = []
     occurrences: list[PublicOccurrence]
 
 

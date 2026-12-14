@@ -55,3 +55,33 @@ export async function apiFetch<T>(
   if (resp.status === 204) return undefined as T;
   return (await resp.json()) as T;
 }
+
+/** Download a file the API generates (CSV/PDF exports, ADR-103): same auth + error handling as
+ * `apiFetch`, then hands the bytes to the browser as a download. */
+export async function apiDownload(path: string): Promise<void> {
+  const headers = new Headers({ "X-API-Version": API_VERSION });
+  const token = await currentAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const resp = await fetch(`${API_BASE}${path}`, { headers });
+  if (!resp.ok) {
+    const contentType = resp.headers.get("content-type") ?? "";
+    if (contentType.includes("application/problem+json"))
+      throw new ApiError((await resp.json()) as ProblemDetails);
+    throw new ApiError({
+      type: "about:blank",
+      title: "Request failed",
+      status: resp.status,
+      code: "http_error",
+    });
+  }
+  const disposition = resp.headers.get("content-disposition") ?? "";
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "export";
+  const url = URL.createObjectURL(await resp.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

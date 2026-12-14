@@ -767,3 +767,10 @@ Audit trail of erasure requests. Deletion is immediate anonymization (ADR-015), 
 - offers: + price_max_cents int NULL (indicative range)
 - event_tariffs: id, event_id → events, name, price_cents, starts_at NULL, ends_at NULL, sort_order
 - offer_drafts: id, city_id, partner_id NULL (NULL = New Here), author_id, state JSONB, status (draft | submitted), result_type, result_id, submitted_at
+
+
+## Legal versions and partner documents (ADR-103)
+
+- legal_documents: id, kind (cgu | cgv | privacy), version (unique per kind), title, url, summary, requires_reacceptance, published_by, published_at
+- legal_acceptances: id, document_id → legal_documents, user_id NULL, email NULL, context (signup | guest | reaccept), accepted_at
+- partner_documents: id, partner_id, event_id NULL, offer_id NULL, kind (cgv | image_rights | other), title, url (PDF), created_at

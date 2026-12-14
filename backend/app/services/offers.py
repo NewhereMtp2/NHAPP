@@ -620,6 +620,16 @@ def build_summary(
     )
 
 
+def _document_links(db: Session, offer: Offer) -> list:
+    from app.schemas.event import DocumentLink
+    from app.services.legal import documents_for
+
+    return [
+        DocumentLink(kind=d.kind, title=d.title, url=d.url)
+        for d in documents_for(db, offer.partner_id, offer_id=offer.id)
+    ]
+
+
 def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None) -> OfferDetail:
     # NULL partner = NewHere (ADR-048); the proper publisher block (name+logo) lands next slice.
     partner = db.get(Partner, offer.partner_id) if offer.partner_id else None
@@ -641,6 +651,7 @@ def build_detail(db: Session, offer: Offer, *, user_id: uuid.UUID | None = None)
         kind=offer.kind,
         payment_mode=offer.payment_mode,
         details=dict(offer.details or {}),
+        documents=_document_links(db, offer),
         discount_pct=offer.discount_pct,
         requires_premium=offer_requires_premium(offer),
         gift_text=offer.gift_text,

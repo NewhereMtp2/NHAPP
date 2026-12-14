@@ -39,6 +39,17 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class PendingLegal(BaseModel):
+    """A new CGU/CGV version the member must accept before going on (ADR-103)."""
+
+    id: uuid.UUID
+    kind: str
+    version: int
+    title: str
+    url: str
+    summary: str | None = None
+
+
 class MeResponse(BaseModel):
     id: uuid.UUID
     email: str
@@ -47,3 +58,4 @@ class MeResponse(BaseModel):
     city_id: uuid.UUID | None
     locale: str
     roles: list[str]
+    pending_legal: list[PendingLegal] = []

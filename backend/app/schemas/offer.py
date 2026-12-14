@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.schemas.event import ImageResponse
+from app.schemas.event import DocumentLink, ImageResponse
 from app.schemas.publisher import PublisherInfo
 
 
@@ -65,6 +65,7 @@ class OfferDetail(BaseModel):
     kind: str | None = None
     payment_mode: str | None = None
     details: dict = {}
+    documents: list[DocumentLink] = []  # partner PDFs that apply (ADR-103)
     price_cents: int | None = None  # facial price (non-member); display-only, EUR at MVP
     discount_pct: int | None = None
     requires_premium: bool = False  # ADR-090

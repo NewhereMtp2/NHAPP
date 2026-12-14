@@ -33,6 +33,7 @@ import {
 } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
 import type { Route } from "./+types/public-event";
+import { DocumentLinks } from "@/components/legal/partner-documents";
 
 // Public event page (ADR-017), co-branded for porte B (ADR-093): partner first, « Réservation via
 // New Here », guest purchase with 18+ + CGV, waitlist when full, and the B-3 confirmation with the
@@ -163,6 +164,7 @@ export default function PublicEventWidget({
           {event.description}
         </p>
       )}
+      <DocumentLinks documents={event.documents} />
       <p className="font-mono text-sm uppercase tracking-wide">
         {event.is_free
           ? t("price.free")

@@ -1,4 +1,5 @@
 import { useTranslation } from "@/i18n";
+import { useCurrentLegal } from "@/lib/queries";
 
 /**
  * Terms and contact, on every surface (client feedback 2026-08-17, ADR-085).
@@ -17,9 +18,13 @@ const CONTACT_EMAIL =
 
 export function SiteFooter() {
   const { t } = useTranslation();
+  // The versions in force (ADR-103); the env URLs only until the first load answers.
+  const current = useCurrentLegal();
+  const url = (kind: string, fallback: string) =>
+    current.data?.find((d) => d.kind === kind)?.url ?? fallback;
   const links = [
-    { href: TERMS_URL, label: t("footer.terms") },
-    { href: PRIVACY_URL, label: t("footer.privacy") },
+    { href: url("cgu", TERMS_URL), label: t("footer.terms") },
+    { href: url("privacy", PRIVACY_URL), label: t("footer.privacy") },
     { href: LEGAL_URL, label: t("footer.legal") },
     { href: `mailto:${CONTACT_EMAIL}`, label: t("footer.contact") },
   ];

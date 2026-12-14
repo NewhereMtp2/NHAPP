@@ -3046,3 +3046,35 @@ several named tariffs per event and an indicative price range.
 Stripe Connect (lot D): events keep the current checkout until then. The spec's open points —
 receipts/invoicing mandate, DAC7 fields — belong to lot D. The rest of lot C (partner PDF
 documents, CGV/CGU versioning, CSV/PDF exports) is a separate step.
+
+
+## ADR-103: Versioned CGU/CGV with proof of acceptance, partner PDFs, CSV/PDF exports
+
+**Context.** Client batch 2026-12-14, end of lot C: version the CGV/CGU (the payment model is about
+to change, lot D), let partners attach their own CGV / image-rights PDFs — per event when the
+standard ones do not fit — and export data as CSV or PDF for admins and partners.
+
+**Decision.**
+
+- **Legal versions.** `legal_documents (kind cgu|cgv|privacy, version, title, url, summary,
+  requires_reacceptance)`: the current version of a kind is its latest. Admins publish from
+  « Documents légaux » (a link to the newhere.fr page or an uploaded PDF). The migration seeds v1 of
+  CGU and CGV with today's page. The footer reads the current URLs (`GET /public/legal`).
+- **Proof of acceptance.** `legal_acceptances (document_id, user_id | email, context)` records which
+  version was accepted: at sign-up (`signup`), at a guest purchase / registration (`guest`, by
+  email) and on re-acceptance (`reaccept`). A version flagged `requires_reacceptance` appears in
+  `GET /me → pending_legal` for members who joined before it; a blocking dialog on every surface
+  asks them to accept (`POST /legal/accept`). Append-only.
+- **Partner documents.** `partner_documents (partner_id, event_id?, offer_id?, kind cgv |
+  image_rights | other, title, url)`, PDF only, managed from the partner profile (defaults) and the
+  event edit dialog (event-specific). On an event, the event's own documents replace the defaults
+  of the same kind; they are listed on the event (app + public page) and linked in the
+  confirmation email.
+- **Exports.** `GET /exports/{dataset}?format=csv|pdf[&partner_id=]`. Admin datasets: members,
+  partners, events, participants, orders, offers, redemptions (their cities). Partner datasets:
+  events, participants, offers, redemptions (their own, membership checked). CSV = UTF-8 BOM + `;`
+  (Excel FR), formula-like cells neutralized. PDF = hand-written landscape table (Helvetica,
+  WinAnsi), no new dependency. Every export is audit-logged (personal data, ADR-015).
+
+**Not covered.** The texts themselves (new CGV/CGU for Stripe Connect) come from New Here's lawyer;
+partner documents on offers are stored and returned but only events show them for now.

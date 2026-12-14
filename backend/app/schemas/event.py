@@ -92,6 +92,14 @@ class EventPage(BaseModel):
     offset: int
 
 
+class DocumentLink(BaseModel):
+    """A partner PDF shown to members (CGV, image rights…, ADR-103)."""
+
+    kind: str
+    title: str
+    url: str
+
+
 class TariffResponse(BaseModel):
     """A named price with its sale window (ADR-102)."""
 
@@ -137,6 +145,8 @@ class EventDetail(BaseModel):
     tariffs: list[TariffResponse] = []
     current_tariff_name: str | None = None
     details: dict = {}
+    # The partner's PDFs that apply here: event-specific, else its defaults (ADR-103).
+    documents: list[DocumentLink] = []
     images: list[ImageResponse]
     occurrences: list[OccurrenceResponse]
 

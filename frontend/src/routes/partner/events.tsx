@@ -8,6 +8,7 @@ import {
   type EventFormValues,
 } from "@/components/events/event-form";
 import { EventImageManager } from "@/components/images/event-image-manager";
+import { PartnerDocuments } from "@/components/legal/partner-documents";
 import { ImageUpload } from "@/components/images/image-upload";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -263,6 +264,12 @@ function EditEventDialog({
         ) : (
           <div className="space-y-4">
             <EventImageManager entityId={event.id} images={event.images} />
+            {event.partner_id && (
+              <PartnerDocuments
+                partnerId={event.partner_id}
+                eventId={event.id}
+              />
+            )}
             <EventForm
               mode="edit"
               moderated

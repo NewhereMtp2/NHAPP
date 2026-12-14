@@ -90,6 +90,8 @@ def public_event_detail(db: Session, slug: str, lang: str | None = None) -> Publ
         )
         .order_by(EventOccurrence.start_at)
     ).scalars()
+    from app.services.legal import documents_for
+
     text = _loc(db, "event", event, lang)
     return PublicEventDetail(
         slug=event.slug,
@@ -105,6 +107,10 @@ def public_event_detail(db: Session, slug: str, lang: str | None = None) -> Publ
         source_url=event.source_url,
         partner_name=partner.name if partner else None,
         partner_logo_url=partner.logo_url if partner else None,
+        documents=[
+            {"kind": d.kind, "title": d.title, "url": d.url}
+            for d in documents_for(db, event.partner_id, event_id=event.id)
+        ],
         occurrences=[
             PublicOccurrence(
                 id=o.id,
@@ -365,6 +371,10 @@ def anonymous_register(
         participant.terms_accepted_at = guest.consent_at
     db.add(participant)
     db.flush()
+    if guest is not None:  # the versions the guest accepted (ADR-103)
+        from app.services.legal import record_acceptance
+
+        record_acceptance(db, context="guest", email=participant.email)
     _confirm_free(db, participant, occ, event)
     logger.info(
         "anonymous_registered",

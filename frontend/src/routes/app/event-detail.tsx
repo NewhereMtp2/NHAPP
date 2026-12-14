@@ -38,6 +38,7 @@ import {
 } from "@/lib/queries";
 import { useFormat } from "@/lib/use-format";
 import { useVocabulary } from "@/lib/use-vocabulary";
+import { DocumentLinks } from "@/components/legal/partner-documents";
 
 // Member event "show" page (ADR-067): full event + per-occurrence register/buy/cancel and the
 // per-date matching opt-in. Reached from the event cards; resolves the date the user picks
@@ -307,6 +308,7 @@ export default function EventDetailRoute() {
               {t("event.detail.noDescription")}
             </p>
           )}
+          <DocumentLinks documents={e.documents} />
           {e.tags && e.tags.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label="Keywords">
               {e.tags.map((tag) => (

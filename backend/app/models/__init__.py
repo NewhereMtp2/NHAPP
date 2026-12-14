@@ -15,6 +15,7 @@ from app.models.event import Event, EventCategory, EventOccurrence, EventTariff,
 from app.models.invitation import PartnerInvitation
 from app.models.job_log import JobLog
 from app.models.journey import JourneyMessage
+from app.models.legal import LegalAcceptance, LegalDocument, PartnerDocument
 from app.models.match import Match, MatchAccessToken, MatchIntent
 from app.models.moderation import UserBlock, UserReport
 from app.models.notification import (
@@ -51,6 +52,8 @@ __all__ = [
     "IndexedEntity",
     "JobLog",
     "JourneyMessage",
+    "LegalAcceptance",
+    "LegalDocument",
     "Match",
     "MatchAccessToken",
     "MatchIntent",
@@ -65,6 +68,7 @@ __all__ = [
     "Organization",
     "OrganizationMember",
     "Partner",
+    "PartnerDocument",
     "PartnerInvitation",
     "PaymentEvent",
     "PromoCode",

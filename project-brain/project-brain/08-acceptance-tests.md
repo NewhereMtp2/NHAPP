@@ -282,6 +282,12 @@
 - The open named tariff (cheapest in its window) is the price a buyer pays.
 - A service or product can carry an indicative price range.
 
+## Legal versions, partner documents, exports (ADR-103)
+
+- A new CGU version flagged for re-acceptance blocks existing members until they accept it; the accepted version is recorded.
+- A partner uploads PDF documents; an event's own CGV replace the partner's standard CGV on that event.
+- Admins export any dataset of their cities as CSV or PDF; partners only their own; every export is audit-logged.
+
 ## Scheduled jobs
 
 - Every `/internal/*` job ships with a systemd timer generated from the `newhere_jobs` list — notifications every 15 min, match prompts hourly, ingestion/embeddings/lapse daily, digest and horizon weekly (ADR-082).

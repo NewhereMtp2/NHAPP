@@ -7,6 +7,7 @@ import { categories } from "./categories";
 import { common } from "./common";
 import { errors } from "./errors";
 import { events } from "./events";
+import { legal } from "./legal";
 import { matching } from "./matching";
 import { nav } from "./nav";
 import { offers } from "./offers";
@@ -43,6 +44,7 @@ export const messages = {
   ...porteB,
   ...matchingB3,
   ...wizard,
+  ...legal,
 } satisfies Messages;
 
 export type TranslationKey = keyof typeof messages;

@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router";
 import { toast } from "sonner";
 
+import { PartnerDocuments } from "@/components/legal/partner-documents";
 import { PartnerProfileForm } from "@/components/partners/partner-profile-form";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +59,7 @@ export default function PartnerProfileRoute() {
           />
         </Card>
       )}
+      <PartnerDocuments partnerId={partner.id} />
     </div>
   );
 }

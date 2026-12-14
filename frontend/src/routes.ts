@@ -42,6 +42,7 @@ export default [
   route("partner", "routes/partner/layout.tsx", [
     index("routes/partner/dashboard.tsx"),
     route("create", "routes/partner/create.tsx"),
+    route("exports", "routes/partner/exports.tsx"),
     route("events", "routes/partner/events.tsx"),
     route("offers", "routes/partner/offers.tsx"),
     route("coupons", "routes/partner/coupons.tsx"),
@@ -53,6 +54,8 @@ export default [
   route("admin", "routes/admin/layout.tsx", [
     index("routes/admin/dashboard.tsx"),
     route("create", "routes/admin/create.tsx"),
+    route("exports", "routes/admin/exports.tsx"),
+    route("legal", "routes/admin/legal.tsx"),
     route("payments", "routes/admin/payments.tsx"),
     route("matching", "routes/admin/matching.tsx"),
     route("members", "routes/admin/members.tsx"),

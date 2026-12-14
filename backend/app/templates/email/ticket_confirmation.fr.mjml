@@ -66,6 +66,11 @@
 </mj-text>
 <mj-text font-size="13px" color="#3D3830"><div style="white-space:pre-line;">{{ conditions | truncate(3000) }}</div></mj-text>
 {% endif %}
+{% if documents %}
+<mj-text font-size="13px" padding-top="8px">
+  {% for d in documents %}<a href="{{ d.url }}" style="color:#2A67B9;">📄 {{ d.title }}</a><br/>{% endfor %}
+</mj-text>
+{% endif %}
 {% if organiser_name %}
 <mj-text font-size="13px" font-weight="bold" text-transform="uppercase" letter-spacing="1px" color="#6B6257" padding-bottom="4px" padding-top="16px">
   {% if locale == 'en' %}A problem? Contact the organiser{% elif locale == 'es' %}¿Un problema? Contacta al organizador{% else %}Un souci ? Contactez l'organisateur{% endif %}

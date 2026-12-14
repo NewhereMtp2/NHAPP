@@ -14,7 +14,13 @@ from app.core.errors import problem
 from app.db.session import get_db
 from app.models.user import User
 from app.providers.auth import StubAuthProvider, TokenError, get_auth_provider
-from app.schemas.auth import DevLoginRequest, MeResponse, SyncRequest, TokenResponse
+from app.schemas.auth import (
+    DevLoginRequest,
+    MeResponse,
+    PendingLegal,
+    SyncRequest,
+    TokenResponse,
+)
 from app.services.identity import provision_user
 
 router = APIRouter(tags=["auth"])
@@ -23,6 +29,8 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def _me_response(db: Session, user: User) -> MeResponse:
+    from app.services.legal import pending_for
+
     roles, _, _ = _aggregate_roles(db, user)
     return MeResponse(
         id=user.id,
@@ -32,6 +40,17 @@ def _me_response(db: Session, user: User) -> MeResponse:
         city_id=user.city_id,
         locale=user.locale,
         roles=sorted(roles),
+        pending_legal=[
+            PendingLegal(
+                id=d.id,
+                kind=d.kind,
+                version=d.version,
+                title=d.title,
+                url=d.url,
+                summary=d.summary,
+            )
+            for d in pending_for(db, user)
+        ],
     )
 
 
@@ -81,7 +100,13 @@ def auth_sync(
 
 
 @router.get("/me", response_model=MeResponse)
-def me(current_user: CurrentUser = Depends(get_current_user)) -> MeResponse:
+def me(
+    current_user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MeResponse:
+    from app.services.legal import pending_for
+
+    user = db.get(User, current_user.id)
+    pending = pending_for(db, user) if user is not None else []
     return MeResponse(
         id=current_user.id,
         email=current_user.email,
@@ -90,4 +115,15 @@ def me(current_user: CurrentUser = Depends(get_current_user)) -> MeResponse:
         city_id=current_user.city_id,
         locale=current_user.locale,
         roles=sorted(current_user.roles),
+        pending_legal=[
+            PendingLegal(
+                id=d.id,
+                kind=d.kind,
+                version=d.version,
+                title=d.title,
+                url=d.url,
+                summary=d.summary,
+            )
+            for d in pending
+        ],
     )
