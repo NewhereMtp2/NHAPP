@@ -61,7 +61,7 @@ can't log in until you re-run with it up. Dev emails land in Mailpit → http://
 ### Admin
 | Email | Role | What to see |
 |---|---|---|
-| `admin@admin.com` | **super_admin** | The whole back-office (`/admin`): dashboard, members, payments, matching funnel, **moderation** (1 open report), **scraping** review queue (a pending + an approved scraped event), partners, NewHere content (events/offers), promo codes, activity feed. |
+| `admin@newhere.fr` | **super_admin** | The whole back-office (`/admin`): dashboard, members, payments, matching funnel, **moderation** (1 open report), **scraping** review queue (a pending + an approved scraped event), partners, NewHere content (events/offers), promo codes, activity feed. |
 
 ### Members (`/app`)
 | Email | Subscription | State to demo |

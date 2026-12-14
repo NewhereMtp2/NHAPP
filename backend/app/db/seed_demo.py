@@ -13,7 +13,7 @@ Re-runnable (idempotent on natural keys: email / slug / code). Needs the stack u
     make migrate
     make seed-demo      # or: cd backend && .venv/bin/python -m app.db.seed_demo
 
-Accounts (all password "coucou"): admin@admin.com, user1..user5@user.com, partner1..3@partner.com.
+Accounts (all password "coucou"): admin@newhere.fr, user1..user5@user.com, partner1..3@partner.com.
 See DEMO.md (generated context) for the per-account states.
 
 If GoTrue is unreachable the script still seeds the DB (accounts get a derived auth id and a
@@ -447,7 +447,7 @@ def seed_demo(db: Session) -> None:
     now = datetime.now(UTC)
 
     print("• Accounts (GoTrue + profiles)…")
-    admin = ensure_account(db, gotrue, city, "admin@admin.com", "Admin Démo")
+    admin = ensure_account(db, gotrue, city, "admin@newhere.fr", "Admin Démo")
     grant_role(db, admin, "super_admin", None)
 
     u1 = ensure_account(db, gotrue, city, "user1@user.com", "Camille Martin")
@@ -907,7 +907,7 @@ def main() -> None:
         seed_demo(db)
         db.commit()
         print("\n✓ Demo data seeded. Accounts (password 'coucou'):")
-        print("  admin@admin.com · user1..5@user.com · partner1..3@partner.com")
+        print("  admin@newhere.fr · user1..5@user.com · partner1..3@partner.com")
         print("  See DEMO.md for each account's state.")
     finally:
         db.close()

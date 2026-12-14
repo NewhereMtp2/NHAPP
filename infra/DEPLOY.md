@@ -143,8 +143,8 @@ Tout pilote depuis le **Vault de staging** (`secrets/staging.vault.yml`, inject�
    ```
    Lance `python -m app.db.seed_demo` **dans le conteneur backend** (idempotent, rejouable), puis
    peuple Qdrant via l'embedding worker (sauter : `-e run_embeddings=false`). Comptes créés (mot de
-   passe **`coucou`**) : `admin@admin.com`, `user1..5@user.com`, `partner1..3@partner.com`.
-8. **Smoke** : `https://app.staging.newhere.fr` (mur basic-auth → login `admin@admin.com`/`coucou` →
+   passe **`coucou`**) : `admin@newhere.fr`, `user1..5@user.com`, `partner1..3@partner.com`.
+8. **Smoke** : `https://app.staging.newhere.fr` (mur basic-auth → login `admin@newhere.fr`/`coucou` →
    `/auth/sync` → `/me`), un achat de billet test (carte `4242 4242 4242 4242`) → l'event arrive sur
    le webhook ; la reco affiche des events (embeddings peuplés à l'étape 7).
 
