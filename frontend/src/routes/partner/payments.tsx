@@ -9,9 +9,11 @@ import { type TranslationKey, useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
   usePartnerPayments,
+  usePartnerPayouts,
   useRefreshPartnerPayments,
   useStartStripeOnboarding,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/use-format";
 import type { PartnerOutletContext } from "@/routes/partner/layout";
 
 // Stripe Connect onboarding (ADR-105): status + a button that opens Stripe's hosted form.
@@ -32,6 +34,8 @@ export default function PartnerPaymentsRoute() {
   const status = usePartnerPayments(partner.id);
   const start = useStartStripeOnboarding(partner.id);
   const refresh = useRefreshPartnerPayments(partner.id);
+  const payouts = usePartnerPayouts(partner.id);
+  const f = useFormat();
 
   const open = () =>
     start.mutate(undefined, {
@@ -78,9 +82,7 @@ export default function PartnerPaymentsRoute() {
             <Button onClick={open} disabled={busy}>
               {busy && <Loader2 className="size-4 animate-spin" />}
               {t(
-                s.status === "none"
-                  ? "payments.connect"
-                  : "payments.continue",
+                s.status === "none" ? "payments.connect" : "payments.continue",
               )}
             </Button>
           )}
@@ -103,11 +105,56 @@ export default function PartnerPaymentsRoute() {
             s.fees_payer === "newhere"
               ? "payments.terms.newhere"
               : "payments.terms.partner",
-            { rate: s.commission_rate_pct },
+            {
+              rate: s.commission_rate_pct,
+              feePct: s.payment_fee_pct,
+              feeFixed: f.price(s.payment_fee_fixed_cents),
+            },
           )}
         </p>
-        <p className="text-muted-foreground">{t("payments.terms.payout")}</p>
+        <p className="text-muted-foreground">
+          {t("payments.terms.payout", { days: s.payout_delay_days })}
+        </p>
       </Card>
+
+      {s.status !== "none" && (
+        <Card className="space-y-3 p-5 text-sm shadow-sm">
+          <h2 className="font-semibold">{t("payments.payouts")}</h2>
+          {payouts.data?.length ? (
+            <ul className="divide-y">
+              {payouts.data.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-2"
+                >
+                  <span>
+                    <span className="font-medium">
+                      {f.price(p.amount_cents, p.currency)}
+                    </span>
+                    <span className="ml-2 text-muted-foreground">
+                      {f.date(p.created_at)} ·{" "}
+                      {t("payments.payouts.tickets", { count: p.order_count })}
+                    </span>
+                  </span>
+                  <span
+                    className={
+                      p.status === "failed" || p.status === "canceled"
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {t(`payments.payout.status.${p.status}` as TranslationKey)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">
+              {t("payments.payouts.empty")}
+            </p>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

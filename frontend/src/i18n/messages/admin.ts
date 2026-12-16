@@ -656,6 +656,16 @@ export const admin = {
     en: "Refund this ticket?",
     es: "¿Reembolsar esta entrada?",
   },
+  "admin.partnerCaused.label": {
+    fr: "À la demande du partenaire",
+    en: "At the partner's request",
+    es: "A petición del socio",
+  },
+  "admin.partnerCaused.hint": {
+    fr: "Pour une vente partenaire, New Here garde sa commission et ses frais de paiement : le partenaire les supporte. Sinon, New Here les rend.",
+    en: "On a partner sale, New Here keeps its commission and payment fee: the partner bears them. Otherwise New Here gives them back.",
+    es: "En una venta de socio, New Here conserva su comisión y sus gastos de pago: los asume el socio. Si no, New Here los devuelve.",
+  },
   "admin.eventDetail.confirmRefund.detail": {
     fr: "{amount} sera rendu à {who} via Stripe, et la place sera libérée. L'opération n'est pas annulable depuis NewHere.",
     en: "{amount} will be returned to {who} via Stripe and the seat will be released. This cannot be undone from NewHere.",

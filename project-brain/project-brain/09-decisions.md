@@ -3097,3 +3097,38 @@ partner documents on offers are stored and returned but only events show them fo
   - Gate: with `STRIPE_CONNECT_REQUIRED=true`, an admin can't approve a paid (in-app payment) partner event until the partner is active (`409 partner_payments_not_ready`). Off by default until D2 routes partner payments to their account, so existing paid events keep working.
   - Stub provider: fake `acct_stub_*`, the onboarding link returns straight to the app, the account reads as active.
 - **Consequences:** Real mode needs Connect enabled on the NewHere Stripe account (pending identity check) and a Connect webhook endpoint in the Stripe dashboard. Admin UI for the fee terms is not built yet (API only). D2 uses `commission_rate()` and `stripe_account_id` for direct charges.
+
+## ADR-106: Partner ticket sales as Stripe destination charges — lot D2
+
+- **Date:** 2026-12-16 · **Status:** Accepted (mock-tested; client chose this option after Stripe refused direct charges)
+- **Context:** Lot D1 (ADR-105) gives partners a Stripe Express account; their sales still landed on NewHere's account with no commission. The payments spec asked for **direct charges** (ADR-104), but Stripe refuses them for new platforms using Express accounts ("Creating direct charges with type=express or type=custom is not supported for new platforms"), observed on the sandbox on 2026-12-16.
+- **Decision:**
+  - A ticket for an event whose partner can take payments (`stripe_charges_enabled`) is a **destination charge**: the Checkout Session lives on NewHere's account with `payment_intent_data.transfer_data.destination` = the partner's account, `on_behalf_of` = the partner (merchant of record), and `application_fee_amount` = what NewHere keeps. First-party events and partners not yet active stay on NewHere's account alone, so no paid event breaks while partners onboard.
+  - Application fee = commission (the partner's rate from `commission_rate()` × the **HT** amount paid, HT = TTC unless the event carries an explicit `vat_rate` 20 / 10 / 5.5) **plus an estimate of the Stripe fee** (`STRIPE_FEE_ESTIMATE_PCT` 2 % + `STRIPE_FEE_ESTIMATE_FIXED_CENTS` 25 — a flat payment-fee rate chosen by the client on 2026-12-16: it slightly exceeds the EU card rate 1.5 % + 0.25 € and partly covers non-EU and business cards; the partner contract must state it as a flat payment fee, not the actual Stripe fees) when the partner bears the fees (`stripe_fees_payer = partner`, ADR-104) — on a destination charge Stripe debits its fees from NewHere. When NewHere bears the fees, no estimate is added (15 % commission). Capped at the amount paid.
+  - Promo coupons and Tax Rates keep working as before (they are NewHere-account objects, and the charge is on NewHere's account).
+  - `event_orders` records `stripe_account_id` and `application_fee_cents`. Refunds use `reverse_transfer` + `refund_application_fee` (partner's share taken back and NewHere's fee returned, pro rata).
+  - `checkout.session.completed` arrives on the platform endpoint (`/webhooks/stripe`) as for any platform payment. The Connect endpoint also forwards it to the same handler, harmlessly.
+- **Consequences:** The Stripe-fee surcharge is an estimate (exact fees vary with card origin/type); NewHere absorbs or keeps the difference. A promo on a partner sale reduces the amount paid and so the partner's share (open question: who funds NewHere promos on partner events). An event with no explicit VAT rate from a VAT-registered partner is commissioned on TTC (open question). Payout release 7 days after the event (`PAYOUT_DELAY_DAYS`) and the monthly commission invoices are not built yet (next lot). Supersedes the "direct charges" wording of ADR-104/105.
+
+## ADR-107: Who bears commission and fees when a partner sale is refunded
+
+- **Date:** 2026-12-16 · **Status:** Accepted (client decision)
+- **Context:** ADR-104 said a refund returns NewHere's commission pro rata. With destination charges (ADR-106) Stripe keeps its processing fee on a refund, so returning NewHere's whole application fee left NewHere paying the Stripe fee — against the rule that the partner bears the fees.
+- **Decision:** The buyer is always refunded in full and the partner's share is always taken back (`reverse_transfer`). NewHere's application fee (commission + flat payment fee) depends on **who caused the refund**:
+  - **The partner** — it archived its own paid event, or an admin acted at its request (`partner_caused: true` on `POST /occurrences/{id}/cancel` and `POST /admin/orders/{id}/refund`, the « À la demande du partenaire » box in the back-office): NewHere **keeps** its fee (`refund_application_fee=false`); the partner bears commission and fees.
+  - **NewHere** (default for admin actions): NewHere **gives its fee back** (`refund_application_fee=true`) and absorbs the Stripe fee.
+  - `event_orders.application_fee_kept` records which applied; the audit entry carries `partner_caused`.
+- **Consequences:** Supersedes the refund clause of ADR-104. The partner contract must state that commission and payment fees stay due when the partner cancels. A partner whose Stripe balance can't cover the reversal goes negative; NewHere, as the Express platform, is liable to Stripe for it (mitigated by payouts held until 7 days after the event). Monthly commission invoices issue no credit note when the fee was kept.
+
+## ADR-108: Partner payouts 7 days after the event — lot D3
+
+- **Date:** 2026-12-16 · **Status:** Accepted (mock-tested; balance read checked on the sandbox)
+- **Context:** ADR-104 pays partner funds out 7 days after the event; ADR-105 put Express accounts on manual payouts; with destination charges (ADR-106) each sale's net sits on the partner's Stripe balance. Nothing released it.
+- **Decision:**
+  - A daily internal job (`POST /internal/payouts/run`, systemd timer `partner-payouts`, 10:15) pays each partner, in **one Stripe payout per partner**, the net (amount paid − application fee) of its sales that are `paid`, not yet paid out, and whose occurrence ended (`end_at`, else `start_at`) at least `PAYOUT_DELAY_DAYS` ago. Refunded sales are never paid out.
+  - New table `partner_payouts` (status `pending → paid | failed | canceled` from the Connect `payout.*` webhooks); `event_orders.payout_id` links each sale to its payout so it is never paid twice.
+  - Skipped and retried next run: payouts not enabled on the account, or the **available** balance doesn't cover the amount yet (card funds become available after a few days). Stripe call idempotency key = hash of the exact set of orders + the partner's count of failed payouts: a crashed run can't pay twice, and a retry after a failure is a new payout.
+  - A failed/canceled payout returns the money to the partner's balance: its sales are unlinked and paid by the next run.
+  - The partner sees its payouts (amount, date, tickets, status) on its Payments page; its terms there now show the flat payment fee and the payout delay from configuration.
+- **Consequences:** A refund after the payout (dispute, late cancellation) takes the partner's balance negative; NewHere is liable to Stripe for it as the Express platform, and Stripe recovers it from the partner's next sales or bank account. No admin payout screen yet (the job's recap and the Stripe dashboard serve). Monthly commission invoices remain to do.
+

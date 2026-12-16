@@ -27,7 +27,7 @@ from app.models.notification import (
 from app.models.offer import Offer, OfferBroadcast, OfferDraft, OfferRedemption
 from app.models.organization import Organization, OrganizationMember, Partner
 from app.models.participant import EventParticipant, EventWaitlistEntry
-from app.models.payment import EventOrder, PaymentEvent
+from app.models.payment import EventOrder, PartnerPayout, PaymentEvent
 from app.models.promo import PromoCode, PromoCodeRedemption
 from app.models.source import ScrapedEvent, Source
 from app.models.subscription import Subscription, SubscriptionEvent
@@ -70,6 +70,7 @@ __all__ = [
     "Partner",
     "PartnerDocument",
     "PartnerInvitation",
+    "PartnerPayout",
     "PaymentEvent",
     "PromoCode",
     "PromoCodeRedemption",

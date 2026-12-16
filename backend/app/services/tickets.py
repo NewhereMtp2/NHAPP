@@ -105,6 +105,14 @@ def create_ticket_order(
 
         record_acceptance(db, context="guest", email=order.email)
 
+    # Lot D2 (ADR-106): a partner's sale is paid out to its Stripe account (destination charge),
+    # New Here keeping its commission as the application fee.
+    from app.services.stripe_connect import sale_routing
+
+    account_id, fee_cents = sale_routing(db, event, final_amount)
+    order.stripe_account_id = account_id
+    order.application_fee_cents = fee_cents
+
     settings = get_settings()
     session = get_payment_provider().create_checkout_session(
         CheckoutIntent(
@@ -133,6 +141,8 @@ def create_ticket_order(
                 "newhere_event_id": str(event.id),
                 "newhere_occurrence_id": str(occurrence_id),
             },
+            connected_account_id=account_id,
+            application_fee_cents=fee_cents,
         )
     )
     order.stripe_checkout_session_id = session.session_id

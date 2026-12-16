@@ -204,6 +204,15 @@ class RefundRequest(BaseModel):
     """Why the refund was issued — stored on the audit entry (ADR-088)."""
 
     reason: str | None = None
+    # The partner caused this refund (an admin acting at its request): on a partner sale New Here
+    # keeps its commission and payment fee (ADR-107). Default: New Here gives them back.
+    partner_caused: bool = False
+
+
+class CancelOccurrenceRequest(BaseModel):
+    """Optional body of an admin occurrence cancel (ADR-107)."""
+
+    partner_caused: bool = False
 
 
 class DuplicateRequest(BaseModel):

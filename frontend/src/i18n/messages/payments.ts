@@ -74,9 +74,9 @@ export const payments = {
     es: "Tus condiciones",
   },
   "payments.terms.partner": {
-    fr: "Commission New Here : {rate} % du montant HT. Les frais Stripe sont à votre charge.",
-    en: "New Here commission: {rate}% of the amount before VAT. Stripe fees are yours.",
-    es: "Comisión de New Here: {rate} % del importe sin IVA. Las comisiones de Stripe corren a tu cargo.",
+    fr: "Commission New Here : {rate} % du montant HT, plus des frais de paiement forfaitaires de {feePct} % + {feeFixed} par billet. Si vous annulez un événement, commission et frais restent dus.",
+    en: "New Here commission: {rate}% of the amount before VAT, plus a flat payment fee of {feePct}% + {feeFixed} per ticket. If you cancel an event, commission and fees remain due.",
+    es: "Comisión de New Here: {rate} % del importe sin IVA, más unos gastos de pago fijos de {feePct} % + {feeFixed} por entrada. Si cancelas un evento, la comisión y los gastos siguen siendo debidos.",
   },
   "payments.terms.newhere": {
     fr: "Commission New Here : {rate} % du montant HT, frais Stripe inclus.",
@@ -84,8 +84,43 @@ export const payments = {
     es: "Comisión de New Here: {rate} % del importe sin IVA, comisiones de Stripe incluidas.",
   },
   "payments.terms.payout": {
-    fr: "Les fonds d'un événement vous sont versés 7 jours après sa tenue.",
-    en: "An event's funds are paid out to you 7 days after it takes place.",
-    es: "Los fondos de un evento se te abonan 7 días después de su celebración.",
+    fr: "Les fonds d'un événement vous sont versés {days} jours après sa tenue.",
+    en: "An event's funds are paid out to you {days} days after it takes place.",
+    es: "Los fondos de un evento se te abonan {days} días después de su celebración.",
+  },
+  "payments.payouts": {
+    fr: "Vos versements",
+    en: "Your payouts",
+    es: "Tus transferencias",
+  },
+  "payments.payouts.empty": {
+    fr: "Aucun versement pour le moment.",
+    en: "No payouts yet.",
+    es: "Todavía no hay transferencias.",
+  },
+  "payments.payouts.tickets": {
+    fr: "{count} billet(s)",
+    en: "{count} ticket(s)",
+    es: "{count} entrada(s)",
+  },
+  "payments.payout.status.pending": {
+    fr: "En cours",
+    en: "In progress",
+    es: "En curso",
+  },
+  "payments.payout.status.paid": {
+    fr: "Versé",
+    en: "Paid",
+    es: "Abonado",
+  },
+  "payments.payout.status.failed": {
+    fr: "Échoué — nouvel essai au prochain versement",
+    en: "Failed — retried with the next payout",
+    es: "Fallido — se reintentará en la próxima transferencia",
+  },
+  "payments.payout.status.canceled": {
+    fr: "Annulé — nouvel essai au prochain versement",
+    en: "Canceled — retried with the next payout",
+    es: "Cancelado — se reintentará en la próxima transferencia",
   },
 } satisfies Messages;

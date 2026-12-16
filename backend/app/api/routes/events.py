@@ -297,7 +297,13 @@ def refund_order_endpoint(
 ) -> AdminEventOrder:
     """Refund one ticket order for real, through the payment provider, and free its seat
     (ADR-088). Admin-only: the money sits on NewHere's account, not the partner's."""
-    refund_order_by_id(db, current_user, order_id, reason=(body.reason if body else None))
+    refund_order_by_id(
+        db,
+        current_user,
+        order_id,
+        reason=(body.reason if body else None),
+        partner_caused=bool(body and body.partner_caused),
+    )
     track("order_refunded", {"order_id": str(order_id)})
     order = db.get(EventOrder, order_id)
     assert order is not None

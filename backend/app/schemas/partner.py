@@ -130,6 +130,22 @@ class PartnerPayments(BaseModel):
     disabled_reason: str | None = None
     fees_payer: str  # partner | newhere
     commission_rate_pct: float
+    # Flat payment fee added to the commission when the partner bears the fees (ADR-106).
+    payment_fee_pct: float
+    payment_fee_fixed_cents: int
+    payout_delay_days: int
+
+
+class PartnerPayoutItem(BaseModel):
+    """One payout of the partner's ticket sales to its bank (ADR-108)."""
+
+    id: uuid.UUID
+    amount_cents: int
+    currency: str
+    order_count: int
+    status: str  # pending | paid | failed | canceled
+    failure_message: str | None = None
+    created_at: datetime
 
 
 class OnboardingLink(BaseModel):

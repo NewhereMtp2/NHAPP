@@ -91,6 +91,13 @@
         endpoint: /internal/embeddings/run
         on_calendar: "*-*-* 04:30:00"
         timeout: 900
+      # Partner payouts (ADR-108): pay out sales whose date ended 7+ days ago. Daily, mid-morning
+      # (a bank-day run); idempotent, a partner whose funds aren't available yet waits a day.
+      - name: partner-payouts
+        description: partner payouts 7 days after the event
+        endpoint: /internal/payouts/run
+        on_calendar: "*-*-* 10:15:00"
+        timeout: 900
       # Close out subscriptions whose paid period has ended (ADR-081).
       - name: lapse-subscriptions
         description: lapse expired subscriptions

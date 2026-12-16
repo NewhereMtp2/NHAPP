@@ -19,6 +19,7 @@ from app.schemas.partner import (
     OnboardingLink,
     PartnerContext,
     PartnerPayments,
+    PartnerPayoutItem,
     PartnerProfile,
     PartnerProfileUpdate,
 )
@@ -201,3 +202,21 @@ def partner_payments_refresh(
 
     partner = stripe_connect.refresh(db, current_user, partner_id)
     return PartnerPayments(**stripe_connect.summary(partner))
+
+
+@router.get("/partner/payments/{partner_id}/payouts", response_model=list[PartnerPayoutItem])
+def partner_payments_payouts(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[PartnerPayoutItem]:
+    """The partner's payouts, newest first: its sales paid out to its bank 7 days after each
+    date (ADR-108)."""
+    from app.services import stripe_connect
+    from app.services.payouts import partner_payouts
+
+    partner = stripe_connect.get_status(db, current_user, partner_id)  # authorizes
+    return [
+        PartnerPayoutItem.model_validate(p, from_attributes=True)
+        for p in partner_payouts(db, partner.id)
+    ]

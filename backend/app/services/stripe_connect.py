@@ -64,6 +64,9 @@ def summary(partner: Partner) -> dict:
         "disabled_reason": partner.stripe_disabled_reason,
         "fees_payer": partner.stripe_fees_payer,
         "commission_rate_pct": commission_rate(partner),
+        "payment_fee_pct": get_settings().stripe_fee_estimate_pct,
+        "payment_fee_fixed_cents": get_settings().stripe_fee_estimate_fixed_cents,
+        "payout_delay_days": get_settings().payout_delay_days,
     }
 
 
@@ -149,8 +152,23 @@ def set_terms(
 
 
 def handle_connect_event(db: Session, event: Any) -> None:
-    """Connect webhook: `account.updated` → mirror the flags. Replays are harmless (it sets the
-    same values), so no dedupe table is needed."""
+    """Connect webhook: `account.updated` → mirror the flags (replays are harmless: it sets the
+    same values). A `checkout.session.completed` delivered here is finalized through the platform
+    handler (deduped by event id); partner sales are destination charges (ADR-106), so in practice
+    they arrive on the platform endpoint."""
+    if str(event["type"]) == "checkout.session.completed":
+        from app.services.stripe_webhook import handle_event
+
+        handle_event(db, event)
+        return
+    if str(event["type"]).startswith("payout."):
+        from app.services.payouts import handle_payout_event
+
+        obj = event["data"]["object"]
+        handle_payout_event(
+            db, str(event["type"]), obj.to_dict() if hasattr(obj, "to_dict") else obj
+        )
+        return
     if str(event["type"]) != "account.updated":
         return
     obj = event["data"]["object"]
@@ -164,6 +182,48 @@ def handle_connect_event(db: Session, event: Any) -> None:
 
 def can_take_payments(partner: Partner | None) -> bool:
     return partner is not None and partner.stripe_charges_enabled
+
+
+# Explicit VAT rates an event can carry (offer wizard, ADR-102). "none"/"exonere"/unset → no VAT
+# is deducted, so the commission base is the amount paid.
+_VAT_PCT = {"20": 20.0, "10": 10.0, "5.5": 5.5}
+
+
+def commission_cents(partner: Partner, vat_rate: str | None, amount_cents: int) -> int:
+    """New Here's commission on one sale (lot D2, ADR-104/106): the partner's rate applied to the
+    HT amount (HT = TTC unless the event states an explicit VAT rate)."""
+    vat = _VAT_PCT.get(vat_rate or "", 0.0)
+    ht = amount_cents / (1 + vat / 100)
+    return round(ht * commission_rate(partner) / 100)
+
+
+def stripe_fee_estimate_cents(amount_cents: int) -> int:
+    """Estimated Stripe fee on a card payment (EU rate, configurable). On a destination charge
+    Stripe debits it from New Here (ADR-106)."""
+    s = get_settings()
+    return round(amount_cents * s.stripe_fee_estimate_pct / 100) + s.stripe_fee_estimate_fixed_cents
+
+
+def application_fee_cents(partner: Partner, vat_rate: str | None, amount_cents: int) -> int:
+    """What New Here keeps on a partner sale: its commission, plus the estimated Stripe fee when
+    the partner bears the fees (ADR-104); never more than the amount paid."""
+    fee = commission_cents(partner, vat_rate, amount_cents)
+    if partner.stripe_fees_payer != "newhere":
+        fee += stripe_fee_estimate_cents(amount_cents)
+    return min(fee, amount_cents)
+
+
+def sale_routing(db: Session, event: Any, amount_cents: int) -> tuple[str | None, int | None]:
+    """Who a ticket sale is paid out to (lot D2, ADR-106): the partner's connected account (a
+    destination charge, New Here keeping the application fee) when the event belongs to a partner
+    whose account can take payments; otherwise New Here alone (first-party events, partners not
+    onboarded yet). Returns (connected_account_id, application_fee_cents)."""
+    if event.partner_id is None:
+        return None, None
+    partner = db.get(Partner, event.partner_id)
+    if partner is None or not partner.stripe_account_id or not can_take_payments(partner):
+        return None, None
+    return partner.stripe_account_id, application_fee_cents(partner, event.vat_rate, amount_cents)
 
 
 def require_payments_ready(db: Session, event: Any) -> None:

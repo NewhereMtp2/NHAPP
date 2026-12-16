@@ -248,10 +248,21 @@ export function useEventOrders(eventId: string, enabled = true) {
 export function useRefundOrder(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, reason }: { orderId: string; reason?: string }) =>
+    mutationFn: ({
+      orderId,
+      reason,
+      partnerCaused,
+    }: {
+      orderId: string;
+      reason?: string;
+      partnerCaused?: boolean; // NewHere keeps its fee on a partner sale (ADR-107)
+    }) =>
       apiFetch<AdminEventOrder>(`/admin/orders/${orderId}/refund`, {
         method: "POST",
-        body: JSON.stringify({ reason: reason ?? null }),
+        body: JSON.stringify({
+          reason: reason ?? null,
+          partner_caused: partnerCaused ?? false,
+        }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({

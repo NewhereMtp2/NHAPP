@@ -23,6 +23,7 @@ from app.services.ingestion import (
 from app.services.matching import run_match_prompt_sweep
 from app.services.notifications import send_pending
 from app.services.occurrences import extend_recurring_horizon
+from app.services.payouts import run_due_payouts
 from app.services.recommendations import send_weekly_recommendations
 from app.services.subscriptions import lapse_expired_subscriptions
 from app.workers.embedding import embed_published_events
@@ -131,3 +132,10 @@ def run_lapse_subscriptions(db: Session = Depends(get_db)) -> dict[str, int]:
     In real mode Stripe's `customer.subscription.deleted` does this; nothing did in stub mode,
     so rows accumulated reading "active" with a period end weeks in the past."""
     return {"lapsed": lapse_expired_subscriptions(db)}
+
+
+@router.post("/internal/payouts/run")
+def run_payouts(db: Session = Depends(get_db)) -> dict:
+    """Pay partners the net of their sales whose date ended `payout_delay_days` ago (ADR-108).
+    Idempotent; driven by a daily systemd timer."""
+    return run_due_payouts(db)

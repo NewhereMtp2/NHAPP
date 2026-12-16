@@ -48,10 +48,14 @@ export function useCancelOccurrence(occurrenceId: string) {
   // Admin: cancel this date — frees capacity, logs the refund list, notifies attendees (ADR-031).
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () =>
+    // partnerCaused: the partner asked for it → NewHere keeps its fee on refunds (ADR-107).
+    mutationFn: (partnerCaused: boolean = false) =>
       apiFetch<{ status: string; refunds: unknown[]; notified: number }>(
         `/occurrences/${occurrenceId}/cancel`,
-        { method: "POST" },
+        {
+          method: "POST",
+          body: JSON.stringify({ partner_caused: partnerCaused }),
+        },
       ),
     onSuccess: () => {
       void qc.invalidateQueries({

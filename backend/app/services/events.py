@@ -683,8 +683,10 @@ def archive_event(db: Session, current_user: CurrentUser, event_id: uuid.UUID) -
     )
     refunds: list = []
     notified = 0
+    # A partner archiving its own event caused the refunds: New Here keeps its fee (ADR-107).
+    partner_caused = not is_content_admin(current_user)
     for occ in occurrences:
-        r, n = _cancel_and_refund_occurrence(db, event, occ)
+        r, n = _cancel_and_refund_occurrence(db, event, occ, partner_caused=partner_caused)
         refunds.extend(r)
         notified += n
 

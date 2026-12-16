@@ -95,6 +95,11 @@ class Settings(BaseSettings):
     commission_rate_newhere_fees_pct: float = 15.0  # ADR-104: NewHere bears Stripe fees
     payout_delay_days: int = 7  # ADR-104: partner payout after the event
     commission_vat_pct: float = 20.0
+    # Partner sales are destination charges (ADR-106): Stripe debits its fees from New Here. When
+    # the partner bears them (ADR-104), this flat payment-fee rate is added to the commission
+    # (2 % + 0.25 €, client decision 2026-12-16).
+    stripe_fee_estimate_pct: float = 2.0
+    stripe_fee_estimate_fixed_cents: int = 25
     # Where New Here's own organiser emails go (first-party events, ADR-101).
     newhere_contact_email: str = "contact@newhere.fr"
     smtp_host: str = "localhost"

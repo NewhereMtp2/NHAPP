@@ -778,6 +778,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/payouts/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Payouts
+         * @description Pay partners the net of their sales whose date ended `payout_delay_days` ago (ADR-108).
+         *     Idempotent; driven by a daily systemd timer.
+         */
+        post: operations["run_payouts_internal_payouts_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sources": {
         parameters: {
             query?: never;
@@ -1494,6 +1515,27 @@ export interface paths {
         put?: never;
         /** Partner Payments Refresh */
         post: operations["partner_payments_refresh_partner_payments__partner_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/payments/{partner_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Payments Payouts
+         * @description The partner's payouts, newest first: its sales paid out to its bank 7 days after each
+         *     date (ADR-108).
+         */
+        get: operations["partner_payments_payouts_partner_payments__partner_id__payouts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2744,6 +2786,7 @@ export interface paths {
         /**
          * Cancel Occurrence Endpoint
          * @description Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031).
+         *     `partner_caused`: the partner asked for it, so New Here keeps its fee on refunds (ADR-107).
          */
         post: operations["cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post"];
         delete?: never;
@@ -3435,6 +3478,17 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * CancelOccurrenceRequest
+         * @description Optional body of an admin occurrence cancel (ADR-107).
+         */
+        CancelOccurrenceRequest: {
+            /**
+             * Partner Caused
+             * @default false
+             */
+            partner_caused: boolean;
         };
         /** CategoryResponse */
         CategoryResponse: {
@@ -5268,6 +5322,38 @@ export interface components {
             fees_payer: string;
             /** Commission Rate Pct */
             commission_rate_pct: number;
+            /** Payment Fee Pct */
+            payment_fee_pct: number;
+            /** Payment Fee Fixed Cents */
+            payment_fee_fixed_cents: number;
+            /** Payout Delay Days */
+            payout_delay_days: number;
+        };
+        /**
+         * PartnerPayoutItem
+         * @description One payout of the partner's ticket sales to its bank (ADR-108).
+         */
+        PartnerPayoutItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Currency */
+            currency: string;
+            /** Order Count */
+            order_count: number;
+            /** Status */
+            status: string;
+            /** Failure Message */
+            failure_message?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * PartnerProfile
@@ -5991,6 +6077,11 @@ export interface components {
         RefundRequest: {
             /** Reason */
             reason?: string | null;
+            /**
+             * Partner Caused
+             * @default false
+             */
+            partner_caused: boolean;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -7588,6 +7679,39 @@ export interface operations {
             };
         };
     };
+    run_payouts_internal_payouts_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_sources_admin_sources_get: {
         parameters: {
             query?: never;
@@ -8843,6 +8967,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartnerPayments"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_payments_payouts_partner_payments__partner_id__payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerPayoutItem"][];
                 };
             };
             /** @description Validation Error */
@@ -11238,7 +11393,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelOccurrenceRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

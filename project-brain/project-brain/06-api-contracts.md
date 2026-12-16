@@ -170,7 +170,7 @@ Event admin marks attendance manually for an occurrence (the only path for anony
 
 ### POST /occurrences/{id}/cancel
 
-Admin-only (admin/super_admin, city-scoped). Cancels one occurrence (ADR-031): marks it `cancelled`, cancels active registrations and marks paid tickets `refunded` (frees capacity), **logs the refund list to `admin_audit_logs`** (`action='cancel_occurrence'`), and notifies attendees (accounts via the notification layer; anonymous via FR email). No real Stripe refund at MVP — the list is recorded for the operator. Re-cancelling returns 409 `occurrence_cancelled`. Returns `{ status, refunds: [{ ticket_id, order_id, user_id, email, amount_cents }], notified }`.
+Admin-only (admin/super_admin, city-scoped). Cancels one occurrence (ADR-031): marks it `cancelled`, cancels active registrations and marks paid tickets `refunded` (frees capacity), **logs the refund list to `admin_audit_logs`** (`action='cancel_occurrence'`), and notifies attendees (accounts via the notification layer; anonymous via FR email). No real Stripe refund at MVP — the list is recorded for the operator. Re-cancelling returns 409 `occurrence_cancelled`. Optional body `{ "partner_caused": bool }` (default false): true when the partner asked for the cancellation — on partner sales NewHere then keeps its fee on the refunds (ADR-107). Returns `{ status, refunds: [{ ticket_id, order_id, user_id, email, amount_cents }], notified }`.
 
 ## Recommendations
 
@@ -302,8 +302,9 @@ Offers across every partner the caller manages (partner self-service surface).
 ### POST /admin/orders/{order_id}/refund
 
 Refund one ticket order through the payment provider and free its seat (ADR-088). Admin-only —
-the balance is NewHere's, not the partner's. Optional body `{ "reason": "…" }`, recorded on the
-audit entry. Idempotent: an already-refunded order returns unchanged. `refund_failed` (502) when
+the balance is NewHere's, not the partner's. Optional body `{ "reason": "…", "partner_caused": bool }`,
+recorded on the audit entry; `partner_caused` (default false) = the partner asked for it, so on a
+partner sale NewHere keeps its commission and payment fee (ADR-107). Idempotent: an already-refunded order returns unchanged. `refund_failed` (502) when
 the provider refuses, and the order stays `paid`.
 
 ### GET /admin/payments/breakdown
@@ -611,3 +612,30 @@ authoritative list lives in `backend/app/core/errors.py` (`ERROR_CATALOG`); the 
 to messages in `frontend/src/lib/errors.ts`. Codes are specific per situation (e.g. a register on a
 draft event → 404 `event_not_published`, a missing occurrence → 404 `occurrence_not_found`), never a
 generic `not_found` for distinct resources.
+
+## Partner payments (Stripe Connect, ADR-105 → ADR-108)
+
+### GET /partner/payments/{partner_id}
+
+Partner roles, own partner only. The Stripe Connect status (`none | pending | active | restricted`), `charges_enabled`, `payouts_enabled`, `disabled_reason`, and the terms: `fees_payer`, `commission_rate_pct`, `payment_fee_pct` + `payment_fee_fixed_cents` (flat payment fee added when the partner bears the fees, ADR-106), `payout_delay_days`.
+
+### POST /partner/payments/{partner_id}/onboarding · POST /partner/payments/{partner_id}/refresh
+
+Open (or resume) Stripe's hosted onboarding → `{ url }`; re-read the account from Stripe on return.
+
+### GET /partner/payments/{partner_id}/payouts
+
+The partner's payouts, newest first: `[{ id, amount_cents, currency, order_count, status, failure_message, created_at }]` (ADR-108).
+
+### PUT /admin/partners/{partner_id}/payment-terms
+
+Admin. `{ fees_payer: "partner" | "newhere", commission_rate_pct?: number }` (audited).
+
+### POST /webhooks/stripe/connect
+
+Events of partners' connected accounts, signed with `STRIPE_CONNECT_WEBHOOK_SECRET`: `account.updated` (status), `payout.paid | payout.failed | payout.canceled` (payout status; a failed/canceled payout's sales are paid again by the next run), `checkout.session.completed` (forwarded to the platform handler).
+
+### POST /internal/payouts/run
+
+Internal key. Pays each partner the net of its paid, unrefunded, not-yet-paid-out sales whose date ended `PAYOUT_DELAY_DAYS` (7) ago or more — one Stripe payout per partner, idempotent. Partners without payouts enabled, or whose available balance doesn't cover the amount yet, are skipped and retried. Returns `{ paid: [...], skipped: [{ stripe_account_id, amount_cents, reason }] }`. Daily systemd timer (`partner-payouts`).
+

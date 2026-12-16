@@ -518,6 +518,10 @@ On payment completion the order materializes the paid participant and links it v
 - stripe_checkout_session_id text nullable
 - stripe_payment_intent_id text nullable   # the handle a refund is issued against (ADR-073)
 - stripe_refund_id text nullable     # provider refund reference; set only when money really moved (ADR-088)
+- stripe_account_id text nullable    # partner connected account the sale is paid out to (destination charge, ADR-106); null = NewHere only
+- application_fee_cents int nullable # what NewHere keeps on that sale: commission + estimated Stripe fee (application fee, ADR-104/106)
+- application_fee_kept bool nullable  # refunded partner sale: true = partner caused it, NewHere kept its fee; false = given back (ADR-107)
+- payout_id uuid fk partner_payouts.id nullable  # the payout this sale was paid out in; null = not yet (ADR-108)
 - refunded_at timestamp nullable
 - status text                        # 'pending' | 'paid' | 'refunded'
 - amount_cents int
@@ -525,6 +529,20 @@ On payment completion the order materializes the paid participant and links it v
 - created_at / updated_at timestamp
 
 (`event_tickets` is removed — a paid attendee is an `event_participants` row with `access='paid'`.)
+
+### partner_payouts (a partner's sales paid out to its bank, ADR-108)
+
+- id uuid pk
+- partner_id uuid fk partners.id
+- city_id uuid fk cities.id          # tenant
+- stripe_account_id text            # the partner's connected account
+- stripe_payout_id text unique nullable
+- amount_cents int                  # net of the sales covered (amount paid − NewHere's application fee)
+- currency text default 'eur'
+- order_count int
+- status text                       # pending | paid | failed | canceled (Connect payout.* webhooks)
+- failure_message text nullable
+- created_at, updated_at timestamptz
 
 ### payment_events
 

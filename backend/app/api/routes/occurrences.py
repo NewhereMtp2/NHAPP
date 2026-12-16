@@ -13,6 +13,7 @@ from app.api.deps import CurrentUser, get_current_user
 from app.core.analytics import track
 from app.core.authz import require_roles
 from app.db.session import get_db
+from app.schemas.event import CancelOccurrenceRequest
 from app.schemas.participant import (
     BlockUserRequest,
     EventRatingRequest,
@@ -227,11 +228,15 @@ def cancel(
 @router.post("/occurrences/{occurrence_id}/cancel")
 def cancel_occurrence_endpoint(
     occurrence_id: uuid.UUID,
+    body: CancelOccurrenceRequest | None = None,
     current_user: CurrentUser = Depends(require_roles("admin", "super_admin")),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031)."""
-    result = cancel_occurrence(db, current_user, occurrence_id)
+    """Admin: cancel one occurrence — frees capacity, logs the refund list, notifies (ADR-031).
+    `partner_caused`: the partner asked for it, so New Here keeps its fee on refunds (ADR-107)."""
+    result = cancel_occurrence(
+        db, current_user, occurrence_id, partner_caused=bool(body and body.partner_caused)
+    )
     track(
         "occurrence_cancelled",
         {"occurrence_id": str(occurrence_id), "refunds": len(result["refunds"])},

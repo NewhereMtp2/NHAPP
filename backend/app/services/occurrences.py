@@ -139,7 +139,7 @@ def extend_recurring_horizon(db: Session) -> dict[str, int]:
 
 
 def _cancel_and_refund_occurrence(
-    db: Session, event: Event, occ: EventOccurrence
+    db: Session, event: Event, occ: EventOccurrence, *, partner_caused: bool = False
 ) -> tuple[list[dict[str, Any]], int]:
     """Cancel one scheduled occurrence: mark it cancelled, free capacity, build its refund list
     (paid orders → refunded) and notify registrants. Shared by occurrence-cancel and event-archive
@@ -148,7 +148,9 @@ def _cancel_and_refund_occurrence(
 
     # The money actually moves here now (ADR-088); a card the provider refuses stays `paid` and
     # comes back in the list with its error, so the operator sees what is left to do by hand.
-    refunds: list[dict[str, Any]] = list(refund_orders_for_occurrence(db, occ.id))
+    refunds: list[dict[str, Any]] = list(
+        refund_orders_for_occurrence(db, occ.id, partner_caused=partner_caused)
+    )
 
     participants = list(
         db.execute(
@@ -166,7 +168,11 @@ def _cancel_and_refund_occurrence(
 
 
 def cancel_occurrence(
-    db: Session, current_user: CurrentUser, occurrence_id: uuid.UUID
+    db: Session,
+    current_user: CurrentUser,
+    occurrence_id: uuid.UUID,
+    *,
+    partner_caused: bool = False,
 ) -> dict[str, Any]:
     """Admin-cancel one occurrence (ADR-031): mark cancelled, free capacity, refund every paid
     order through the provider (ADR-088), log it to admin_audit_logs and notify registrants."""
@@ -180,7 +186,7 @@ def cancel_occurrence(
     if occ.status == "cancelled":
         raise problem("occurrence_cancelled")
 
-    refunds, notified = _cancel_and_refund_occurrence(db, event, occ)
+    refunds, notified = _cancel_and_refund_occurrence(db, event, occ, partner_caused=partner_caused)
 
     record_audit(
         db,
@@ -188,7 +194,12 @@ def cancel_occurrence(
         action="cancel_occurrence",
         entity_type="event_occurrence",
         entity_id=occ.id,
-        meta={"refunds": refunds, "notified": notified, "event_id": str(event.id)},
+        meta={
+            "refunds": refunds,
+            "notified": notified,
+            "event_id": str(event.id),
+            "partner_caused": partner_caused,
+        },
     )
     # Cancelling one date refunds exactly like archiving the event → same written recap, with a
     # Stripe link per attendee (ADR-076).

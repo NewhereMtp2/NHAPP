@@ -9,6 +9,7 @@ import { PublisherBadge } from "@/components/publisher-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PartnerCausedCheckbox } from "@/components/admin/partner-caused-checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -499,6 +500,7 @@ function RefundList({ eventId }: { eventId: string }) {
   const f = useFormat();
   const orders = useEventOrders(eventId);
   const refund = useRefundOrder(eventId);
+  const [partnerCaused, setPartnerCaused] = useState(false);
   const rows = orders.data ?? [];
   if (rows.length === 0) return null;
 
@@ -551,18 +553,28 @@ function RefundList({ eventId }: { eventId: string }) {
                     </Button>
                   }
                   title={t("admin.eventDetail.confirmRefund.title")}
-                  description={t("admin.eventDetail.confirmRefund.detail", {
-                    amount: f.price(o.amount_cents, o.currency),
-                    who: o.holder_name || o.email || "—",
-                  })}
+                  description={
+                    <>
+                      {t("admin.eventDetail.confirmRefund.detail", {
+                        amount: f.price(o.amount_cents, o.currency),
+                        who: o.holder_name || o.email || "—",
+                      })}
+                      <PartnerCausedCheckbox
+                        checked={partnerCaused}
+                        onChange={setPartnerCaused}
+                      />
+                    </>
+                  }
                   confirmLabel={t("admin.eventDetail.refund")}
                   destructive
                   onConfirm={() =>
                     refund.mutate(
-                      { orderId: o.order_id },
+                      { orderId: o.order_id, partnerCaused },
                       {
-                        onSuccess: () =>
-                          toast.success(t("admin.eventDetail.refunded.toast")),
+                        onSuccess: () => {
+                          setPartnerCaused(false);
+                          toast.success(t("admin.eventDetail.refunded.toast"));
+                        },
                         onError: (e) => toast.error(errorMessage(e)),
                       },
                     )

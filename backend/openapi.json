@@ -1925,6 +1925,58 @@
         }
       }
     },
+    "/internal/payouts/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run Payouts",
+        "description": "Pay partners the net of their sales whose date ended `payout_delay_days` ago (ADR-108).\nIdempotent; driven by a daily systemd timer.",
+        "operationId": "run_payouts_internal_payouts_run_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Run Payouts Internal Payouts Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/sources": {
       "get": {
         "tags": [
@@ -4059,6 +4111,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PartnerPayments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/payments/{partner_id}/payouts": {
+      "get": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Payments Payouts",
+        "description": "The partner's payouts, newest first: its sales paid out to its bank 7 days after each\ndate (ADR-108).",
+        "operationId": "partner_payments_payouts_partner_payments__partner_id__payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerPayoutItem"
+                  },
+                  "title": "Response Partner Payments Payouts Partner Payments  Partner Id  Payouts Get"
                 }
               }
             }
@@ -8089,7 +8194,7 @@
           "occurrences"
         ],
         "summary": "Cancel Occurrence Endpoint",
-        "description": "Admin: cancel one occurrence \u2014 frees capacity, logs the refund list, notifies (ADR-031).",
+        "description": "Admin: cancel one occurrence \u2014 frees capacity, logs the refund list, notifies (ADR-031).\n`partner_caused`: the partner asked for it, so New Here keeps its fee on refunds (ADR-107).",
         "operationId": "cancel_occurrence_endpoint_occurrences__occurrence_id__cancel_post",
         "security": [
           {
@@ -8108,6 +8213,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelOccurrenceRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -9892,6 +10014,18 @@
           "user_id"
         ],
         "title": "BlockUserRequest"
+      },
+      "CancelOccurrenceRequest": {
+        "properties": {
+          "partner_caused": {
+            "type": "boolean",
+            "title": "Partner Caused",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "CancelOccurrenceRequest",
+        "description": "Optional body of an admin occurrence cancel (ADR-107)."
       },
       "CategoryResponse": {
         "properties": {
@@ -14892,6 +15026,18 @@
           "commission_rate_pct": {
             "type": "number",
             "title": "Commission Rate Pct"
+          },
+          "payment_fee_pct": {
+            "type": "number",
+            "title": "Payment Fee Pct"
+          },
+          "payment_fee_fixed_cents": {
+            "type": "integer",
+            "title": "Payment Fee Fixed Cents"
+          },
+          "payout_delay_days": {
+            "type": "integer",
+            "title": "Payout Delay Days"
           }
         },
         "type": "object",
@@ -14901,10 +15047,65 @@
           "charges_enabled",
           "payouts_enabled",
           "fees_payer",
-          "commission_rate_pct"
+          "commission_rate_pct",
+          "payment_fee_pct",
+          "payment_fee_fixed_cents",
+          "payout_delay_days"
         ],
         "title": "PartnerPayments",
         "description": "A partner's Stripe Connect status and commission terms (ADR-105)."
+      },
+      "PartnerPayoutItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "order_count": {
+            "type": "integer",
+            "title": "Order Count"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "failure_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_cents",
+          "currency",
+          "order_count",
+          "status",
+          "created_at"
+        ],
+        "title": "PartnerPayoutItem",
+        "description": "One payout of the partner's ticket sales to its bank (ADR-108)."
       },
       "PartnerProfile": {
         "properties": {
@@ -17320,6 +17521,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "partner_caused": {
+            "type": "boolean",
+            "title": "Partner Caused",
+            "default": false
           }
         },
         "type": "object",

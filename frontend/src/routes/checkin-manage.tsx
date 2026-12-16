@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowLeft, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PartnerCausedCheckbox } from "@/components/admin/partner-caused-checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTranslation } from "@/i18n";
@@ -47,6 +49,7 @@ function ManagePanel() {
   const mark = useMarkAttendance(occurrenceId);
   const prompts = useSendMatchPrompts(occurrenceId);
   const cancelOccurrence = useCancelOccurrence(occurrenceId);
+  const [partnerCaused, setPartnerCaused] = useState(false);
   const isAdmin = hasRole("admin") || hasRole("super_admin");
 
   const data = manage.data;
@@ -150,10 +153,18 @@ function ManagePanel() {
                 </Button>
               }
               title={t("checkin.cancelDate.title")}
-              description={t("checkin.cancelDate.detail")}
+              description={
+                <>
+                  {t("checkin.cancelDate.detail")}
+                  <PartnerCausedCheckbox
+                    checked={partnerCaused}
+                    onChange={setPartnerCaused}
+                  />
+                </>
+              }
               confirmLabel={t("checkin.cancelDate")}
               destructive
-              onConfirm={() => cancelOccurrence.mutate()}
+              onConfirm={() => cancelOccurrence.mutate(partnerCaused)}
             />
           )}
           {cancelOccurrence.isSuccess && (

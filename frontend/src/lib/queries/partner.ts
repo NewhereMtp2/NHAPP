@@ -125,6 +125,17 @@ export function usePartnerPayments(partnerId: string) {
   });
 }
 
+// Payouts of the partner's sales to its bank, 7 days after each date (ADR-108).
+export function usePartnerPayouts(partnerId: string) {
+  return useQuery({
+    queryKey: ["partner", "payments", partnerId, "payouts"],
+    queryFn: () =>
+      apiFetch<Schemas["PartnerPayoutItem"][]>(
+        `/partner/payments/${partnerId}/payouts`,
+      ),
+  });
+}
+
 export function useStartStripeOnboarding(partnerId: string) {
   return useMutation({
     mutationFn: () =>

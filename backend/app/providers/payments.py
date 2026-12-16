@@ -40,6 +40,11 @@ class CheckoutIntent:
     stripe_coupon_id: str | None = None  # mirrored promo coupon (ADR-025)
     tax_rate_id: str | None = None  # manual VAT TaxRate id (ADR-058)
     metadata: dict[str, str] | None = None  # Stripe session metadata (event/occurrence/order ids)
+    # Lot D2 (ADR-106): a partner sale is a destination charge — paid on New Here's account, the
+    # partner (connected account, settlement merchant) receives it minus New Here's commission
+    # (the application fee). None = a plain New Here sale.
+    connected_account_id: str | None = None
+    application_fee_cents: int | None = None
 
 
 @dataclass
@@ -96,9 +101,18 @@ class PaymentProvider(Protocol):
         """Undo a pending cancel-at-period-end so the subscription renews again (ADR-081)."""
         ...
 
-    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+    def refund_payment(
+        self,
+        payment_intent_id: str,
+        *,
+        amount_cents: int | None = None,
+        connected_account_id: str | None = None,
+        refund_application_fee: bool = True,
+    ) -> str:
         """Refund a ticket payment; returns the refund id. `amount_cents` is None for a full
-        refund (ADR-088)."""
+        refund (ADR-088). A partner sale (destination charge) also reverses the partner's
+        transfer; New Here's fee is returned pro rata unless `refund_application_fee` is False
+        (a refund the partner caused: New Here keeps its fee, ADR-107)."""
         ...
 
     def create_connected_account(self, *, email: str | None, partner_id: str) -> str:
@@ -110,6 +124,23 @@ class PaymentProvider(Protocol):
         ...
 
     def retrieve_account(self, account_id: str) -> ConnectedAccount: ...
+
+    def available_balance(self, account_id: str, currency: str) -> int:
+        """Cents a connected account can pay out now (ADR-108)."""
+        ...
+
+    def create_payout(
+        self,
+        account_id: str,
+        *,
+        amount_cents: int,
+        currency: str,
+        idempotency_key: str,
+        metadata: dict[str, str],
+    ) -> str:
+        """Pay a partner's balance out to its bank account; returns the payout id (ADR-108).
+        The idempotency key makes a retried run never pay twice."""
+        ...
 
 
 class StubPaymentProvider:
@@ -142,7 +173,14 @@ class StubPaymentProvider:
     def resume_subscription(self, stripe_subscription_id: str) -> None:
         return None
 
-    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+    def refund_payment(
+        self,
+        payment_intent_id: str,
+        *,
+        amount_cents: int | None = None,
+        connected_account_id: str | None = None,
+        refund_application_fee: bool = True,
+    ) -> str:
         return f"re_stub_{secrets.token_hex(6)}"
 
     def create_connected_account(self, *, email: str | None, partner_id: str) -> str:
@@ -154,6 +192,20 @@ class StubPaymentProvider:
 
     def retrieve_account(self, account_id: str) -> ConnectedAccount:
         return ConnectedAccount(account_id, True, True, True, None)
+
+    def available_balance(self, account_id: str, currency: str) -> int:
+        return 10**9  # stub: always enough
+
+    def create_payout(
+        self,
+        account_id: str,
+        *,
+        amount_cents: int,
+        currency: str,
+        idempotency_key: str,
+        metadata: dict[str, str],
+    ) -> str:
+        return f"po_stub_{secrets.token_hex(6)}"
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Deterministic fake ids so stub-mode dev/tests are offline and idempotent.
@@ -184,6 +236,7 @@ class StripePaymentProvider:
                 },
                 "quantity": 1,
             }
+        connected = intent.connected_account_id
         if tax_rates:
             line_item["tax_rates"] = tax_rates
 
@@ -206,11 +259,21 @@ class StripePaymentProvider:
             params["customer_email"] = intent.customer_email
         if intent.stripe_coupon_id:
             params["discounts"] = [{"coupon": intent.stripe_coupon_id}]
+        payment_intent_data: dict = {}
         if intent.metadata:
             # Identify what was bought from the Stripe dashboard/webhooks (event.md). Also stamp
             # the PaymentIntent so refunds/disputes carry it.
             params["metadata"] = intent.metadata
-            params["payment_intent_data"] = {"metadata": intent.metadata}
+            payment_intent_data["metadata"] = intent.metadata
+        if connected:
+            # Destination charge (ADR-106): the partner is the merchant of record (on_behalf_of)
+            # and receives the payment minus New Here's commission (application fee).
+            payment_intent_data["on_behalf_of"] = connected
+            payment_intent_data["transfer_data"] = {"destination": connected}
+            if intent.application_fee_cents:
+                payment_intent_data["application_fee_amount"] = intent.application_fee_cents
+        if payment_intent_data:
+            params["payment_intent_data"] = payment_intent_data
 
         try:
             session = stripe.checkout.Session.create(**params)
@@ -266,15 +329,28 @@ class StripePaymentProvider:
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
 
-    def refund_payment(self, payment_intent_id: str, *, amount_cents: int | None = None) -> str:
+    def refund_payment(
+        self,
+        payment_intent_id: str,
+        *,
+        amount_cents: int | None = None,
+        connected_account_id: str | None = None,
+        refund_application_fee: bool = True,
+    ) -> str:
         # Refunds go against the PaymentIntent, not the Checkout Session: the session is a
         # front-door and stops existing as a handle once paid (ADR-088).
         stripe = self._stripe()
+        params: dict = {"payment_intent": payment_intent_id}
+        if amount_cents is not None:
+            params["amount"] = amount_cents
+        if connected_account_id:
+            # Destination charge (ADR-106): take the money back from the partner (reverse the
+            # transfer). New Here's fee goes back too, unless the partner caused the refund
+            # (ADR-107): then New Here keeps it and the partner bears commission and fees.
+            params["reverse_transfer"] = True
+            params["refund_application_fee"] = refund_application_fee
         try:
-            refund = stripe.Refund.create(
-                payment_intent=payment_intent_id,
-                **({"amount": amount_cents} if amount_cents is not None else {}),
-            )
+            refund = stripe.Refund.create(**params)
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
         return str(refund.id)
@@ -319,6 +395,37 @@ class StripePaymentProvider:
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
         return account_from_stripe(a)
+
+    def available_balance(self, account_id: str, currency: str) -> int:
+        stripe = self._stripe()
+        try:
+            balance = stripe.Balance.retrieve(stripe_account=account_id)
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return sum(int(b["amount"]) for b in balance["available"] if b["currency"] == currency)
+
+    def create_payout(
+        self,
+        account_id: str,
+        *,
+        amount_cents: int,
+        currency: str,
+        idempotency_key: str,
+        metadata: dict[str, str],
+    ) -> str:
+        # Express accounts are on manual payouts (ADR-105): New Here releases the funds.
+        stripe = self._stripe()
+        try:
+            payout = stripe.Payout.create(
+                amount=amount_cents,
+                currency=currency,
+                metadata=metadata,
+                stripe_account=account_id,
+                idempotency_key=idempotency_key,
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return str(payout.id)
 
     def ensure_prices(self, *, product_name: str, specs: list[PriceSpec]) -> dict[str, str]:
         # Idempotent: a Price is matched by its lookup_key; the shared Product is found by a

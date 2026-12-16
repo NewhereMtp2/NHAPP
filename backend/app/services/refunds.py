@@ -43,10 +43,16 @@ class RefundResult(dict):
     occurrence-cancel recap can keep serializing its refund list unchanged."""
 
 
-def refund_order(db: Session, order: EventOrder, *, reason: str | None = None) -> RefundResult:
+def refund_order(
+    db: Session, order: EventOrder, *, reason: str | None = None, partner_caused: bool = False
+) -> RefundResult:
     """Give the money back for one order and mark it refunded. Never raises on a provider error:
     the sweep that cancels a whole occurrence must not abort halfway because one card refused —
-    the failures come back in the result so the operator sees exactly what is left to do."""
+    the failures come back in the result so the operator sees exactly what is left to do.
+
+    `partner_caused` (ADR-107): on a partner sale, a refund the partner caused (it archived its
+    event, or an admin acted at its request) lets New Here keep its fee — commission and payment
+    fee — so the partner bears them; otherwise New Here gives its fee back."""
     base = RefundResult(
         order_id=str(order.id),
         participant_id=str(order.participant_id) if order.participant_id else None,
@@ -67,7 +73,11 @@ def refund_order(db: Session, order: EventOrder, *, reason: str | None = None) -
 
     if order.stripe_payment_intent_id:
         try:
-            refund_id = get_payment_provider().refund_payment(order.stripe_payment_intent_id)
+            refund_id = get_payment_provider().refund_payment(
+                order.stripe_payment_intent_id,
+                connected_account_id=order.stripe_account_id,
+                refund_application_fee=not partner_caused,
+            )
         except Exception as exc:  # provider error — the order stays `paid` on purpose
             logger.warning(
                 "refund_failed",
@@ -76,6 +86,8 @@ def refund_order(db: Session, order: EventOrder, *, reason: str | None = None) -
             base["error"] = str(exc)
             return base
         order.stripe_refund_id = refund_id
+        if order.stripe_account_id:
+            order.application_fee_kept = partner_caused
         base["refund_id"] = refund_id
 
     order.status = "refunded"
@@ -97,7 +109,12 @@ def refund_order(db: Session, order: EventOrder, *, reason: str | None = None) -
 
 
 def refund_order_by_id(
-    db: Session, current_user: CurrentUser, order_id: uuid.UUID, *, reason: str | None = None
+    db: Session,
+    current_user: CurrentUser,
+    order_id: uuid.UUID,
+    *,
+    reason: str | None = None,
+    partner_caused: bool = False,
 ) -> RefundResult:
     """The admin "Rembourser" button (ADR-088). Admin-only and city-scoped: the money is on
     NewHere's Stripe account, so a partner can ask for a refund but never issue one.
@@ -120,7 +137,7 @@ def refund_order_by_id(
 
     assert_same_city(current_user, event.city_id)
 
-    result = refund_order(db, order, reason=reason)
+    result = refund_order(db, order, reason=reason, partner_caused=partner_caused)
     if result["error"]:
         raise problem("refund_failed", str(result["error"]))
 
@@ -134,14 +151,21 @@ def refund_order_by_id(
         action="order_refunded",
         entity_type="event_order",
         entity_id=order.id,
-        meta={"amount_cents": order.amount_cents, "reason": reason},
+        meta={
+            "amount_cents": order.amount_cents,
+            "reason": reason,
+            "partner_caused": partner_caused,
+        },
     )
     db.flush()
     return result
 
 
-def refund_orders_for_occurrence(db: Session, occurrence_id: uuid.UUID) -> list[RefundResult]:
-    """Refund every paid order of one occurrence (cancellation / archive sweep, ADR-073)."""
+def refund_orders_for_occurrence(
+    db: Session, occurrence_id: uuid.UUID, *, partner_caused: bool = False
+) -> list[RefundResult]:
+    """Refund every paid order of one occurrence (cancellation / archive sweep, ADR-073);
+    `partner_caused` as in `refund_order` (ADR-107)."""
     orders = list(
         db.execute(
             select(EventOrder).where(
@@ -149,4 +173,7 @@ def refund_orders_for_occurrence(db: Session, occurrence_id: uuid.UUID) -> list[
             )
         ).scalars()
     )
-    return [refund_order(db, o, reason="occurrence_cancelled") for o in orders]
+    return [
+        refund_order(db, o, reason="occurrence_cancelled", partner_caused=partner_caused)
+        for o in orders
+    ]
