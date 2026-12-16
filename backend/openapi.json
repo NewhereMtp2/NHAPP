@@ -1977,6 +1977,58 @@
         }
       }
     },
+    "/internal/commission-invoices/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run Commission Invoices",
+        "description": "Invoice each partner for last month's fees, and credit fees given back after refunds\n(ADR-109). Idempotent; driven by a monthly systemd timer.",
+        "operationId": "run_commission_invoices_internal_commission_invoices_run_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Run Commission Invoices Internal Commission Invoices Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/sources": {
       "get": {
         "tags": [
@@ -4164,6 +4216,59 @@
                     "$ref": "#/components/schemas/PartnerPayoutItem"
                   },
                   "title": "Response Partner Payments Payouts Partner Payments  Partner Id  Payouts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner/payments/{partner_id}/invoices": {
+      "get": {
+        "tags": [
+          "partner"
+        ],
+        "summary": "Partner Payments Invoices",
+        "description": "New Here's monthly commission invoices and credit notes for the partner, newest first,\nwith the Stripe PDF (ADR-109).",
+        "operationId": "partner_payments_invoices_partner_payments__partner_id__invoices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerInvoiceItem"
+                  },
+                  "title": "Response Partner Payments Invoices Partner Payments  Partner Id  Invoices Get"
                 }
               }
             }
@@ -14936,6 +15041,84 @@
         ],
         "title": "PartnerInviteResponse"
       },
+      "PartnerInvoiceItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "commission_cents": {
+            "type": "integer",
+            "title": "Commission Cents"
+          },
+          "payment_fee_cents": {
+            "type": "integer",
+            "title": "Payment Fee Cents"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "order_count": {
+            "type": "integer",
+            "title": "Order Count"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "period",
+          "commission_cents",
+          "payment_fee_cents",
+          "total_cents",
+          "currency",
+          "order_count",
+          "created_at"
+        ],
+        "title": "PartnerInvoiceItem",
+        "description": "A New Here commission invoice or credit note for the partner (ADR-109)."
+      },
       "PartnerMember": {
         "properties": {
           "email": {
@@ -15027,17 +15210,17 @@
             "type": "number",
             "title": "Commission Rate Pct"
           },
-          "payment_fee_pct": {
-            "type": "number",
-            "title": "Payment Fee Pct"
-          },
-          "payment_fee_fixed_cents": {
-            "type": "integer",
-            "title": "Payment Fee Fixed Cents"
-          },
           "payout_delay_days": {
             "type": "integer",
             "title": "Payout Delay Days"
+          },
+          "billing_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Billing Missing",
+            "default": []
           }
         },
         "type": "object",
@@ -15048,8 +15231,6 @@
           "payouts_enabled",
           "fees_payer",
           "commission_rate_pct",
-          "payment_fee_pct",
-          "payment_fee_fixed_cents",
           "payout_delay_days"
         ],
         "title": "PartnerPayments",
@@ -15304,6 +15485,83 @@
             ],
             "title": "Vat Regime"
           },
+          "billing_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Name"
+          },
+          "billing_address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Address Line1"
+          },
+          "billing_postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Postal Code"
+          },
+          "billing_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing City"
+          },
+          "billing_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Country"
+          },
+          "siren": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siren"
+          },
+          "vat_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Number"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -15531,6 +15789,83 @@
               }
             ],
             "title": "Vat Regime"
+          },
+          "billing_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Name"
+          },
+          "billing_address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Address Line1"
+          },
+          "billing_postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Postal Code"
+          },
+          "billing_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing City"
+          },
+          "billing_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Country"
+          },
+          "siren": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siren"
+          },
+          "vat_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Number"
           }
         },
         "type": "object",

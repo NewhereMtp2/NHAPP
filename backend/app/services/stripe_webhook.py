@@ -96,6 +96,7 @@ def handle_event(db: Session, event: Any) -> None:
             uuid.UUID(reference),
             payment_intent_id=payment_intent if isinstance(payment_intent, str) else None,
         )
+        _settle_fee(db, uuid.UUID(reference))
         db.add(
             PaymentEvent(
                 stripe_event_id=event_id,
@@ -109,6 +110,24 @@ def handle_event(db: Session, event: Any) -> None:
         "stripe_event_processed",
         extra={"extra_fields": {"event_id": event_id, "type": event_type, "reference": reference}},
     )
+
+
+def _settle_fee(db: Session, order_id: uuid.UUID) -> None:
+    """Partner sale: true New Here's fee up to Stripe's actual fee now (ADR-110). Best effort —
+    the payout and invoice runs catch up whatever isn't settled here."""
+    from app.models.payment import EventOrder
+    from app.services.payment_fees import settle_payment_fee
+
+    order = db.get(EventOrder, order_id)
+    if order is None or not order.stripe_account_id:
+        return
+    try:
+        settle_payment_fee(db, order)
+    except Exception as exc:
+        logger.warning(
+            "payment_fee_settle_failed",
+            extra={"extra_fields": {"order_id": str(order_id), "error": str(exc)}},
+        )
 
 
 def _handle_subscription_deleted(db: Session, event_id: str, event_type: str, obj: dict) -> None:

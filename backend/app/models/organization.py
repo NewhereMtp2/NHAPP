@@ -99,3 +99,14 @@ class Partner(Base, TimestampMixin):
         String, default="partner", server_default="partner"
     )
     commission_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Billing identity for New Here's commission invoices (ADR-109): legal name, billing address,
+    # SIREN, and the intra-EU VAT number when the partner is VAT-registered. The partner's
+    # Stripe Customer on New Here's account carries them.
+    billing_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    billing_address_line1: Mapped[str | None] = mapped_column(String, nullable=True)
+    billing_postal_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    billing_city: Mapped[str | None] = mapped_column(String, nullable=True)
+    billing_country: Mapped[str | None] = mapped_column(String, nullable=True)
+    siren: Mapped[str | None] = mapped_column(String, nullable=True)
+    vat_number: Mapped[str | None] = mapped_column(String, nullable=True)
+    stripe_customer_id: Mapped[str | None] = mapped_column(String, nullable=True)

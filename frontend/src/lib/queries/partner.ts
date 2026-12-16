@@ -125,6 +125,17 @@ export function usePartnerPayments(partnerId: string) {
   });
 }
 
+// NewHere's monthly commission invoices and credit notes for the partner (ADR-109).
+export function usePartnerInvoices(partnerId: string) {
+  return useQuery({
+    queryKey: ["partner", "payments", partnerId, "invoices"],
+    queryFn: () =>
+      apiFetch<Schemas["PartnerInvoiceItem"][]>(
+        `/partner/payments/${partnerId}/invoices`,
+      ),
+  });
+}
+
 // Payouts of the partner's sales to its bank, 7 days after each date (ADR-108).
 export function usePartnerPayouts(partnerId: string) {
   return useQuery({

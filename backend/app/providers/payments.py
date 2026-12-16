@@ -59,6 +59,39 @@ class ConnectedAccount:
 
 
 @dataclass
+class ChargeFees:
+    """What Stripe reports on a paid sale once it is settled (ADR-110)."""
+
+    stripe_fee_cents: int | None  # None = not known yet (retry later)
+    application_fee_id: str | None
+
+
+@dataclass
+class BillingIdentity:
+    """A partner as New Here's invoicing customer (ADR-109)."""
+
+    name: str
+    email: str | None
+    address_line1: str
+    postal_code: str
+    city: str
+    country: str
+    siren: str
+    vat_number: str | None
+    partner_id: str
+
+
+@dataclass
+class IssuedDocument:
+    """An invoice or credit note Stripe issued (ADR-109)."""
+
+    stripe_id: str
+    number: str | None
+    pdf_url: str | None
+    total_cents: int
+
+
+@dataclass
 class PriceSpec:
     lookup_key: str  # stable key → idempotent find-or-create
     unit_amount: int  # TTC (VAT inclusive via a manual Tax Rate at checkout, ADR-058)
@@ -129,6 +162,51 @@ class PaymentProvider(Protocol):
         """Cents a connected account can pay out now (ADR-108)."""
         ...
 
+    def ensure_customer(self, customer_id: str | None, billing: BillingIdentity) -> str:
+        """Create or update the partner's Stripe Customer on New Here's account (ADR-109)."""
+        ...
+
+    def charge_fees(self, payment_intent_id: str, *, amount_cents: int) -> ChargeFees:
+        """The actual Stripe fee of a paid sale and its application fee id (ADR-110)."""
+        ...
+
+    def refund_application_fee(
+        self, application_fee_id: str, *, amount_cents: int, idempotency_key: str
+    ) -> None:
+        """Give part of New Here's application fee back to the partner (ADR-110)."""
+        ...
+
+    def ensure_commission_tax_rate(self, vat_pct: float) -> str:
+        """The (exclusive) VAT Tax Rate put on commission invoices; found or created once."""
+        ...
+
+    def issue_invoice(
+        self,
+        customer_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        currency: str,
+        tax_rate_id: str,
+        memo: str,
+        metadata: dict[str, str],
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        """Issue a finalized invoice (lines HT + VAT) already settled out of band: New Here kept
+        its fees on each sale (ADR-109)."""
+        ...
+
+    def issue_credit_note(
+        self,
+        invoice_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        tax_rate_id: str,
+        memo: str,
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        """Credit part of an invoice (fees given back after refunds), settled out of band."""
+        ...
+
     def create_payout(
         self,
         account_id: str,
@@ -195,6 +273,59 @@ class StubPaymentProvider:
 
     def available_balance(self, account_id: str, currency: str) -> int:
         return 10**9  # stub: always enough
+
+    def ensure_customer(self, customer_id: str | None, billing: BillingIdentity) -> str:
+        return customer_id or f"cus_stub_{secrets.token_hex(6)}"
+
+    def ensure_commission_tax_rate(self, vat_pct: float) -> str:
+        return "txr_stub_commission"
+
+    def charge_fees(self, payment_intent_id: str, *, amount_cents: int) -> ChargeFees:
+        # Stub: the EEA standard card rate.
+        return ChargeFees(round(amount_cents * 0.015) + 25, f"fee_stub_{payment_intent_id}")
+
+    def refund_application_fee(
+        self, application_fee_id: str, *, amount_cents: int, idempotency_key: str
+    ) -> None:
+        return None
+
+    def issue_invoice(
+        self,
+        customer_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        currency: str,
+        tax_rate_id: str,
+        memo: str,
+        metadata: dict[str, str],
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        ht = sum(a for _, a in lines)
+        vat_pct = get_settings().commission_vat_pct
+        return IssuedDocument(
+            f"in_stub_{secrets.token_hex(6)}",
+            f"STUB-{secrets.token_hex(3).upper()}",
+            None,
+            ht + round(ht * vat_pct / 100),
+        )
+
+    def issue_credit_note(
+        self,
+        invoice_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        tax_rate_id: str,
+        memo: str,
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        ht = sum(a for _, a in lines)
+        vat_pct = get_settings().commission_vat_pct
+        return IssuedDocument(
+            f"cn_stub_{secrets.token_hex(6)}",
+            f"STUB-CN-{secrets.token_hex(3).upper()}",
+            None,
+            ht + round(ht * vat_pct / 100),
+        )
 
     def create_payout(
         self,
@@ -403,6 +534,179 @@ class StripePaymentProvider:
         except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
             raise problem("payment_provider_error", str(exc)) from exc
         return sum(int(b["amount"]) for b in balance["available"] if b["currency"] == currency)
+
+    def charge_fees(self, payment_intent_id: str, *, amount_cents: int) -> ChargeFees:
+        stripe = self._stripe()
+        try:
+            pi = stripe.PaymentIntent.retrieve(
+                payment_intent_id, expand=["latest_charge.balance_transaction"]
+            ).to_dict()
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        charge = pi.get("latest_charge") or {}
+        bt = charge.get("balance_transaction") if isinstance(charge, dict) else None
+        fee_id = charge.get("application_fee") if isinstance(charge, dict) else None
+        if isinstance(fee_id, dict):
+            fee_id = fee_id.get("id")
+        if not isinstance(bt, dict):
+            return ChargeFees(None, fee_id)
+        stripe_fee = sum(
+            int(d["amount"]) for d in bt.get("fee_details") or [] if d.get("type") == "stripe_fee"
+        )
+        return ChargeFees(stripe_fee, fee_id)
+
+    def refund_application_fee(
+        self, application_fee_id: str, *, amount_cents: int, idempotency_key: str
+    ) -> None:
+        stripe = self._stripe()
+        try:
+            stripe.ApplicationFee.create_refund(
+                application_fee_id, amount=amount_cents, idempotency_key=idempotency_key
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+
+    def ensure_customer(self, customer_id: str | None, billing: BillingIdentity) -> str:
+        stripe = self._stripe()
+        params: dict = {
+            "name": billing.name,
+            "address": {
+                "line1": billing.address_line1,
+                "postal_code": billing.postal_code,
+                "city": billing.city,
+                "country": billing.country,
+            },
+            "preferred_locales": ["fr"],
+            "metadata": {"newhere_partner_id": billing.partner_id},
+            # Mandatory B2B mention: the customer's SIREN (ADR-109).
+            "invoice_settings": {"custom_fields": [{"name": "SIREN", "value": billing.siren}]},
+        }
+        if billing.email:
+            params["email"] = billing.email
+        try:
+            if customer_id:
+                stripe.Customer.modify(customer_id, **params)
+            else:
+                customer_id = str(stripe.Customer.create(**params).id)
+            if billing.vat_number:
+                existing = stripe.Customer.list_tax_ids(customer_id, limit=10)
+                if not any(t["value"] == billing.vat_number for t in existing["data"]):
+                    for t in existing["data"]:
+                        stripe.Customer.delete_tax_id(customer_id, t["id"])
+                    stripe.Customer.create_tax_id(
+                        customer_id, type="eu_vat", value=billing.vat_number
+                    )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return customer_id
+
+    def ensure_commission_tax_rate(self, vat_pct: float) -> str:
+        stripe = self._stripe()
+        marker = f"commission_vat_{vat_pct:g}"
+        try:
+            for rate in stripe.TaxRate.list(active=True, limit=100).auto_paging_iter():
+                meta = rate.to_dict().get("metadata") or {}
+                if meta.get("newhere") == marker:
+                    return str(rate.id)
+            return str(
+                stripe.TaxRate.create(
+                    display_name="TVA",
+                    percentage=vat_pct,
+                    inclusive=False,
+                    country="FR",
+                    jurisdiction="FR",
+                    description=f"TVA {vat_pct:g} % sur commission New Here",
+                    metadata={"newhere": marker},
+                ).id
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+
+    def issue_invoice(
+        self,
+        customer_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        currency: str,
+        tax_rate_id: str,
+        memo: str,
+        metadata: dict[str, str],
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        stripe = self._stripe()
+        try:
+            invoice = stripe.Invoice.create(
+                customer=customer_id,
+                currency=currency,
+                # Settled out of band right after finalizing; auto_advance off so Stripe never
+                # tries to collect it (no partner email needed either).
+                collection_method="charge_automatically",
+                auto_advance=False,
+                pending_invoice_items_behavior="exclude",
+                description=memo,
+                metadata=metadata,
+                idempotency_key=f"{idempotency_key}-invoice",
+            )
+            for i, (description, amount) in enumerate(lines):
+                stripe.InvoiceItem.create(
+                    customer=customer_id,
+                    invoice=invoice.id,
+                    currency=currency,
+                    amount=amount,
+                    description=description,
+                    tax_rates=[tax_rate_id],
+                    idempotency_key=f"{idempotency_key}-line-{i}",
+                )
+            stripe.Invoice.finalize_invoice(invoice.id, auto_advance=False)
+            # Already settled: New Here kept its fee on each sale (application fees).
+            paid = stripe.Invoice.pay(invoice.id, paid_out_of_band=True)
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return IssuedDocument(
+            str(paid.id),
+            getattr(paid, "number", None),
+            getattr(paid, "invoice_pdf", None),
+            int(paid["total"]),
+        )
+
+    def issue_credit_note(
+        self,
+        invoice_id: str,
+        *,
+        lines: list[tuple[str, int]],
+        tax_rate_id: str,
+        memo: str,
+        idempotency_key: str,
+    ) -> IssuedDocument:
+        stripe = self._stripe()
+        cn_lines = [
+            {
+                "type": "custom_line_item",
+                "description": description,
+                "quantity": 1,
+                "unit_amount": amount,
+                "tax_rates": [tax_rate_id],
+            }
+            for description, amount in lines
+        ]
+        try:
+            preview = stripe.CreditNote.preview(invoice=invoice_id, lines=cn_lines)
+            note = stripe.CreditNote.create(
+                invoice=invoice_id,
+                lines=cn_lines,
+                memo=memo,
+                # Given back on the sale itself (refund_application_fee), not through Stripe.
+                out_of_band_amount=preview["total"],
+                idempotency_key=idempotency_key,
+            )
+        except stripe.StripeError as exc:  # pragma: no cover - exercised via mock
+            raise problem("payment_provider_error", str(exc)) from exc
+        return IssuedDocument(
+            str(note.id),
+            getattr(note, "number", None),
+            getattr(note, "pdf", None),
+            int(note["total"]),
+        )
 
     def create_payout(
         self,

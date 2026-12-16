@@ -65,6 +65,14 @@ class PartnerProfile(BaseModel):
     contact_phone: str | None = None
     legal_form: str | None = None  # ADR-102
     vat_regime: str | None = None  # assujetti | franchise | exonere (ADR-102)
+    # Billing identity for New Here's commission invoices (ADR-109).
+    billing_name: str | None = None
+    billing_address_line1: str | None = None
+    billing_postal_code: str | None = None
+    billing_city: str | None = None
+    billing_country: str | None = None
+    siren: str | None = None
+    vat_number: str | None = None
     status: str
 
 
@@ -87,6 +95,13 @@ class PartnerProfileUpdate(BaseModel):
     contact_phone: str | None = None
     legal_form: str | None = None
     vat_regime: str | None = None
+    billing_name: str | None = None
+    billing_address_line1: str | None = None
+    billing_postal_code: str | None = None
+    billing_city: str | None = None
+    billing_country: str | None = None
+    siren: str | None = None
+    vat_number: str | None = None
 
 
 class PartnerContext(BaseModel):
@@ -130,10 +145,9 @@ class PartnerPayments(BaseModel):
     disabled_reason: str | None = None
     fees_payer: str  # partner | newhere
     commission_rate_pct: float
-    # Flat payment fee added to the commission when the partner bears the fees (ADR-106).
-    payment_fee_pct: float
-    payment_fee_fixed_cents: int
     payout_delay_days: int
+    # Billing fields still missing for the commission invoices (ADR-109); empty = complete.
+    billing_missing: list[str] = []
 
 
 class PartnerPayoutItem(BaseModel):
@@ -145,6 +159,22 @@ class PartnerPayoutItem(BaseModel):
     order_count: int
     status: str  # pending | paid | failed | canceled
     failure_message: str | None = None
+    created_at: datetime
+
+
+class PartnerInvoiceItem(BaseModel):
+    """A New Here commission invoice or credit note for the partner (ADR-109)."""
+
+    id: uuid.UUID
+    kind: str  # invoice | credit_note
+    period: str  # YYYY-MM
+    number: str | None = None
+    commission_cents: int
+    payment_fee_cents: int
+    total_cents: int  # TTC
+    currency: str
+    order_count: int
+    pdf_url: str | None = None
     created_at: datetime
 
 

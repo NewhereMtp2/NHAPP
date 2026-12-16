@@ -14,6 +14,7 @@ from app.api.deps import require_internal
 from app.db.session import get_db
 from app.providers.vectors import VectorIndex, get_vector_index
 from app.schemas.ingestion import IngestRawRequest, IngestRequest, ScrapedEventResponse
+from app.services.commission_invoices import run_monthly_invoices
 from app.services.ingestion import (
     ingest_candidates,
     run_due_sources,
@@ -139,3 +140,10 @@ def run_payouts(db: Session = Depends(get_db)) -> dict:
     """Pay partners the net of their sales whose date ended `payout_delay_days` ago (ADR-108).
     Idempotent; driven by a daily systemd timer."""
     return run_due_payouts(db)
+
+
+@router.post("/internal/commission-invoices/run")
+def run_commission_invoices(db: Session = Depends(get_db)) -> dict:
+    """Invoice each partner for last month's fees, and credit fees given back after refunds
+    (ADR-109). Idempotent; driven by a monthly systemd timer."""
+    return run_monthly_invoices(db)

@@ -106,8 +106,8 @@ def test_story_member_buys_partner_ticket_paid_to_partner_with_commission(
     checkout = client.post(f"/occurrences/{occ}/checkout", headers=world["bh"], json={}).json()
     order = db.get(EventOrder, uuid.UUID(checkout["order_id"]))
 
-    # Destination charge to the partner; fee = 10 % of HT (VAT 10 %) + estimated Stripe fee
-    # (2 % + 0.25 €), since the partner bears the Stripe fees by default (ADR-104).
+    # Destination charge to the partner; fee = 10 % of HT (VAT 10 %) + the Stripe fee cap
+    # (3.25 % + 0.25 €, trued up later, ADR-110) — the partner bears the Stripe fees (ADR-104).
     params = calls[-1]
     assert "stripe_account" not in params
     pi = params["payment_intent_data"]
@@ -115,7 +115,8 @@ def test_story_member_buys_partner_ticket_paid_to_partner_with_commission(
     assert pi["on_behalf_of"] == partner.stripe_account_id
     fee = pi["application_fee_amount"]
     amount = order.amount_cents
-    assert fee == round(amount / 1.1 * 0.10) + round(amount * 0.02) + 25
+    ht = round(amount / 1.1 * 0.10) + round(amount * 0.0325) + 25  # cap held (ADR-110)
+    assert fee == ht + round(ht * 0.20)  # + 20 % VAT on New Here's fee (ADR-109)
     assert order.stripe_account_id == partner.stripe_account_id
     assert order.application_fee_cents == fee
 
@@ -163,7 +164,8 @@ def test_story_no_stripe_fee_surcharge_when_newhere_bears_the_fees(
     checkout = client.post(f"/occurrences/{occ}/checkout", headers=world["bh"], json={}).json()
     order = db.get(EventOrder, uuid.UUID(checkout["order_id"]))
     fee = calls[-1]["payment_intent_data"]["application_fee_amount"]
-    assert fee == round(order.amount_cents * 0.15) == order.application_fee_cents
+    ht = round(order.amount_cents * 0.15)
+    assert fee == ht + round(ht * 0.20) == order.application_fee_cents
 
 
 def test_story_sales_stay_on_newhere_account_when_partner_cannot_take_payments(
@@ -251,3 +253,68 @@ def test_story_newhere_cancelling_gives_its_fee_back(real_payments, world, clien
     assert refunds[-1]["refund_application_fee"] is False
     db.refresh(order2)
     assert order2.application_fee_kept is True
+
+
+def test_story_partner_pays_the_actual_stripe_fee(real_payments, world, client, db, monkeypatch):
+    """En tant que partenaire, je paie exactement les frais Stripe réels de chaque vente : New
+    Here retient un plafond au paiement, puis me rend la différence dès que Stripe connaît les
+    frais (plus la TVA correspondante)."""
+    occ = _event(client, world, partner_id=str(world["partner"].id))
+    _capture_checkout(monkeypatch)
+    checkout = client.post(f"/occurrences/{occ}/checkout", headers=world["bh"], json={}).json()
+    order = db.get(EventOrder, uuid.UUID(checkout["order_id"]))
+    held_fee, held_total = order.payment_fee_cents, order.application_fee_cents
+    actual_fee = 51  # an EEA card: 1.5 % + 0.25 € on 17.60 €
+
+    monkeypatch.setattr(
+        stripe.PaymentIntent,
+        "retrieve",
+        lambda pid, **kw: SimpleNamespace(
+            to_dict=lambda: {
+                "latest_charge": {
+                    "application_fee": "fee_1",
+                    "balance_transaction": {
+                        "fee_details": [{"type": "stripe_fee", "amount": actual_fee}]
+                    },
+                }
+            }
+        ),
+    )
+    given_back: list[dict] = []
+    monkeypatch.setattr(
+        stripe.ApplicationFee,
+        "create_refund",
+        lambda fid, **kw: given_back.append({"id": fid, **kw}),
+    )
+    event = {
+        "id": "evt_fee_settle",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_dc",
+                "mode": "payment",
+                "client_reference_id": str(order.id),
+                "payment_intent": "pi_fee",
+            }
+        },
+    }
+    monkeypatch.setattr(stripe.Webhook, "construct_event", lambda payload, sig, secret: event)
+    client.post("/webhooks/stripe", content=b"{}", headers={"Stripe-Signature": "sig"})
+
+    db.refresh(order)
+    ht = order.commission_cents + actual_fee
+    assert order.payment_fee_cents == actual_fee and order.stripe_fee_cents == actual_fee
+    assert order.application_fee_cents == ht + round(ht * 0.20)
+    # The partner got back the cap minus the actual fee, with its VAT, once.
+    assert given_back == [
+        {
+            "id": "fee_1",
+            "amount": held_total - order.application_fee_cents,
+            "idempotency_key": f"newhere-fee-settle-{order.id}",
+        }
+    ]
+    assert held_fee > actual_fee and order.payment_fee_settled_at is not None
+    from app.services.payment_fees import settle_pending_fees
+
+    settle_pending_fees(db)
+    assert len(given_back) == 1  # never twice

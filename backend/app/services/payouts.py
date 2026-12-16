@@ -66,6 +66,10 @@ def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
     """Pay each partner the net of its sales whose date ended `payout_delay_days` ago or more.
     Returns a recap: payouts made, partners skipped (with why), amounts."""
     now = now or datetime.now(UTC)
+    # Pay the trued-up net: the Stripe fee given back to the partner must be settled first.
+    from app.services.payment_fees import settle_pending_fees
+
+    settle_pending_fees(db)
     by_account: dict[str, list[EventOrder]] = {}
     for order in _due_orders(db, now):
         by_account.setdefault(str(order.stripe_account_id), []).append(order)

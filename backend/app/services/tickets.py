@@ -12,7 +12,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -109,9 +109,12 @@ def create_ticket_order(
     # New Here keeping its commission as the application fee.
     from app.services.stripe_connect import sale_routing
 
-    account_id, fee_cents = sale_routing(db, event, final_amount)
+    account_id, fee = sale_routing(db, event, final_amount)
     order.stripe_account_id = account_id
-    order.application_fee_cents = fee_cents
+    if fee is not None:
+        order.application_fee_cents = fee.total_cents
+        order.commission_cents = fee.commission_cents
+        order.payment_fee_cents = fee.payment_fee_cents
 
     settings = get_settings()
     session = get_payment_provider().create_checkout_session(
@@ -142,7 +145,7 @@ def create_ticket_order(
                 "newhere_occurrence_id": str(occurrence_id),
             },
             connected_account_id=account_id,
-            application_fee_cents=fee_cents,
+            application_fee_cents=fee.total_cents if fee else None,
         )
     )
     order.stripe_checkout_session_id = session.session_id
@@ -180,6 +183,7 @@ def complete_order(
             return existing  # already completed
 
     order.status = "paid"
+    order.paid_at = datetime.now(UTC)
     guest = order.user_id is None
     if guest:
         # « Email déjà lié à un compte : l'achat lui est rattaché automatiquement » (ADR-093).

@@ -17,6 +17,7 @@ partner is active.
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
@@ -64,10 +65,15 @@ def summary(partner: Partner) -> dict:
         "disabled_reason": partner.stripe_disabled_reason,
         "fees_payer": partner.stripe_fees_payer,
         "commission_rate_pct": commission_rate(partner),
-        "payment_fee_pct": get_settings().stripe_fee_estimate_pct,
-        "payment_fee_fixed_cents": get_settings().stripe_fee_estimate_fixed_cents,
         "payout_delay_days": get_settings().payout_delay_days,
+        "billing_missing": _billing_missing(partner),
     }
+
+
+def _billing_missing(partner: Partner) -> list[str]:
+    from app.services.commission_invoices import billing_missing
+
+    return billing_missing(partner)
 
 
 def _apply(partner: Partner, account: ConnectedAccount) -> None:
@@ -197,33 +203,60 @@ def commission_cents(partner: Partner, vat_rate: str | None, amount_cents: int) 
     return round(ht * commission_rate(partner) / 100)
 
 
-def stripe_fee_estimate_cents(amount_cents: int) -> int:
-    """Estimated Stripe fee on a card payment (EU rate, configurable). On a destination charge
-    Stripe debits it from New Here (ADR-106)."""
+def stripe_fee_cap_cents(amount_cents: int) -> int:
+    """The most Stripe can charge on a card payment here (non-EEA card rate, configurable). Held
+    at payment time, then trued up to the actual fee (ADR-110)."""
     s = get_settings()
-    return round(amount_cents * s.stripe_fee_estimate_pct / 100) + s.stripe_fee_estimate_fixed_cents
+    return round(amount_cents * s.stripe_fee_cap_pct / 100) + s.stripe_fee_cap_fixed_cents
 
 
-def application_fee_cents(partner: Partner, vat_rate: str | None, amount_cents: int) -> int:
-    """What New Here keeps on a partner sale: its commission, plus the estimated Stripe fee when
-    the partner bears the fees (ADR-104); never more than the amount paid."""
-    fee = commission_cents(partner, vat_rate, amount_cents)
-    if partner.stripe_fees_payer != "newhere":
-        fee += stripe_fee_estimate_cents(amount_cents)
-    return min(fee, amount_cents)
+def fee_total(commission: int, payment_fee: int) -> tuple[int, int]:
+    """(VAT, TTC total) of New Here's fee: commission + payment fee, HT, + VAT (ADR-109)."""
+    ht = commission + payment_fee
+    vat = round(ht * get_settings().commission_vat_pct / 100)
+    return vat, ht + vat
 
 
-def sale_routing(db: Session, event: Any, amount_cents: int) -> tuple[str | None, int | None]:
+@dataclass(frozen=True)
+class SaleFee:
+    """What New Here keeps on one partner sale (ADR-106/109/110): its commission and the payment
+    fee (the Stripe fee cap at payment time, the actual fee once settled), both HT, plus 20 % VAT
+    on top; `total_cents` (TTC) is the Stripe application fee."""
+
+    commission_cents: int  # HT
+    payment_fee_cents: int  # HT, 0 when New Here bears the Stripe fees
+    vat_cents: int
+    total_cents: int
+
+
+def sale_fee(partner: Partner, vat_rate: str | None, amount_cents: int) -> SaleFee:
+    """New Here's fee on a partner sale at payment time: commission + the Stripe fee cap (when the
+    partner bears the fees, ADR-104/110), HT, with VAT added (ADR-109); never more than the
+    amount paid."""
+    commission = commission_cents(partner, vat_rate, amount_cents)
+    payment_fee = (
+        stripe_fee_cap_cents(amount_cents) if partner.stripe_fees_payer != "newhere" else 0
+    )
+    vat, total = fee_total(commission, payment_fee)
+    if total > amount_cents:  # tiny tickets: cap, VAT kept proportional
+        ratio = amount_cents / total
+        commission, payment_fee = round(commission * ratio), round(payment_fee * ratio)
+        vat = amount_cents - commission - payment_fee
+        total = amount_cents
+    return SaleFee(commission, payment_fee, vat, total)
+
+
+def sale_routing(db: Session, event: Any, amount_cents: int) -> tuple[str | None, SaleFee | None]:
     """Who a ticket sale is paid out to (lot D2, ADR-106): the partner's connected account (a
-    destination charge, New Here keeping the application fee) when the event belongs to a partner
-    whose account can take payments; otherwise New Here alone (first-party events, partners not
-    onboarded yet). Returns (connected_account_id, application_fee_cents)."""
+    destination charge, New Here keeping its fee as the application fee) when the event belongs
+    to a partner whose account can take payments; otherwise New Here alone (first-party events,
+    partners not onboarded yet). Returns (connected_account_id, fee)."""
     if event.partner_id is None:
         return None, None
     partner = db.get(Partner, event.partner_id)
     if partner is None or not partner.stripe_account_id or not can_take_payments(partner):
         return None, None
-    return partner.stripe_account_id, application_fee_cents(partner, event.vat_rate, amount_cents)
+    return partner.stripe_account_id, sale_fee(partner, event.vat_rate, amount_cents)
 
 
 def require_payments_ready(db: Session, event: Any) -> None:

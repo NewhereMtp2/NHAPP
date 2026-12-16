@@ -40,6 +40,14 @@ export type PartnerProfileValues = {
   contact_phone: string;
   legal_form: string;
   vat_regime: string;
+  // Billing identity for NewHere's commission invoices (ADR-109).
+  billing_name: string;
+  billing_address_line1: string;
+  billing_postal_code: string;
+  billing_city: string;
+  billing_country: string;
+  siren: string;
+  vat_number: string;
 };
 
 // Uncontrolled, presentational partner profile form. Shared by the partner's own "Profil
@@ -131,6 +139,13 @@ export function PartnerProfileForm({
             contact_phone: String(d.get("contact_phone") || ""),
             legal_form: String(d.get("legal_form") || ""),
             vat_regime: String(d.get("vat_regime") || ""),
+            billing_name: String(d.get("billing_name") || ""),
+            billing_address_line1: String(d.get("billing_address_line1") || ""),
+            billing_postal_code: String(d.get("billing_postal_code") || ""),
+            billing_city: String(d.get("billing_city") || ""),
+            billing_country: String(d.get("billing_country") || ""),
+            siren: String(d.get("siren") || ""),
+            vat_number: String(d.get("vat_number") || ""),
           });
         }}
       >
@@ -345,6 +360,73 @@ export function PartnerProfileForm({
             />
           </Field>
         </div>
+        {/* Commission invoices (ADR-109): the mandatory B2B mentions. */}
+        <fieldset className="space-y-3 rounded-md border p-4">
+          <legend className="px-1 text-sm font-semibold">
+            {t("partner.billing.title")}
+          </legend>
+          <p className="text-xs text-muted-foreground">
+            {t("partner.billing.hint")}
+          </p>
+          <Field label={t("partner.billing.name")} htmlFor="pp-bill-name">
+            <Input
+              id="pp-bill-name"
+              name="billing_name"
+              defaultValue={p.billing_name ?? ""}
+            />
+          </Field>
+          <Field label={t("partner.billing.address")} htmlFor="pp-bill-line1">
+            <Input
+              id="pp-bill-line1"
+              name="billing_address_line1"
+              defaultValue={p.billing_address_line1 ?? ""}
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label={t("partner.billing.postalCode")} htmlFor="pp-bill-pc">
+              <Input
+                id="pp-bill-pc"
+                name="billing_postal_code"
+                defaultValue={p.billing_postal_code ?? ""}
+              />
+            </Field>
+            <Field label={t("partner.billing.city")} htmlFor="pp-bill-city">
+              <Input
+                id="pp-bill-city"
+                name="billing_city"
+                defaultValue={p.billing_city ?? ""}
+              />
+            </Field>
+            <Field
+              label={t("partner.billing.country")}
+              htmlFor="pp-bill-country"
+            >
+              <Input
+                id="pp-bill-country"
+                name="billing_country"
+                maxLength={2}
+                defaultValue={p.billing_country ?? "FR"}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("partner.billing.siren")} htmlFor="pp-bill-siren">
+              <Input
+                id="pp-bill-siren"
+                name="siren"
+                inputMode="numeric"
+                defaultValue={p.siren ?? ""}
+              />
+            </Field>
+            <Field label={t("partner.billing.vatNumber")} htmlFor="pp-bill-vat">
+              <Input
+                id="pp-bill-vat"
+                name="vat_number"
+                defaultValue={p.vat_number ?? ""}
+              />
+            </Field>
+          </div>
+        </fieldset>
         <Button type="submit" size="sm" disabled={submitting}>
           {submitLabel ?? t("action.save")}
         </Button>

@@ -96,10 +96,11 @@ class Settings(BaseSettings):
     payout_delay_days: int = 7  # ADR-104: partner payout after the event
     commission_vat_pct: float = 20.0
     # Partner sales are destination charges (ADR-106): Stripe debits its fees from New Here. When
-    # the partner bears them (ADR-104), this flat payment-fee rate is added to the commission
-    # (2 % + 0.25 €, client decision 2026-12-16).
-    stripe_fee_estimate_pct: float = 2.0
-    stripe_fee_estimate_fixed_cents: int = 25
+    # the partner bears them (ADR-104), New Here holds this cap at payment time — Stripe's dearest
+    # card rate in France (non-EEA cards) — then gives the partner back the difference with the
+    # actual fee as soon as Stripe reports it (ADR-110): the partner pays the real Stripe fee.
+    stripe_fee_cap_pct: float = 3.25
+    stripe_fee_cap_fixed_cents: int = 25
     # Where New Here's own organiser emails go (first-party events, ADR-101).
     newhere_contact_email: str = "contact@newhere.fr"
     smtp_host: str = "localhost"

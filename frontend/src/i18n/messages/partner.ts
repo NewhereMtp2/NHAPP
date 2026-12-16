@@ -412,4 +412,49 @@ export const partner = {
   },
 
   // --- Team ---
+  "partner.billing.title": {
+    fr: "Facturation",
+    en: "Billing",
+    es: "Facturación",
+  },
+  "partner.billing.hint": {
+    fr: "Ces informations figurent sur les factures mensuelles de commission de New Here. Le numéro de TVA est obligatoire si vous êtes assujetti à la TVA.",
+    en: "These details appear on New Here's monthly commission invoices. The VAT number is required if you are VAT-registered.",
+    es: "Estos datos figuran en las facturas mensuales de comisión de New Here. El número de IVA es obligatorio si estás sujeto al IVA.",
+  },
+  "partner.billing.name": {
+    fr: "Raison sociale",
+    en: "Legal name",
+    es: "Razón social",
+  },
+  "partner.billing.address": {
+    fr: "Adresse de facturation",
+    en: "Billing address",
+    es: "Dirección de facturación",
+  },
+  "partner.billing.postalCode": {
+    fr: "Code postal",
+    en: "Postal code",
+    es: "Código postal",
+  },
+  "partner.billing.city": {
+    fr: "Ville",
+    en: "City",
+    es: "Ciudad",
+  },
+  "partner.billing.country": {
+    fr: "Pays (code, ex. FR)",
+    en: "Country (code, e.g. FR)",
+    es: "País (código, p. ej. FR)",
+  },
+  "partner.billing.siren": {
+    fr: "SIREN (9 chiffres)",
+    en: "SIREN (9 digits)",
+    es: "SIREN (9 cifras)",
+  },
+  "partner.billing.vatNumber": {
+    fr: "N° de TVA intracommunautaire",
+    en: "EU VAT number",
+    es: "N.º de IVA intracomunitario",
+  },
 } satisfies Messages;

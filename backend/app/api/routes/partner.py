@@ -18,6 +18,7 @@ from app.schemas.offer import OfferSummary
 from app.schemas.partner import (
     OnboardingLink,
     PartnerContext,
+    PartnerInvoiceItem,
     PartnerPayments,
     PartnerPayoutItem,
     PartnerProfile,
@@ -219,4 +220,22 @@ def partner_payments_payouts(
     return [
         PartnerPayoutItem.model_validate(p, from_attributes=True)
         for p in partner_payouts(db, partner.id)
+    ]
+
+
+@router.get("/partner/payments/{partner_id}/invoices", response_model=list[PartnerInvoiceItem])
+def partner_payments_invoices(
+    partner_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_roles(*_PARTNER_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[PartnerInvoiceItem]:
+    """New Here's monthly commission invoices and credit notes for the partner, newest first,
+    with the Stripe PDF (ADR-109)."""
+    from app.services import stripe_connect
+    from app.services.commission_invoices import partner_invoices
+
+    partner = stripe_connect.get_status(db, current_user, partner_id)  # authorizes
+    return [
+        PartnerInvoiceItem.model_validate(i, from_attributes=True)
+        for i in partner_invoices(db, partner.id)
     ]

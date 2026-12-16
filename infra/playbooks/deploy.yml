@@ -98,6 +98,13 @@
         endpoint: /internal/payouts/run
         on_calendar: "*-*-* 10:15:00"
         timeout: 900
+      # Monthly commission invoices + credit notes, issued by Stripe (ADR-109). The 1st, early:
+      # invoices last month's sales; idempotent, a partner with missing billing details waits.
+      - name: commission-invoices
+        description: monthly commission invoices to partners
+        endpoint: /internal/commission-invoices/run
+        on_calendar: "*-*-01 06:30:00"
+        timeout: 900
       # Close out subscriptions whose paid period has ended (ADR-081).
       - name: lapse-subscriptions
         description: lapse expired subscriptions

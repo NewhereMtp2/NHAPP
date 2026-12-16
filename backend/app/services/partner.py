@@ -82,6 +82,27 @@ def get_managed_partner(db: Session, current_user: CurrentUser, partner_id: uuid
     raise problem("forbidden", "Not a member of this partner.")
 
 
+def _normalize_billing(fields: dict) -> None:
+    """Billing identity for commission invoices (ADR-109): SIREN = 9 digits, intra-EU VAT number
+    = 2-letter country + 2 to 13 characters, country = ISO 2 letters. Spaces are tolerated."""
+    import re
+
+    from app.core.errors import problem
+
+    if fields.get("siren"):
+        fields["siren"] = re.sub(r"\s", "", fields["siren"])
+        if not re.fullmatch(r"\d{9}", fields["siren"]):
+            raise problem("invalid_partner_profile", "SIREN must be 9 digits.")
+    if fields.get("vat_number"):
+        fields["vat_number"] = re.sub(r"\s", "", fields["vat_number"]).upper()
+        if not re.fullmatch(r"[A-Z]{2}[0-9A-Z]{2,13}", fields["vat_number"]):
+            raise problem("invalid_partner_profile", "Invalid intra-EU VAT number.")
+    if fields.get("billing_country"):
+        fields["billing_country"] = fields["billing_country"].strip().upper()
+        if not re.fullmatch(r"[A-Z]{2}", fields["billing_country"]):
+            raise problem("invalid_partner_profile", "Country must be an ISO code (FR).")
+
+
 def update_partner_profile(
     db: Session, current_user: CurrentUser, partner_id: uuid.UUID, fields: dict
 ) -> Partner:
@@ -94,6 +115,7 @@ def update_partner_profile(
     for key, allowed in (("legal_form", LEGAL_FORMS), ("vat_regime", VAT_REGIMES)):
         if fields.get(key) and fields[key] not in allowed:
             raise problem("invalid_partner_profile", f"Unknown {key}.")
+    _normalize_billing(fields)
     for key, value in fields.items():
         if value is None:
             continue

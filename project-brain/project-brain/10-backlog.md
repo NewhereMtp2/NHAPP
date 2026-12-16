@@ -228,7 +228,7 @@ Vertical slice built (stub/self-hosted; see `NIGHT-REPORT.md`, `EXPLORATION.md`)
 - Push notifications
 - Native mobile app
 - Advanced partner analytics
-- ~~Partner payouts~~ — done (lot D3, ADR-108); monthly commission invoices still to do
+- ~~Partner payouts~~ — done (lot D3, ADR-108); ~~monthly commission invoices~~ — done (ADR-109)
 - Advanced recommendation model
 - Grafana/Prometheus
 - SSO

@@ -522,6 +522,13 @@ On payment completion the order materializes the paid participant and links it v
 - application_fee_cents int nullable # what NewHere keeps on that sale: commission + estimated Stripe fee (application fee, ADR-104/106)
 - application_fee_kept bool nullable  # refunded partner sale: true = partner caused it, NewHere kept its fee; false = given back (ADR-107)
 - payout_id uuid fk partner_payouts.id nullable  # the payout this sale was paid out in; null = not yet (ADR-108)
+- commission_cents int nullable     # NewHere commission on this sale, HT (ADR-109)
+- payment_fee_cents int nullable    # flat payment fee, HT; 0 when NewHere bears the fees (ADR-109)
+- paid_at timestamptz nullable      # when the payment completed (invoice month)
+- stripe_fee_cents int nullable     # Stripe's actual processing fee on the sale (ADR-110)
+- payment_fee_settled_at timestamptz nullable  # when NewHere's fee was trued up to it; before, payment_fee_cents is the cap held
+- commission_invoice_id uuid fk partner_invoices.id nullable      # the monthly invoice carrying its fee (ADR-109)
+- commission_credit_note_id uuid fk partner_invoices.id nullable  # the credit note that gave it back after a refund
 - refunded_at timestamp nullable
 - status text                        # 'pending' | 'paid' | 'refunded'
 - amount_cents int
@@ -543,6 +550,24 @@ On payment completion the order materializes the paid participant and links it v
 - status text                       # pending | paid | failed | canceled (Connect payout.* webhooks)
 - failure_message text nullable
 - created_at, updated_at timestamptz
+
+### partner_invoices (NewHere → partner commission invoices and credit notes, ADR-109)
+
+- id uuid pk
+- partner_id uuid fk partners.id
+- city_id uuid fk cities.id          # tenant
+- kind text                         # invoice | credit_note
+- period text                       # YYYY-MM: the sales month (invoice) or the run month (credit note)
+- stripe_invoice_id text nullable   # the Stripe invoice (a credit note: the invoice it credits)
+- stripe_credit_note_id text nullable
+- number text nullable              # Stripe's legal number
+- commission_cents int, payment_fee_cents int  # HT lines
+- total_cents int                   # TTC (with VAT)
+- currency text, order_count int
+- pdf_url text nullable             # Stripe-hosted PDF
+- created_at, updated_at timestamptz
+
+`partners` also gains the billing identity: `billing_name`, `billing_address_line1`, `billing_postal_code`, `billing_city`, `billing_country` (ISO-2), `siren` (9 digits), `vat_number` (intra-EU, required when `vat_regime = assujetti`), `stripe_customer_id` (the partner as a Stripe Customer on NewHere's account) — ADR-109.
 
 ### payment_events
 

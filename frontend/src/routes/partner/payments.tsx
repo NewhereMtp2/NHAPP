@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
-import { useOutletContext, useSearchParams } from "react-router";
+import { Link, useOutletContext, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { type TranslationKey, useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
+  usePartnerInvoices,
   usePartnerPayments,
   usePartnerPayouts,
   useRefreshPartnerPayments,
@@ -35,6 +36,7 @@ export default function PartnerPaymentsRoute() {
   const start = useStartStripeOnboarding(partner.id);
   const refresh = useRefreshPartnerPayments(partner.id);
   const payouts = usePartnerPayouts(partner.id);
+  const invoices = usePartnerInvoices(partner.id);
   const f = useFormat();
 
   const open = () =>
@@ -105,17 +107,64 @@ export default function PartnerPaymentsRoute() {
             s.fees_payer === "newhere"
               ? "payments.terms.newhere"
               : "payments.terms.partner",
-            {
-              rate: s.commission_rate_pct,
-              feePct: s.payment_fee_pct,
-              feeFixed: f.price(s.payment_fee_fixed_cents),
-            },
+            { rate: s.commission_rate_pct },
           )}
         </p>
         <p className="text-muted-foreground">
           {t("payments.terms.payout", { days: s.payout_delay_days })}
         </p>
       </Card>
+
+      {s.status !== "none" && s.billing_missing.length > 0 && (
+        <Card className="space-y-3 border-premium/60 p-5 text-sm shadow-sm">
+          <p>{t("payments.billingMissing")}</p>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/partner/profile">
+              {t("payments.billingMissing.cta")}
+            </Link>
+          </Button>
+        </Card>
+      )}
+
+      {s.status !== "none" && (
+        <Card className="space-y-3 p-5 text-sm shadow-sm">
+          <h2 className="font-semibold">{t("payments.invoices")}</h2>
+          {invoices.data?.length ? (
+            <ul className="divide-y">
+              {invoices.data.map((inv) => (
+                <li
+                  key={inv.id}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-2"
+                >
+                  <span>
+                    <span className="font-medium">
+                      {t(`payments.invoice.kind.${inv.kind}` as TranslationKey)}{" "}
+                      {inv.number}
+                    </span>
+                    <span className="ml-2 text-muted-foreground">
+                      {inv.period} · {f.price(inv.total_cents, inv.currency)}
+                    </span>
+                  </span>
+                  {inv.pdf_url && (
+                    <a
+                      href={inv.pdf_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {t("payments.invoice.pdf")}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">
+              {t("payments.invoices.empty")}
+            </p>
+          )}
+        </Card>
+      )}
 
       {s.status !== "none" && (
         <Card className="space-y-3 p-5 text-sm shadow-sm">

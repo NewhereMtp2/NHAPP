@@ -799,6 +799,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/commission-invoices/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Commission Invoices
+         * @description Invoice each partner for last month's fees, and credit fees given back after refunds
+         *     (ADR-109). Idempotent; driven by a monthly systemd timer.
+         */
+        post: operations["run_commission_invoices_internal_commission_invoices_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sources": {
         parameters: {
             query?: never;
@@ -1534,6 +1555,27 @@ export interface paths {
          *     date (ADR-108).
          */
         get: operations["partner_payments_payouts_partner_payments__partner_id__payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/payments/{partner_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Payments Invoices
+         * @description New Here's monthly commission invoices and credit notes for the partner, newest first,
+         *     with the Stripe PDF (ADR-109).
+         */
+        get: operations["partner_payments_invoices_partner_payments__partner_id__invoices_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5279,6 +5321,40 @@ export interface components {
             /** Emailed */
             emailed: boolean;
         };
+        /**
+         * PartnerInvoiceItem
+         * @description A New Here commission invoice or credit note for the partner (ADR-109).
+         */
+        PartnerInvoiceItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Period */
+            period: string;
+            /** Number */
+            number?: string | null;
+            /** Commission Cents */
+            commission_cents: number;
+            /** Payment Fee Cents */
+            payment_fee_cents: number;
+            /** Total Cents */
+            total_cents: number;
+            /** Currency */
+            currency: string;
+            /** Order Count */
+            order_count: number;
+            /** Pdf Url */
+            pdf_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PartnerMember */
         PartnerMember: {
             /** Email */
@@ -5322,12 +5398,13 @@ export interface components {
             fees_payer: string;
             /** Commission Rate Pct */
             commission_rate_pct: number;
-            /** Payment Fee Pct */
-            payment_fee_pct: number;
-            /** Payment Fee Fixed Cents */
-            payment_fee_fixed_cents: number;
             /** Payout Delay Days */
             payout_delay_days: number;
+            /**
+             * Billing Missing
+             * @default []
+             */
+            billing_missing: string[];
         };
         /**
          * PartnerPayoutItem
@@ -5412,6 +5489,20 @@ export interface components {
             legal_form?: string | null;
             /** Vat Regime */
             vat_regime?: string | null;
+            /** Billing Name */
+            billing_name?: string | null;
+            /** Billing Address Line1 */
+            billing_address_line1?: string | null;
+            /** Billing Postal Code */
+            billing_postal_code?: string | null;
+            /** Billing City */
+            billing_city?: string | null;
+            /** Billing Country */
+            billing_country?: string | null;
+            /** Siren */
+            siren?: string | null;
+            /** Vat Number */
+            vat_number?: string | null;
             /** Status */
             status: string;
         };
@@ -5453,6 +5544,20 @@ export interface components {
             legal_form?: string | null;
             /** Vat Regime */
             vat_regime?: string | null;
+            /** Billing Name */
+            billing_name?: string | null;
+            /** Billing Address Line1 */
+            billing_address_line1?: string | null;
+            /** Billing Postal Code */
+            billing_postal_code?: string | null;
+            /** Billing City */
+            billing_city?: string | null;
+            /** Billing Country */
+            billing_country?: string | null;
+            /** Siren */
+            siren?: string | null;
+            /** Vat Number */
+            vat_number?: string | null;
         };
         /**
          * PartnerPromoCreate
@@ -7712,6 +7817,39 @@ export interface operations {
             };
         };
     };
+    run_commission_invoices_internal_commission_invoices_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_sources_admin_sources_get: {
         parameters: {
             query?: never;
@@ -8998,6 +9136,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartnerPayoutItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_payments_invoices_partner_payments__partner_id__invoices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerInvoiceItem"][];
                 };
             };
             /** @description Validation Error */

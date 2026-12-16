@@ -617,7 +617,7 @@ generic `not_found` for distinct resources.
 
 ### GET /partner/payments/{partner_id}
 
-Partner roles, own partner only. The Stripe Connect status (`none | pending | active | restricted`), `charges_enabled`, `payouts_enabled`, `disabled_reason`, and the terms: `fees_payer`, `commission_rate_pct`, `payment_fee_pct` + `payment_fee_fixed_cents` (flat payment fee added when the partner bears the fees, ADR-106), `payout_delay_days`.
+Partner roles, own partner only. The Stripe Connect status (`none | pending | active | restricted`), `charges_enabled`, `payouts_enabled`, `disabled_reason`, and the terms: `fees_payer`, `commission_rate_pct`, `payout_delay_days`, `billing_missing`. When the partner bears the fees it pays the actual Stripe fee of each sale (ADR-110).
 
 ### POST /partner/payments/{partner_id}/onboarding · POST /partner/payments/{partner_id}/refresh
 
@@ -627,6 +627,10 @@ Open (or resume) Stripe's hosted onboarding → `{ url }`; re-read the account f
 
 The partner's payouts, newest first: `[{ id, amount_cents, currency, order_count, status, failure_message, created_at }]` (ADR-108).
 
+### GET /partner/payments/{partner_id}/invoices
+
+NewHere's commission invoices and credit notes for the partner, newest first: `[{ id, kind: invoice | credit_note, period, number, commission_cents, payment_fee_cents, total_cents, currency, order_count, pdf_url, created_at }]` (ADR-109). `GET /partner/payments/{partner_id}` also returns `billing_missing: string[]` — the billing fields still needed before invoices can go out. The billing identity is edited through `PATCH /partner/profile/{partner_id}` (`billing_name`, `billing_address_line1`, `billing_postal_code`, `billing_city`, `billing_country`, `siren`, `vat_number`; SIREN = 9 digits, VAT = intra-EU format, `422 invalid_partner_profile` otherwise).
+
 ### PUT /admin/partners/{partner_id}/payment-terms
 
 Admin. `{ fees_payer: "partner" | "newhere", commission_rate_pct?: number }` (audited).
@@ -634,6 +638,10 @@ Admin. `{ fees_payer: "partner" | "newhere", commission_rate_pct?: number }` (au
 ### POST /webhooks/stripe/connect
 
 Events of partners' connected accounts, signed with `STRIPE_CONNECT_WEBHOOK_SECRET`: `account.updated` (status), `payout.paid | payout.failed | payout.canceled` (payout status; a failed/canceled payout's sales are paid again by the next run), `checkout.session.completed` (forwarded to the platform handler).
+
+### POST /internal/commission-invoices/run
+
+Internal key. On the 1st (systemd timer `commission-invoices`): one Stripe invoice per partner for the fees kept on last month's sales (commission + payment fee, HT, + 20 % VAT), already settled (paid out of band); a credit note on the original invoice for sales refunded after invoicing whose fee was given back. Partners with incomplete billing details are skipped. Idempotent. Returns `{ invoices, credit_notes, skipped: [{ partner_id, name, missing | error }] }` (ADR-109).
 
 ### POST /internal/payouts/run
 

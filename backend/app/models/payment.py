@@ -44,6 +44,25 @@ class EventOrder(Base, TimestampMixin):
     # On a refunded partner sale: True = the partner caused it and New Here kept its fee,
     # False = New Here gave it back (ADR-107). Null otherwise.
     application_fee_kept: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # New Here's fee split, HT (ADR-109): commission and flat payment fee — the invoice lines.
+    # application_fee_cents above is their total with VAT.
+    commission_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    payment_fee_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Stripe's actual fee on the sale, and when New Here's fee was trued up to it (ADR-110):
+    # until then payment_fee_cents is the cap held at payment time.
+    stripe_fee_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    payment_fee_settled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The monthly commission invoice this sale's fee is on, and the credit note that gave it back
+    # after a refund (ADR-109).
+    commission_invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partner_invoices.id"), nullable=True, index=True
+    )
+    commission_credit_note_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partner_invoices.id"), nullable=True
+    )
     # The partner payout this sale was paid out in (ADR-108); null = not paid out yet.
     payout_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("partner_payouts.id"), nullable=True, index=True
@@ -84,6 +103,29 @@ class PartnerPayout(Base, TimestampMixin):
     # payout.* Connect events.
     status: Mapped[str] = mapped_column(String, default="pending")
     failure_message: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class PartnerInvoice(Base, TimestampMixin):
+    """A monthly New Here → partner invoice for the fees kept on its sales, or a credit note
+    giving fees back after refunds (ADR-109). Issued and numbered by Stripe Invoicing; already
+    settled (the fees were kept on each sale), so marked paid out of band."""
+
+    __tablename__ = "partner_invoices"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("partners.id"), index=True)
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"), index=True)  # tenant
+    kind: Mapped[str] = mapped_column(String)  # invoice | credit_note
+    period: Mapped[str] = mapped_column(String)  # YYYY-MM (sales month, or the run's month)
+    stripe_invoice_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    stripe_credit_note_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    number: Mapped[str | None] = mapped_column(String, nullable=True)  # Stripe's legal number
+    commission_cents: Mapped[int] = mapped_column(Integer, default=0)  # HT
+    payment_fee_cents: Mapped[int] = mapped_column(Integer, default=0)  # HT
+    total_cents: Mapped[int] = mapped_column(Integer, default=0)  # TTC
+    currency: Mapped[str] = mapped_column(String, default="eur")
+    order_count: Mapped[int] = mapped_column(Integer, default=0)
+    pdf_url: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class PaymentEvent(Base):
