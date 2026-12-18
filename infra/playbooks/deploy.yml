@@ -32,6 +32,7 @@
     stripe_price_monthly: ""
     stripe_price_semiannual: ""
     stripe_webhook_secret: ""
+    stripe_connect_webhook_secret: ""
     stripe_tax_rate_id: ""
     # LLM (Mistral): stub by default. Set llm_mode=real + mistral_api_key (Vault) for real hosted
     # extract/categorize/translate/explain (no TEI containers; embeddings/rerank stay stub).
