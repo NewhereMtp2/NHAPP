@@ -161,7 +161,7 @@ def _fill_billing(w) -> None:
             "billing_postal_code": "34000",
             "billing_city": "Montpellier",
             "billing_country": "fr",
-            "siren": "123 456 789",
+            "siren": "123.456-789",
             "vat_number": "fr 12 123456789",
             "vat_regime": "assujetti",
         },
@@ -186,7 +186,7 @@ def test_story_partner_receives_monthly_commission_invoice(world, client, db, mo
 
     # An invalid SIREN is refused.
     bad = world["owner"].patch(f"/partner/profile/{world['partner'].id}", {"siren": "12"})
-    assert bad.status_code == 422
+    assert bad.status_code == 422 and bad.json()["code"] == "invalid_siren"
 
     _fill_billing(world)
     assert (

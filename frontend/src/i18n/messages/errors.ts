@@ -13,6 +13,22 @@ export const errors = {
     es: "Vuelve a intentarlo más tarde.",
   },
 
+  "error.invalid_siren": {
+    fr: "Le SIREN doit comporter 9 chiffres (ex. 123 456 789).",
+    en: "The SIREN must be 9 digits (e.g. 123 456 789).",
+    es: "El SIREN debe tener 9 cifras (p. ej. 123 456 789).",
+  },
+  "error.invalid_vat_number": {
+    fr: "Numéro de TVA intracommunautaire invalide (ex. FR12123456789).",
+    en: "Invalid intra-EU VAT number (e.g. FR12123456789).",
+    es: "Número de IVA intracomunitario no válido (p. ej. FR12123456789).",
+  },
+  "error.invalid_billing_country": {
+    fr: "Le pays doit être un code à 2 lettres (ex. FR).",
+    en: "The country must be a 2-letter code (e.g. FR).",
+    es: "El país debe ser un código de 2 letras (p. ej. FR).",
+  },
+
   "error.unauthorized": {
     fr: "Connecte-toi pour continuer.",
     en: "Sign in to continue.",

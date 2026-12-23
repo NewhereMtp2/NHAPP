@@ -140,6 +140,9 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "invalid_offer_draft": (422, "Unprocessable Entity", "Invalid offer."),
     "invalid_offer_kind": (422, "Unprocessable Entity", "Unknown offer type."),
     "invalid_partner_profile": (422, "Unprocessable Entity", "Invalid partner profile."),
+    "invalid_siren": (422, "Unprocessable Entity", "SIREN must be 9 digits."),
+    "invalid_vat_number": (422, "Unprocessable Entity", "Invalid intra-EU VAT number."),
+    "invalid_billing_country": (422, "Unprocessable Entity", "Country must be an ISO code (FR)."),
     "invalid_onboarding_source": (422, "Unprocessable Entity", "Unknown answer source."),
     "onboarding_question_required": (
         422,

@@ -84,23 +84,24 @@ def get_managed_partner(db: Session, current_user: CurrentUser, partner_id: uuid
 
 def _normalize_billing(fields: dict) -> None:
     """Billing identity for commission invoices (ADR-109): SIREN = 9 digits, intra-EU VAT number
-    = 2-letter country + 2 to 13 characters, country = ISO 2 letters. Spaces are tolerated."""
+    = 2-letter country + 2 to 13 characters, country = ISO 2 letters. Spaces, dots and dashes
+    are tolerated."""
     import re
 
     from app.core.errors import problem
 
     if fields.get("siren"):
-        fields["siren"] = re.sub(r"\s", "", fields["siren"])
+        fields["siren"] = re.sub(r"[\s.\-]", "", fields["siren"])
         if not re.fullmatch(r"\d{9}", fields["siren"]):
-            raise problem("invalid_partner_profile", "SIREN must be 9 digits.")
+            raise problem("invalid_siren")
     if fields.get("vat_number"):
-        fields["vat_number"] = re.sub(r"\s", "", fields["vat_number"]).upper()
+        fields["vat_number"] = re.sub(r"[\s.\-]", "", fields["vat_number"]).upper()
         if not re.fullmatch(r"[A-Z]{2}[0-9A-Z]{2,13}", fields["vat_number"]):
-            raise problem("invalid_partner_profile", "Invalid intra-EU VAT number.")
+            raise problem("invalid_vat_number")
     if fields.get("billing_country"):
         fields["billing_country"] = fields["billing_country"].strip().upper()
         if not re.fullmatch(r"[A-Z]{2}", fields["billing_country"]):
-            raise problem("invalid_partner_profile", "Country must be an ISO code (FR).")
+            raise problem("invalid_billing_country")
 
 
 def update_partner_profile(
