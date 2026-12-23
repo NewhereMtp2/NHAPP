@@ -80,6 +80,11 @@ class Partner(Base, TimestampMixin):
     # the profile and applied to every offer unless overridden on that offer.
     legal_form: Mapped[str | None] = mapped_column(String, nullable=True)
     vat_regime: Mapped[str | None] = mapped_column(String, nullable=True)
+    # When the partner (or an admin) last saved the profile — shown as « Enregistré le … ».
+    # Set by the profile update only, not by webhooks touching the Stripe mirror.
+    profile_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     status: Mapped[str] = mapped_column(String, default="active")
     # Stripe Connect (ADR-105): the partner's Express account and its capability flags, mirrored
     # from Stripe (account.updated webhook / manual refresh). Who bears the Stripe fees sets the

@@ -74,6 +74,7 @@ class PartnerProfile(BaseModel):
     siren: str | None = None
     vat_number: str | None = None
     status: str
+    profile_updated_at: datetime | None = None
 
 
 class PartnerProfileUpdate(BaseModel):

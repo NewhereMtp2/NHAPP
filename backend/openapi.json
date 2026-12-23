@@ -15565,6 +15565,18 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "profile_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Updated At"
           }
         },
         "type": "object",

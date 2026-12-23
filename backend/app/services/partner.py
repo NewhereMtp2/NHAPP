@@ -117,6 +117,9 @@ def update_partner_profile(
         if fields.get(key) and fields[key] not in allowed:
             raise problem("invalid_partner_profile", f"Unknown {key}.")
     _normalize_billing(fields)
+    from datetime import UTC, datetime
+
+    partner.profile_updated_at = datetime.now(UTC)
     for key, value in fields.items():
         if value is None:
             continue

@@ -10,6 +10,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { type TranslationKey, useTranslation } from "@/i18n";
+import { useFormat } from "@/lib/use-format";
 import type { Schemas } from "@/lib/api-schemas";
 import { LANGUAGES } from "@/lib/constants";
 
@@ -70,6 +71,7 @@ export function PartnerProfileForm({
   submitLabel?: string;
 }) {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const fileRef = useRef<HTMLInputElement>(null);
   const p = profile;
   // Keywords are a chip list, so they can't ride on FormData like the rest of the form.
@@ -427,9 +429,18 @@ export function PartnerProfileForm({
             </Field>
           </div>
         </fieldset>
-        <Button type="submit" size="sm" disabled={submitting}>
-          {submitLabel ?? t("action.save")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="sm" disabled={submitting}>
+            {submitLabel ?? t("action.save")}
+          </Button>
+          {p.profile_updated_at && (
+            <span className="text-xs text-muted-foreground" data-testid="profile-saved-at">
+              {t("partner.profile.savedAt", {
+                date: fmt.dateTime(p.profile_updated_at),
+              })}
+            </span>
+          )}
+        </div>
       </form>
     </div>
   );

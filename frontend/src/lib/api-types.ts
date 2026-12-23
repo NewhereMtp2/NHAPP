@@ -5505,6 +5505,8 @@ export interface components {
             vat_number?: string | null;
             /** Status */
             status: string;
+            /** Profile Updated At */
+            profile_updated_at?: string | null;
         };
         /** PartnerProfileUpdate */
         PartnerProfileUpdate: {

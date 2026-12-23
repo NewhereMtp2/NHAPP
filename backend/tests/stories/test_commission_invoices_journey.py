@@ -167,6 +167,7 @@ def _fill_billing(w) -> None:
         },
     )
     assert r.status_code == 200, r.text
+    assert r.json()["profile_updated_at"]  # shown as « Enregistré le … »
 
 
 def test_story_partner_receives_monthly_commission_invoice(world, client, db, monkeypatch):

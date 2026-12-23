@@ -412,6 +412,11 @@ export const partner = {
   },
 
   // --- Team ---
+  "partner.profile.savedAt": {
+    fr: "Enregistré le {date}",
+    en: "Saved on {date}",
+    es: "Guardado el {date}",
+  },
   "partner.billing.title": {
     fr: "Facturation",
     en: "Billing",
