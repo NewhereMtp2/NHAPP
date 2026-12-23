@@ -522,6 +522,7 @@ On payment completion the order materializes the paid participant and links it v
 - application_fee_cents int nullable # what NewHere keeps on that sale: commission + estimated Stripe fee (application fee, ADR-104/106)
 - application_fee_kept bool nullable  # refunded partner sale: true = partner caused it, NewHere kept its fee; false = given back (ADR-107)
 - payout_id uuid fk partner_payouts.id nullable  # the payout this sale was paid out in; null = not yet (ADR-108)
+- refund_payout_id uuid fk partner_payouts.id nullable  # the payout this sale's refund was deducted from; null = not netted yet (ADR-108)
 - commission_cents int nullable     # NewHere commission on this sale, HT (ADR-109)
 - payment_fee_cents int nullable    # flat payment fee, HT; 0 when NewHere bears the fees (ADR-109)
 - paid_at timestamptz nullable      # when the payment completed (invoice month)

@@ -203,3 +203,37 @@ def test_story_partner_lists_its_payouts(world, client, db, monkeypatch, signup)
     payouts = me.get(f"/partner/payments/{pid}/payouts").json()
     assert len(payouts) == 1 and payouts[0]["status"] == "pending"
     assert payouts[0]["order_count"] == 1
+
+
+def test_story_refund_the_partner_caused_is_deducted_from_its_payout(
+    world, client, db, monkeypatch
+):
+    """En tant que New Here, quand un billet est remboursé par la faute du partenaire, la part de
+    New Here qu'il supporte (déjà reprise par Stripe sur son solde) est déduite de son prochain
+    versement, une seule fois ; un billet remboursé après avoir été versé est repris en entier."""
+    sold = _sale(client, db, world, days_ago=8)
+    refunded = _sale(client, db, world, days_ago=8)
+    refunded.status, refunded.application_fee_kept = "refunded", True
+    db.flush()
+    calls = _mock_stripe_payouts(monkeypatch)
+
+    _run(client)
+    assert calls[0]["amount"] == _net(sold) - refunded.application_fee_cents
+    db.refresh(refunded)
+    assert refunded.refund_payout_id is not None and refunded.payout_id is None
+
+    # A sale already paid out, then refunded (New Here gives its fee back): its net comes off
+    # the next payout; the deduction is never counted twice.
+    sold.status, sold.application_fee_kept = "refunded", False
+    # Deductions larger than what is due carry over: nothing is paid, nothing is linked.
+    first = _sale(client, db, world, days_ago=8)
+    db.flush()
+    assert _run(client)["skipped"][0]["reason"] == "nothing_to_pay"
+    second = _sale(client, db, world, days_ago=8)
+    _run(client)
+    assert calls[1]["amount"] == _net(first) + _net(second) - _net(sold)
+    assert _run(client)["paid"] == []
+
+
+def _net(o: EventOrder) -> int:
+    return o.amount_cents - o.application_fee_cents

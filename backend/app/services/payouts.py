@@ -18,6 +18,17 @@ occurrence ended long enough ago. Safe to re-run:
 A payout Stripe reports as failed or canceled (`payout.failed` / `payout.canceled`, Connect
 webhook) returns the money to the partner's balance: its orders are unlinked so the next run pays
 them again.
+
+Refunds are netted out. A refund of a partner sale takes the money back from the partner's
+Stripe balance (reverse transfer), so the next payout deducts what it took beyond what was still
+there for that sale:
+
+- refunded before being paid out: nothing if New Here gave its fee back (the sale's net was
+  never counted); New Here's fee if the partner caused it (ADR-107) — the partner bears it;
+- refunded after being paid out: the sale's net, plus New Here's fee if the partner caused it.
+
+Each refund is netted once (`refund_payout_id`). When the deductions exceed what is due, nothing
+is paid and they carry over to the next run.
 """
 
 from __future__ import annotations
@@ -62,6 +73,24 @@ def _net(order: EventOrder) -> int:
     return order.amount_cents - (order.application_fee_cents or 0)
 
 
+def _refund_debits(db: Session, account_id: str) -> list[EventOrder]:
+    return list(
+        db.execute(
+            select(EventOrder).where(
+                EventOrder.status == "refunded",
+                EventOrder.stripe_account_id == account_id,
+                EventOrder.refund_payout_id.is_(None),
+            )
+        ).scalars()
+    )
+
+
+def _debit(order: EventOrder) -> int:
+    """What the refund took from the partner's balance beyond what was left there for the sale."""
+    kept = (order.application_fee_cents or 0) if order.application_fee_kept else 0
+    return (_net(order) if order.payout_id is not None else 0) + kept
+
+
 def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
     """Pay each partner the net of its sales whose date ended `payout_delay_days` ago or more.
     Returns a recap: payouts made, partners skipped (with why), amounts."""
@@ -80,8 +109,9 @@ def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
     for account_id, orders in by_account.items():
         partner = db.scalar(select(Partner).where(Partner.stripe_account_id == account_id))
         currency = orders[0].currency or "eur"
-        amount = sum(_net(o) for o in orders if o.currency == currency)
         orders = [o for o in orders if o.currency == currency]
+        refunds = [o for o in _refund_debits(db, account_id) if o.currency == currency]
+        amount = sum(_net(o) for o in orders) - sum(_debit(o) for o in refunds)
         why = None
         if partner is None:
             why = "partner_not_found"
@@ -109,7 +139,7 @@ def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
                 PartnerPayout.status.in_(("failed", "canceled")),
             )
         )
-        ids = ",".join(sorted(str(o.id) for o in orders))
+        ids = ",".join(sorted(str(o.id) for o in orders + refunds))
         key = hashlib.sha256(f"{ids}|{failures}".encode()).hexdigest()
         try:
             stripe_payout_id = provider.create_payout(
@@ -143,6 +173,8 @@ def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
         db.flush()
         for o in orders:
             o.payout_id = payout.id
+        for o in refunds:
+            o.refund_payout_id = payout.id
         db.flush()
         paid.append(
             {
@@ -151,6 +183,7 @@ def run_due_payouts(db: Session, now: datetime | None = None) -> dict[str, Any]:
                 "stripe_payout_id": stripe_payout_id,
                 "amount_cents": amount,
                 "orders": len(orders),
+                "refunds_deducted": len(refunds),
             }
         )
         logger.info("partner_payout_created", extra={"extra_fields": paid[-1]})
@@ -172,6 +205,11 @@ def handle_payout_event(db: Session, event_type: str, obj: dict) -> None:
         payout.failure_message = obj.get("failure_message") or obj.get("failure_code")
         db.execute(
             update(EventOrder).where(EventOrder.payout_id == payout.id).values(payout_id=None)
+        )
+        db.execute(
+            update(EventOrder)
+            .where(EventOrder.refund_payout_id == payout.id)
+            .values(refund_payout_id=None)
         )
     db.flush()
 

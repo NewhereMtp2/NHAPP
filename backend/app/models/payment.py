@@ -67,6 +67,11 @@ class EventOrder(Base, TimestampMixin):
     payout_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("partner_payouts.id"), nullable=True, index=True
     )
+    # The payout this sale's refund was deducted from: what the refund took from the partner's
+    # Stripe balance beyond what was left of the sale there (ADR-108); null = not netted yet.
+    refund_payout_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partner_payouts.id"), nullable=True, index=True
+    )
     refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String, default="pending")  # pending | paid | refunded
     amount_cents: Mapped[int] = mapped_column(Integer)
