@@ -21,6 +21,7 @@ from app.models.participant import EventParticipant
 from app.models.user import User
 from app.services.capacity import is_sold_out
 from app.services.events import assert_registerable
+from app.services.partner_visibility import partner_hidden
 
 logger = get_logger("app.registration")
 
@@ -77,7 +78,7 @@ def register_account(
     _assert_visible(current_user, event)
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled")
-    if event.status != "published":
+    if event.status != "published" or partner_hidden(db, event.partner_id):
         raise problem("event_not_published")
     assert_registerable(event)
     if not event.is_free:

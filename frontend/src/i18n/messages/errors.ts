@@ -13,6 +13,31 @@ export const errors = {
     es: "Vuelve a intentarlo más tarde.",
   },
 
+  "error.partner_suspended": {
+    fr: "Ce partenaire est suspendu : ses contenus ne peuvent pas être créés ni modifiés.",
+    en: "This partner is suspended: its content cannot be created or changed.",
+    es: "Este socio está suspendido: no se puede crear ni modificar su contenido.",
+  },
+  "error.partner_has_history": {
+    fr: "Ce partenaire a des membres, des offres, des ventes ou des utilisateurs : archivez-le plutôt.",
+    en: "This partner has members, offers, sales or users: archive it instead.",
+    es: "Este socio tiene miembros, ofertas, ventas o usuarios: archívelo en su lugar.",
+  },
+  "error.invalid_partner_status": {
+    fr: "Action impossible dans le statut actuel du partenaire.",
+    en: "Not possible in the partner's current status.",
+    es: "No es posible en el estado actual del socio.",
+  },
+  "error.invalid_partner_type": {
+    fr: "Type de partenaire inconnu.",
+    en: "Unknown partner type.",
+    es: "Tipo de socio desconocido.",
+  },
+  "error.invitation_not_pending": {
+    fr: "Cette invitation n'est plus en attente.",
+    en: "This invitation is no longer pending.",
+    es: "Esta invitación ya no está pendiente.",
+  },
   "error.invalid_siren": {
     fr: "Le SIREN doit comporter 9 chiffres (ex. 123 456 789).",
     en: "The SIREN must be 9 digits (e.g. 123 456 789).",

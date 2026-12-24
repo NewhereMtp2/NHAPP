@@ -9,7 +9,9 @@ export default function AdminCreateRoute() {
     <WizardPage
       partnerId={null}
       moderated={false}
-      partners={(partners.data ?? []).map((p) => ({ id: p.id, name: p.name }))}
+      partners={(partners.data?.items ?? [])
+        .filter((p) => p.status !== "suspended")
+        .map((p) => ({ id: p.id, name: p.name }))}
     />
   );
 }

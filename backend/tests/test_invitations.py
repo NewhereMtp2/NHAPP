@@ -50,17 +50,17 @@ def test_admin_create_and_invite_then_accept(
 
     # Admin sees the joined member under the partner (and no pending invite left), and the
     # partner is flagged as having an account now that the invitation is finalized.
-    overview = client.get("/admin/partners", headers=admin_h).json()
+    overview = client.get("/admin/partners", headers=admin_h).json()["items"]
     row = next(p for p in overview if p["id"] == partner_id)
     assert any(m["email"] == "invitee@example.com" for m in row["members"])
     assert row["pending_invites"] == 0
     assert row["account_created"] is True
 
     # Admin can search partners by the member's email…
-    by_email = client.get("/admin/partners?q=invitee@example.com", headers=admin_h).json()
+    by_email = client.get("/admin/partners?q=invitee@example.com", headers=admin_h).json()["items"]
     assert [p["id"] for p in by_email] == [partner_id]
     # …and a non-matching query returns nothing.
-    assert client.get("/admin/partners?q=zzz-no-match", headers=admin_h).json() == []
+    assert client.get("/admin/partners?q=zzz-no-match", headers=admin_h).json()["items"] == []
 
 
 def test_accept_twice_is_rejected(client, db, make_city, make_user, grant_role, auth_headers):

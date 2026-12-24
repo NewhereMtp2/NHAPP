@@ -32,6 +32,7 @@ from app.services.capacity import is_sold_out, seats_remaining, seats_taken
 from app.services.events import assert_registerable, is_registerable
 from app.services.guest_purchase import account_for_email
 from app.services.images import cover_urls
+from app.services.partner_visibility import partner_hidden, partner_shown
 from app.services.tickets import GuestCheckout
 
 logger = get_logger("app.public")
@@ -42,7 +43,7 @@ def _load_published(db: Session, occurrence_id: uuid.UUID) -> tuple[EventOccurre
     if occ is None:
         raise problem("occurrence_not_found")
     event = db.get(Event, occ.event_id)
-    if event is None or event.status != "published":
+    if event is None or event.status != "published" or partner_hidden(db, event.partner_id):
         raise problem("occurrence_not_found")
     return occ, event
 
@@ -64,7 +65,9 @@ def _loc(db: Session, entity_type: str, row, lang: str | None) -> dict:
 
 def public_event_detail(db: Session, slug: str, lang: str | None = None) -> PublicEventDetail:
     event = db.execute(
-        select(Event).where(Event.slug == slug, Event.status == "published")
+        select(Event).where(
+            Event.slug == slug, Event.status == "published", partner_shown(Event.partner_id)
+        )
     ).scalar_one_or_none()
     if event is None:
         # Links live on the open web here (the WordPress embed), so an old slug must keep
@@ -72,7 +75,11 @@ def public_event_detail(db: Session, slug: str, lang: str | None = None) -> Publ
         event = (
             db.execute(
                 select(Event)
-                .where(Event.previous_slug == slug, Event.status == "published")
+                .where(
+                    Event.previous_slug == slug,
+                    Event.status == "published",
+                    partner_shown(Event.partner_id),
+                )
                 .order_by(Event.created_at.desc())
             )
             .scalars()
@@ -161,6 +168,7 @@ def public_event_list(
     base = select(Event).where(
         Event.city_id == city.id,
         Event.status == "published",
+        partner_shown(Event.partner_id),
         Event.id.in_(upcoming),
     )
     if is_free is not None:
@@ -236,6 +244,7 @@ def public_offer_list(
     base = select(Offer).where(
         Offer.city_id == city.id,
         Offer.status == "published",
+        partner_shown(Offer.partner_id),
         (Offer.starts_at.is_(None)) | (Offer.starts_at <= now),
         (Offer.ends_at.is_(None)) | (Offer.ends_at >= now),
     )

@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     gotrue_url: str = "http://localhost:9999"
     gotrue_jwt_secret: str = "dev-only-change-me"
     gotrue_jwt_aud: str = "authenticated"
+    # Two-factor for platform admins (ADR-111): an admin / super_admin whose session is not
+    # `aal2` (GoTrue TOTP verified) is treated as a plain member until they verify a code.
+    admin_mfa_required: bool = False
 
     # Object storage: MinIO (S3-compatible) self-hosted (ADR-039).
     minio_endpoint: str = "http://localhost:9000"

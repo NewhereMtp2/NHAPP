@@ -1,12 +1,18 @@
-import { Handshake } from "lucide-react";
+import { ArrowDown, ArrowUp, BadgeCheck, Copy, Handshake } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
 import { toast } from "sonner";
 
+import {
+  copyText,
+  InvitePartnerDialog,
+} from "@/components/admin/partners/invite-partner-dialog";
+import { PartnerSheet } from "@/components/admin/partners/partner-sheet";
+import {
+  PARTNER_STATUSES,
+  PartnerStatusBadge,
+} from "@/components/admin/partners/partner-status-badge";
 import { PartnerProfileForm } from "@/components/partners/partner-profile-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -14,223 +20,300 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/i18n";
 import { errorMessage } from "@/lib/errors";
 import {
-  type Invite,
+  type AdminPartner,
   useAdminPartners,
-  useCreatePartner,
-  useInvitePartner,
   usePartnerProfile,
-  useRemovePartner,
+  useRemindStaleInvitations,
   useUpdatePartnerProfile,
   useUploadPartnerLogo,
 } from "@/lib/queries";
 
-// Partner management: create partners + generate/email onboarding invitations.
+const ALL = "all";
+
+// « Tous les partenaires » (ADR-111): server-side search / filters / sort / pagination, invite,
+// stale-invitation banner, and the partner sheet (status actions, members, history).
 export default function AdminPartnersRoute() {
   const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const partners = useAdminPartners(search);
-  const createPartner = useCreatePartner();
-  const invite = useInvitePartner();
-  const remove = useRemovePartner();
-  const [invites, setInvites] = useState<Record<string, Invite>>({});
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState(ALL);
+  const [type, setType] = useState(ALL);
+  const [period, setPeriod] = useState(ALL);
+  const [sort, setSort] = useState("name");
+  const [desc, setDesc] = useState(false);
+  const [page, setPage] = useState(1);
+  const [inviting, setInviting] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const busy = createPartner.isPending || invite.isPending;
-  const error =
-    (partners.error as unknown) ?? createPartner.error ?? invite.error ?? null;
+  const remindAll = useRemindStaleInvitations();
 
-  function submitPartner(form: HTMLFormElement) {
-    const data = new FormData(form);
-    createPartner.mutate(
-      {
-        name: data.get("name"),
-        organization_name: data.get("organization_name") || null,
-      },
-      { onSuccess: () => form.reset() },
+  const partners = useAdminPartners({
+    q,
+    status: status === ALL ? undefined : status,
+    type: type === ALL ? undefined : type,
+    periodDays: period === ALL ? undefined : Number(period),
+    sort,
+    desc,
+    page,
+  });
+  const data = partners.data;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+
+  function sortBy(key: string) {
+    if (sort === key) setDesc(!desc);
+    else {
+      setSort(key);
+      setDesc(false);
+    }
+    setPage(1);
+  }
+
+  function header(key: string, label: string) {
+    const Icon = desc ? ArrowDown : ArrowUp;
+    return (
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 hover:underline"
+        onClick={() => sortBy(key)}
+        aria-sort={sort === key ? (desc ? "descending" : "ascending") : "none"}
+      >
+        {label}
+        {sort === key && <Icon className="size-3" />}
+      </button>
     );
   }
 
-  function submitInvite(partnerId: string, email: string) {
-    invite.mutate(
-      { partnerId, email: email || null },
-      {
-        onSuccess: (res) =>
-          setInvites((prev) => ({ ...prev, [partnerId]: res })),
-      },
-    );
-  }
+  const columns: Column<AdminPartner>[] = [
+    {
+      key: "name",
+      header: header("name", t("admin.partners.col.partner")),
+      cell: (p) => (
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 text-left font-medium hover:underline"
+          onClick={() => setOpenId(p.id)}
+        >
+          {p.name}
+          {p.verified_at && (
+            <BadgeCheck
+              className="size-4 text-primary"
+              aria-label={t("admin.partners.verified")}
+            />
+          )}
+          {p.type === "city_connector" && (
+            <span className="text-xs font-normal text-muted-foreground">
+              · {t("admin.partners.type.city_connector")}
+            </span>
+          )}
+        </button>
+      ),
+    },
+    {
+      key: "code",
+      header: header("code", t("admin.partners.code")),
+      cell: (p) => (
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 font-mono text-xs hover:underline"
+          title={t("admin.partners.copyLink")}
+          onClick={() =>
+            void copyText(p.join_url, t("admin.partners.linkCopied"))
+          }
+        >
+          {p.code} <Copy className="size-3" />
+        </button>
+      ),
+    },
+    {
+      key: "status",
+      header: header("status", t("admin.partners.col.status")),
+      cell: (p) => <PartnerStatusBadge status={p.status} />,
+    },
+    {
+      key: "offers",
+      header: header("offers_online", t("admin.partners.col.offers")),
+      cell: (p) => p.offers_online,
+      className: "tabular-nums",
+    },
+    {
+      key: "participants",
+      header: header("participants", t("admin.partners.col.participants")),
+      cell: (p) => p.participants,
+      className: "tabular-nums",
+    },
+    {
+      key: "action",
+      header: <span className="sr-only">{t("admin.partners.col.action")}</span>,
+      cell: (p) => (
+        <Button size="sm" variant="outline" onClick={() => setOpenId(p.id)}>
+          {t(
+            p.status === "to_invite"
+              ? "admin.partners.do.invite"
+              : p.status === "invited"
+                ? "admin.partners.do.remind"
+                : p.status === "suspended"
+                  ? "admin.partners.do.reactivate"
+                  : p.status === "archived"
+                    ? "admin.partners.do.view"
+                    : "admin.partners.do.manage",
+          )}
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <section className="space-y-3">
-      <h1 className="font-serif text-3xl">{t("admin.partners.title")}</h1>
-      {error && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-serif text-3xl">{t("admin.partners.title")}</h1>
+        <Button onClick={() => setInviting(true)}>
+          {t("admin.partners.invite.title")}
+        </Button>
+      </div>
+
+      {data && data.stale_invites > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-premium/40 bg-premium/10 p-3 text-sm"
+          role="status"
+        >
+          <span>
+            {t("admin.partners.staleBanner", { count: data.stale_invites })}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={remindAll.isPending}
+            onClick={() =>
+              remindAll.mutate(undefined, {
+                onSuccess: (r) =>
+                  toast.success(
+                    t("admin.partners.remindedAll", { count: r.reminded }),
+                  ),
+                onError: (err) => toast.error(errorMessage(err)),
+              })
+            }
+          >
+            {t("admin.partners.remindAll")}
+          </Button>
+        </div>
+      )}
+
+      {partners.error && (
         <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-          {errorMessage(error)}
+          {errorMessage(partners.error)}
         </p>
       )}
-      <form
-        className="flex flex-wrap items-end gap-2 rounded-md border p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitPartner(e.currentTarget);
-        }}
-      >
+
+      <div className="flex flex-wrap items-center gap-2">
         <Input
-          name="name"
-          placeholder={t("admin.partners.namePlaceholder")}
-          aria-label={t("admin.partners.namePlaceholder")}
-          required
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+          placeholder={t("admin.partners.search")}
           className="max-w-xs"
+          aria-label={t("admin.partners.search")}
         />
-        <Input
-          name="organization_name"
-          placeholder={t("admin.partners.orgPlaceholder")}
-          aria-label={t("admin.partners.orgPlaceholder")}
-          className="max-w-xs"
+        <SelectField
+          name="status"
+          defaultValue={ALL}
+          ariaLabel={t("admin.partners.col.status")}
+          className="w-44"
+          onValueChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+          options={[
+            { value: ALL, label: t("admin.partners.filter.allStatuses") },
+            ...PARTNER_STATUSES.map((s) => ({
+              value: s,
+              label: t(`admin.partners.status.${s}`),
+            })),
+          ]}
         />
-        <Button type="submit" size="sm" disabled={busy}>
-          {t("action.create")}
-        </Button>
-      </form>
+        <SelectField
+          name="type"
+          defaultValue={ALL}
+          ariaLabel={t("admin.partners.type")}
+          className="w-44"
+          onValueChange={(v) => {
+            setType(v);
+            setPage(1);
+          }}
+          options={[
+            { value: ALL, label: t("admin.partners.filter.allTypes") },
+            { value: "partenaire", label: t("admin.partners.type.partenaire") },
+            {
+              value: "city_connector",
+              label: t("admin.partners.type.city_connector"),
+            },
+          ]}
+        />
+        <SelectField
+          name="period"
+          defaultValue={ALL}
+          ariaLabel={t("admin.partners.filter.period")}
+          className="w-44"
+          onValueChange={(v) => {
+            setPeriod(v);
+            setPage(1);
+          }}
+          options={[
+            { value: ALL, label: t("admin.partners.filter.allTime") },
+            { value: "30", label: t("admin.partners.filter.30days") },
+            { value: "365", label: t("admin.partners.filter.12months") },
+          ]}
+        />
+      </div>
 
-      <Input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("admin.partners.search")}
-        className="max-w-sm"
-        aria-label={t("admin.partners.search")}
-      />
-
-      {(partners.data ?? []).map((p) => (
-        <div key={p.id} className="space-y-2 rounded-md border p-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">{p.name}</span>
-              {p.account_created ? (
-                <Badge variant="secondary" className="font-normal">
-                  {t("admin.partners.accountCreated")}
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="font-normal">
-                  {t("admin.partners.awaiting")}
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setEditingId(p.id)}
-              >
-                {t("admin.partners.editProfile")}
-              </Button>
-              <Button asChild size="sm" variant="ghost">
-                <Link to={`/app/partners/${p.id}`}>
-                  {t("admin.partners.viewProfile")}
-                </Link>
-              </Button>
-              <ConfirmDialog
-                destructive
-                trigger={
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    disabled={remove.isPending}
-                  >
-                    {t("admin.partners.remove")}
-                  </Button>
-                }
-                title={t("admin.partners.removeTitle", { name: p.name })}
-                description={t("admin.partners.removeDetail")}
-                confirmLabel={t("admin.partners.remove")}
-                onConfirm={() =>
-                  remove.mutate(p.id, {
-                    onSuccess: () =>
-                      toast.success(
-                        t("admin.partners.removed", { name: p.name }),
-                      ),
-                    onError: (err) => toast.error(errorMessage(err)),
-                  })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="text-xs">
-            <span className="text-muted-foreground">
-              {t("admin.partners.members")} :{" "}
-            </span>
-            {p.members.length === 0 ? (
-              <span className="text-muted-foreground">
-                {t("admin.partners.noMembers")}
-              </span>
-            ) : (
-              p.members.map((m) => (
-                <span
-                  key={m.email}
-                  className="mr-1 inline-block rounded bg-secondary px-1.5 py-0.5"
-                >
-                  {m.email} ({m.role})
-                </span>
-              ))
-            )}
-            {p.pending_invites > 0 && (
-              <span className="ml-1 text-muted-foreground">
-                ·{" "}
-                {t("admin.partners.pendingInvites", {
-                  count: p.pending_invites,
-                })}
-              </span>
-            )}
-          </div>
-
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              submitInvite(p.id, String(fd.get("email") || ""));
-            }}
-          >
-            <Input
-              name="email"
-              type="email"
-              placeholder={t("admin.partners.invitePlaceholder")}
-              aria-label={t("admin.partners.invitePlaceholder")}
-              className="max-w-xs"
-            />
-            <Button type="submit" size="sm" variant="outline" disabled={busy}>
-              {t("admin.partners.generateInvite")}
-            </Button>
-          </form>
-          {invites[p.id] && (
-            <div className="break-all rounded-md bg-secondary p-2 text-xs">
-              {t("admin.partners.inviteLink")}
-              {invites[p.id].emailed
-                ? ` (${t("admin.partners.inviteEmailed")}) `
-                : " "}
-              :{" "}
-              <a className="text-primary underline" href={invites[p.id].url}>
-                {invites[p.id].url}
-              </a>
-            </div>
-          )}
-        </div>
-      ))}
-      {(partners.data ?? []).length === 0 && (
-        <EmptyState
-          icon={Handshake}
-          title={t("admin.partners.empty")}
-          description={t("admin.partners.emptyHint")}
+      {partners.isLoading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : (
+        <ResponsiveTable
+          columns={columns}
+          rows={data?.items ?? []}
+          getRowKey={(p) => p.id}
+          empty={t("admin.partners.empty")}
+          emptyIcon={Handshake}
+          emptyHint={t("admin.partners.emptyHint")}
         />
       )}
 
+      {data && data.total > data.page_size && (
+        <div className="flex items-center justify-end gap-2 text-sm">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t("admin.partners.prev")}
+          </Button>
+          <span>{t("admin.partners.pageOf", { page, pages })}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t("admin.partners.next")}
+          </Button>
+        </div>
+      )}
+
+      <InvitePartnerDialog open={inviting} onOpenChange={setInviting} />
+      <PartnerSheet
+        id={openId}
+        onClose={() => setOpenId(null)}
+        onEditProfile={setEditingId}
+      />
       <EditPartnerDialog id={editingId} onClose={() => setEditingId(null)} />
     </section>
   );

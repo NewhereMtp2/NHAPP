@@ -40,16 +40,184 @@ export function useAdminCities() {
   });
 }
 
-export function useAdminPartners(q?: string) {
-  const query = q?.trim() ?? "";
+export type AdminPartnerPage = Schemas["PartnerAdminPage"];
+export type PartnerHistoryEntry = Schemas["PartnerHistoryEntry"];
+export type PartnerAdminCreated = Schemas["PartnerAdminCreated"];
+
+export interface AdminPartnerFilters {
+  q?: string;
+  status?: string;
+  type?: string;
+  periodDays?: number;
+  sort?: string;
+  desc?: boolean;
+  page?: number;
+}
+
+/** « Tous les partenaires » (ADR-111): server-side search, filters, sort and pagination. */
+export function useAdminPartners(filters: AdminPartnerFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  if (filters.status) params.set("status", filters.status);
+  if (filters.type) params.set("type", filters.type);
+  if (filters.periodDays) params.set("period_days", String(filters.periodDays));
+  if (filters.sort) params.set("sort", filters.sort);
+  if (filters.desc) params.set("desc", "true");
+  if (filters.page && filters.page > 1)
+    params.set("page", String(filters.page));
+  const qs = params.toString();
   return useQuery({
-    queryKey: [...qk.adminPartners, query],
+    queryKey: [...qk.adminPartners, qs],
     queryFn: () =>
-      apiFetch<AdminPartner[]>(
-        query
-          ? `/admin/partners?q=${encodeURIComponent(query)}`
-          : "/admin/partners",
+      apiFetch<AdminPartnerPage>(
+        qs ? `/admin/partners?${qs}` : "/admin/partners",
       ),
+  });
+}
+
+export function useAdminPartner(id: string | null) {
+  return useQuery({
+    queryKey: [...qk.adminPartners, "one", id],
+    queryFn: () => apiFetch<AdminPartner>(`/admin/partners/${id}`),
+    enabled: id !== null,
+  });
+}
+
+export function usePartnerInvitations(id: string | null) {
+  return useQuery({
+    queryKey: [...qk.adminPartners, "invitations", id],
+    queryFn: () => apiFetch<Invite[]>(`/admin/partners/${id}/invitations`),
+    enabled: id !== null,
+  });
+}
+
+export function usePartnerHistory(id: string | null) {
+  return useQuery({
+    queryKey: [...qk.adminPartners, "history", id],
+    queryFn: () =>
+      apiFetch<PartnerHistoryEntry[]>(`/admin/partners/${id}/history`),
+    enabled: id !== null,
+  });
+}
+
+/** The code shown before sending the invitation (indicative, fixed at creation). */
+export function fetchPartnerCodePreview(name: string) {
+  return apiFetch<Schemas["PartnerCodePreview"]>(
+    `/admin/partners/code-preview?name=${encodeURIComponent(name)}`,
+  );
+}
+
+function useInvalidatePartners() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: qk.adminPartners });
+    void qc.invalidateQueries({ queryKey: ["events"] });
+    void qc.invalidateQueries({ queryKey: ["offers"] });
+  };
+}
+
+/** « Inviter un partenaire »: name, type, optional email (no email → a link to copy). */
+export function useOnboardPartner() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: (body: Schemas["PartnerAdminCreate"]) =>
+      apiFetch<PartnerAdminCreated>("/admin/partners/onboard", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+/** Suspend, reactivate or archive (ADR-111). None of them cancels a ticket. */
+export function usePartnerStatusAction() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      reason,
+    }: {
+      id: string;
+      action: "suspend" | "reactivate" | "archive";
+      reason?: string | null;
+    }) =>
+      apiFetch<AdminPartner>(`/admin/partners/${id}/${action}`, {
+        method: "POST",
+        body:
+          action === "reactivate"
+            ? undefined
+            : JSON.stringify({ reason: reason || null }),
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+/** Hard delete — refused by the server (409) for any partner with history. */
+export function useDeletePartner() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/admin/partners/${id}`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetPartnerType() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: ({ id, type }: { id: string; type: string }) =>
+      apiFetch<AdminPartner>(`/admin/partners/${id}/type`, {
+        method: "PUT",
+        body: JSON.stringify({ type }),
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetPartnerVerified() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: ({ id, verified }: { id: string; verified: boolean }) =>
+      apiFetch<AdminPartner>(`/admin/partners/${id}/verified`, {
+        method: "PUT",
+        body: JSON.stringify({ verified }),
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useInvitationAction() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: ({
+      partnerId,
+      invitationId,
+      action,
+    }: {
+      partnerId: string;
+      invitationId: string;
+      action: "remind" | "cancel";
+    }) =>
+      apiFetch<Invite>(
+        `/admin/partners/${partnerId}/invitations/${invitationId}/${action}`,
+        { method: "POST" },
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRemindStaleInvitations() {
+  const invalidate = useInvalidatePartners();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<Schemas["RemindAllResult"]>(
+        "/admin/partner-invitations/remind-stale",
+        {
+          method: "POST",
+        },
+      ),
+    onSuccess: invalidate,
   });
 }
 
@@ -116,23 +284,6 @@ export function useCreatePartner() {
         body: JSON.stringify(body),
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.adminPartners }),
-  });
-}
-
-/** Remove a partner from the platform (ADR-101). */
-export function useRemovePartner() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (partnerId: string) =>
-      apiFetch<{ mode: "deleted" | "archived" }>(
-        `/admin/partners/${partnerId}`,
-        { method: "DELETE" },
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.adminPartners });
-      void qc.invalidateQueries({ queryKey: ["events"] });
-      void qc.invalidateQueries({ queryKey: ["offers"] });
-    },
   });
 }
 

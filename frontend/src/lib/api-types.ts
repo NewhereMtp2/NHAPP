@@ -1159,11 +1159,60 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Admin List Partners */
+        /**
+         * Admin List Partners
+         * @description « Tous les partenaires » (ADR-111): server-side search, filters, sort, 50 per page.
+         *     Archived partners only with `status=archived`.
+         */
         get: operations["admin_list_partners_admin_partners_get"];
         put?: never;
-        /** Admin Create Partner */
+        /**
+         * Admin Create Partner
+         * @description Create a partner only (no invitation): status « À inviter ».
+         */
         post: operations["admin_create_partner_admin_partners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/code-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Partner Code Preview
+         * @description The code shown before sending the invitation. Indicative: the code is fixed at creation
+         *     (a concurrent creation may take this one, then another is drawn).
+         */
+        get: operations["admin_partner_code_preview_admin_partners_code_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/onboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Onboard Partner
+         * @description « Inviter un partenaire »: name, type, optional email. With an email the invitation is
+         *     sent; without one the admin gets the link to copy. Either way an invitation exists.
+         */
+        post: operations["admin_onboard_partner_admin_partners_onboard_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1177,16 +1226,124 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Admin Get Partner */
+        get: operations["admin_get_partner_admin_partners__partner_id__get"];
         put?: never;
         post?: never;
         /**
-         * Admin Remove Partner
-         * @description Remove a partner from the platform (ADR-101): its events/offers are deleted or archived
-         *     (ADR-073), coupons disabled, team access revoked. `mode` says whether the row was deleted
-         *     or kept, hidden, for the accounting records that still point at it.
+         * Admin Delete Partner
+         * @description Hard delete, only for a partner without any history; else 409 `partner_has_history`.
          */
-        delete: operations["admin_remove_partner_admin_partners__partner_id__delete"];
+        delete: operations["admin_delete_partner_admin_partners__partner_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Suspend Partner
+         * @description Hide the partner's offers and events, deactivate its code. Nothing is cancelled or
+         *     refunded: sold tickets stay valid.
+         */
+        post: operations["admin_suspend_partner_admin_partners__partner_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Reactivate Partner */
+        post: operations["admin_reactivate_partner_admin_partners__partner_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Archive Partner
+         * @description The partner leaves. Content hidden, team access ended, future dates NOT cancelled.
+         */
+        post: operations["admin_archive_partner_admin_partners__partner_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin Partner Type */
+        put: operations["admin_partner_type_admin_partners__partner_id__type_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/verified": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin Partner Verified */
+        put: operations["admin_partner_verified_admin_partners__partner_id__verified_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Partner History */
+        get: operations["admin_partner_history_admin_partners__partner_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1220,6 +1377,60 @@ export interface paths {
         get: operations["admin_list_invitations_admin_partners__partner_id__invitations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/invitations/{invitation_id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Remind Invitation */
+        post: operations["admin_remind_invitation_admin_partners__partner_id__invitations__invitation_id__remind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partners/{partner_id}/invitations/{invitation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Cancel Invitation */
+        post: operations["admin_cancel_invitation_admin_partners__partner_id__invitations__invitation_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/partner-invitations/remind-stale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Remind Stale Invitations
+         * @description « Relancer tout »: pending invitations unanswered for 7 days.
+         */
+        post: operations["admin_remind_stale_invitations_admin_partner_invitations_remind_stale_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4408,6 +4619,11 @@ export interface components {
              * @default []
              */
             pending_legal: components["schemas"]["PendingLegal"][];
+            /**
+             * Mfa Required
+             * @default false
+             */
+            mfa_required: boolean;
         };
         /** MemberMatchRow */
         MemberMatchRow: {
@@ -5173,9 +5389,46 @@ export interface components {
              */
             already_matched: boolean;
         };
+        /** PartnerAdminCreate */
+        PartnerAdminCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default partenaire
+             */
+            type: string;
+            /** Email */
+            email?: string | null;
+        };
+        /** PartnerAdminCreated */
+        PartnerAdminCreated: {
+            partner: components["schemas"]["PartnerAdminView"];
+            /** Invitation Url */
+            invitation_url?: string | null;
+            /**
+             * Emailed
+             * @default false
+             */
+            emailed: boolean;
+        };
+        /** PartnerAdminPage */
+        PartnerAdminPage: {
+            /** Items */
+            items: components["schemas"]["PartnerAdminView"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Stale Invites */
+            stale_invites: number;
+        };
         /**
          * PartnerAdminView
-         * @description Partner row for the back-office: who has joined + pending invitations.
+         * @description Partner row of « Tous les partenaires » (ADR-111). `status` is the display status:
+         *     to_invite | invited | active | suspended | archived.
          */
         PartnerAdminView: {
             /**
@@ -5190,8 +5443,20 @@ export interface components {
              * Format: uuid
              */
             city_id: string;
+            /** Type */
+            type: string;
+            /** Verified At */
+            verified_at?: string | null;
+            /** Code */
+            code: string;
+            /** Join Url */
+            join_url: string;
             /** Status */
             status: string;
+            /** Offers Online */
+            offers_online: number;
+            /** Participants */
+            participants: number;
             /** Members */
             members: components["schemas"]["PartnerMember"][];
             /** Pending Invites */
@@ -5201,6 +5466,20 @@ export interface components {
              * @default false
              */
             account_created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Suspended At */
+            suspended_at?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+        };
+        /** PartnerCodePreview */
+        PartnerCodePreview: {
+            /** Code */
+            code: string;
         };
         /**
          * PartnerContext
@@ -5239,6 +5518,11 @@ export interface components {
             description?: string | null;
             /** Website Url */
             website_url?: string | null;
+            /**
+             * Type
+             * @default partenaire
+             */
+            type: string;
         };
         /** PartnerDocumentIn */
         PartnerDocumentIn: {
@@ -5286,6 +5570,40 @@ export interface components {
              */
             created_at: string;
         };
+        /** PartnerHistoryEntry */
+        PartnerHistoryEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Action */
+            action: string;
+            /** Author Email */
+            author_email?: string | null;
+            /** Author Name */
+            author_name?: string | null;
+            /** Before */
+            before?: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Meta
+             * @default {}
+             */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         /** PartnerInviteRequest */
         PartnerInviteRequest: {
             /** Email */
@@ -5320,6 +5638,14 @@ export interface components {
             expires_at: string;
             /** Emailed */
             emailed: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Reminded At */
+            reminded_at?: string | null;
+            /** Accepted At */
+            accepted_at?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
         };
         /**
          * PartnerInvoiceItem
@@ -5652,6 +5978,28 @@ export interface components {
             contact_phone?: string | null;
             /** Status */
             status: string;
+            /**
+             * Type
+             * @default partenaire
+             */
+            type: string;
+            /** Ref Code */
+            ref_code?: string | null;
+        };
+        /** PartnerStatusChange */
+        PartnerStatusChange: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** PartnerTypeChange */
+        PartnerTypeChange: {
+            /** Type */
+            type: string;
+        };
+        /** PartnerVerifiedChange */
+        PartnerVerifiedChange: {
+            /** Verified */
+            verified: boolean;
         };
         /** PaymentSummary */
         PaymentSummary: {
@@ -6218,6 +6566,11 @@ export interface components {
             checked_in_at: string | null;
             /** Checkin Method */
             checkin_method: string | null;
+        };
+        /** RemindAllResult */
+        RemindAllResult: {
+            /** Reminded */
+            reminded: number;
         };
         /** ReportFromMatchesRequest */
         ReportFromMatchesRequest: {
@@ -8389,8 +8742,14 @@ export interface operations {
     admin_list_partners_admin_partners_get: {
         parameters: {
             query?: {
-                /** @description search by name / member or invite email */
+                /** @description name, member/invite email or code */
                 q?: string | null;
+                status?: string | null;
+                type?: string | null;
+                period_days?: number | null;
+                sort?: string;
+                desc?: boolean;
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -8404,7 +8763,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartnerAdminView"][];
+                    "application/json": components["schemas"]["PartnerAdminPage"];
                 };
             };
             /** @description Validation Error */
@@ -8451,7 +8810,71 @@ export interface operations {
             };
         };
     };
-    admin_remove_partner_admin_partners__partner_id__delete: {
+    admin_partner_code_preview_admin_partners_code_preview_get: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerCodePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_onboard_partner_admin_partners_onboard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerAdminCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_partner_admin_partners__partner_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8468,9 +8891,238 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_partner_admin_partners__partner_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_suspend_partner_admin_partners__partner_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reactivate_partner_admin_partners__partner_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_archive_partner_admin_partners__partner_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_partner_type_admin_partners__partner_id__type_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerTypeChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_partner_verified_admin_partners__partner_id__verified_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerVerifiedChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerAdminView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_partner_history_admin_partners__partner_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerHistoryEntry"][];
                 };
             };
             /** @description Validation Error */
@@ -8546,6 +9198,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_remind_invitation_admin_partners__partner_id__invitations__invitation_id__remind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerInviteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_cancel_invitation_admin_partners__partner_id__invitations__invitation_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerInviteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_remind_stale_invitations_admin_partner_invitations_remind_stale_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindAllResult"];
                 };
             };
         };

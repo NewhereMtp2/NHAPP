@@ -7,6 +7,7 @@ export default [
   index("routes/home.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
+  route("join", "routes/join.tsx"),
   route("auth/callback", "routes/auth-callback.tsx"),
   route("activate", "routes/activate.tsx"), // porte B B-4 (ADR-093)
   route("unsubscribe", "routes/unsubscribe.tsx"), // M6 opt-out (ADR-096)

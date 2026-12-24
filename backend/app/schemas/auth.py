@@ -59,3 +59,5 @@ class MeResponse(BaseModel):
     locale: str
     roles: list[str]
     pending_legal: list[PendingLegal] = []
+    # An admin who must still pass two-factor: the admin roles are withheld until then.
+    mfa_required: bool = False

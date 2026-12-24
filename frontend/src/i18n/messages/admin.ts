@@ -468,57 +468,474 @@ export const admin = {
     es: "Sin referencia de Stripe (pago fuera de Stripe o modo de prueba).",
   },
 
+  // --- Two-factor (ADR-111) ---
+  "admin.mfa.title": {
+    fr: "Double authentification",
+    en: "Two-factor authentication",
+    es: "Autenticación en dos pasos",
+  },
+  "admin.mfa.enrollIntro": {
+    fr: "Les comptes admin sont protégés par un second facteur. Scannez ce QR code avec une application d'authentification (Google Authenticator, 1Password, Authy…), puis saisissez le code à 6 chiffres affiché.",
+    en: "Admin accounts are protected by a second factor. Scan this QR code with an authenticator app (Google Authenticator, 1Password, Authy…), then type the 6-digit code it shows.",
+    es: "Las cuentas admin están protegidas por un segundo factor. Escanee este código QR con una aplicación de autenticación (Google Authenticator, 1Password, Authy…) y escriba el código de 6 cifras.",
+  },
+  "admin.mfa.qrAlt": {
+    fr: "QR code de double authentification",
+    en: "Two-factor QR code",
+    es: "Código QR de autenticación",
+  },
+  "admin.mfa.secret": {
+    fr: "Ou saisissez cette clé :",
+    en: "Or type this key:",
+    es: "O escriba esta clave:",
+  },
+  "admin.mfa.verifyIntro": {
+    fr: "Saisissez le code à 6 chiffres de votre application d'authentification.",
+    en: "Type the 6-digit code from your authenticator app.",
+    es: "Escriba el código de 6 cifras de su aplicación de autenticación.",
+  },
+  "admin.mfa.code": {
+    fr: "Code à 6 chiffres",
+    en: "6-digit code",
+    es: "Código de 6 cifras",
+  },
+  "admin.mfa.submit": {
+    fr: "Valider",
+    en: "Confirm",
+    es: "Validar",
+  },
+  "admin.mfa.signOut": {
+    fr: "Se déconnecter",
+    en: "Sign out",
+    es: "Cerrar sesión",
+  },
+  "admin.mfa.wrongCode": {
+    fr: "Code incorrect ou expiré. Réessayez avec le code affiché.",
+    en: "Wrong or expired code. Try again with the current code.",
+    es: "Código incorrecto o caducado. Inténtelo con el código actual.",
+  },
+
   // --- Partners ---
   "admin.partners.title": { fr: "Partenaires", en: "Partners", es: "Socios" },
+  "admin.partners.search": {
+    fr: "Nom, email ou code…",
+    en: "Name, email or code…",
+    es: "Nombre, correo o código…",
+  },
+  "admin.partners.code": {
+    fr: "Code",
+    en: "Code",
+    es: "Código",
+  },
+  "admin.partners.copyLink": {
+    fr: "Copier le lien",
+    en: "Copy the link",
+    es: "Copiar el enlace",
+  },
+  "admin.partners.linkCopied": {
+    fr: "Lien copié",
+    en: "Link copied",
+    es: "Enlace copiado",
+  },
+  "admin.partners.type": {
+    fr: "Type",
+    en: "Type",
+    es: "Tipo",
+  },
+  "admin.partners.type.partenaire": {
+    fr: "Partenaire",
+    en: "Partner",
+    es: "Socio",
+  },
+  "admin.partners.type.city_connector": {
+    fr: "City Connector",
+    en: "City Connector",
+    es: "City Connector",
+  },
+  "admin.partners.verified": {
+    fr: "Vérifié",
+    en: "Verified",
+    es: "Verificado",
+  },
+  "admin.partners.status.to_invite": {
+    fr: "À inviter",
+    en: "To invite",
+    es: "Por invitar",
+  },
+  "admin.partners.status.invited": {
+    fr: "Invité",
+    en: "Invited",
+    es: "Invitado",
+  },
+  "admin.partners.status.active": {
+    fr: "Actif",
+    en: "Active",
+    es: "Activo",
+  },
+  "admin.partners.status.suspended": {
+    fr: "Suspendu",
+    en: "Suspended",
+    es: "Suspendido",
+  },
+  "admin.partners.status.archived": {
+    fr: "Archivé",
+    en: "Archived",
+    es: "Archivado",
+  },
+  "admin.partners.col.partner": {
+    fr: "Partenaire",
+    en: "Partner",
+    es: "Socio",
+  },
+  "admin.partners.col.status": {
+    fr: "Statut",
+    en: "Status",
+    es: "Estado",
+  },
+  "admin.partners.col.offers": {
+    fr: "Offres en ligne",
+    en: "Live offers",
+    es: "Ofertas en línea",
+  },
+  "admin.partners.col.participants": {
+    fr: "Participants",
+    en: "Participants",
+    es: "Participantes",
+  },
+  "admin.partners.col.action": {
+    fr: "Action",
+    en: "Action",
+    es: "Acción",
+  },
+  "admin.partners.do.invite": {
+    fr: "Inviter",
+    en: "Invite",
+    es: "Invitar",
+  },
+  "admin.partners.do.remind": {
+    fr: "Relancer",
+    en: "Remind",
+    es: "Recordar",
+  },
+  "admin.partners.do.manage": {
+    fr: "Gérer",
+    en: "Manage",
+    es: "Gestionar",
+  },
+  "admin.partners.do.reactivate": {
+    fr: "Réactiver",
+    en: "Reactivate",
+    es: "Reactivar",
+  },
+  "admin.partners.do.view": {
+    fr: "Consulter",
+    en: "View",
+    es: "Consultar",
+  },
+  "admin.partners.filter.allStatuses": {
+    fr: "Tous les statuts (hors archivés)",
+    en: "All statuses (not archived)",
+    es: "Todos los estados (sin archivados)",
+  },
+  "admin.partners.filter.allTypes": {
+    fr: "Tous les types",
+    en: "All types",
+    es: "Todos los tipos",
+  },
+  "admin.partners.filter.period": {
+    fr: "Période",
+    en: "Period",
+    es: "Periodo",
+  },
+  "admin.partners.filter.allTime": {
+    fr: "Depuis toujours",
+    en: "All time",
+    es: "Desde siempre",
+  },
+  "admin.partners.filter.30days": {
+    fr: "30 derniers jours",
+    en: "Last 30 days",
+    es: "Últimos 30 días",
+  },
+  "admin.partners.filter.12months": {
+    fr: "12 derniers mois",
+    en: "Last 12 months",
+    es: "Últimos 12 meses",
+  },
+  "admin.partners.staleBanner": {
+    fr: "{count} invitation sans réponse depuis plus de 7 jours|{count} invitations sans réponse depuis plus de 7 jours",
+    en: "{count} invitation unanswered for over 7 days|{count} invitations unanswered for over 7 days",
+    es: "{count} invitación sin respuesta desde hace más de 7 días|{count} invitaciones sin respuesta desde hace más de 7 días",
+  },
+  "admin.partners.remindAll": {
+    fr: "Relancer tout",
+    en: "Remind all",
+    es: "Recordar todas",
+  },
+  "admin.partners.remindedAll": {
+    fr: "{count} invitation relancée|{count} invitations relancées",
+    en: "{count} invitation reminded|{count} invitations reminded",
+    es: "{count} invitación recordada|{count} invitaciones recordadas",
+  },
+  "admin.partners.prev": {
+    fr: "Précédent",
+    en: "Previous",
+    es: "Anterior",
+  },
+  "admin.partners.next": {
+    fr: "Suivant",
+    en: "Next",
+    es: "Siguiente",
+  },
+  "admin.partners.pageOf": {
+    fr: "Page {page} sur {pages}",
+    en: "Page {page} of {pages}",
+    es: "Página {page} de {pages}",
+  },
+  "admin.partners.invite.title": {
+    fr: "Inviter un partenaire",
+    en: "Invite a partner",
+    es: "Invitar a un socio",
+  },
+  "admin.partners.invite.detail": {
+    fr: "Le code partenaire est créé avec la fiche et ne change plus.",
+    en: "The partner code is created with the partner and never changes.",
+    es: "El código de socio se crea con la ficha y no cambia.",
+  },
+  "admin.partners.invite.codePreview": {
+    fr: "Code partenaire :",
+    en: "Partner code:",
+    es: "Código de socio:",
+  },
+  "admin.partners.invite.email": {
+    fr: "Email (facultatif)",
+    en: "Email (optional)",
+    es: "Correo (opcional)",
+  },
+  "admin.partners.invite.emailHint": {
+    fr: "Sans email, vous obtenez un lien d'invitation à copier.",
+    en: "Without an email you get an invitation link to copy.",
+    es: "Sin correo, obtiene un enlace de invitación para copiar.",
+  },
+  "admin.partners.invite.submit": {
+    fr: "Créer et inviter",
+    en: "Create and invite",
+    es: "Crear e invitar",
+  },
+  "admin.partners.invite.sent": {
+    fr: "{name} est créé, l'invitation est partie par email.",
+    en: "{name} is created and the invitation was emailed.",
+    es: "{name} está creado y la invitación se envió por correo.",
+  },
+  "admin.partners.invite.linkOnly": {
+    fr: "{name} est créé. Copiez le lien d'invitation et envoyez-le.",
+    en: "{name} is created. Copy the invitation link and send it.",
+    es: "{name} está creado. Copie el enlace de invitación y envíelo.",
+  },
+  "admin.partners.tab.members": {
+    fr: "Membres et accès",
+    en: "Members and access",
+    es: "Miembros y acceso",
+  },
+  "admin.partners.tab.history": {
+    fr: "Historique",
+    en: "History",
+    es: "Historial",
+  },
+  "admin.partners.invitations": {
+    fr: "Invitations",
+    en: "Invitations",
+    es: "Invitaciones",
+  },
+  "admin.partners.openLink": {
+    fr: "Lien ouvert (sans email)",
+    en: "Open link (no email)",
+    es: "Enlace abierto (sin correo)",
+  },
+  "admin.partners.inviteStatus.pending": {
+    fr: "En attente",
+    en: "Pending",
+    es: "Pendiente",
+  },
+  "admin.partners.inviteStatus.accepted": {
+    fr: "Acceptée",
+    en: "Accepted",
+    es: "Aceptada",
+  },
+  "admin.partners.inviteStatus.revoked": {
+    fr: "Annulée",
+    en: "Cancelled",
+    es: "Cancelada",
+  },
+  "admin.partners.sentOn": {
+    fr: "Envoyée le {date}",
+    en: "Sent on {date}",
+    es: "Enviada el {date}",
+  },
+  "admin.partners.remindedOn": {
+    fr: "relancée le {date}",
+    en: "reminded on {date}",
+    es: "recordada el {date}",
+  },
+  "admin.partners.expiresOn": {
+    fr: "expire le {date}",
+    en: "expires on {date}",
+    es: "caduca el {date}",
+  },
+  "admin.partners.remind": {
+    fr: "Relancer",
+    en: "Remind",
+    es: "Recordar",
+  },
+  "admin.partners.reminded": {
+    fr: "Invitation relancée",
+    en: "Invitation reminded",
+    es: "Invitación recordada",
+  },
+  "admin.partners.cancelInvite": {
+    fr: "Annuler",
+    en: "Cancel",
+    es: "Cancelar",
+  },
+  "admin.partners.noHistory": {
+    fr: "Aucune action enregistrée.",
+    en: "No recorded action.",
+    es: "Ninguna acción registrada.",
+  },
+  "admin.partners.suspend": {
+    fr: "Suspendre",
+    en: "Suspend",
+    es: "Suspender",
+  },
+  "admin.partners.suspendTitle": {
+    fr: "Suspendre {name} ?",
+    en: "Suspend {name}?",
+    es: "¿Suspender {name}?",
+  },
+  "admin.partners.suspendDetail": {
+    fr: "Ses offres et événements sont masqués et son code est désactivé. Rien n'est annulé ni remboursé : les billets déjà vendus restent valables. L'autre associé est prévenu par email.",
+    en: "Its offers and events are hidden and its code is deactivated. Nothing is cancelled or refunded: tickets already sold stay valid. The other partner is emailed.",
+    es: "Sus ofertas y eventos se ocultan y su código se desactiva. Nada se cancela ni se reembolsa: las entradas vendidas siguen siendo válidas. El otro socio recibe un correo.",
+  },
+  "admin.partners.suspended": {
+    fr: "{name} est suspendu.",
+    en: "{name} is suspended.",
+    es: "{name} está suspendido.",
+  },
+  "admin.partners.reactivate": {
+    fr: "Réactiver",
+    en: "Reactivate",
+    es: "Reactivar",
+  },
+  "admin.partners.reactivated": {
+    fr: "{name} est réactivé.",
+    en: "{name} is reactivated.",
+    es: "{name} está reactivado.",
+  },
+  "admin.partners.archive": {
+    fr: "Archiver",
+    en: "Archive",
+    es: "Archivar",
+  },
+  "admin.partners.archiveTitle": {
+    fr: "Archiver {name} ?",
+    en: "Archive {name}?",
+    es: "¿Archivar {name}?",
+  },
+  "admin.partners.archiveDetail": {
+    fr: "Le partenaire quitte New Here : il sort de la liste, ses contenus sont masqués et son équipe perd l'accès au portail. Les dates à venir ne sont pas annulées : les billets vendus restent valables. Ne se réactive pas.",
+    en: "The partner leaves New Here: it leaves the list, its content is hidden and its team loses portal access. Upcoming dates are not cancelled: sold tickets stay valid. Cannot be reactivated.",
+    es: "El socio deja New Here: sale de la lista, su contenido se oculta y su equipo pierde el acceso al portal. Las fechas futuras no se cancelan: las entradas vendidas siguen siendo válidas. No se puede reactivar.",
+  },
+  "admin.partners.archived": {
+    fr: "{name} est archivé.",
+    en: "{name} is archived.",
+    es: "{name} está archivado.",
+  },
+  "admin.partners.delete": {
+    fr: "Supprimer définitivement",
+    en: "Delete permanently",
+    es: "Eliminar definitivamente",
+  },
+  "admin.partners.deleteTitle": {
+    fr: "Supprimer définitivement {name} ?",
+    en: "Permanently delete {name}?",
+    es: "¿Eliminar definitivamente {name}?",
+  },
+  "admin.partners.deleteDetail": {
+    fr: "Réservé à un partenaire créé par erreur : refusé s'il a un membre, une offre, une vente ou un utilisateur apporté. Archivez-le dans ce cas.",
+    en: "Only for a partner created by mistake: refused if it has a member, an offer, a sale or a referred user. Archive it instead.",
+    es: "Solo para un socio creado por error: se rechaza si tiene un miembro, una oferta, una venta o un usuario aportado. En ese caso, archívelo.",
+  },
+  "admin.partners.deleted": {
+    fr: "{name} est supprimé.",
+    en: "{name} is deleted.",
+    es: "{name} está eliminado.",
+  },
+  "admin.partners.action.partner_created": {
+    fr: "Création",
+    en: "Created",
+    es: "Creación",
+  },
+  "admin.partners.action.partner_invited": {
+    fr: "Invitation envoyée",
+    en: "Invitation sent",
+    es: "Invitación enviada",
+  },
+  "admin.partners.action.partner_invitation_reminded": {
+    fr: "Invitation relancée",
+    en: "Invitation reminded",
+    es: "Invitación recordada",
+  },
+  "admin.partners.action.partner_invitation_cancelled": {
+    fr: "Invitation annulée",
+    en: "Invitation cancelled",
+    es: "Invitación cancelada",
+  },
+  "admin.partners.action.partner_suspended": {
+    fr: "Suspension",
+    en: "Suspended",
+    es: "Suspensión",
+  },
+  "admin.partners.action.partner_reactivated": {
+    fr: "Réactivation",
+    en: "Reactivated",
+    es: "Reactivación",
+  },
+  "admin.partners.action.partner_archived": {
+    fr: "Archivage",
+    en: "Archived",
+    es: "Archivo",
+  },
+  "admin.partners.action.partner_type_changed": {
+    fr: "Type modifié",
+    en: "Type changed",
+    es: "Tipo modificado",
+  },
+  "admin.partners.action.partner_verified": {
+    fr: "Badge « Vérifié » accordé",
+    en: "« Verified » badge granted",
+    es: "Insignia « Verificado » concedida",
+  },
+  "admin.partners.action.partner_unverified": {
+    fr: "Badge « Vérifié » retiré",
+    en: "« Verified » badge removed",
+    es: "Insignia « Verificado » retirada",
+  },
+  "admin.partners.action.partner_profile_edited": {
+    fr: "Profil modifié par New Here",
+    en: "Profile edited by New Here",
+    es: "Perfil modificado por New Here",
+  },
   "admin.partners.namePlaceholder": {
     fr: "Nom du partenaire",
     en: "Partner name",
     es: "Nombre del socio",
   },
-  "admin.partners.orgPlaceholder": {
-    fr: "Organisation (facultatif)",
-    en: "Organization (optional)",
-    es: "Organización (opcional)",
-  },
-  "admin.partners.search": {
-    fr: "Nom, raison sociale ou email…",
-    en: "Name, company or email…",
-    es: "Nombre, razón social o correo…",
-  },
-  "admin.partners.accountCreated": {
-    fr: "Compte créé",
-    en: "Account created",
-    es: "Cuenta creada",
-  },
-  "admin.partners.awaiting": {
-    fr: "En attente",
-    en: "Pending",
-    es: "Pendiente",
-  },
   "admin.partners.editProfile": {
     fr: "Modifier la fiche",
     en: "Edit the page",
     es: "Editar la ficha",
-  },
-  "admin.partners.remove": {
-    fr: "Supprimer",
-    en: "Remove",
-    es: "Eliminar",
-  },
-  "admin.partners.removeTitle": {
-    fr: "Supprimer {name} ?",
-    en: "Remove {name}?",
-    es: "¿Eliminar {name}?",
-  },
-  "admin.partners.removeDetail": {
-    fr: "Ses événements et services sont supprimés, ou archivés et remboursés s'ils ont déjà des inscrits. Ses coupons sont désactivés et son équipe perd l'accès. Cette action est définitive.",
-    en: "Its events and services are deleted, or archived and refunded if people already signed up. Its coupons are disabled and its team loses access. This cannot be undone.",
-    es: "Sus eventos y servicios se eliminan, o se archivan y reembolsan si ya tienen inscritos. Sus cupones se desactivan y su equipo pierde el acceso. Esta acción es definitiva.",
-  },
-  "admin.partners.removed": {
-    fr: "{name} a été supprimé.",
-    en: "{name} was removed.",
-    es: "{name} ha sido eliminado.",
   },
   "admin.partners.viewProfile": {
     fr: "Voir la fiche →",

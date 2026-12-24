@@ -47,6 +47,7 @@ from app.services.events import (
     update_event,
 )
 from app.services.images import cover_urls
+from app.services.partner_visibility import partner_hidden, partner_shown
 from app.services.refunds import refund_order_by_id
 from app.services.translations import TARGET_LOCALES as SUPPORTED_LOCALES
 from app.services.translations import get_entity_translations, set_human_translation
@@ -103,7 +104,7 @@ def list_events(
         # The member catalogue is the member catalogue whoever is signed in: a staff account
         # browsing /app must see exactly what a member sees, or the surface can't be tested.
         # Editorial views ask for what they want by name (`status=`), they don't get it by role.
-        stmt = stmt.where(Event.status == "published")
+        stmt = stmt.where(Event.status == "published", partner_shown(Event.partner_id))
 
     if category:
         stmt = (
@@ -208,6 +209,8 @@ def get_event(
     )
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if event is None or not visible_city or (event.status != "published" and not is_staff):
+        raise problem("event_not_found")
+    if not is_staff and partner_hidden(db, event.partner_id):
         raise problem("event_not_found")
     # Content locale: an explicit ?locale= (creator preview / language switch, ADR-022) overrides
     # the viewer's own locale (members read in their language).

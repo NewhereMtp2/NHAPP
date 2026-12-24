@@ -6,11 +6,10 @@ Partner is included from J2 because the dev seed creates a partner_admin + organ
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ARRAY, Boolean, DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import ARRAY, Boolean, DateTime, Float, ForeignKey, String, Text, event, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, uuid_pk
@@ -48,8 +47,17 @@ class Partner(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_locale: Mapped[str] = mapped_column(String, default="fr")
     logo_url: Mapped[str | None] = mapped_column(String, nullable=True)
-    # Tracking code a partner puts in its shared links (`?ref=`), porte B (ADR-093).
-    ref_code: Mapped[str] = mapped_column(String, unique=True, default=lambda: secrets.token_hex(4))
+    # Partner code (ADR-111): `?ref=` value and code typed at signup, e.g. MARINA27. Drawn from
+    # the name on insert when not given (listener below), never changed afterwards.
+    ref_code: Mapped[str] = mapped_column(String, unique=True)
+    # partenaire | city_connector (ADR-111): same screens and rights. A City Connector gets the
+    # « Vérifié » badge once an admin has checked its documents.
+    type: Mapped[str] = mapped_column(String, default="partenaire", server_default="partenaire")
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # use_alter: users already points at partners (referral_partner_id), a cycle otherwise.
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", use_alter=True, name="fk_partners_verified_by"), nullable=True
+    )
     website_url: Mapped[str | None] = mapped_column(String, nullable=True)
     # Public profile (partner.md): activity address + social links.
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -85,7 +93,12 @@ class Partner(Base, TimestampMixin):
     profile_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Stored lifecycle (ADR-111): active | suspended | archived. The admin list shows « À
+    # inviter » / « Invité » / « Actif » for an active partner, derived from its invitations and
+    # members (services/partner_admin.display_status).
     status: Mapped[str] = mapped_column(String, default="active")
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Stripe Connect (ADR-105): the partner's Express account and its capability flags, mirrored
     # from Stripe (account.updated webhook / manual refresh). Who bears the Stripe fees sets the
     # default commission (ADR-104); commission_rate_pct overrides it for this partner.
@@ -115,3 +128,19 @@ class Partner(Base, TimestampMixin):
     siren: Mapped[str | None] = mapped_column(String, nullable=True)
     vat_number: Mapped[str | None] = mapped_column(String, nullable=True)
     stripe_customer_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+@event.listens_for(Partner, "before_insert")
+def _assign_partner_code(_mapper, connection, target: Partner) -> None:
+    if target.ref_code:
+        return
+    from sqlalchemy import select
+
+    from app.services.partner_code import candidate
+
+    for _ in range(50):
+        code = candidate(target.name or "")
+        if connection.execute(select(Partner.id).where(Partner.ref_code == code)).first() is None:
+            target.ref_code = code
+            return
+    raise RuntimeError("could not generate a unique partner code")

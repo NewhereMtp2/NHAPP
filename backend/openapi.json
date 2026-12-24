@@ -3023,6 +3023,7 @@
           "admin"
         ],
         "summary": "Admin List Partners",
+        "description": "\u00ab Tous les partenaires \u00bb (ADR-111): server-side search, filters, sort, 50 per page.\nArchived partners only with `status=archived`.",
         "operationId": "admin_list_partners_admin_partners_get",
         "security": [
           {
@@ -3043,10 +3044,91 @@
                   "type": "null"
                 }
               ],
-              "description": "search by name / member or invite email",
+              "description": "name, member/invite email or code",
               "title": "Q"
             },
-            "description": "search by name / member or invite email"
+            "description": "name, member/invite email or code"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "period_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 3660,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Days"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "name",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "desc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Desc"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
           }
         ],
         "responses": {
@@ -3055,11 +3137,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PartnerAdminView"
-                  },
-                  "title": "Response Admin List Partners Admin Partners Get"
+                  "$ref": "#/components/schemas/PartnerAdminPage"
                 }
               }
             }
@@ -3081,6 +3159,7 @@
           "admin"
         ],
         "summary": "Admin Create Partner",
+        "description": "Create a partner only (no invitation): status \u00ab \u00c0 inviter \u00bb.",
         "operationId": "admin_create_partner_admin_partners_post",
         "security": [
           {
@@ -3121,14 +3200,109 @@
         }
       }
     },
-    "/admin/partners/{partner_id}": {
-      "delete": {
+    "/admin/partners/code-preview": {
+      "get": {
         "tags": [
           "admin"
         ],
-        "summary": "Admin Remove Partner",
-        "description": "Remove a partner from the platform (ADR-101): its events/offers are deleted or archived\n(ADR-073), coupons disabled, team access revoked. `mode` says whether the row was deleted\nor kept, hidden, for the accounting records that still point at it.",
-        "operationId": "admin_remove_partner_admin_partners__partner_id__delete",
+        "summary": "Admin Partner Code Preview",
+        "description": "The code shown before sending the invitation. Indicative: the code is fixed at creation\n(a concurrent creation may take this one, then another is drawn).",
+        "operationId": "admin_partner_code_preview_admin_partners_code_preview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerCodePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/onboard": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Onboard Partner",
+        "description": "\u00ab Inviter un partenaire \u00bb: name, type, optional email. With an email the invitation is\nsent; without one the admin gets the link to copy. Either way an invitation exists.",
+        "operationId": "admin_onboard_partner_admin_partners_onboard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerAdminCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/partners/{partner_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Get Partner",
+        "operationId": "admin_get_partner_admin_partners__partner_id__get",
         "security": [
           {
             "HTTPBearer": []
@@ -3152,11 +3326,381 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Delete Partner",
+        "description": "Hard delete, only for a partner without any history; else 409 `partner_has_history`.",
+        "operationId": "admin_delete_partner_admin_partners__partner_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/suspend": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Suspend Partner",
+        "description": "Hide the partner's offers and events, deactivate its code. Nothing is cancelled or\nrefunded: sold tickets stay valid.",
+        "operationId": "admin_suspend_partner_admin_partners__partner_id__suspend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/reactivate": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Reactivate Partner",
+        "operationId": "admin_reactivate_partner_admin_partners__partner_id__reactivate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/archive": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Archive Partner",
+        "description": "The partner leaves. Content hidden, team access ended, future dates NOT cancelled.",
+        "operationId": "admin_archive_partner_admin_partners__partner_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/type": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Partner Type",
+        "operationId": "admin_partner_type_admin_partners__partner_id__type_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerTypeChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/verified": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Partner Verified",
+        "operationId": "admin_partner_verified_admin_partners__partner_id__verified_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerVerifiedChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAdminView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/history": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Partner History",
+        "operationId": "admin_partner_history_admin_partners__partner_id__history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerHistoryEntry"
                   },
-                  "title": "Response Admin Remove Partner Admin Partners  Partner Id  Delete"
+                  "title": "Response Admin Partner History Admin Partners  Partner Id  History Get"
                 }
               }
             }
@@ -3282,6 +3826,149 @@
             }
           }
         }
+      }
+    },
+    "/admin/partners/{partner_id}/invitations/{invitation_id}/remind": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Remind Invitation",
+        "operationId": "admin_remind_invitation_admin_partners__partner_id__invitations__invitation_id__remind_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invitation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerInviteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partners/{partner_id}/invitations/{invitation_id}/cancel": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Cancel Invitation",
+        "operationId": "admin_cancel_invitation_admin_partners__partner_id__invitations__invitation_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invitation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerInviteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/partner-invitations/remind-stale": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Remind Stale Invitations",
+        "description": "\u00ab Relancer tout \u00bb: pending invitations unanswered for 7 days.",
+        "operationId": "admin_remind_stale_invitations_admin_partner_invitations_remind_stale_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindAllResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/admin/partners/{partner_id}/payment-terms": {
@@ -12619,6 +13306,11 @@
             "type": "array",
             "title": "Pending Legal",
             "default": []
+          },
+          "mfa_required": {
+            "type": "boolean",
+            "title": "Mfa Required",
+            "default": false
           }
         },
         "type": "object",
@@ -14699,6 +15391,99 @@
         ],
         "title": "ParticipantResponse"
       },
+      "PartnerAdminCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "partenaire"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PartnerAdminCreate"
+      },
+      "PartnerAdminCreated": {
+        "properties": {
+          "partner": {
+            "$ref": "#/components/schemas/PartnerAdminView"
+          },
+          "invitation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitation Url"
+          },
+          "emailed": {
+            "type": "boolean",
+            "title": "Emailed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner"
+        ],
+        "title": "PartnerAdminCreated"
+      },
+      "PartnerAdminPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerAdminView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "stale_invites": {
+            "type": "integer",
+            "title": "Stale Invites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "stale_invites"
+        ],
+        "title": "PartnerAdminPage"
+      },
       "PartnerAdminView": {
         "properties": {
           "id": {
@@ -14715,9 +15500,41 @@
             "format": "uuid",
             "title": "City Id"
           },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "join_url": {
+            "type": "string",
+            "title": "Join Url"
+          },
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "offers_online": {
+            "type": "integer",
+            "title": "Offers Online"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
           },
           "members": {
             "items": {
@@ -14734,6 +15551,35 @@
             "type": "boolean",
             "title": "Account Created",
             "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "suspended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspended At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           }
         },
         "type": "object",
@@ -14741,12 +15587,31 @@
           "id",
           "name",
           "city_id",
+          "type",
+          "code",
+          "join_url",
           "status",
+          "offers_online",
+          "participants",
           "members",
-          "pending_invites"
+          "pending_invites",
+          "created_at"
         ],
         "title": "PartnerAdminView",
-        "description": "Partner row for the back-office: who has joined + pending invitations."
+        "description": "Partner row of \u00ab Tous les partenaires \u00bb (ADR-111). `status` is the display status:\nto_invite | invited | active | suspended | archived."
+      },
+      "PartnerCodePreview": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "PartnerCodePreview"
       },
       "PartnerContext": {
         "properties": {
@@ -14835,6 +15700,11 @@
               }
             ],
             "title": "Website Url"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "partenaire"
           }
         },
         "type": "object",
@@ -14961,6 +15831,83 @@
         ],
         "title": "PartnerDocumentOut"
       },
+      "PartnerHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "author_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Name"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "action"
+        ],
+        "title": "PartnerHistoryEntry"
+      },
       "PartnerInviteRequest": {
         "properties": {
           "email": {
@@ -15026,6 +15973,54 @@
           "emailed": {
             "type": "boolean",
             "title": "Emailed"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "reminded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminded At"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
           }
         },
         "type": "object",
@@ -16155,6 +17150,22 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "partenaire"
+          },
+          "ref_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Code"
           }
         },
         "type": "object",
@@ -16168,6 +17179,49 @@
           "status"
         ],
         "title": "PartnerResponse"
+      },
+      "PartnerStatusChange": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "PartnerStatusChange"
+      },
+      "PartnerTypeChange": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "PartnerTypeChange"
+      },
+      "PartnerVerifiedChange": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verified"
+        ],
+        "title": "PartnerVerifiedChange"
       },
       "PaymentSummary": {
         "properties": {
@@ -17944,6 +18998,19 @@
           "checkin_method"
         ],
         "title": "RegistrationResponse"
+      },
+      "RemindAllResult": {
+        "properties": {
+          "reminded": {
+            "type": "integer",
+            "title": "Reminded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reminded"
+        ],
+        "title": "RemindAllResult"
       },
       "ReportFromMatchesRequest": {
         "properties": {

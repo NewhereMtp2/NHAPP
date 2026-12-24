@@ -22,6 +22,7 @@ from app.models.organization import Partner
 from app.models.participant import EventParticipant, EventWaitlistEntry
 from app.models.payment import EventOrder
 from app.models.user import User
+from app.services.partner_visibility import partner_hidden
 
 LOCALES = ("fr", "en", "es")
 
@@ -38,13 +39,21 @@ def require_guest_consent(adult_confirmed: bool, terms_accepted: bool) -> dateti
 
 
 def resolve_ref(db: Session, ref: str | None) -> Partner | None:
-    """The partner behind a `?ref=` code, in the active city. An unknown code is ignored — a typo
-    in a shared link must never block a purchase."""
-    if not ref or not ref.strip():
+    """The partner behind a `?ref=` code, in the active city. An unknown code, or the code of a
+    suspended or archived partner, is ignored — a typo in a shared link must never block a
+    purchase. Case and spaces do not matter (ADR-111)."""
+    from app.services.partner_code import normalize_code
+
+    code = normalize_code(ref)
+    if not code:
         return None
     city = resolve_current_city(db)
     return db.execute(
-        select(Partner).where(Partner.ref_code == ref.strip().lower(), Partner.city_id == city.id)
+        select(Partner).where(
+            func.upper(Partner.ref_code) == code,
+            Partner.city_id == city.id,
+            Partner.status == "active",
+        )
     ).scalar_one_or_none()
 
 
@@ -105,7 +114,12 @@ def join_waitlist(
     """« Prévenez-moi » on a sold-out occurrence. Idempotent per (occurrence, email)."""
     occ = db.get(EventOccurrence, occurrence_id)
     event = db.get(Event, occ.event_id) if occ is not None else None
-    if occ is None or event is None or event.status != "published":
+    if (
+        occ is None
+        or event is None
+        or event.status != "published"
+        or partner_hidden(db, event.partner_id)
+    ):
         raise problem("occurrence_not_found")
     address = email.strip().lower()
     existing = db.execute(

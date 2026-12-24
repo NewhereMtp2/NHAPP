@@ -303,3 +303,16 @@
 - Staging deploy works via Ansible.
 - Production deploy works via Ansible.
 - Production deploy is not performed directly from local without staging validation.
+
+## Admin « Partenaires » lot 1 (ADR-111)
+
+Story tests: `backend/tests/stories/test_admin_partners_journey.py`.
+
+- [x] Every existing partner has a code, and two partners never share one (format `MARINA27`, unique in base, generated at insert, migration for existing partners).
+- [x] No partner with history can be deleted, even by a direct API call (409 `partner_has_history`).
+- [x] Suspending a partner leaves sold tickets valid: no cancellation, no refund, check-in still works; content hidden and no new sale.
+- [x] Archiving cancels no date and ends the team's portal access.
+- [x] Invitations can be reminded (one, or all unanswered for 7 days) and cancelled; they are kept.
+- [x] Every partner action is in its history with its named author and before / after values.
+- [x] An admin without a verified second factor (aal1) has no admin rights.
+

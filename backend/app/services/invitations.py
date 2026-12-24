@@ -44,6 +44,8 @@ def create_invitation(
     if partner is None:
         raise problem("partner_not_found")
     assert_same_city(current_user, partner.city_id)
+    if partner.status != "active":
+        raise problem("invalid_partner_status")
 
     invite = PartnerInvitation(
         organization_id=partner.organization_id,
@@ -57,6 +59,17 @@ def create_invitation(
     )
     db.add(invite)
     db.flush()
+    from app.services.audit import record_audit
+
+    record_audit(
+        db,
+        admin_user_id=current_user.id,
+        action="partner_invited",
+        entity_type="partner_invitation",
+        entity_id=invite.id,
+        partner_id=partner.id,
+        meta={"email": email, "role": role},
+    )
     logger.info(
         "invitation_created",
         extra={
@@ -69,6 +82,33 @@ def create_invitation(
         },
     )
     return invite
+
+
+def send_invitation_email(db: Session, invite: PartnerInvitation) -> bool:
+    """Email the invitation link (first send and reminders). True when really delivered: the
+    stub transport does not deliver."""
+    from app.providers.notifications import get_notification_provider
+    from app.services.email_render import render_email
+
+    if not invite.email:
+        return False
+    partner = db.get(Partner, invite.partner_id) if invite.partner_id else None
+    partner_name = partner.name if partner else "NewHere"
+    url = _invite_url(invite.token)
+    title = f"Votre invitation à gérer {partner_name} sur NewHere"
+    intro = (
+        f"Vous êtes invité·e à gérer {partner_name} sur NewHere. Créez votre compte pour "
+        "publier vos événements et vos offres auprès de la communauté locale."
+    )
+    html = render_email(
+        "partner_invitation",
+        "fr",
+        {"title": title, "body": intro, "partner_name": partner_name, "invite_url": url},
+    )
+    result = get_notification_provider().send(
+        channel="email", to=invite.email, title=title, body=f"{intro} {url}", html=html
+    )
+    return result.status == "sent" and get_settings().notification_transport != "stub"
 
 
 def _load_pending(db: Session, token: str) -> PartnerInvitation:

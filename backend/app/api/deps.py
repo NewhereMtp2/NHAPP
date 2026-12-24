@@ -42,6 +42,8 @@ class CurrentUser:
     locale: str
     avatar_url: str | None = None
     roles: set[str] = field(default_factory=set)
+    # Admin roles held but withheld because the session has not passed two-factor (ADR-111).
+    mfa_pending: bool = False
     # Platform staff scoping: a role row with city_id=None grants all cities.
     _staff_city_ids: set[uuid.UUID] = field(default_factory=set)
     _has_global_staff: bool = False
@@ -66,12 +68,19 @@ class CurrentUser:
         return bool(self.roles.intersection(roles))
 
 
-def _aggregate_roles(db: Session, user: User) -> tuple[set[str], set[uuid.UUID], bool]:
+MFA_ROLES = frozenset({"admin", "super_admin"})
+
+
+def _aggregate_roles(
+    db: Session, user: User, withhold: frozenset[str] = frozenset()
+) -> tuple[set[str], set[uuid.UUID], bool]:
     roles: set[str] = {"user"}
     staff_city_ids: set[uuid.UUID] = set()
     has_global_staff = False
 
     for row in db.execute(select(UserRole).where(UserRole.user_id == user.id)).scalars():
+        if row.role in withhold:
+            continue
         roles.add(row.role)
         if row.city_id is None:
             has_global_staff = True
@@ -112,7 +121,19 @@ def get_current_user(
     if user.status != "active":  # anonymized after a GDPR deletion (ADR-015)
         raise problem("account_closed")
 
-    roles, staff_city_ids, has_global_staff = _aggregate_roles(db, user)
+    withhold: frozenset[str] = frozenset()
+    mfa_pending = False
+    if get_settings().admin_mfa_required and claims.get("aal") != "aal2":
+        held = set(
+            db.execute(
+                select(UserRole.role).where(
+                    UserRole.user_id == user.id, UserRole.role.in_(MFA_ROLES)
+                )
+            ).scalars()
+        )
+        if held:
+            withhold, mfa_pending = MFA_ROLES, True
+    roles, staff_city_ids, has_global_staff = _aggregate_roles(db, user, withhold)
     current = CurrentUser(
         id=user.id,
         auth_user_id=user.auth_user_id,
@@ -124,6 +145,7 @@ def get_current_user(
         roles=roles,
         _staff_city_ids=staff_city_ids,
         _has_global_staff=has_global_staff,
+        mfa_pending=mfa_pending,
     )
     request.state.current_user = current
     return current

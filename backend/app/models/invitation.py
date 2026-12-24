@@ -29,3 +29,7 @@ class PartnerInvitation(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Last reminder sent, and when an admin cancelled it (status → revoked). Kept, not deleted,
+    # so the partner's « Membres et accès » tab shows the whole history (ADR-111).
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

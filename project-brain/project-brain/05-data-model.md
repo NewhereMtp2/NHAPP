@@ -94,7 +94,13 @@ Platform-level roles (NewHere staff). Plain `user` is implicit and has no row he
 - source_locale text                 # authored language; other locales in content_translations (ADR-022)
 - logo_url text nullable
 - website_url text nullable
-- status text
+- ref_code text unique              # partner code, e.g. MARINA27: 4-8 letters of the name + 2 digits 2-9, never changed (ADR-111)
+- type text default 'partenaire'    # 'partenaire' | 'city_connector' (ADR-111)
+- verified_at timestamp nullable    # « Vérifié » badge, granted by an admin
+- verified_by uuid fk users nullable
+- status text                       # 'active' | 'suspended' | 'archived' (ADR-111). « À inviter » / « Invité » / « Actif » are derived for active partners from invitations and members
+- suspended_at timestamp nullable
+- archived_at timestamp nullable
 - created_at timestamp
 - updated_at timestamp
 
@@ -114,6 +120,8 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 - expires_at timestamp
 - created_at timestamp
 - accepted_at timestamp nullable
+- reminded_at timestamp nullable  # last reminder (ADR-111)
+- cancelled_at timestamp nullable # cancelled by an admin (status → revoked). Invitations are kept, never deleted
 
 ### user_profiles
 
@@ -137,7 +145,7 @@ Back-office onboarding: a NewHere admin invites someone to manage a partner's or
 
 ### Porte B guest columns (ADR-093)
 
-- `partners.ref_code` text unique — tracking code of the partner's shared links (`?ref=`)
+- `partners.ref_code` text unique — tracking code of the partner's shared links (`?ref=`). Readable format since ADR-111 (the hex codes were replaced; old links no longer resolve). Matched without case or spaces; a suspended or archived partner's code is ignored
 - `event_orders` and `event_participants` gain: `locale` text (default fr), `ref_partner_id` uuid fk null,
   `adult_confirmed_at` / `terms_accepted_at` timestamp null (18+ and CGV ticked at the guest purchase)
 
@@ -776,6 +784,9 @@ refund list is stored in `metadata`).
 - entity_type text
 - entity_id uuid nullable
 - metadata jsonb
+- partner_id uuid fk partners nullable, indexed  # the partner concerned (ADR-111), read by its « Historique » tab
+- before jsonb nullable                          # changed values before / after (ADR-111)
+- after jsonb nullable
 - created_at timestamp
 
 ## Privacy and compliance

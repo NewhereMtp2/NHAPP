@@ -18,6 +18,9 @@ def record_audit(
     entity_type: str,
     entity_id: uuid.UUID | None = None,
     meta: dict[str, Any] | None = None,
+    partner_id: uuid.UUID | None = None,
+    before: dict[str, Any] | None = None,
+    after: dict[str, Any] | None = None,
 ) -> AdminAuditLog:
     """Append an append-only audit entry for a privileged admin action."""
     row = AdminAuditLog(
@@ -26,6 +29,9 @@ def record_audit(
         entity_type=entity_type,
         entity_id=entity_id,
         meta=meta or {},
+        partner_id=partner_id,
+        before=before,
+        after=after,
     )
     db.add(row)
     db.flush()

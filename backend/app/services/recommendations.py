@@ -24,6 +24,7 @@ from app.models.user import User, UserProfile
 from app.providers.embeddings import get_embedding_provider
 from app.providers.reranker import get_reranker_provider
 from app.providers.vectors import EVENTS_COLLECTION, VectorIndex
+from app.services.partner_visibility import partner_shown
 
 logger = get_logger("app.recommendations")
 
@@ -130,6 +131,7 @@ def _popular_events(db: Session, current_user: CurrentUser, limit: int) -> list[
         select(Event.id, reg_count)
         .where(
             Event.status == "published",
+            partner_shown(Event.partner_id),
             Event.city_id == current_user.city_id,
             _has_upcoming_occurrence(),
         )
@@ -166,6 +168,7 @@ def recommend(
             select(Event.id).where(
                 Event.id.in_(hit_ids),
                 Event.status == "published",
+                partner_shown(Event.partner_id),
                 _has_upcoming_occurrence(),
             )
         ).scalars()

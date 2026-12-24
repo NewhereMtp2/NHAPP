@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser, _aggregate_roles, get_current_user
+from app.api.deps import MFA_ROLES, CurrentUser, _aggregate_roles, get_current_user
 from app.core.analytics import track
 from app.core.config import get_settings
 from app.core.errors import problem
@@ -28,10 +28,17 @@ router = APIRouter(tags=["auth"])
 _bearer = HTTPBearer(auto_error=False)
 
 
-def _me_response(db: Session, user: User) -> MeResponse:
+def _me_response(db: Session, user: User, claims: dict | None = None) -> MeResponse:
     from app.services.legal import pending_for
 
     roles, _, _ = _aggregate_roles(db, user)
+    # Roles stay listed so the UI knows to ask for the second factor; the API withholds them
+    # until the session is aal2 (deps.get_current_user, ADR-111).
+    mfa_required = (
+        get_settings().admin_mfa_required
+        and bool(roles & MFA_ROLES)
+        and (claims or {}).get("aal") != "aal2"
+    )
     return MeResponse(
         id=user.id,
         email=user.email,
@@ -40,6 +47,7 @@ def _me_response(db: Session, user: User) -> MeResponse:
         city_id=user.city_id,
         locale=user.locale,
         roles=sorted(roles),
+        mfa_required=mfa_required,
         pending_legal=[
             PendingLegal(
                 id=d.id,
@@ -96,7 +104,7 @@ def auth_sync(
 
     user = provision_user(db, claims, body)
     track("auth_synced", {"user_id": str(user.id)})
-    return _me_response(db, user)
+    return _me_response(db, user, claims)
 
 
 @router.get("/me", response_model=MeResponse)
@@ -115,6 +123,7 @@ def me(
         city_id=current_user.city_id,
         locale=current_user.locale,
         roles=sorted(current_user.roles),
+        mfa_required=current_user.mfa_pending,
         pending_legal=[
             PendingLegal(
                 id=d.id,

@@ -26,6 +26,7 @@ from app.models.payment import EventOrder
 from app.providers.payments import CheckoutIntent, CheckoutSession, get_payment_provider
 from app.services.capacity import is_sold_out
 from app.services.events import assert_registerable
+from app.services.partner_visibility import partner_hidden
 from app.services.pricing import compute_ticket_amount
 from app.services.promo import record_redemption, validate_promo
 
@@ -65,6 +66,8 @@ def create_ticket_order(
 ) -> tuple[EventOrder, CheckoutSession]:
     occ, event = _load(db, occurrence_id)
     if require_published and event.status != "published":
+        raise problem("occurrence_not_found")
+    if partner_hidden(db, event.partner_id):  # a suspended partner stops selling (ADR-111)
         raise problem("occurrence_not_found")
     if occ.status != "scheduled":
         raise problem("occurrence_cancelled", "Occurrence is cancelled.")

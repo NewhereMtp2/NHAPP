@@ -28,6 +28,7 @@ from app.services.content_moderation import (
     resolve_update_status,
 )
 from app.services.images import list_images
+from app.services.partner_visibility import partner_hidden, partner_shown
 from app.services.publisher import resolve_publisher
 
 logger = get_logger("app.offers")
@@ -53,6 +54,8 @@ def _resolve_partner(db: Session, current_user: CurrentUser, partner_id: uuid.UU
     ).scalar_one_or_none()
     if member is None:
         raise problem("forbidden", "Not a member of this partner.")
+    if partner.status in ("suspended", "archived"):
+        raise problem("partner_suspended")
     return partner
 
 
@@ -387,6 +390,8 @@ def redeem_offer(
     )
     if offer is None or not visible or offer.status != "published":
         raise problem("offer_not_found")
+    if partner_hidden(db, offer.partner_id):
+        raise problem("offer_not_found")
     _assert_premium_if_needed(db, current_user, offer)
 
     promo = (
@@ -507,6 +512,7 @@ def list_offers(
         now = datetime.now(UTC)
         stmt = stmt.where(
             Offer.status == "published",
+            partner_shown(Offer.partner_id),
             (Offer.starts_at.is_(None)) | (Offer.starts_at <= now),
             (Offer.ends_at.is_(None)) | (Offer.ends_at >= now),
         )

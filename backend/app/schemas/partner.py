@@ -13,6 +13,7 @@ class PartnerCreate(BaseModel):
     organization_name: str | None = None
     description: str | None = None
     website_url: str | None = None
+    type: str = "partenaire"  # partenaire | city_connector (ADR-111)
 
 
 class PartnerResponse(BaseModel):
@@ -37,6 +38,8 @@ class PartnerResponse(BaseModel):
     contact_email: str | None = None
     contact_phone: str | None = None
     status: str
+    type: str = "partenaire"
+    ref_code: str | None = None
 
 
 class PartnerProfile(BaseModel):
@@ -125,15 +128,76 @@ class PartnerMember(BaseModel):
 
 
 class PartnerAdminView(BaseModel):
-    """Partner row for the back-office: who has joined + pending invitations."""
+    """Partner row of « Tous les partenaires » (ADR-111). `status` is the display status:
+    to_invite | invited | active | suspended | archived."""
 
     id: uuid.UUID
     name: str
     city_id: uuid.UUID
+    type: str
+    verified_at: datetime | None = None
+    code: str
+    join_url: str
     status: str
+    offers_online: int
+    participants: int
     members: list[PartnerMember]
     pending_invites: int
     account_created: bool = False  # a member has joined (invitation finalized)
+    created_at: datetime
+    suspended_at: datetime | None = None
+    archived_at: datetime | None = None
+
+
+class PartnerAdminPage(BaseModel):
+    items: list[PartnerAdminView]
+    total: int
+    page: int
+    page_size: int
+    stale_invites: int  # pending invitations with no answer for 7 days (banner)
+
+
+class PartnerAdminCreate(BaseModel):
+    name: str
+    type: str = "partenaire"
+    email: str | None = None  # optional: without it the admin gets a link to copy
+
+
+class PartnerAdminCreated(BaseModel):
+    partner: PartnerAdminView
+    invitation_url: str | None = None
+    emailed: bool = False
+
+
+class PartnerStatusChange(BaseModel):
+    reason: str | None = None
+
+
+class PartnerTypeChange(BaseModel):
+    type: str
+
+
+class PartnerVerifiedChange(BaseModel):
+    verified: bool
+
+
+class PartnerHistoryEntry(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    action: str
+    author_email: str | None = None
+    author_name: str | None = None
+    before: dict | None = None
+    after: dict | None = None
+    meta: dict = {}
+
+
+class PartnerCodePreview(BaseModel):
+    code: str
+
+
+class RemindAllResult(BaseModel):
+    reminded: int
 
 
 class PartnerPayments(BaseModel):

@@ -27,6 +27,13 @@ class AdminAuditLog(Base):
     entity_type: Mapped[str] = mapped_column(String)  # e.g. 'event_occurrence'
     entity_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     meta: Mapped[dict] = mapped_column("metadata", JSONB, default=dict)
+    # The partner the action concerns, and the changed values (ADR-111): the partner's
+    # « Historique » tab reads these.
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("partners.id"), nullable=True, index=True
+    )
+    before: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    after: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -22,11 +22,14 @@ export type Role =
 
 interface SyncResponse {
   roles: string[];
+  mfa_required?: boolean;
 }
 
 export interface AuthState {
   roles: Role[];
   loading: boolean;
+  /** An admin whose session has not passed two-factor yet (ADR-111). */
+  mfaRequired: boolean;
   hasRole: (role: Role) => boolean;
   signIn: (
     email: string,
@@ -64,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = React.useState(true);
 
   const [consentRequired, setConsentRequired] = React.useState(false);
+  const [mfaRequired, setMfaRequired] = React.useState(false);
 
   // The consent parked by the sign-up screen rides along the first sync (ADR-092); the server
   // only reads it when this sync creates the account.
@@ -78,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearConsent();
         setConsentRequired(false);
         const next = (me.roles as Role[]) ?? ["user"];
+        setMfaRequired(Boolean(me.mfa_required));
         setRoles(next);
         return next;
       } catch (err) {
@@ -117,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       roles,
       loading,
+      mfaRequired,
       hasRole: (role) => roles.includes(role),
       signIn: async (email, password) => {
         // Log in from a clean slate: if a previous session is still around (e.g. switching from a
@@ -190,7 +196,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: error?.message ?? null };
       },
     }),
-    [roles, loading, sync, consentRequired],
+    [roles, loading, mfaRequired, sync, consentRequired],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

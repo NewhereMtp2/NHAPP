@@ -132,6 +132,8 @@ def _check_partner(
     ).scalar_one_or_none()
     if member is None:
         raise problem("forbidden", "Not a member of this partner.")
+    if partner.status in ("suspended", "archived"):
+        raise problem("partner_suspended")
     return partner
 
 

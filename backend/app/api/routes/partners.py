@@ -40,7 +40,7 @@ def list_partners(
 ) -> list[Partner]:
     stmt = (
         filter_by_city(select(Partner), Partner, current_user)
-        .where(Partner.status != "deleted")
+        .where(Partner.status != "archived")
         .order_by(Partner.name)
     )
     return list(db.execute(stmt).scalars())
@@ -56,7 +56,7 @@ def get_partner(
     # Return 404 (not 403) for another city's row so existence isn't leaked.
     if (
         partner is None
-        or partner.status == "deleted"
+        or partner.status == "archived"
         or not _visible(current_user, partner.city_id)
     ):
         raise problem("partner_not_found")

@@ -137,6 +137,10 @@ services:
       # resend throttled to 30 s. The template is served by the SPA (public/auth-templates).
       GOTRUE_MAILER_OTP_LENGTH: "6"
       GOTRUE_MAILER_OTP_EXP: "900"
+      # Two-factor TOTP for admins (ADR-111).
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_MFA_MAX_ENROLLED_FACTORS: "10"
       GOTRUE_SMTP_MAX_FREQUENCY: 30s
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://frontend/auth-templates/magic-link.html
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://frontend/auth-templates/magic-link.html
@@ -180,6 +184,8 @@ services:
       STRIPE_PRICE_SEMIANNUAL: ${STRIPE_PRICE_SEMIANNUAL:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_CONNECT_WEBHOOK_SECRET: ${STRIPE_CONNECT_WEBHOOK_SECRET:-}
+      # Admin roles need a TOTP-verified (aal2) session (ADR-111). On by default here.
+      ADMIN_MFA_REQUIRED: ${ADMIN_MFA_REQUIRED:-true}
       STRIPE_TAX_RATE_ID: ${STRIPE_TAX_RATE_ID:-}
       AUTH_MODE: real                  # GoTrue (ADR-039)
       STORAGE_MODE: real               # MinIO

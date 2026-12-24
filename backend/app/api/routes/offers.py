@@ -42,6 +42,7 @@ from app.services.offers import (
     reject_offer,
     update_offer,
 )
+from app.services.partner_visibility import partner_hidden
 
 router = APIRouter(tags=["offers"])
 
@@ -131,6 +132,8 @@ def get_offer(
     )
     is_staff = current_user.has_role(*_EDITOR_ROLES)
     if offer is None or not visible_city or (offer.status != "published" and not is_staff):
+        raise problem("offer_not_found")
+    if not is_staff and partner_hidden(db, offer.partner_id):
         raise problem("offer_not_found")
     return build_detail(db, offer, user_id=current_user.id)
 

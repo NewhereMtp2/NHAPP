@@ -111,7 +111,7 @@ def members(db: Session, city_ids: list[uuid.UUID] | None, **_: Any) -> Rows:
 
 
 def partners(db: Session, city_ids: list[uuid.UUID] | None, **_: Any) -> Rows:
-    q = select(Partner).where(Partner.status != "deleted").order_by(Partner.name)
+    q = select(Partner).where(Partner.status != "archived").order_by(Partner.name)
     if city_ids is not None:
         q = q.where(Partner.city_id.in_(city_ids))
     head = ["Nom", "Forme", "TVA", "Email", "Téléphone", "Adresse", "Créé le"]

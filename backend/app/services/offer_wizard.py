@@ -67,9 +67,11 @@ def _check_owner(db: Session, user: CurrentUser, partner_id: uuid.UUID | None) -
             raise problem("partner_required")
         return resolve_current_city(db).id
     partner = db.get(Partner, partner_id)
-    if partner is None or partner.status == "deleted":
+    if partner is None or partner.status == "archived":
         raise problem("partner_not_found")
     if partner_id in managed_partner_ids(db, user.id):
+        if partner.status in ("suspended", "archived"):
+            raise problem("partner_suspended")
         return partner.city_id
     if _is_admin(user):
         assert_same_city(user, partner.city_id)

@@ -20,6 +20,10 @@ class PartnerInviteResponse(BaseModel):
     status: str
     expires_at: datetime
     emailed: bool
+    created_at: datetime | None = None
+    reminded_at: datetime | None = None
+    accepted_at: datetime | None = None
+    cancelled_at: datetime | None = None
 
 
 class InvitationInfo(BaseModel):
