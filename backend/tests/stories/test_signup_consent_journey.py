@@ -126,3 +126,42 @@ def test_story_purchase_link_code_locks_after_five_attempts(signup, monkeypatch)
         "/account/purchase-link/confirm", {"email": "other@example.com", "code": "123456"}
     )
     assert right.json()["code"] == "code_too_many_attempts"
+
+
+def _google_identity(client, email: str, picture: str) -> Actor:
+    import jwt
+
+    token = jwt.encode(
+        {
+            "sub": str(uuid.uuid4()),
+            "email": email,
+            "user_metadata": {"full_name": "Gaby Google", "avatar_url": picture},
+            "app_metadata": {"provider": "google"},
+        },
+        get_settings().jwt_secret,
+        algorithm="HS256",
+    )
+    return Actor(client, {"Authorization": f"Bearer {token}"})
+
+
+def test_story_google_member_sees_their_google_photo(client, make_city):
+    """En tant que membre connecté avec Google, ma photo de profil Google s'affiche sur mon compte,
+    sans écraser une photo que j'aurais téléversée moi-même."""
+    make_city()
+    pic = "https://lh3.googleusercontent.com/a/photo-gaby"
+    me = _google_identity(client, "gaby@example.com", pic)
+
+    synced = me.post("/auth/sync", {"adult_confirmed": True, "terms_accepted": True})
+    assert synced.status_code == 200
+    assert synced.json()["avatar_url"] == pic
+    assert synced.json()["display_name"] == "Gaby Google"
+    assert me.get("/me").json()["avatar_url"] == pic
+
+    # A non-https value is ignored.
+    other = _google_identity(client, "plain@example.com", "http://example.com/p.png")
+    assert (
+        other.post("/auth/sync", {"adult_confirmed": True, "terms_accepted": True}).json()[
+            "avatar_url"
+        ]
+        is None
+    )

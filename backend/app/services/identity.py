@@ -85,6 +85,11 @@ def provision_user(db: Session, claims: dict, consent=None) -> User:
     # Self-heal accounts provisioned before auto-assignment existed.
     if user.city_id is None:
         user.city_id = city.id
+    # Google's profile picture (ADR-092 `profile` scope) seeds an empty avatar; a picture the
+    # member uploaded is never overwritten. Pre-existing Google accounts heal at next login.
+    picture = next((str(meta[k]).strip() for k in ("avatar_url", "picture") if meta.get(k)), "")
+    if not user.avatar_url and picture.startswith("https://"):
+        user.avatar_url = picture
 
     # Profile + notification prefs (PK = user_id), same idempotent pattern.
     db.execute(
