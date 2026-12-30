@@ -25,7 +25,7 @@ PLAN_DURATIONS = {"monthly": timedelta(days=30), "semiannual": timedelta(days=18
 
 # Subscription plan catalog (ADR-016/066). Amounts are TTC — VAT is applied at checkout via a
 # manual Stripe Tax Rate (inclusive), ADR-058, so these are the prices the member pays. The
-# 6-month plan is the monthly price × 6 with 20% off. The lookup_key keys the idempotent Stripe
+# 6-month plan: 45,99 € TTC (live price, 2026-12-30). The lookup_key keys the idempotent Stripe
 # Price creation (`make stripe-prices`); the resulting ids go into STRIPE_PRICE_MONTHLY/SEMIANNUAL.
 _MONTHLY_CENTS = 999  # 9,99 € TTC
 SUBSCRIPTION_CURRENCY = "eur"
@@ -38,8 +38,9 @@ SUBSCRIPTION_PLANS: dict[str, dict] = {
         "interval_count": 1,
     },
     "semiannual": {
-        "lookup_key": "newhere_sub_semiannual",
-        "amount_cents": round(_MONTHLY_CENTS * 6 * 0.8),  # 4795 = 47,95 € TTC (20 % off)
+        # New key: the old one holds the previous 47,95 € price, which must not be reused.
+        "lookup_key": "newhere_sub_semiannual_4599",
+        "amount_cents": 4599,  # 45,99 € TTC
         "interval": "month",
         "interval_count": 6,
     },
