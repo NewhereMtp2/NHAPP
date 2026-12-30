@@ -63,13 +63,6 @@ export const LANGUAGES: VocabItem[] = [
   { value: "es", labelKey: "lang.es", emoji: "🇪🇸" },
 ];
 
-// Where a member stands in their move (ADR-090). Wire values = backend ARRIVAL_SITUATIONS.
-export const ARRIVAL_SITUATIONS: VocabItem[] = [
-  { value: "considering", labelKey: "beta.situation.considering" },
-  { value: "planning", labelKey: "beta.situation.planning" },
-  { value: "arrived", labelKey: "beta.situation.arrived" },
-];
-
 // Arrival referential (ADR-091). Wire values = backend services/onboarding.py.
 export const SITUATIONS: VocabItem[] = [
   { value: "student", labelKey: "onboarding.situation.student", emoji: "🎓" },

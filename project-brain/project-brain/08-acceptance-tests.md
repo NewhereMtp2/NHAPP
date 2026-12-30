@@ -168,7 +168,7 @@
 - With the free tier on, a signed-in member with no subscription reaches every app endpoint (no 402) and `GET /account/subscription` reports `tier: free`.
 - A free member sees an event's `member_price_cents` but is charged the facial price; a Premium member is charged the member price.
 - A free member can redeem a welcome-gift offer; redeeming a discount-only offer returns 402 `premium_required`; a Premium member can redeem it.
-- The beta questionnaire is stored after sign-up, seeds the profile's arrival situation, is listed to admins, exported with the account and erased on deletion.
+- (No longer asked since ADR-112; API kept for past answers.) The beta questionnaire is stored after sign-up, seeds the profile's arrival situation, is listed to admins, exported with the account and erased on deletion.
 - A member sets `arrival_situation` and `shared_contact_channels`; unknown values are 422; a match only reveals shared, filled channels.
 - `GET /recommendations/offers` ranks offers by the member's interests; with no signal, featured offers come first.
 
@@ -191,6 +191,15 @@
 - No account is created without « J'ai 18 ans ou plus » and CGU/privacy accepted (`adult_confirmation_required`); an existing account is never blocked.
 - Creating an account with the email used for a guest purchase attaches that purchase automatically.
 - « Je ne trouve pas mon billet » attaches purchases made with another email after a 6-digit code sent there; resend after 30 s; 5 wrong codes require a new code; a code is single use and valid 15 minutes.
+
+## Home page (ADR-112)
+
+- The home page shows the sign-up form first and does not mention the Beta.
+- A new password needs 12 characters with upper case, lower case, digit and special character; the form names what is missing, and GoTrue refuses it too.
+- Signing up with a password saves it only after the emailed code (or link) has proved the address.
+- Nothing is sent while the 18+ and CGU boxes are not both ticked.
+- `/register` and `/join?ref=` open the same form, keeping the partner code; no questionnaire is asked.
+- A new member whose first name is unknown is asked for it on the onboarding welcome.
 
 ## Porte B — guest purchase from a partner (ADR-093)
 

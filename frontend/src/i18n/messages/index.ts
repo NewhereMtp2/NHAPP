@@ -7,6 +7,7 @@ import { categories } from "./categories";
 import { common } from "./common";
 import { errors } from "./errors";
 import { events } from "./events";
+import { home } from "./home";
 import { legal } from "./legal";
 import { payments } from "./payments";
 import { matching } from "./matching";
@@ -41,6 +42,7 @@ export const messages = {
   ...publicPages,
   ...errors,
   ...beta,
+  ...home,
   ...onboarding,
   ...porteB,
   ...matchingB3,

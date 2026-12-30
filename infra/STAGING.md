@@ -95,6 +95,9 @@ relancer **`deploy.yml`** (étape 4, 2ᵉ commande).
 ansible-playbook -i inventory/staging.ini playbooks/seed-demo.yml \
   -e @secrets/staging.vault.yml --ask-vault-pass
 ```
+> Règle des 12 caractères (ADR-112) : avant de créer de nouveaux comptes de démo, mettre
+> `gotrue_password_strict: "false"` dans le Vault de staging puis redéployer. Les comptes existants continuent de fonctionner.
+
 Crée les comptes connectables (mot de passe **`coucou`**) + tous les états DB, puis peuple Qdrant
 (reco non vide). **Idempotent** → relance-le juste avant la démo pour repartir propre.
 

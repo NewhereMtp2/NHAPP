@@ -189,7 +189,7 @@ as events; cold start = featured first, then newest. Offer summaries carry `requ
 
 ### PUT /account/beta-survey · GET /account/beta-survey
 
-Beta intake questionnaire (ADR-090). Body `{ "answers": {…} }` (free-form, ≤20 KB). Upserts one row
+Beta intake questionnaire (ADR-090), no longer called by the app since ADR-112; kept for past answers. Body `{ "answers": {…} }` (free-form, ≤20 KB). Upserts one row
 per user; seeds `arrival_situation` on the profile. GET returns `{ answers, updated_at }` or null.
 Gate-exempt. Admin read: `GET /admin/beta-surveys` → `[{ user_id, display_name, email, locale,
 answers, created_at }]`.

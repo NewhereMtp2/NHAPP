@@ -40,6 +40,7 @@
     --premium: 38 92% 50%; /* Premium highlight (amber #F59F0A), ADR-090 */
     --premium-foreground: 30 60% 12%;
     --success: 141 51% 38%; /* #2F9152 */
+    --coral: 0 95% 77%; /* New Here pink #FC8F8E — decorative accents only (ADR-112) */
     --rating: 45 100% 44%; /* gold */
   }
 
@@ -73,6 +74,7 @@
     --premium: 38 92% 58%;
     --premium-foreground: 30 60% 10%;
     --success: 141 45% 52%;
+    --coral: 0 80% 72%;
     --rating: 45 90% 55%;
   }
 

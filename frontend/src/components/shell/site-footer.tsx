@@ -7,12 +7,21 @@ import { useCurrentLegal } from "@/lib/queries";
  * The app had no way at all to reach the T&Cs or to write to NewHere. URLs are configuration,
  * not literals: the corporate site owns those pages and they will move.
  */
+const CGU_URL =
+  import.meta.env.VITE_CGU_URL ?? "https://www.newhere.fr/cgu.html";
 const TERMS_URL =
   import.meta.env.VITE_TERMS_URL ?? "https://www.newhere.fr/cgv.html";
 const PRIVACY_URL =
-  import.meta.env.VITE_PRIVACY_URL ?? "https://newhere.fr/confidentialite";
+  import.meta.env.VITE_PRIVACY_URL ??
+  "https://www.newhere.fr/confidentialite.html";
 const LEGAL_URL =
-  import.meta.env.VITE_LEGAL_URL ?? "https://newhere.fr/mentions-legales";
+  import.meta.env.VITE_LEGAL_URL ??
+  "https://www.newhere.fr/mentions-legales.html";
+const COOKIES_URL =
+  import.meta.env.VITE_COOKIES_URL ?? "https://www.newhere.fr/cookies.html";
+const PARTNER_TERMS_URL =
+  import.meta.env.VITE_PARTNER_TERMS_URL ??
+  "https://www.newhere.fr/conditions-generales-partenaires.html";
 const CONTACT_EMAIL =
   import.meta.env.VITE_CONTACT_EMAIL ?? "contact@newhere.fr";
 
@@ -23,9 +32,12 @@ export function SiteFooter() {
   const url = (kind: string, fallback: string) =>
     current.data?.find((d) => d.kind === kind)?.url ?? fallback;
   const links = [
-    { href: url("cgu", TERMS_URL), label: t("footer.terms") },
-    { href: url("privacy", PRIVACY_URL), label: t("footer.privacy") },
     { href: LEGAL_URL, label: t("footer.legal") },
+    { href: url("cgu", CGU_URL), label: t("footer.cgu") },
+    { href: url("cgv", TERMS_URL), label: t("footer.terms") },
+    { href: url("privacy", PRIVACY_URL), label: t("footer.privacy") },
+    { href: COOKIES_URL, label: t("footer.cookies") },
+    { href: PARTNER_TERMS_URL, label: t("footer.partnerTerms") },
     { href: `mailto:${CONTACT_EMAIL}`, label: t("footer.contact") },
   ];
 

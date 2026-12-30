@@ -4,7 +4,7 @@ NewHere: subscription web app to discover local events, meet people around them,
 
 **The source of truth is the project brain in `project-brain/project-brain/*.md`.** This file is the index + the hard rules. When the brain and this file disagree, the brain wins — and fix this file.
 
-> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-111). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
+> Status: as of 2026-06-10 a **working vertical slice is built** (backend `backend/`, frontend `frontend/`, infra `infra/`) — see `BUILD-RUNBOOK.md`, `NIGHT-REPORT.md` and `EXPLORATION.md`. Done so far (all stub/self-hosted, no managed cloud): J1→J5 skeleton (auth/RBAC/tenancy, events+occurrences+capacity, subscription gate + Stripe-stub + public iframe, reco + notifications + ingestion), self-hosted GoTrue + MinIO + Mailpit, MJML dev emails, partner self-service portal + invitation onboarding, check-in (QR + manual). Decisions are ADRs in `09-decisions.md` (ADR-001 → ADR-112). Backlog progress is tracked in `10-backlog.md`. Open product/business questions are in `question-to-newhere.md`.
 
 ## How to work here
 
@@ -23,6 +23,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - **Alembic owns the `public` schema** (code-first from SQLAlchemy models). Self-hosted **GoTrue owns the `auth` schema**; object storage is **MinIO/S3** — no managed Supabase (ADR-039). Deploy runs `alembic upgrade`. (ADR-021)
 - **RLS is OFF at MVP, but the schema stays RLS-ready:** every tenant/user-owned row carries its discriminator (`city_id`, owner `user_id`); enabling RLS later must be adding policies, not restructuring tables. Keep this in mind from the first migrations. (ADR-021)
 - **City is the tenant.** Single deployment; every city-scoped read/write filters by `city_id`; never leak another city's data. The active city is resolved through `app/core/tenancy.get_current_city()` (config-based today, host-based later); at launch there is one active city, **hidden from the UI**, and users/partners/content auto-assign to it (create `city_id` is optional and server-defaulted). (ADR-013/057)
+- **A password never skips the address check.** Sign-up with a password verifies the emailed code first, then saves the password; never call GoTrue `signUp` from a public screen (autoconfirm is on). Rule: 12 characters, 4 kinds, set on GoTrue and mirrored in `lib/password.ts`. (ADR-112)
 - **Subscription gates the whole app** (ADR-016) — **suspended for the Beta** by `free_tier_enabled` (default true, ADR-090): every signed-in member is on *Gratuite*; Premium (= the paid subscription) only unlocks member prices and discount-only offers; Coaching is announced only. Paywall tests opt back in with the `paywall` fixture. Exceptions when the gate is on: auth, billing/checkout, account, health, `/public/*`.
 - **Event = definition + occurrences.** Every event has ≥1 occurrence (non-recurring = 1 auto). Registration, capacity, check-in, participants, matching and tickets key off `occurrence_id`, never the event. (ADR-031)
 - **Partner content is reviewed before it goes live.** A partner actor can never self-publish an event or offer: create/update clamp their status to `draft`/`pending_review` (a shared resolver in `services/content_moderation.py`); a NewHere admin approves (`→ published`) or rejects with a reason (stored in `moderation_note`, emailed to the partner). Editing a published partner item re-queues it. Admins publish directly. (ADR-072)
@@ -60,7 +61,7 @@ These are hard rules. Each links to its ADR for the full reasoning.
 - `06-api-contracts.md` — FastAPI endpoints
 - `07-ux-flows.md` — key user flows
 - `08-acceptance-tests.md` — acceptance criteria
-- `09-decisions.md` — **ADR log (ADR-001 → ADR-111)**
+- `09-decisions.md` — **ADR log (ADR-001 → ADR-112)**
 - `10-backlog.md` — milestones and backlog
 
 ## Planned stack

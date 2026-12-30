@@ -64,6 +64,7 @@ export default {
         },
         success: "hsl(var(--success))",
         rating: "hsl(var(--rating))",
+        coral: "hsl(var(--coral))",
       },
       fontFamily: {
         // Plus Jakarta Sans everywhere, like newhere.fr (ADR-090); `serif` = its display cut.

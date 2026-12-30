@@ -51,14 +51,9 @@ export const auth = {
   },
 
   "auth.register.passwordPlaceholder": {
-    fr: "Mot de passe (6 caractères minimum)",
-    en: "Password (6 characters minimum)",
-    es: "Contraseña (mínimo 6 caracteres)",
-  },
-  "auth.register.apiRefused": {
-    fr: "Compte créé, mais l'API a refusé la session. Réessaie dans un instant ou contacte NewHere.",
-    en: "Account created, but the API refused the session. Try again shortly or contact NewHere.",
-    es: "Cuenta creada, pero la API ha rechazado la sesión. Inténtalo de nuevo o contacta con NewHere.",
+    fr: "Mot de passe (12 caractères minimum)",
+    en: "Password (12 characters minimum)",
+    es: "Contraseña (mínimo 12 caracteres)",
   },
   "auth.reset.checkingLink": {
     fr: "Vérification du lien…",
@@ -76,9 +71,9 @@ export const auth = {
     es: "Elige una nueva contraseña para tu cuenta.",
   },
   "auth.reset.placeholder": {
-    fr: "Nouveau mot de passe (6 caractères minimum)",
-    en: "New password (6 characters minimum)",
-    es: "Nueva contraseña (mínimo 6 caracteres)",
+    fr: "Nouveau mot de passe (12 caractères minimum)",
+    en: "New password (12 characters minimum)",
+    es: "Nueva contraseña (mínimo 12 caracteres)",
   },
   "auth.forgot.title": {
     fr: "Mot de passe oublié",
@@ -246,6 +241,44 @@ export const auth = {
     en: "Tip: next time, sign in without a password using the link we email you.",
     es: "Consejo: la próxima vez, inicia sesión sin contraseña con el enlace que te enviamos.",
   },
+  // ---- password rule (ADR-112) ----
+  "auth.password.rule": {
+    fr: "12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial (! ? @ #).",
+    en: "At least 12 characters, with upper case, lower case, a digit and a special character (! ? @ #).",
+    es: "Mínimo 12 caracteres, con mayúscula, minúscula, cifra y carácter especial (! ? @ #).",
+  },
+  "auth.password.missing": {
+    fr: "Ajoutez encore : {list}.",
+    en: "Still to add: {list}.",
+    es: "Falta añadir: {list}.",
+  },
+  "auth.password.needLength": {
+    fr: "12 caractères au total",
+    en: "12 characters in total",
+    es: "12 caracteres en total",
+  },
+  "auth.password.needUpper": {
+    fr: "une majuscule",
+    en: "an upper-case letter",
+    es: "una mayúscula",
+  },
+  "auth.password.needLower": {
+    fr: "une minuscule",
+    en: "a lower-case letter",
+    es: "una minúscula",
+  },
+  "auth.password.needDigit": {
+    fr: "un chiffre",
+    en: "a digit",
+    es: "una cifra",
+  },
+  "auth.password.needSpecial": {
+    fr: "un caractère spécial",
+    en: "a special character",
+    es: "un carácter especial",
+  },
+  "auth.password.show": { fr: "Afficher", en: "Show", es: "Mostrar" },
+  "auth.password.hide": { fr: "Masquer", en: "Hide", es: "Ocultar" },
   "auth.or": { fr: "ou", en: "or", es: "o" },
   // ---- « Je ne trouve pas mon billet » ----
   "purchaseLink.open": {

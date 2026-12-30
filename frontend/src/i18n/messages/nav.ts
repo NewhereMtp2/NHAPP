@@ -175,7 +175,22 @@ export const nav = {
     en: "Contact the organizer",
     es: "Contactar con el organizador",
   },
-  "footer.terms": { fr: "CGV", en: "Terms", es: "Condiciones" },
+  "footer.cgu": {
+    fr: "CGU",
+    en: "Terms of use",
+    es: "Condiciones de uso",
+  },
+  "footer.terms": {
+    fr: "CGV",
+    en: "Terms of sale",
+    es: "Condiciones de venta",
+  },
+  "footer.cookies": { fr: "Cookies", en: "Cookies", es: "Cookies" },
+  "footer.partnerTerms": {
+    fr: "Conditions partenaires",
+    en: "Partner terms",
+    es: "Condiciones para socios",
+  },
   "footer.privacy": {
     fr: "Confidentialité",
     en: "Privacy",

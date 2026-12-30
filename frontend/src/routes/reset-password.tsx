@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n";
 import { homeTarget } from "@/lib/nav";
+import { PASSWORD_MIN_LENGTH, missingPasswordRules } from "@/lib/password";
 import { useAuth } from "@/providers/auth";
 
 // Landing for the password-reset email link. GoTrue verifies the recovery token and redirects
@@ -21,9 +22,18 @@ export default function ResetPassword() {
   const authed = !loading && !roles.every((r) => r === "anonymous");
 
   async function onSubmit(form: HTMLFormElement) {
+    const password = String(new FormData(form).get("password"));
+    const missing = missingPasswordRules(password);
+    if (missing.length) {
+      setError(
+        t("auth.password.missing", {
+          list: missing.map((k) => t(k)).join(", "),
+        }),
+      );
+      return;
+    }
     setPending(true);
     setError(null);
-    const password = String(new FormData(form).get("password"));
     const { error } = await updatePassword(password);
     if (error) {
       setPending(false);
@@ -73,9 +83,12 @@ export default function ResetPassword() {
               autoComplete="new-password"
               placeholder={t("auth.reset.placeholder")}
               aria-label={t("field.password")}
-              minLength={6}
+              minLength={PASSWORD_MIN_LENGTH}
               required
             />
+            <p className="text-xs text-muted-foreground">
+              {t("auth.password.rule")}
+            </p>
             <Button type="submit" disabled={pending} className="w-full">
               {pending ? "…" : t("auth.reset.submit")}
             </Button>

@@ -130,7 +130,7 @@ export default function Login() {
       <p className="text-sm text-muted-foreground">
         {t("auth.login.noAccount")}{" "}
         <Link
-          to="/register"
+          to="/"
           className="text-primary underline-offset-4 hover:underline"
         >
           {t("auth.login.createAccount")}

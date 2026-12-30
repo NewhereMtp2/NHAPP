@@ -192,7 +192,7 @@ Arrival-journey reminders sent (ADR-094): dedup + one message per person per 24 
 
 ### beta_survey_responses
 
-Beta-only intake questionnaire (ADR-090); dropped with the Beta.
+Beta-only intake questionnaire (ADR-090). No longer filled since ADR-112; past answers kept.
 
 - id uuid pk
 - user_id uuid fk unique             # owner (RLS-ready)

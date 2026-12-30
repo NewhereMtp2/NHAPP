@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { ConsentForm } from "@/components/auth/passwordless";
-import { flushBetaAnswers } from "@/components/beta/pending-signup";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 import { authClient } from "@/lib/auth-client";
@@ -23,8 +22,7 @@ export default function AuthCallback() {
   );
   const started = useRef(false);
 
-  async function land(roles: Role[]) {
-    await flushBetaAnswers().catch(() => false);
+  function land(roles: Role[]) {
     const home = homeTarget(roles);
     // New members go into the A1 onboarding; it resumes or shows the plan when already done.
     // A porte B activation gets the short B-4 version (Q1 + Q5, ADR-093).
@@ -54,7 +52,7 @@ export default function AuthCallback() {
         setState("consent");
         return;
       }
-      await land(roles);
+      land(roles);
     })();
   }, []);
 

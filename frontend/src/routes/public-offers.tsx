@@ -192,7 +192,7 @@ function PublicOfferTile({ offer }: { offer: PublicOfferCard }) {
         {!offer.affiliate_url && (
           <Button asChild size="sm" className="mt-1">
             <a
-              href={`/register?utm_source=iframe_offers&offer=${offer.id}`}
+              href={`/?utm_source=iframe_offers&offer=${offer.id}`}
               target="_blank"
               rel="noopener"
               onClick={() =>

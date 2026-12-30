@@ -20,6 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import {
   type OnboardingKey,
   useAnswerOnboarding,
+  useMe,
   useOfferRecommendations,
   useOnboarding,
   useProfile,
@@ -121,7 +122,11 @@ function Welcome({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
   const profile = useProfile();
   const update = useUpdateProfile();
-  const name = profile.data?.display_name?.trim() ?? "";
+  const me = useMe();
+  // Without a name, the account is created with the start of the email address (identity.py):
+  // ask for the first name rather than show that to other members (ADR-112).
+  const stored = profile.data?.display_name?.trim() ?? "";
+  const name = stored === me.data?.email.split("@")[0] ? "" : stored;
 
   return (
     <Card className="mx-auto max-w-xl space-y-5 p-6 shadow-sm">

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslation } from "@/i18n";
 import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth";
 
 // Passwordless sign-in / sign-up (ADR-092). One email carries a magic link AND a 6-digit code
@@ -13,12 +14,14 @@ import { useAuth } from "@/providers/auth";
 // in-app browser. Google is offered when configured. Shared by /register, /login and the consent
 // fallback.
 
-const CGU_URL = import.meta.env.VITE_CGU_URL ?? "https://newhere.fr/cgu";
+const CGU_URL =
+  import.meta.env.VITE_CGU_URL ?? "https://www.newhere.fr/cgu.html";
 // Terms of sale, ticked at a guest purchase (porte B, ADR-093).
 export const CGV_URL =
   import.meta.env.VITE_TERMS_URL ?? "https://www.newhere.fr/cgv.html";
 const PRIVACY_URL =
-  import.meta.env.VITE_PRIVACY_URL ?? "https://newhere.fr/confidentialite";
+  import.meta.env.VITE_PRIVACY_URL ??
+  "https://www.newhere.fr/confidentialite.html";
 export const GOOGLE_ENABLED =
   import.meta.env.VITE_GOOGLE_AUTH_ENABLED === "true";
 
@@ -93,7 +96,16 @@ export function ConsentFields({
   );
 }
 
-export function GoogleButton({ disabled }: { disabled?: boolean }) {
+export function GoogleButton({
+  disabled,
+  className,
+  guard,
+}: {
+  disabled?: boolean;
+  className?: string;
+  /** Checked on click; returning false stops there (e.g. consent boxes not ticked). */
+  guard?: () => boolean;
+}) {
   const { t } = useTranslation();
   const { signInWithGoogle } = useAuth();
   if (!GOOGLE_ENABLED) return null;
@@ -101,13 +113,15 @@ export function GoogleButton({ disabled }: { disabled?: boolean }) {
     <Button
       type="button"
       variant="outline"
-      className="w-full"
+      className={cn("w-full", className)}
       disabled={disabled}
       onClick={() => {
+        if (guard && !guard()) return;
         track("signup_started", { method: "google" });
         void signInWithGoogle();
       }}
     >
+      <img src="/google-g.svg" alt="" width={18} height={18} />
       {t("auth.google")}
     </Button>
   );
@@ -130,18 +144,10 @@ export function EmailCodeSignIn({
   onVerified: () => void | Promise<void>;
 }) {
   const { t, locale } = useTranslation();
-  const { requestEmailCode, verifyEmailCode } = useAuth();
+  const { requestEmailCode } = useAuth();
   const [email, setEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [attempts, setAttempts] = useState(0);
-  const [cooldown, setCooldown] = useState(0);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [cooldown]);
 
   async function send(address: string) {
     setPending(true);
@@ -154,12 +160,89 @@ export function EmailCodeSignIn({
       return;
     }
     setEmail(address);
+  }
+
+  if (email) {
+    return (
+      <EmailCodeStep
+        email={email}
+        displayName={displayName}
+        onVerified={onVerified}
+        onChangeEmail={() => setEmail(null)}
+      />
+    );
+  }
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const address = String(
+          new FormData(e.currentTarget).get("email") ?? "",
+        ).trim();
+        if (address) void send(address);
+      }}
+    >
+      <Input
+        name="email"
+        type="email"
+        autoComplete="email"
+        defaultValue={initialEmail}
+        placeholder={t("field.email")}
+        aria-label={t("field.email")}
+        required
+        disabled={disabled}
+      />
+      <Button type="submit" className="w-full" disabled={disabled || pending}>
+        {pending ? "…" : t("auth.email.send")}
+      </Button>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </form>
+  );
+}
+
+/** The code step alone, once the email has been sent. Mounting it starts the resend countdown. */
+export function EmailCodeStep({
+  email,
+  displayName,
+  note,
+  onVerified,
+  onChangeEmail,
+}: {
+  email: string;
+  displayName?: string;
+  note?: string;
+  onVerified: () => void | Promise<void>;
+  onChangeEmail: () => void;
+}) {
+  const { t, locale } = useTranslation();
+  const { requestEmailCode, verifyEmailCode } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
+
+  async function resend() {
+    setPending(true);
+    setError(null);
+    const { error } = await requestEmailCode(email, { locale, displayName });
+    setPending(false);
+    if (error) {
+      setError(error);
+      return;
+    }
     setAttempts(0);
     setCooldown(RESEND_SECONDS);
   }
 
   async function verify(code: string) {
-    if (!email) return;
     setPending(true);
     setError(null);
     const { error } = await verifyEmailCode(email, code);
@@ -180,36 +263,6 @@ export function EmailCodeSignIn({
     setPending(false);
   }
 
-  if (!email) {
-    return (
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const address = String(
-            new FormData(e.currentTarget).get("email") ?? "",
-          ).trim();
-          if (address) void send(address);
-        }}
-      >
-        <Input
-          name="email"
-          type="email"
-          autoComplete="email"
-          defaultValue={initialEmail}
-          placeholder={t("field.email")}
-          aria-label={t("field.email")}
-          required
-          disabled={disabled}
-        />
-        <Button type="submit" className="w-full" disabled={disabled || pending}>
-          {pending ? "…" : t("auth.email.send")}
-        </Button>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-      </form>
-    );
-  }
-
   const locked = attempts >= MAX_ATTEMPTS;
   return (
     <div className="space-y-3">
@@ -217,6 +270,7 @@ export function EmailCodeSignIn({
       <p className="text-sm text-muted-foreground">
         {t("auth.email.sentTo", { email })}
       </p>
+      {note && <p className="text-sm font-medium">{note}</p>}
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -252,18 +306,13 @@ export function EmailCodeSignIn({
           variant="outline"
           size="sm"
           disabled={cooldown > 0 || pending}
-          onClick={() => void send(email)}
+          onClick={() => void resend()}
         >
           {cooldown > 0
             ? t("auth.email.resendIn", { s: cooldown })
             : t("auth.email.resend")}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setEmail(null)}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail}>
           {t("auth.email.changeEmail")}
         </Button>
       </div>

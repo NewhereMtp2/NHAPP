@@ -11,7 +11,7 @@ make reset      # wipe volumes (Postgres+GoTrue users/tokens, MinIO, Qdrant) →
 cd backend && .venv/bin/uvicorn app.main:app --reload   # API :8000
 make front                                              # SPA :5273
 ```
-Après reset : aucun compte/token. Crée un compte sur http://localhost:5273/register, puis
+Après reset : aucun compte/token. Crée un compte sur http://localhost:5273/, puis
 `make dev-admin EMAIL=...` / `make dev-partner EMAIL=...` au besoin. `make ci` doit être vert.
 
 ## 1. Où on en est (résumé)

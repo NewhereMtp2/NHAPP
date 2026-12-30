@@ -9,6 +9,7 @@ import { useTranslation } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useInvitation, useMe } from "@/lib/queries";
+import { PASSWORD_MIN_LENGTH, missingPasswordRules } from "@/lib/password";
 import { rememberConsent } from "@/lib/signup-consent";
 import { useAuth } from "@/providers/auth";
 
@@ -56,6 +57,15 @@ export default function PartnerAccept() {
 
   async function registerAndAccept(form: HTMLFormElement) {
     const data = new FormData(form);
+    const missing = missingPasswordRules(String(data.get("password")));
+    if (missing.length) {
+      setError(
+        t("auth.password.missing", {
+          list: missing.map((k) => t(k)).join(", "),
+        }),
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     setExistingAccount(false);
@@ -167,9 +177,12 @@ export default function PartnerAccept() {
               type="password"
               placeholder={t("auth.register.passwordPlaceholder")}
               aria-label={t("field.password")}
-              minLength={6}
+              minLength={PASSWORD_MIN_LENGTH}
               required
             />
+            <p className="text-xs text-muted-foreground">
+              {t("auth.password.rule")}
+            </p>
             <ConsentFields
               adult={consent.adult}
               terms={consent.terms}
